@@ -21,32 +21,32 @@ if ! swift build -c release --scratch-path "$SCRATCH" --triple arm64-apple-macos
   echo "❌ Compilation impossible : le détail est dans $LOG"
   exit 1
 fi
-ARM="$(swift build -c release --scratch-path "$SCRATCH" --triple arm64-apple-macosx14.0 "${PRIVACY[@]}" --show-bin-path)/Player"
+# Les deux compilations écrivent au même endroit : on met chaque binaire de côté aussitôt.
+STAGE="$(mktemp -d)"
+BIN_ARM="$(swift build -c release --scratch-path "$SCRATCH" --triple arm64-apple-macosx14.0 "${PRIVACY[@]}" --show-bin-path)/Player"
+cp "$BIN_ARM" "$STAGE/Player-arm64"
 
-UNIVERSAL=""
+INTEL=""
 echo "▶ Compilation (Intel)…"
 if swift build -c release --scratch-path "$SCRATCH" --triple x86_64-apple-macosx14.0 "${PRIVACY[@]}" >> "$LOG" 2>&1; then
-  UNIVERSAL="$(swift build -c release --scratch-path "$SCRATCH" --triple x86_64-apple-macosx14.0 "${PRIVACY[@]}" --show-bin-path)/Player"
-  [[ -f "$UNIVERSAL" ]] || UNIVERSAL=""
+  BIN_X86="$(swift build -c release --scratch-path "$SCRATCH" --triple x86_64-apple-macosx14.0 "${PRIVACY[@]}" --show-bin-path)/Player"
+  if [[ -f "$BIN_X86" ]] && lipo -archs "$BIN_X86" | grep -q x86_64; then
+    cp "$BIN_X86" "$STAGE/Player-x86_64"
+    INTEL="$STAGE/Player-x86_64"
+  fi
 else
   echo "  (version Intel ignorée)"
 fi
 
 # L'app est assemblée et signée sur le disque interne : sur un SSD en exFAT, macOS ajoute
 # des fichiers « ._ » que la signature refuse.
-STAGE="$(mktemp -d)"
 APP="$STAGE/Player.app"
-rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
-if [[ ! -f "$ARM" ]]; then
-  ARM="$(find "$SCRATCH" -type f -perm -u+x -name Player -path '*arm64*' -path '*elease*' | head -1)"
-fi
-echo "  binaire : $ARM"
-[[ "$UNIVERSAL" == "$ARM" ]] && UNIVERSAL=""
-if [[ -n "$UNIVERSAL" ]] && lipo -create "$ARM" "$UNIVERSAL" -output "$APP/Contents/MacOS/Player" 2>/dev/null; then
-  echo "  app universelle (Apple silicon et Intel)"
+if [[ -n "$INTEL" ]] && lipo -create "$STAGE/Player-arm64" "$INTEL" -output "$APP/Contents/MacOS/Player"; then
+  echo "  app universelle : $(lipo -archs "$APP/Contents/MacOS/Player")"
 else
-  cp "$ARM" "$APP/Contents/MacOS/Player"
+  cp "$STAGE/Player-arm64" "$APP/Contents/MacOS/Player"
+  echo "  app Apple silicon : $(lipo -archs "$APP/Contents/MacOS/Player")"
 fi
 cp Resources/Info.plist "$APP/Contents/Info.plist"
 # Retire les symboles de débogage, qui contiennent les chemins des fichiers de compilation.

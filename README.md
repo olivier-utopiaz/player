@@ -55,8 +55,15 @@ Comme Player n'est pas encore une application officielle de l'App Store, macOS t
 
 ### Ce qu'il te faut
 
-* Un Mac sous **macOS 14 Sonoma ou plus récent** (puce Apple ou Intel)
-* Environ 10 Mo d'espace disque
+| | Configuration |
+|---|---|
+| 🖥️ **Système** | **macOS 14 Sonoma ou plus récent** : Sonoma (14), Sequoia (15), Tahoe (26), Golden Gate (27) |
+| 💻 **Mac** | Tous les Mac à puce Apple (M1 et suivantes), en natif. Les Mac Intel compatibles avec Sonoma : MacBook Air et MacBook Pro 2018 et plus récents, Mac mini 2018 et plus, iMac 2019 et plus, iMac Pro, Mac Pro 2019 |
+| 💾 **Espace disque** | Environ 10 Mo, plus le cache des pochettes et, si tu l'actives, les copies hors ligne |
+| 🌐 **Réseau** | Une connexion Internet pour les radios et podcasts. Pour Plex, un serveur de musique ou un Chromecast : le même réseau local que ton Mac |
+
+> [!IMPORTANT]
+> **macOS 13 Ventura et les versions plus anciennes ne sont pas pris en charge** : Player s'appuie sur des fonctions de SwiftUI apparues avec Sonoma. Pour connaître ta version : menu Apple (la pomme, en haut à gauche) › **À propos de ce Mac**.
 
 ### Étape 1 · Télécharger
 
