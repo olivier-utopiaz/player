@@ -13,18 +13,20 @@ rm -f .linktest 2>/dev/null || true
 
 mkdir -p build
 LOG="build/compilation.log"
+# Les chemins de ce Mac (dossier du projet) ne sont pas gardés dans l'app.
+PRIVACY=(-Xswiftc -file-prefix-map -Xswiftc "$(pwd)=.")
 echo "▶ Compilation (Apple silicon)…"
-if ! swift build -c release --scratch-path "$SCRATCH" --triple arm64-apple-macosx14.0 > "$LOG" 2>&1; then
+if ! swift build -c release --scratch-path "$SCRATCH" --triple arm64-apple-macosx14.0 "${PRIVACY[@]}" > "$LOG" 2>&1; then
   grep -E "error:" "$LOG" | sort -u
   echo "❌ Compilation impossible : le détail est dans $LOG"
   exit 1
 fi
-ARM="$(swift build -c release --scratch-path "$SCRATCH" --triple arm64-apple-macosx14.0 --show-bin-path)/Player"
+ARM="$(swift build -c release --scratch-path "$SCRATCH" --triple arm64-apple-macosx14.0 "${PRIVACY[@]}" --show-bin-path)/Player"
 
 UNIVERSAL=""
 echo "▶ Compilation (Intel)…"
-if swift build -c release --scratch-path "$SCRATCH" --triple x86_64-apple-macosx14.0 >> "$LOG" 2>&1; then
-  UNIVERSAL="$(swift build -c release --scratch-path "$SCRATCH" --triple x86_64-apple-macosx14.0 --show-bin-path)/Player"
+if swift build -c release --scratch-path "$SCRATCH" --triple x86_64-apple-macosx14.0 "${PRIVACY[@]}" >> "$LOG" 2>&1; then
+  UNIVERSAL="$(swift build -c release --scratch-path "$SCRATCH" --triple x86_64-apple-macosx14.0 "${PRIVACY[@]}" --show-bin-path)/Player"
   [[ -f "$UNIVERSAL" ]] || UNIVERSAL=""
 else
   echo "  (version Intel ignorée)"
@@ -47,6 +49,8 @@ else
   cp "$ARM" "$APP/Contents/MacOS/Player"
 fi
 cp Resources/Info.plist "$APP/Contents/Info.plist"
+# Retire les symboles de débogage, qui contiennent les chemins des fichiers de compilation.
+strip -S "$APP/Contents/MacOS/Player" 2>/dev/null || true
 
 echo "▶ Icône…"
 ICONSET="$STAGE/AppIcon.iconset"
@@ -66,6 +70,8 @@ if [[ "${1:-}" == "install" ]]; then
   rm -rf "/Applications/Player.app"
   ditto "$APP" "/Applications/Player.app"
   echo "✅ Installée dans /Applications/Player.app"
+  ditto -c -k --norsrc --keepParent "/Applications/Player.app" "build/Player.zip"
+  echo "📦 Archive à publier : build/Player.zip"
   open "/Applications/Player.app" || echo "Ouverture impossible : lance /Applications/Player.app/Contents/MacOS/Player pour voir le message."
 else
   mkdir -p "$HOME/Desktop"
