@@ -143,12 +143,23 @@ struct LocalAlbumsView: View {
                         Text("Tes albums, directement depuis ton serveur").font(.title2.bold())
                         Text("Ajoute un dossier de musique : sur ce Mac, sur un disque, ou sur ton serveur (NAS, Raspberry Pi) une fois son partage connecté dans le Finder. Player lit les tags et les pochettes, et garde le tout en cache.")
                             .multilineTextAlignment(.center).foregroundStyle(.secondary).frame(maxWidth: 460)
-                        HStack {
-                            Button { local.connectServer() } label: { Label("Se connecter au serveur", systemImage: "network") }
-                            Button { local.addFolder() } label: { Label("Ajouter le dossier de musique…", systemImage: "folder.badge.plus") }
-                                .buttonStyle(.borderedProminent)
+                        VStack(alignment: .leading, spacing: 6) {
+                            Text("Adresse de ton serveur (facultatif)").font(.callout.weight(.semibold))
+                            HStack {
+                                TextField("Adresse du serveur", text: $local.serverAddress,
+                                          prompt: Text("smb://mon-serveur.local/Musique"))
+                                    .textFieldStyle(.roundedBorder)
+                                Button { local.connectServer() } label: { Label("Se connecter", systemImage: "network") }
+                                    .disabled(local.serverAddress.trimmingCharacters(in: .whitespaces).isEmpty)
+                            }
+                            Text("Exemples : smb://nas.local/Musique, smb://192.168.1.20/partage. Laisse vide si ta musique est sur ce Mac ou sur un disque.")
+                                .font(.caption).foregroundStyle(.secondary)
                         }
-                        .controlSize(.large)
+                        .frame(maxWidth: 520)
+                        .padding(.top, 6)
+                        Button { local.addFolder() } label: { Label("Ajouter le dossier de musique…", systemImage: "folder.badge.plus") }
+                            .buttonStyle(.borderedProminent)
+                            .controlSize(.large)
                     }
                     .frame(maxWidth: .infinity).padding(.top, 50)
                 } else {
