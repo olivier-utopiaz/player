@@ -1,0 +1,118 @@
+import SwiftUI
+
+struct SettingsView: View {
+    var body: some View {
+        TabView {
+            AppearanceSettings().tabItem { Label("Général", systemImage: "slider.horizontal.3") }
+            LibrarySettings().tabItem { Label("Bibliothèque", systemImage: "music.note.house") }
+        }
+        .frame(width: 600, height: 560)
+    }
+}
+
+struct AppearanceSettings: View {
+    @EnvironmentObject private var settings: AppSettings
+
+    var body: some View {
+        Form {
+            Section("Fenêtre") {
+                LabeledContent("Opacité du fond") {
+                    HStack {
+                        Slider(value: $settings.opacity, in: 0.3...1)
+                        Text("\(Int(settings.opacity * 100)) %").monospacedDigit().frame(width: 46, alignment: .trailing)
+                    }
+                }
+                Text("En dessous de 100 %, le bureau apparaît flouté derrière la fenêtre.")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+            Section("Lecture") {
+                Toggle("Notification à chaque nouveau titre", isOn: $settings.notifications)
+                Toggle("Spectre animé dans les lecteurs", isOn: $settings.visualizer)
+                Toggle("Mini lecteur toujours au premier plan", isOn: $settings.miniOnTop)
+            }
+            Section("Raccourcis") {
+                LabeledContent("Lecture, pause", value: "Espace")
+                LabeledContent("Suivant, précédent", value: "⌘→  ⌘←")
+                LabeledContent("Mini lecteur", value: "⌘⇧M")
+                LabeledContent("Mode soirée", value: "⌘⇧F")
+            }
+        }
+        .formStyle(.grouped)
+    }
+}
+
+struct LibrarySettings: View {
+    @EnvironmentObject private var local: LocalLibrary
+    @EnvironmentObject private var plex: PlexLibrary
+    @EnvironmentObject private var podcasts: PodcastStore
+    @ViewState var usage = "…"
+
+    var body: some View {
+        Form {
+            Section("Serveur de musique") {
+                TextField("Adresse du partage", text: $local.serverAddress, prompt: Text("smb://mon-serveur.local/Musique"))
+                Button { local.connectServer() } label: { Label("Se connecter au serveur", systemImage: "network") }
+                ForEach(local.folders, id: \.self) { f in
+                    HStack {
+                        Image(systemName: local.isAvailable(f) ? "folder.fill" : "exclamationmark.triangle.fill")
+                            .foregroundStyle(local.isAvailable(f) ? Color.accentColor : Color.orange)
+                        Text(f).lineLimit(1).truncationMode(.middle)
+                        Spacer()
+                        Button(role: .destructive) { local.removeFolder(f) } label: { Image(systemName: "minus.circle") }
+                            .buttonStyle(.borderless).help("Retirer ce dossier")
+                    }
+                }
+                HStack {
+                    Button { local.addFolder() } label: { Label("Ajouter un dossier…", systemImage: "folder.badge.plus") }
+                    Button { Task { await local.scan() } } label: { Label("Actualiser", systemImage: "arrow.clockwise") }
+                        .disabled(local.scanning || local.folders.isEmpty)
+                    if local.scanning { ProgressView().controlSize(.small) }
+                }
+                if !local.status.isEmpty { Text(local.status).font(.caption).foregroundStyle(.secondary) }
+                Button { local.retryCovers() } label: { Label("Chercher à nouveau les pochettes manquantes", systemImage: "photo.on.rectangle") }
+                Text("Les pochettes absentes du serveur sont cherchées sur Apple Music puis MusicBrainz, et gardées en cache.")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+            Section("Hors ligne") {
+                Toggle("Copier les albums de « Ma bibliothèque » pour les écouter serveur éteint", isOn: $local.offlineEnabled)
+                LabeledContent("Dossier des copies") {
+                    HStack {
+                        Text(local.offlineFolder).lineLimit(1).truncationMode(.middle).foregroundStyle(.secondary)
+                        Button("Choisir…") { local.chooseOfflineFolder() }
+                    }
+                }
+                LabeledContent("Place utilisée") {
+                    HStack {
+                        Text(usage).monospacedDigit().foregroundStyle(.secondary)
+                        Button("Supprimer les copies", role: .destructive) { local.clearOffline(); usage = "0 Mo" }
+                            .disabled(local.offline.isEmpty)
+                    }
+                }
+                if !local.offlineMessage.isEmpty {
+                    Text(local.offlineMessage).font(.caption).foregroundStyle(.orange)
+                }
+            }
+            .task(id: local.offline.count) {
+                usage = ByteCountFormatter.string(fromByteCount: await local.offlineUsage(), countStyle: .file)
+            }
+            Section("Plex") {
+                switch plex.state {
+                case .ready:
+                    LabeledContent("Connecté", value: plex.serverName)
+                    Button("Se déconnecter de Plex") { plex.signOut() }
+                case .signedOut:
+                    Button("Se connecter à Plex") { Task { await plex.signIn() } }
+                default:
+                    Text("Connexion en cours…").foregroundStyle(.secondary)
+                }
+            }
+            Section("Fichiers") {
+                Button { NSWorkspace.shared.open(Paths.radios) } label: { Label("Ouvrir le dossier des radios", systemImage: "radio") }
+                Button { NSWorkspace.shared.activateFileViewerSelecting([PodcastStore.opml]) } label: {
+                    Label("Afficher la liste des podcasts", systemImage: "mic")
+                }
+            }
+        }
+        .formStyle(.grouped)
+    }
+}

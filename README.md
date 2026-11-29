@@ -1,0 +1,227 @@
+<p align="center">
+  <img src="docs/icon.png" width="128" alt="Icône de Player">
+</p>
+
+<h1 align="center">Player</h1>
+
+<p align="center">
+  <strong>Tes radios, tes albums et tes podcasts, réunis dans une seule app pour macOS.</strong><br>
+  Native, rapide, sans compte, sans publicité, et libre.
+</p>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/macOS-14%20Sonoma%20et%20plus-black?logo=apple" alt="macOS 14 et plus">
+  <img src="https://img.shields.io/badge/Swift-SwiftUI-orange?logo=swift" alt="Swift et SwiftUI">
+  <img src="https://img.shields.io/badge/licence-GPL%20v3-blue" alt="Licence GPL v3">
+  <img src="https://img.shields.io/badge/statut-b%C3%AAta-ff3d5c" alt="Bêta">
+</p>
+
+<p align="center">
+  <img src="docs/radios.jpg" width="900" alt="Player : les radios classées par pays et par style, avec la barre de lecture">
+</p>
+
+---
+
+## ✨ En bref
+
+📻 **Radios du monde entier**, avec le titre en cours et sa pochette<br>
+💿 **Tes albums** (Mac, disque, NAS, Raspberry Pi, Plex), écoutables hors ligne<br>
+🎙️ **Tes podcasts**, avec reprise là où tu t'es arrêté<br>
+🎧 **Mini lecteur, mode soirée, AirPlay et Chromecast**<br>
+⏰ **Réveil en musique et arrêt programmé**<br>
+🔗 **Liens Spotify, Apple Music** et partage vers tes réseaux
+
+> [!NOTE]
+> **Player est en bêta et distribué gratuitement ici, sur GitHub.**
+> Si l'app rencontre un certain succès, je la publierai sur le **Mac App Store** via un abonnement développeur Apple. Elle sera alors signée et vérifiée par Apple, et s'installera en un clic, sans aucune des manipulations décrites plus bas.
+
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/accueil.jpg" alt="L'écran d'accueil"><p align="center"><sub>👋 L'accueil du premier lancement</sub></p></td>
+    <td width="50%"><img src="docs/reveil.jpg" alt="Le réveil en musique"><p align="center"><sub>⏰ Réveil en musique, jours et volume progressif</sub></p></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/autorisations.jpg" alt="Les autorisations expliquées"><p align="center"><sub>🔒 Chaque autorisation expliquée avant d'être demandée</sub></p></td>
+    <td width="50%"><img src="docs/premiers-pas.jpg" alt="Les premiers pas"><p align="center"><sub>🚀 Les premiers pas, en un clic</sub></p></td>
+  </tr>
+</table>
+
+---
+
+## 📥 Installation pas à pas
+
+Comme Player n'est pas encore une application officielle de l'App Store, macOS te demandera une autorisation au premier lancement. C'est normal, et ça ne se fait qu'une fois.
+
+### Ce qu'il te faut
+
+* Un Mac sous **macOS 14 Sonoma ou plus récent** (puce Apple ou Intel)
+* Environ 10 Mo d'espace disque
+
+### Étape 1 · Télécharger
+
+Va dans la rubrique **[Releases](../../releases/latest)** de cette page et télécharge le fichier **`Player.zip`** de la dernière version.
+
+### Étape 2 · Installer
+
+1. Double-clique sur `Player.zip` dans ton dossier Téléchargements : l'app **Player** apparaît.
+2. Glisse **Player** dans ton dossier **Applications**.
+
+### Étape 3 · Autoriser l'app au premier lancement
+
+1. Ouvre **Player** depuis le dossier Applications.
+2. macOS affiche un message indiquant qu'il ne peut pas vérifier l'app. Clique sur **Terminé** (ou **OK**). Surtout, ne la mets pas à la corbeille.
+3. Ouvre **Réglages Système** › **Confidentialité et sécurité**.
+4. Descends jusqu'à la section **Sécurité** : un message indique que « Player » a été bloqué. Clique sur **Ouvrir quand même**.
+5. Confirme avec ton mot de passe ou Touch ID, puis clique encore sur **Ouvrir**.
+
+C'est tout : les fois suivantes, Player s'ouvre normalement.
+
+<details>
+<summary><strong>Le bouton « Ouvrir quand même » n'apparaît pas ?</strong></summary>
+<br>
+
+Ouvre l'app **Terminal** (dans Applications › Utilitaires), colle cette commande puis appuie sur Entrée :
+
+```sh
+xattr -dr com.apple.quarantine /Applications/Player.app
+```
+
+Elle retire simplement l'étiquette « téléchargé depuis Internet » que macOS pose sur l'app. Relance ensuite Player.
+</details>
+
+<details>
+<summary><strong>Pourquoi cette autorisation ?</strong></summary>
+<br>
+
+Les applications distribuées hors de l'App Store doivent normalement être signées et « notarisées » par Apple, ce qui demande un abonnement développeur payant (99 € par an). Player est un projet personnel et gratuit : il est signé localement, mais pas encore notarisé par Apple. Tout le code source est visible ici, et tu peux aussi compiler l'app toi-même (voir plus bas).
+
+À chaque nouvelle version téléchargée, macOS redemandera cette autorisation une fois.
+</details>
+
+### Étape 4 · Le premier lancement
+
+Avant toute chose, un écran d'accueil t'explique chaque autorisation que macOS pourra te demander, et pourquoi :
+
+| Autorisation | Pourquoi | Obligatoire ? |
+|---|---|---|
+| 🌐 Réseau local | Trouver ton serveur de musique, Plex et tes Chromecast | Non, seules ces fonctions seront indisponibles |
+| 🔔 Notifications | Afficher le titre en cours quand Player est en arrière-plan | Non |
+| 📁 Dossiers et disques | Lire les dossiers de musique **que tu choisis**, et eux seuls | Seulement pour tes albums |
+| 🔑 Trousseau | Ranger, chiffré, le jeton de connexion Plex | Seulement pour Plex |
+
+Ta bibliothèque démarre **vide** : c'est toi qui la composes. L'accueil te propose ensuite de chercher une radio, d'importer une playlist, d'ajouter ta musique, de connecter Plex ou de t'abonner à un podcast.
+
+---
+
+## 🧭 Utiliser Player
+
+### 📻 Les radios
+
+* **Ajouter des radios** : bouton **+** › *Chercher une radio dans le monde* (plus de 50 000 stations, par nom, ville ou style). Le bouton ▶︎ permet d'écouter avant d'ajouter.
+* **Importer** tes radios : *Fichier* › *Importer une playlist de radios* (.m3u, .m3u8 ou .xspf de VLC).
+* **Favoris** : survole une radio et clique sur l'étoile.
+* **Modifier ou supprimer** : clic droit sur une radio. Dans la fiche, *Chercher sur le web…* propose des logos.
+* Tes radios sont enregistrées dans `Musique › Radios`, au format de VLC : les deux apps partagent la même liste.
+
+### 💿 Les albums
+
+* **Ta musique** : rubrique *Serveur de musique* › *Ajouter un dossier*. Un dossier du Mac, un disque externe, ou le partage d'un NAS ou d'un Raspberry Pi une fois connecté dans le Finder (⌘K). Player lit les tags et les pochettes, et retrouve en ligne celles qui manquent.
+* **Plex** : rubrique *Plex* › *Se connecter*. La connexion se fait par code, sans mot de passe.
+* **Ma bibliothèque** : clique sur le ❤︎ d'un album. Active la **copie hors ligne** (Réglages › Bibliothèque) pour l'écouter même serveur éteint.
+* **Changer une pochette** : ouvre l'album et clique sur sa pochette (image du web ou fichier).
+
+### 🎙️ Les podcasts
+
+* Bouton **+** › *S'abonner à un podcast* (annuaire Apple Podcasts), ou colle l'adresse d'un flux RSS.
+* *Fichier* › *Importer des podcasts (OPML)* reprend tes abonnements d'une autre app.
+* Player se souvient où tu t'es arrêté dans chaque épisode.
+
+### 🎧 Les lecteurs
+
+* **Grand lecteur** (⌘L) : pochette, liste des morceaux, ajout à la bibliothèque, suggestions d'albums du même style.
+* **Mini lecteur** (⌘⇧M) : petite fenêtre flottante, à garder au premier plan.
+* **Mode soirée** (⌘⇧F) : plein écran animé pour mettre l'ambiance.
+* **AirPlay et Chromecast** : icônes à côté du volume.
+* **Spotify et Apple Music** : un clic ouvre le morceau en cours dans ton app.
+
+### ⏰ Réveil et arrêt programmé
+
+* **Arrêt programmé** (icône lune) : de 5 minutes à 2 heures, ou à la fin du morceau, avec un fondu sonore.
+* **Réveil** (icône réveil) : heure, jours, radio et volume progressif. Player doit rester ouvert et le Mac allumé.
+
+### ⌨️ Raccourcis
+
+| Raccourci | Action |
+|---|---|
+| Espace | Lecture, pause |
+| ⌘→ ⌘← | Suivant, précédent |
+| ⌘L | Grand lecteur |
+| ⌘⇧M | Mini lecteur |
+| ⌘⇧F | Mode soirée |
+| ⌘N | Nouvelle radio |
+| ⌘R | Recharger radios, podcasts et albums |
+| ⌘, | Réglages |
+| ⌘? | Aide |
+
+Toute l'aide est aussi dans l'app : menu **Aide › Aide de Player**.
+
+---
+
+## 🔒 Confidentialité
+
+* Pas de compte, pas de publicité, aucune statistique d'utilisation.
+* Player ne contacte Internet que pour ce que tu écoutes, et pour tes recherches : radios ([radio-browser.info](https://www.radio-browser.info)), podcasts et pochettes (annuaire Apple, [MusicBrainz](https://musicbrainz.org)).
+* Tes données restent sur ton Mac :
+
+| Quoi | Où |
+|---|---|
+| Radios | `~/Music/Radios` (lisible par VLC) |
+| Podcasts | `~/Music/Podcasts` (OPML) |
+| Cache des albums et pochettes | `~/Library/Application Support/Player` |
+| Copies hors ligne | le dossier de ton choix |
+
+---
+
+## 🛠️ Compiler Player soi-même
+
+Pas besoin de Xcode, les outils en ligne de commande d'Apple suffisent :
+
+```sh
+xcode-select --install
+git clone https://github.com/olivier-utopiaz/player.git
+cd player
+zsh build.sh install
+```
+
+L'app compilée est copiée dans `/Applications` et s'ouvre sans autorisation supplémentaire, puisqu'elle a été fabriquée sur ton Mac.
+
+```
+Sources/Player/
+  PlayerApp.swift   fenêtres, menus, barre des menus
+  Core/             moteur audio, Chromecast, réveil, pochettes, réglages
+  Radios/           stations, playlists, annuaire mondial
+  Albums/           dossiers de musique, hors ligne, Plex, pochettes en ligne
+  Podcasts/         OPML, flux RSS, annuaire
+  Views/            interface SwiftUI
+```
+
+---
+
+## 🗺️ Et ensuite ?
+
+* Publication sur le **Mac App Store** si l'app trouve son public
+* Une version **iPhone et iPad**
+* Tes idées : ouvre une [issue](../../issues) pour signaler un bug ou proposer une fonction
+
+---
+
+## 👥 Crédits
+
+Conçu par **Olivier** ([utopiaz.net](https://utopiaz.net)), développé avec **Claude**, l'IA d'[Anthropic](https://www.anthropic.com).
+
+## 📄 Licence
+
+Player est un logiciel libre sous licence **[GNU GPL v3](LICENSE)** : tu peux l'utiliser, l'étudier, le modifier et le partager, à condition que toute version redistribuée reste libre, sous la même licence, avec ses sources et la mention des auteurs.
+
+Spotify, Apple Music, AirPlay, Chromecast et Plex sont des marques de leurs propriétaires respectifs. Player n'est affilié à aucun d'eux.

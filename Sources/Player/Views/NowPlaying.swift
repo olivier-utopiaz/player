@@ -1,0 +1,852 @@
+import SwiftUI
+import AVKit
+
+/// Pochette de ce qui joue.
+struct NowArtwork: View {
+    @EnvironmentObject private var engine: AudioEngine
+
+    var body: some View {
+        ZStack {
+            if let cover = engine.cover {
+                if engine.track == nil && engine.isLive {
+                    LogoImage(image: cover)
+                } else {
+                    Image(nsImage: cover).resizable().scaledToFill()
+                }
+            } else if let s = engine.station {
+                StationArtwork(station: s)
+            } else if let c = engine.current {
+                Placeholder(text: c.title, seed: c.subtitle)
+            } else {
+                LinearGradient(colors: [Color.gray.opacity(0.5), Color.gray.opacity(0.25)], startPoint: .top, endPoint: .bottom)
+                Image(systemName: "music.note").font(.system(size: 22, weight: .light)).foregroundStyle(.white.opacity(0.8))
+            }
+        }
+        .aspectRatio(1, contentMode: .fit)
+    }
+}
+
+/// Fond flou tiré de la pochette.
+struct Backdrop: View {
+    @EnvironmentObject private var engine: AudioEngine
+    var blur: CGFloat = 80
+
+    var body: some View {
+        ZStack {
+            Color.black
+            if let cover = engine.cover {
+                Image(nsImage: cover).resizable().scaledToFill()
+                    .blur(radius: blur).saturation(1.5).opacity(0.85)
+            } else {
+                LinearGradient(colors: [Theme.accent.opacity(0.7), Color(red: 0.25, green: 0.1, blue: 0.4)],
+                               startPoint: .topLeading, endPoint: .bottomTrailing)
+            }
+            Color.black.opacity(0.35)
+        }
+        .clipped()
+    }
+}
+
+/// Fond transparent qui déplace la fenêtre quand on le fait glisser.
+/// Entièrement en SwiftUI, pour rester sous les boutons et les textes.
+struct WindowDragBackground: View {
+    final class DragState { var mouse = NSPoint.zero; var origin = NSPoint.zero; var window: NSWindow? }
+    @ViewState var state = DragState()
+
+    var body: some View {
+        Color.black.opacity(0.001)
+            .contentShape(Rectangle())
+            .gesture(DragGesture(minimumDistance: 1)
+                .onChanged { _ in
+                    let m = NSEvent.mouseLocation
+                    if state.window == nil {
+                        let n = NSWindow.windowNumber(at: m, belowWindowWithWindowNumber: 0)
+                        state.window = NSApp.window(withWindowNumber: n)
+                        state.mouse = m
+                        state.origin = state.window?.frame.origin ?? .zero
+                    }
+                    guard let w = state.window, !w.styleMask.contains(.fullScreen) else { return }
+                    w.setFrameOrigin(NSPoint(x: state.origin.x + m.x - state.mouse.x, y: state.origin.y + m.y - state.mouse.y))
+                }
+                .onEnded { _ in state.window = nil })
+    }
+}
+
+@MainActor
+struct NowLines {
+    static func primary(_ e: AudioEngine) -> String {
+        if let t = e.track { return t.title }
+        return e.current?.title ?? "Rien en lecture"
+    }
+
+    static func secondary(_ e: AudioEngine) -> String {
+        if let m = e.errorMessage { return m }
+        guard let c = e.current else { return "Choisis une radio, un album ou un podcast" }
+        if let t = e.track { return c.kind == .radio ? "\(t.artist) · \(c.title)" : t.artist }
+        if let p = e.program { return "\(p) · \(c.title)" }
+        if e.isLoading && e.isPlaying { return "Connexion…" }
+        if c.kind == .radio { return e.isPlaying ? c.subtitle : "Arrêtée · \(c.subtitle)" }
+        return c.subtitle
+    }
+
+    static func links(_ e: AudioEngine) -> (URL?, URL?)? {
+        if let t = e.track { return (t.spotifyURL, t.appleMusicURL) }
+        if let c = e.current, c.kind == .track {
+            let q = "\(c.subtitle.components(separatedBy: " · ").first ?? "") \(c.title)"
+            return (Links.spotify(q), Links.appleMusic(q))
+        }
+        return nil
+    }
+}
+
+// MARK: - Sorties audio : AirPlay et Chromecast
+
+struct AirPlayButton: NSViewRepresentable {
+    let player: AVPlayer
+
+    func makeNSView(context: Context) -> AVRoutePickerView {
+        let v = AVRoutePickerView()
+        v.player = player
+        v.isRoutePickerButtonBordered = false
+        v.toolTip = "AirPlay : enceintes, Apple TV, HomePod"
+        return v
+    }
+
+    func updateNSView(_ v: AVRoutePickerView, context: Context) { v.player = player }
+}
+
+struct CastButton: View {
+    @EnvironmentObject private var cast: CastManager
+
+    var body: some View {
+        Menu {
+            Section("Chromecast et Google Cast") {
+                if cast.devices.isEmpty { Text("Recherche d'appareils sur le réseau…") }
+                ForEach(cast.devices) { d in
+                    Button {
+                        if cast.active == d { cast.disconnect() } else { cast.connect(d) }
+                    } label: {
+                        if cast.active == d { Label(d.name, systemImage: "checkmark") } else { Text(d.name) }
+                    }
+                }
+            }
+            if cast.active != nil {
+                Divider()
+                Button("Revenir sur ce Mac") { cast.disconnect() }
+            }
+        } label: {
+            Image(systemName: cast.active == nil ? "tv" : "tv.fill")
+        }
+        .menuStyle(.borderlessButton)
+        .menuIndicator(.hidden)
+        .fixedSize()
+        .tint(cast.active == nil ? .secondary : Theme.accent)
+        .help(cast.active.map { "Diffusion sur \($0.name)" } ?? "Diffuser sur un Chromecast")
+        .onAppear { cast.startDiscovery() }
+    }
+}
+
+struct OutputButtons: View {
+    @EnvironmentObject private var engine: AudioEngine
+    var body: some View {
+        HStack(spacing: 4) {
+            AirPlayButton(player: engine.player).frame(width: 26, height: 26)
+            CastButton().frame(height: 26)
+        }
+    }
+}
+
+/// Bandeau « diffusion sur… » quand le son part ailleurs.
+struct CastBanner: View {
+    @EnvironmentObject private var cast: CastManager
+    var body: some View {
+        if let d = cast.active {
+            HStack(spacing: 6) {
+                Image(systemName: "tv.fill")
+                Text("Diffusion sur \(d.name)").lineLimit(1)
+            }
+            .font(.system(size: 11, weight: .semibold))
+            .padding(.horizontal, 9).padding(.vertical, 4)
+            .background(Capsule().fill(Theme.accent.opacity(0.9)))
+            .foregroundStyle(.white)
+        }
+    }
+}
+
+// MARK: - Barre de lecture
+
+struct NowPlayingBar: View {
+    @EnvironmentObject private var engine: AudioEngine
+    @Environment(\.openWindow) private var openWindow
+
+    var body: some View {
+        HStack(spacing: 14) {
+            Button { if engine.current != nil { openWindow(id: "player") } } label: {
+                HStack(spacing: 11) {
+                    NowArtwork()
+                        .frame(width: 46, height: 46)
+                        .clipShape(RoundedRectangle(cornerRadius: 7, style: .continuous))
+                        .shadow(color: .black.opacity(0.25), radius: 4, y: 2)
+                    VStack(alignment: .leading, spacing: 3) {
+                        HStack(spacing: 6) {
+                            if engine.isLive && engine.isPlaying && !engine.isLoading { LiveBadge() }
+                            Text(NowLines.primary(engine)).font(.system(size: 13, weight: .semibold)).lineLimit(1)
+                        }
+                        Text(NowLines.secondary(engine))
+                            .font(.system(size: 11.5))
+                            .foregroundStyle(engine.errorMessage == nil ? AnyShapeStyle(.secondary) : AnyShapeStyle(Color.orange))
+                            .lineLimit(1)
+                    }
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .frame(minWidth: 200, maxWidth: 330, alignment: .leading)
+            .help("Ouvrir le grand lecteur")
+
+            Spacer(minLength: 4)
+            VStack(spacing: 2) {
+                TransportControls()
+                if !engine.isLive, engine.current != nil, engine.duration > 0 { Scrubber().frame(width: 380) }
+            }
+            Spacer(minLength: 4)
+
+            HStack(spacing: 0) {
+                CastBanner().padding(.trailing, 6)
+                FavoriteButton()
+                ShareButton()
+                MusicLinkButtons()
+                OutputButtons().padding(.horizontal, 2)
+                SleepTimerButton().padding(.horizontal, 2)
+                AlarmButton()
+                VolumeControl(width: 76).padding(.horizontal, 4)
+                IconButton(symbol: "pip.enter", size: 13, help: "Mini lecteur") { openWindow(id: "mini") }
+                IconButton(symbol: "party.popper", size: 13, help: "Mode soirée (plein écran)") { openWindow(id: "party") }
+                IconButton(symbol: "arrow.up.left.and.arrow.down.right", size: 12, help: "Grand lecteur") {
+                    if engine.current != nil { openWindow(id: "player") }
+                }
+            }
+        }
+        .padding(.horizontal, 16)
+        .frame(height: 70)
+        .background(.regularMaterial)
+        .overlay(alignment: .top) { Divider() }
+    }
+}
+
+// MARK: - Boutons de fenêtre (plein écran, retour)
+
+struct WindowButtons: View {
+    @Environment(\.openWindow) private var openWindow
+    @Environment(\.dismissWindow) private var dismissWindow
+    let id: String
+    @ViewState var fullScreen = false
+
+    var body: some View {
+        HStack(spacing: 2) {
+            IconButton(symbol: fullScreen ? "arrow.down.right.and.arrow.up.left" : "arrow.up.left.and.arrow.down.right",
+                       size: 13, help: fullScreen ? "Quitter le plein écran (revenir en fenêtre)" : "Plein écran") {
+                NSApp.keyWindow?.toggleFullScreen(nil)
+            }
+            IconButton(symbol: "macwindow", size: 13, help: "Revenir à la fenêtre principale") {
+                if fullScreen { NSApp.keyWindow?.toggleFullScreen(nil) }
+                dismissWindow(id: id)
+                openWindow(id: "main")
+            }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: NSWindow.didEnterFullScreenNotification)) { n in
+            if (n.object as? NSWindow)?.isKeyWindow == true { fullScreen = true }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: NSWindow.didExitFullScreenNotification)) { n in
+            if (n.object as? NSWindow)?.isKeyWindow == true { fullScreen = false }
+        }
+    }
+}
+
+// MARK: - Grand lecteur
+
+struct PlayerWindowView: View {
+    @EnvironmentObject private var engine: AudioEngine
+    @EnvironmentObject private var settings: AppSettings
+    @EnvironmentObject private var local: LocalLibrary
+    @EnvironmentObject private var plex: PlexLibrary
+    @EnvironmentObject private var store: StationStore
+    @Environment(\.openWindow) private var openWindow
+
+    private var showsQueue: Bool { engine.context != nil || engine.queue.count > 1 }
+
+    var body: some View {
+        GeometryReader { geo in
+            let suggestions = Recommender.suggestions(engine: engine, local: local, plex: plex, stations: store.stations)
+            let showSuggestions = !suggestions.items.isEmpty && geo.size.height > 700
+            // La pochette s'adapte à la hauteur de la fenêtre, pour que tout tienne sans déborder.
+            let reserved: CGFloat = 330 + (showSuggestions ? 215 : 0) + (settings.visualizer ? 40 : 0)
+            let art = min(340, max(140, geo.size.height - reserved))
+
+            VStack(spacing: 0) {
+                ZStack {
+                    CastBanner()
+                    HStack(spacing: 2) {
+                        Spacer()
+                        IconButton(symbol: "party.popper", size: 13, help: "Mode soirée") { openWindow(id: "party") }
+                        WindowButtons(id: "player")
+                    }
+                }
+                .frame(height: 30)
+                .padding(.horizontal, 16).padding(.top, 8)
+
+                Spacer(minLength: 0)
+                HStack(alignment: .center, spacing: 44) {
+                    controls(art: art)
+                    if showsQueue && geo.size.width > 900 {
+                        QueuePanel().frame(width: min(440, geo.size.width * 0.38), height: min(art + 200, geo.size.height - reserved + 180))
+                    }
+                }
+                .padding(.horizontal, 34)
+                Spacer(minLength: 0)
+
+                if showSuggestions {
+                    SuggestionsRow(title: suggestions.title, items: suggestions.items).padding(.bottom, 20)
+                }
+            }
+            .frame(width: geo.size.width, height: geo.size.height)
+        }
+        .background {
+            ZStack {
+                Backdrop()
+                WindowDragBackground()
+            }
+            .ignoresSafeArea()
+        }
+        .environment(\.colorScheme, .dark)
+        .frame(minWidth: 640, minHeight: 560)
+        .background(WindowConfigurator { w in
+            w.titlebarAppearsTransparent = true
+            w.titleVisibility = .hidden
+            w.backgroundColor = .black
+        })
+    }
+
+    private func controls(art: CGFloat) -> some View {
+        VStack(spacing: 0) {
+            NowArtwork()
+                .frame(width: art, height: art)
+                .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .shadow(color: .black.opacity(0.45), radius: 30, y: 16)
+                .scaleEffect(engine.isPlaying ? 1 : 0.95)
+                .animation(.spring(duration: 0.45, bounce: 0.25), value: engine.isPlaying)
+            VStack(spacing: 5) {
+                HStack(spacing: 6) {
+                    if engine.isLive && engine.isPlaying && !engine.isLoading { LiveBadge() }
+                    Text(NowLines.primary(engine)).font(.system(size: 22, weight: .bold)).lineLimit(2)
+                }
+                Text(NowLines.secondary(engine)).font(.system(size: 14))
+                    .foregroundStyle(engine.errorMessage == nil ? AnyShapeStyle(.secondary) : AnyShapeStyle(Color.orange))
+                    .lineLimit(2)
+            }
+            .multilineTextAlignment(.center)
+            .padding(.top, 18)
+            if settings.visualizer {
+                Visualizer(active: engine.isPlaying && !engine.isLoading, bars: 36, color: .white)
+                    .frame(width: 300, height: 28).padding(.top, 12)
+                    .opacity(engine.isPlaying && !engine.isLoading ? 1 : 0)
+            }
+            if !engine.isLive, engine.duration > 0 { Scrubber().frame(width: 360).padding(.top, 10) }
+            TransportControls(large: true).padding(.top, 10)
+            VolumeControl(width: 190).padding(.top, 10)
+            HStack(spacing: 4) {
+                FavoriteButton(size: 15)
+                ShareButton(size: 15)
+                MusicLinkButtons(size: 15)
+                OutputButtons()
+            }
+            .padding(.top, 8)
+        }
+        .frame(width: 400)
+    }
+}
+
+/// Liste des morceaux de l'album (ou des épisodes) et ajout à la bibliothèque.
+struct QueuePanel: View {
+    @EnvironmentObject private var engine: AudioEngine
+    @EnvironmentObject private var local: LocalLibrary
+    @EnvironmentObject private var plex: PlexLibrary
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            header
+            ScrollViewReader { proxy in
+                ScrollView {
+                    LazyVStack(spacing: 2) {
+                        ForEach(Array(engine.queue.enumerated()), id: \.offset) { i, item in
+                            QueueRow(index: i, item: item, current: i == engine.queueIndex)
+                                .id(i)
+                        }
+                    }
+                }
+                .onAppear { proxy.scrollTo(engine.queueIndex, anchor: .center) }
+                .onChange(of: engine.queueIndex) { _, i in withAnimation { proxy.scrollTo(i, anchor: .center) } }
+            }
+            .frame(maxHeight: 400)
+        }
+        .padding(16)
+        .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(.black.opacity(0.28)))
+    }
+
+    @ViewBuilder private var header: some View {
+        switch engine.context {
+        case .localAlbum(let id):
+            if let a = local.album(id: id) {
+                AlbumHeader(title: a.title, subtitle: a.artist + (a.genre.map { " · \($0)" } ?? ""),
+                            saved: local.isSaved(a)) { local.toggleSaved(a) }
+            }
+        case .plexAlbum(let a):
+            AlbumHeader(title: a.title, subtitle: a.artist + (a.genres?.first.map { " · \($0)" } ?? ""),
+                        saved: plex.isSaved(a)) { plex.toggleSaved(a) }
+        case .podcast(let name):
+            Text(name).font(.headline)
+        case .none:
+            Text("À suivre").font(.headline)
+        }
+    }
+}
+
+struct AlbumHeader: View {
+    let title: String
+    let subtitle: String
+    let saved: Bool
+    let toggle: () -> Void
+
+    var body: some View {
+        HStack(alignment: .center) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title).font(.system(size: 16, weight: .bold)).lineLimit(1)
+                Text(subtitle).font(.callout).foregroundStyle(.secondary).lineLimit(1)
+            }
+            Spacer()
+            Button(action: toggle) {
+                Label(saved ? "Dans ma bibliothèque" : "Ajouter à ma bibliothèque", systemImage: saved ? "heart.fill" : "heart")
+                    .font(.system(size: 12, weight: .semibold))
+                    .padding(.horizontal, 10).padding(.vertical, 6)
+                    .background(Capsule().fill(saved ? Theme.accent : Color.white.opacity(0.14)))
+                    .foregroundStyle(.white)
+            }
+            .buttonStyle(.plain)
+        }
+    }
+}
+
+struct QueueRow: View {
+    @EnvironmentObject private var engine: AudioEngine
+    let index: Int
+    let item: MediaItem
+    let current: Bool
+    @ViewState var hover = false
+
+    var body: some View {
+        HStack(spacing: 10) {
+            Group {
+                if current && engine.isPlaying {
+                    Image(systemName: "waveform").symbolEffect(.variableColor.iterative).foregroundStyle(Theme.accent)
+                } else if hover {
+                    Image(systemName: "play.fill").foregroundStyle(.white)
+                } else {
+                    Text("\(index + 1)").foregroundStyle(.secondary).monospacedDigit()
+                }
+            }
+            .font(.system(size: 12))
+            .frame(width: 24)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(item.title).font(.system(size: 13, weight: current ? .semibold : .regular)).lineLimit(1)
+                    .foregroundStyle(current ? AnyShapeStyle(Theme.accent) : AnyShapeStyle(.primary))
+            }
+            Spacer()
+            Text(item.duration.map(formatTime) ?? "").font(.system(size: 11).monospacedDigit()).foregroundStyle(.secondary)
+        }
+        .padding(.horizontal, 8).padding(.vertical, 6)
+        .background(RoundedRectangle(cornerRadius: 8).fill(Color.white.opacity(current ? 0.1 : (hover ? 0.06 : 0))))
+        .contentShape(Rectangle())
+        .onTapGesture { engine.jump(to: index) }
+        .onHover { hover = $0 }
+    }
+}
+
+// MARK: - Suggestions façon Plexamp
+
+struct Suggestion: Identifiable {
+    let id: String
+    let title: String
+    let artist: String
+    let cover: String?
+    let local: LocalAlbum?
+    let plex: PlexAlbum?
+    let station: Station?
+}
+
+@MainActor
+enum Recommender {
+    static func suggestions(engine: AudioEngine, local: LocalLibrary, plex: PlexLibrary, stations: [Station],
+                            limit: Int = 14) -> (title: String, items: [Suggestion]) {
+        switch engine.context {
+        case .localAlbum(let id):
+            guard let a = local.album(id: id) else { return ("", []) }
+            return albums(genres: [a.genre].compactMap { $0 }, artist: a.artist, exclude: "l-" + a.id,
+                          local: local, plex: plex, limit: limit)
+        case .plexAlbum(let a):
+            return albums(genres: a.genres ?? [], artist: a.artist, exclude: "p-" + a.id, local: local, plex: plex, limit: limit)
+        case .podcast:
+            return ("", [])
+        case .none:
+            guard let s = engine.station else { return ("", []) }
+            var seen: Set<String> = [s.url]
+            let same = stations.filter {
+                (s.style.isEmpty ? $0.group == s.group : $0.style == s.style) && seen.insert($0.url).inserted
+            }
+            let items = same.prefix(limit).map {
+                Suggestion(id: "s-" + $0.url, title: $0.cleanTitle, artist: $0.group, cover: nil, local: nil, plex: nil, station: $0)
+            }
+            return (s.style.isEmpty ? "Autres radios · \(s.group)" : "Radios du même style · \(s.style)", Array(items))
+        }
+    }
+
+    private static func albums(genres: [String], artist: String, exclude: String, local: LocalLibrary, plex: PlexLibrary,
+                               limit: Int) -> (title: String, items: [Suggestion]) {
+        let wanted = Set(genres.map { $0.lowercased() })
+        var scored: [(Int, String, Suggestion)] = []
+        for a in local.albums where "l-" + a.id != exclude {
+            var score = 0
+            if let g = a.genre, wanted.contains(g.lowercased()) { score += 2 }
+            if a.artist.lowercased() == artist.lowercased() { score += 1 }
+            scored.append((score, Naming.hash(a.id + exclude),
+                           Suggestion(id: "l-" + a.id, title: a.title, artist: a.artist,
+                                      cover: local.coverURL(a),
+                                      local: a, plex: nil, station: nil)))
+        }
+        for a in plex.albums where "p-" + a.id != exclude {
+            var score = 0
+            if !wanted.isDisjoint(with: (a.genres ?? []).map { $0.lowercased() }) { score += 2 }
+            if a.artist.lowercased() == artist.lowercased() { score += 1 }
+            scored.append((score, Naming.hash(a.id + exclude),
+                           Suggestion(id: "p-" + a.id, title: a.title, artist: a.artist, cover: plex.artworkURL(a),
+                                      local: nil, plex: a, station: nil)))
+        }
+        scored.sort { $0.0 != $1.0 ? $0.0 > $1.0 : $0.1 < $1.1 }
+        var seen = Set<String>()
+        scored = scored.filter { seen.insert($0.2.id).inserted }
+        let title = genres.first.map { "Dans le même style · \($0)" } ?? "Tu pourrais aimer"
+        return (title, scored.prefix(limit).map { $0.2 })
+    }
+}
+
+struct SuggestionsRow: View {
+    let title: String
+    let items: [Suggestion]
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text(title).font(.system(size: 15, weight: .bold)).padding(.horizontal, 34)
+            ScrollView(.horizontal, showsIndicators: false) {
+                LazyHStack(spacing: 16) {
+                    ForEach(items) { SuggestionTile(item: $0) }
+                }
+                .padding(.horizontal, 34)
+            }
+            .frame(height: 170)
+        }
+    }
+}
+
+struct SuggestionTile: View {
+    @EnvironmentObject private var engine: AudioEngine
+    @EnvironmentObject private var local: LocalLibrary
+    @EnvironmentObject private var plex: PlexLibrary
+    let item: Suggestion
+    @ViewState var hover = false
+
+    var body: some View {
+        Tile(title: item.title, subtitle: item.artist, hover: hover) {
+            if let s = item.station { StationArtwork(station: s) } else { RemoteArtwork(url: item.cover, fallback: item.title) }
+        }
+        .frame(width: 118)
+        .contentShape(Rectangle())
+        .onTapGesture { play() }
+        .onHover { h in withAnimation(.easeOut(duration: 0.15)) { hover = h } }
+        .help("Écouter")
+    }
+
+    private func play() {
+        if let s = item.station { engine.play(station: s) }
+        else if let a = item.local { engine.play(local.items(a), context: .localAlbum(a.id)) }
+        else if let a = item.plex {
+            Task {
+                let tracks = await plex.tracks(of: a)
+                engine.play(plex.items(for: a, tracks: tracks), context: .plexAlbum(a))
+            }
+        }
+    }
+}
+
+// MARK: - Mini lecteur (façon Apple Music)
+
+struct MiniPlayerView: View {
+    @EnvironmentObject private var engine: AudioEngine
+    @EnvironmentObject private var settings: AppSettings
+    @Environment(\.openWindow) private var openWindow
+    @Environment(\.dismissWindow) private var dismissWindow
+    @ViewState var hover = false
+
+    var body: some View {
+        VStack(spacing: 0) {
+            HStack(spacing: 10) {
+                NowArtwork()
+                    .frame(width: 38, height: 38)
+                    .clipShape(RoundedRectangle(cornerRadius: 5, style: .continuous))
+                    .shadow(color: .black.opacity(0.35), radius: 3, y: 1)
+                    .onTapGesture(count: 2) { openWindow(id: "player") }
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(NowLines.primary(engine)).font(.system(size: 13, weight: .semibold)).lineLimit(1)
+                    Text(miniSubtitle).font(.system(size: 12)).foregroundStyle(.secondary).lineLimit(1)
+                }
+                Spacer(minLength: 0)
+                if hover {
+                    HStack(spacing: 0) {
+                        Menu {
+                            Button("Grand lecteur") { openWindow(id: "player") }
+                            Button("Fenêtre principale") { openWindow(id: "main") }
+                            Divider()
+                            Toggle("Toujours au premier plan", isOn: $settings.miniOnTop)
+                            Menu("Arrêt programmé") { SleepTimerMenuItems() }
+                            Divider()
+                            Button("Fermer le mini lecteur") { dismissWindow(id: "mini") }
+                        } label: { Image(systemName: "ellipsis") }
+                        .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
+                        .frame(width: 26)
+                        IconButton(symbol: "list.bullet", size: 12, help: "Grand lecteur et liste des morceaux") { openWindow(id: "player") }
+                        AirPlayButton(player: engine.player).frame(width: 24, height: 24)
+                        CastButton().frame(width: 26)
+                    }
+                    .padding(.horizontal, 4)
+                    .background(Capsule().fill(Color.white.opacity(0.08)))
+                    .transition(.opacity)
+                }
+            }
+
+            MiniTimeline(engine: engine, clock: engine.clock)
+                .padding(.top, 12)
+
+            HStack {
+                IconButton(symbol: "shuffle", size: 12, help: "Lecture aléatoire", active: engine.shuffled) { engine.toggleShuffle() }
+                    .disabled(engine.isLive || engine.queue.count < 2)
+                Spacer()
+                HStack(spacing: 20) {
+                    MiniButton(symbol: "backward.fill", size: 17) { engine.previous() }.help("Précédent")
+                    MiniButton(symbol: engine.isPlaying ? (engine.isLive ? "stop.fill" : "pause.fill") : "play.fill", size: 24) {
+                        engine.togglePlay()
+                    }
+                    .help(engine.isPlaying ? "Pause" : "Lecture")
+                    MiniButton(symbol: "forward.fill", size: 17) { engine.next() }.help("Suivant")
+                }
+                Spacer()
+                IconButton(symbol: engine.repeatMode == .one ? "repeat.1" : "repeat", size: 12, help: "Répéter",
+                           active: engine.repeatMode != .off) { engine.cycleRepeat() }
+                    .disabled(engine.isLive)
+            }
+            .padding(.top, 2)
+        }
+        .padding(.horizontal, 14).padding(.top, 12).padding(.bottom, 8)
+        .frame(width: 330, height: 128)
+        .background {
+            ZStack {
+                Backdrop(blur: 50).opacity(0.55)
+                Rectangle().fill(.ultraThinMaterial)
+                WindowDragBackground()
+            }
+        }
+        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .environment(\.colorScheme, .dark)
+        .onHover { h in withAnimation(.easeOut(duration: 0.15)) { hover = h } }
+        .background(WindowConfigurator { w in
+            w.level = settings.miniOnTop ? .floating : .normal
+            w.titlebarAppearsTransparent = true
+            w.titleVisibility = .hidden
+            w.isOpaque = false
+            w.backgroundColor = .clear
+            w.hasShadow = true
+            // Comme Apple Music : les boutons de fenêtre n'apparaissent qu'au survol, sur la pochette.
+            for b in [NSWindow.ButtonType.closeButton, .miniaturizeButton, .zoomButton] {
+                w.standardWindowButton(b)?.isHidden = !hover
+            }
+            w.standardWindowButton(.zoomButton)?.isEnabled = false
+            w.collectionBehavior.insert(.canJoinAllSpaces)
+        })
+    }
+
+    private var miniSubtitle: String {
+        if let m = engine.errorMessage { return m }
+        guard let c = engine.current else { return "Choisis une radio, un album ou un podcast" }
+        if let t = engine.track { return c.kind == .radio ? "\(t.artist) — \(c.title)" : t.artist }
+        if c.kind == .radio { return engine.program ?? c.subtitle }
+        return c.subtitle.replacingOccurrences(of: " · ", with: " — ")
+    }
+}
+
+/// Bouton de transport sans cercle, comme dans Apple Music.
+struct MiniButton: View {
+    let symbol: String
+    var size: CGFloat
+    let action: () -> Void
+    @ViewState var pressed = false
+    @ViewState var hover = false
+
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: symbol)
+                .font(.system(size: size, weight: .semibold))
+                .foregroundStyle(.primary.opacity(hover ? 1 : 0.88))
+                .frame(width: size * 1.6, height: size * 1.4)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .onHover { hover = $0 }
+    }
+}
+
+/// Barre de temps du mini lecteur : écoulé à gauche, restant à droite.
+struct MiniTimeline: View {
+    @ObservedObject var engine: AudioEngine
+    @ObservedObject var clock: PlaybackClock
+
+    var body: some View {
+        VStack(spacing: 2) {
+            if engine.isLive || engine.duration <= 0 {
+                ZStack {
+                    Capsule().fill(Color.primary.opacity(0.16)).frame(height: 3.5)
+                    if engine.isLive && engine.isPlaying { LiveBadge() }
+                }
+                .frame(height: 14)
+            } else {
+                ThinSlider(value: clock.position, range: 0...max(1, engine.duration),
+                           onChange: { _ in }, onCommit: { engine.seek(to: $0) })
+                HStack {
+                    Text(formatTime(clock.position))
+                    Spacer()
+                    Text("-" + formatTime(max(0, engine.duration - clock.position)))
+                }
+                .font(.system(size: 10, weight: .medium).monospacedDigit())
+                .foregroundStyle(.secondary)
+            }
+        }
+    }
+}
+
+struct MiniProgress: View {
+    @ObservedObject var engine: AudioEngine
+    @ObservedObject var clock: PlaybackClock
+    var body: some View {
+        ThinSlider(value: clock.position, range: 0...max(1, engine.duration),
+                   onChange: { _ in }, onCommit: { engine.seek(to: $0) })
+    }
+}
+
+// MARK: - Mode soirée
+
+struct PartyView: View {
+    @EnvironmentObject private var engine: AudioEngine
+    @Environment(\.dismissWindow) private var dismissWindow
+    @ViewState var hover = false
+
+    var body: some View {
+        TimelineView(.animation(minimumInterval: 1 / 30, paused: false)) { ctx in
+            let t = ctx.date.timeIntervalSinceReferenceDate
+            let beat = engine.isPlaying ? (sin(t * 4.2) + 1) / 2 : 0
+            GeometryReader { geo in
+                ZStack {
+                    Backdrop()
+                    ForEach(0..<4, id: \.self) { i in
+                        let d = Double(i)
+                        Circle()
+                            .fill(Theme.party[i].gradient)
+                            .frame(width: geo.size.width * 0.55, height: geo.size.width * 0.55)
+                            .blur(radius: 120)
+                            .opacity(0.55)
+                            .offset(x: cos(t * (0.21 + d * 0.07) + d * 1.7) * geo.size.width * 0.32,
+                                    y: sin(t * (0.17 + d * 0.05) + d * 2.3) * geo.size.height * 0.30)
+                            .blendMode(.plusLighter)
+                    }
+                    Color.black.opacity(0.25)
+                    WindowDragBackground()
+
+                    HStack(spacing: geo.size.width * 0.05) {
+                        NowArtwork()
+                            .frame(width: geo.size.height * 0.48, height: geo.size.height * 0.48)
+                            .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+                            .shadow(color: .black.opacity(0.5), radius: 40, y: 20)
+                            .scaleEffect(1 + 0.025 * beat)
+                            .rotation3DEffect(.degrees(sin(t * 0.5) * 6), axis: (x: 0.2, y: 1, z: 0))
+                        VStack(alignment: .leading, spacing: 14) {
+                            if engine.isLive { LiveBadge().scaleEffect(1.6, anchor: .leading) }
+                            Text(NowLines.primary(engine))
+                                .font(.system(size: min(64, geo.size.width * 0.042), weight: .heavy))
+                                .lineLimit(3)
+                            Text(NowLines.secondary(engine))
+                                .font(.system(size: min(30, geo.size.width * 0.02), weight: .medium))
+                                .foregroundStyle(.white.opacity(0.75)).lineLimit(2)
+                            Visualizer(active: engine.isPlaying && !engine.isLoading, bars: 48, color: .white)
+                                .frame(height: geo.size.height * 0.14).padding(.top, 20)
+                        }
+                        .frame(maxWidth: geo.size.width * 0.42, alignment: .leading)
+                    }
+
+                    VStack {
+                        HStack {
+                            Text(ctx.date, style: .time)
+                                .font(.system(size: 22, weight: .semibold).monospacedDigit())
+                                .foregroundStyle(.white.opacity(0.6))
+                            Spacer()
+                            if hover {
+                                HStack(spacing: 10) {
+                                    TransportControls()
+                                    WindowButtons(id: "party")
+                                    IconButton(symbol: "xmark", size: 14, help: "Quitter le mode soirée (Échap)") {
+                                        dismissWindow(id: "party")
+                                    }
+                                }
+                                .padding(8)
+                                .background(Capsule().fill(.black.opacity(0.4)))
+                            }
+                        }
+                        Spacer()
+                    }
+                    .padding(30)
+                }
+                .frame(width: geo.size.width, height: geo.size.height)
+            }
+        }
+        .ignoresSafeArea()
+        .environment(\.colorScheme, .dark)
+        .foregroundStyle(.white)
+        .onHover { h in withAnimation { hover = h } }
+        .onExitCommand { dismissWindow(id: "party") }
+        .frame(minWidth: 900, minHeight: 560)
+        .background(PartyFullScreen())
+    }
+}
+
+/// Passe la fenêtre du mode soirée en plein écran une seule fois, à l'ouverture.
+struct PartyFullScreen: NSViewRepresentable {
+    final class Coordinator { var done = false }
+    func makeCoordinator() -> Coordinator { Coordinator() }
+    func makeNSView(context: Context) -> NSView {
+        let v = NSView()
+        let c = context.coordinator
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+            guard !c.done, let w = v.window else { return }
+            c.done = true
+            w.titlebarAppearsTransparent = true
+            w.titleVisibility = .hidden
+            if !w.styleMask.contains(.fullScreen) { w.toggleFullScreen(nil) }
+        }
+        return v
+    }
+    func updateNSView(_ nsView: NSView, context: Context) {}
+}
