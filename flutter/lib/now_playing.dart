@@ -1,0 +1,395 @@
+// Grand lecteur, dans l'esprit de Musique : fond aux couleurs de la pochette, barre fine avec temps écoulé
+// et restant, EN DIRECT pour les radios, vitesse, minuteur, réveil, file d'attente.
+
+import 'dart:io';
+
+import 'package:flutter/material.dart';
+
+import 'alarm.dart';
+import 'models.dart';
+import 'player.dart';
+import 'stores.dart';
+import 'ui.dart';
+
+class NowPlayingPage extends StatelessWidget {
+  const NowPlayingPage({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: Listenable.merge([player, stations]),
+      builder: (context, _) {
+        final c = player.current;
+        final tint = player.tint;
+        final top = tint?.$1 ?? const Color(0xFF2A2A2E);
+        final bottom = tint?.$2 ?? const Color(0xFF121214);
+        return Theme(
+          data: ThemeData(brightness: Brightness.dark, colorSchemeSeed: const Color(0xFFD61A3C), useMaterial3: true),
+          child: Scaffold(
+            backgroundColor: bottom,
+            body: AnimatedContainer(
+              duration: const Duration(milliseconds: 600),
+              decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [top, bottom])),
+              child: SafeArea(
+                child: c == null
+                    ? const Center(child: Text('Choisis une radio, un album ou un podcast pour commencer.'))
+                    : LayoutBuilder(builder: (context, box) {
+                        // Largeur utile fixe, centrée : rien ne déborde, même sur un grand écran Windows.
+                        final width = (box.maxWidth - 64).clamp(200.0, 460.0);
+                        return Center(
+                          child: SizedBox(
+                            width: width,
+                            child: Column(children: [
+                              Align(
+                                alignment: Alignment.centerLeft,
+                                child: IconButton(
+                                    tooltip: 'Fermer',
+                                    icon: const Icon(Icons.keyboard_arrow_down, size: 30),
+                                    onPressed: () => Navigator.pop(context)),
+                              ),
+                              const Spacer(),
+                              _artwork(width, c),
+                              const Spacer(),
+                              _titles(context, c),
+                              if (player.error != null)
+                                Padding(
+                                  padding: const EdgeInsets.only(top: 6),
+                                  child: Text(player.error!, style: const TextStyle(color: Colors.white70, fontSize: 13)),
+                                ),
+                              const SizedBox(height: 18),
+                              c.kind == MediaKind.radio ? _LiveBar(program: player.program) : const _ScrubBar(),
+                              const SizedBox(height: 14),
+                              _controls(c),
+                              if (Platform.isWindows) ...[const SizedBox(height: 14), _volume()],
+                              const SizedBox(height: 16),
+                              _bottomBar(context, c),
+                              const SizedBox(height: 8),
+                            ]),
+                          ),
+                        );
+                      }),
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  /// Grande quand ça joue, plus petite en pause, comme dans Musique.
+  Widget _artwork(double width, Media c) {
+    final side = player.isPlaying ? width : width * 0.78;
+    return SizedBox(
+      width: width,
+      height: width,
+      child: Center(
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 450),
+          curve: Curves.easeOutBack,
+          width: side,
+          height: side,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(12),
+            boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: player.isPlaying ? 0.4 : 0.2), blurRadius: player.isPlaying ? 28 : 12, offset: const Offset(0, 12))],
+          ),
+          child: Art(url: player.coverUrl, label: c.title, size: side, radius: 12),
+        ),
+      ),
+    );
+  }
+
+  Widget _titles(BuildContext context, Media c) {
+    final t = player.track;
+    final s = c.station;
+    return Row(children: [
+      Expanded(
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(t?.title ?? c.title, maxLines: 1, overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: Colors.white)),
+          Text(t?.artist ?? c.subtitle, maxLines: 1, overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontSize: 22, color: Colors.white60)),
+        ]),
+      ),
+      if (s != null && stations.contains(s.url))
+        IconButton(
+          tooltip: stations.isFavorite(s) ? 'Retirer des favoris' : 'Ajouter aux favoris',
+          icon: Icon(stations.isFavorite(s) ? Icons.star_rounded : Icons.star_outline_rounded, size: 28, color: Colors.white),
+          onPressed: () => stations.toggleFavorite(s),
+        ),
+      PopupMenuButton<String>(
+        tooltip: "Plus d'options",
+        icon: const Icon(Icons.more_horiz, color: Colors.white, size: 28),
+        onSelected: (v) {
+          switch (v) {
+            case 'add':
+              stations.add(s!);
+            case 'spotify':
+              openLink(t!.spotify);
+            case 'apple':
+              openLink(t!.appleMusic);
+            case 'played':
+              EpisodeProgress.markPlayed(c.id);
+            case 'notes':
+              showModalBottomSheet(
+                context: context,
+                isScrollControlled: true,
+                builder: (_) => DraggableScrollableSheet(
+                  expand: false,
+                  builder: (_, controller) => ListView(controller: controller, padding: const EdgeInsets.all(20), children: [
+                    Text(c.title, style: Theme.of(context).textTheme.titleLarge),
+                    const SizedBox(height: 12),
+                    Text(c.notes ?? ''),
+                  ]),
+                ),
+              );
+            case 'alarm':
+              Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AlarmPage()));
+          }
+        },
+        itemBuilder: (_) => [
+          if (s != null && !stations.contains(s.url)) const PopupMenuItem(value: 'add', child: Text('Ajouter à mes radios')),
+          if (t != null) const PopupMenuItem(value: 'spotify', child: Text('Ouvrir dans Spotify')),
+          if (t != null) const PopupMenuItem(value: 'apple', child: Text('Ouvrir dans Apple Music')),
+          if (c.kind == MediaKind.episode && (c.notes ?? '').isNotEmpty) const PopupMenuItem(value: 'notes', child: Text("Notes de l'épisode")),
+          if (c.kind == MediaKind.episode) const PopupMenuItem(value: 'played', child: Text('Marquer comme écouté')),
+          const PopupMenuItem(value: 'alarm', child: Text('Réveil')),
+        ],
+      ),
+    ]);
+  }
+
+  Widget _controls(Media c) {
+    final episode = c.kind == MediaKind.episode;
+    final playIcon = player.isPlaying ? (c.kind == MediaKind.radio ? Icons.stop_rounded : Icons.pause_rounded) : Icons.play_arrow_rounded;
+    return Row(children: [
+      Expanded(
+        child: IconButton(
+          iconSize: 40,
+          color: Colors.white,
+          tooltip: episode ? 'Reculer de 15 secondes' : 'Précédent',
+          icon: Icon(episode ? Icons.replay : Icons.fast_rewind_rounded),
+          onPressed: () => episode ? player.skip(-15) : player.previous(),
+        ),
+      ),
+      Expanded(
+        child: player.isLoading
+            ? const Center(child: SizedBox(width: 44, height: 44, child: CircularProgressIndicator(color: Colors.white)))
+            : IconButton(
+                iconSize: 64,
+                color: Colors.white,
+                tooltip: player.isPlaying ? 'Pause' : 'Écouter',
+                icon: Icon(playIcon),
+                onPressed: player.toggle,
+              ),
+      ),
+      Expanded(
+        child: IconButton(
+          iconSize: 40,
+          color: Colors.white,
+          tooltip: episode ? 'Avancer de 30 secondes' : 'Suivant',
+          icon: Icon(episode ? Icons.forward_30 : Icons.fast_forward_rounded),
+          onPressed: () => episode ? player.skip(30) : player.next(),
+        ),
+      ),
+    ]);
+  }
+
+  /// Volume de Player (Windows) ; sur Android, ce sont les boutons du téléphone.
+  Widget _volume() => Row(children: [
+        const Icon(Icons.volume_mute, size: 18, color: Colors.white60),
+        Expanded(
+          child: SliderTheme(
+            data: const SliderThemeData(
+              trackHeight: 6,
+              thumbShape: RoundSliderThumbShape(enabledThumbRadius: 0),
+              overlayShape: RoundSliderOverlayShape(overlayRadius: 14),
+              activeTrackColor: Colors.white70,
+              inactiveTrackColor: Colors.white24,
+            ),
+            child: Slider(value: player.volume, onChanged: player.setVolume),
+          ),
+        ),
+        const Icon(Icons.volume_up, size: 18, color: Colors.white60),
+      ]);
+
+  Widget _bottomBar(BuildContext context, Media c) {
+    Widget slot(Widget w) => Expanded(child: Center(child: w));
+    return IconTheme(
+      data: const IconThemeData(color: Colors.white70, size: 24),
+      child: Row(children: [
+        if (c.kind == MediaKind.episode) slot(_speedMenu()),
+        slot(_sleepMenu(c)),
+        if (c.kind == MediaKind.radio)
+          slot(IconButton(
+            tooltip: 'Réveil',
+            icon: const Icon(Icons.alarm),
+            onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AlarmPage())),
+          )),
+        if (c.kind != MediaKind.radio)
+          slot(IconButton(
+            tooltip: 'À suivre',
+            icon: const Icon(Icons.queue_music),
+            onPressed: player.queue.length < 2 ? null : () => _showQueue(context),
+          )),
+      ]),
+    );
+  }
+
+  Widget _speedMenu() => PopupMenuButton<double>(
+        tooltip: 'Vitesse de lecture',
+        onSelected: player.setRate,
+        itemBuilder: (_) => [
+          for (final r in const [0.75, 1.0, 1.25, 1.5, 1.75, 2.0])
+            CheckedPopupMenuItem(value: r, checked: r == player.rate, child: Text(speedLabel(r))),
+        ],
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+          decoration: BoxDecoration(border: Border.all(color: Colors.white54), borderRadius: BorderRadius.circular(20)),
+          child: Text(speedLabel(player.rate), style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.white)),
+        ),
+      );
+
+  static String speedLabel(double r) {
+    final s = r == r.roundToDouble() ? r.toStringAsFixed(0) : r.toString().replaceAll('.', ',');
+    return '$s×';
+  }
+
+  Widget _sleepMenu(Media c) => PopupMenuButton<int>(
+        tooltip: 'Minuteur',
+        onSelected: (m) {
+          if (m == 0) {
+            player.sleepAfter(null);
+          } else if (m == -1) {
+            player.sleepAtEndOfItem();
+          } else {
+            player.sleepAfter(m);
+          }
+        },
+        itemBuilder: (_) => [
+          if (player.sleepAt != null || player.sleepAtEnd) const PopupMenuItem(value: 0, child: Text('Désactiver le minuteur')),
+          if (c.kind != MediaKind.radio)
+            PopupMenuItem(value: -1, child: Text(c.kind == MediaKind.episode ? "À la fin de l'épisode" : 'À la fin du morceau')),
+          for (final m in const [5, 15, 30, 45, 60, 90]) PopupMenuItem(value: m, child: Text('Dans $m minutes')),
+        ],
+        child: Padding(
+          padding: const EdgeInsets.all(8),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            Icon(player.sleepAt == null && !player.sleepAtEnd ? Icons.bedtime_outlined : Icons.bedtime, color: Colors.white70),
+            if (player.sleepAt != null)
+              Padding(
+                padding: const EdgeInsets.only(left: 6),
+                child: Text(TimeOfDay.fromDateTime(player.sleepAt!).format(context), style: const TextStyle(color: Colors.white70, fontSize: 12)),
+              ),
+            if (player.sleepAtEnd) const Padding(padding: EdgeInsets.only(left: 6), child: Text('Fin', style: TextStyle(color: Colors.white70, fontSize: 12))),
+          ]),
+        ),
+      );
+
+  void _showQueue(BuildContext context) {
+    showModalBottomSheet(
+      context: context,
+      builder: (_) => ListenableBuilder(
+        listenable: player,
+        builder: (context, _) => ListView(children: [
+          const Padding(padding: EdgeInsets.all(16), child: Text('À suivre', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold))),
+          for (var i = 0; i < player.queue.length; i++)
+            ListTile(
+              leading: Art(url: player.queue[i].artwork, label: player.queue[i].title, size: 40, radius: 6),
+              title: Text(player.queue[i].title,
+                  maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontWeight: i == player.queueIndex ? FontWeight.bold : null)),
+              subtitle: Text(player.queue[i].subtitle, maxLines: 1, overflow: TextOverflow.ellipsis),
+              trailing: i == player.queueIndex ? const Icon(Icons.graphic_eq) : null,
+              enabled: i >= player.queueIndex,
+              onTap: () => player.jump(i),
+            ),
+        ]),
+      ),
+    );
+  }
+}
+
+/// Barre d'avancement fine, temps écoulé à gauche et restant à droite.
+class _ScrubBar extends StatefulWidget {
+  const _ScrubBar();
+
+  @override
+  State<_ScrubBar> createState() => _ScrubBarState();
+}
+
+class _ScrubBarState extends State<_ScrubBar> {
+  double? _drag;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: Listenable.merge([player.position, player.duration]),
+      builder: (context, _) {
+        final total = player.duration.value ?? Duration.zero;
+        final max = total.inMilliseconds > 0 ? total.inMilliseconds.toDouble() : 1.0;
+        final pos = (_drag ?? player.position.value.inMilliseconds.toDouble()).clamp(0.0, max);
+        final active = _drag != null;
+        return Column(children: [
+          SliderTheme(
+            data: SliderThemeData(
+              trackHeight: active ? 12 : 7,
+              thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 0),
+              overlayShape: const RoundSliderOverlayShape(overlayRadius: 14),
+              activeTrackColor: active ? Colors.white : Colors.white70,
+              inactiveTrackColor: Colors.white24,
+              trackShape: const RoundedRectSliderTrackShape(),
+            ),
+            child: Slider(
+              value: pos,
+              max: max,
+              onChanged: (v) => setState(() => _drag = v),
+              onChangeEnd: (v) {
+                player.seek(Duration(milliseconds: v.round()));
+                setState(() => _drag = null);
+              },
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 22),
+            child: Row(children: [
+              Text(formatDuration(Duration(milliseconds: pos.round())), style: const TextStyle(color: Colors.white60, fontSize: 12)),
+              const Spacer(),
+              if (player.current?.kind == MediaKind.episode && player.rate != 1)
+                Text(NowPlayingPage.speedLabel(player.rate), style: const TextStyle(color: Colors.white70, fontSize: 12, fontWeight: FontWeight.bold)),
+              const Spacer(),
+              Text(total.inMilliseconds > 0 ? '-${formatDuration(total - Duration(milliseconds: pos.round()))}' : '--:--',
+                  style: const TextStyle(color: Colors.white60, fontSize: 12)),
+            ]),
+          ),
+        ]);
+      },
+    );
+  }
+}
+
+/// Pour une radio : une barre pleine et la mention EN DIRECT.
+class _LiveBar extends StatelessWidget {
+  const _LiveBar({this.program});
+  final String? program;
+
+  @override
+  Widget build(BuildContext context) => Column(children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 14),
+          child: Container(height: 7, decoration: BoxDecoration(color: Colors.white24, borderRadius: BorderRadius.circular(4))),
+        ),
+        Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+            decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.9), borderRadius: BorderRadius.circular(4)),
+            child: const Text('EN DIRECT', style: TextStyle(color: Colors.black, fontSize: 11, fontWeight: FontWeight.w900)),
+          ),
+          if (program != null)
+            Flexible(
+              child: Padding(
+                padding: const EdgeInsets.only(left: 8),
+                child: Text(program!, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white60, fontSize: 12)),
+              ),
+            ),
+        ]),
+      ]);
+}

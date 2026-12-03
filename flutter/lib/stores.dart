@@ -1,6 +1,7 @@
 // Les radios et les podcasts de l'utilisateur, enregistrés dans un dossier « Player »
 // (Documents sur Windows, dossier de l'app sur Android), aux mêmes formats que Player Mac.
 
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
@@ -24,7 +25,8 @@ final podcasts = PodcastStore();
 
 class StationStore extends ChangeNotifier {
   List<Station> list = [];
-  Set<String> favorites = {};
+  /// Radios favorites, dans l'ordre choisi.
+  List<String> favorites = [];
   String _title = 'Mes radios';
 
   File get file => File('${dataFolder.path}${Platform.pathSeparator}radios.xspf');
@@ -37,12 +39,13 @@ class StationStore extends ChangeNotifier {
     return seen;
   }
 
-  List<Station> get favoriteStations => list.where((s) => favorites.contains(s.url)).toList();
+  List<Station> get favoriteStations =>
+      [for (final url in favorites) ...list.where((s) => s.url == url)];
   bool contains(String url) => list.any((s) => s.url == url);
   bool isFavorite(Station s) => favorites.contains(s.url);
 
   Future<void> load() async {
-    favorites = (prefs.getStringList('favorites') ?? []).toSet();
+    favorites = prefs.getStringList('favorites') ?? [];
     if (await file.exists()) {
       final text = await file.readAsString();
       final seen = <String>{};
@@ -62,8 +65,9 @@ class StationStore extends ChangeNotifier {
     final i = list.indexWhere((x) => x.url == old.url);
     if (i < 0) return add(fresh);
     list[i] = fresh;
-    if (old.url != fresh.url && favorites.remove(old.url)) {
-      favorites.add(fresh.url);
+    final f = favorites.indexOf(old.url);
+    if (old.url != fresh.url && f >= 0) {
+      favorites[f] = fresh.url;
       _saveFavorites();
     }
     _save();
@@ -77,6 +81,16 @@ class StationStore extends ChangeNotifier {
 
   void toggleFavorite(Station s) {
     if (!favorites.remove(s.url)) favorites.add(s.url);
+    _saveFavorites();
+    notifyListeners();
+  }
+
+  /// Réordonner les favoris (glisser dans la liste).
+  void moveFavorite(int oldIndex, int newIndex) {
+    final urls = favoriteStations.map((s) => s.url).toList();
+    if (newIndex > oldIndex) newIndex -= 1;
+    urls.insert(newIndex, urls.removeAt(oldIndex));
+    favorites = urls;
     _saveFavorites();
     notifyListeners();
   }
@@ -109,7 +123,7 @@ class StationStore extends ChangeNotifier {
     return added;
   }
 
-  void _saveFavorites() => prefs.setStringList('favorites', favorites.toList());
+  void _saveFavorites() => prefs.setStringList('favorites', favorites);
 
   /// Réécrit la playlist, stations regroupées par catégorie puis style.
   void _save() {
@@ -178,6 +192,64 @@ class PodcastStore extends ChangeNotifier {
     await _reload(feedUrl);
   }
 
+  // Thématiques
+
+  Map<String, String> get themeOverrides {
+    try {
+      return Map<String, String>.from(jsonDecode(prefs.getString('podcast-themes') ?? '{}') as Map);
+    } catch (_) {
+      return {};
+    }
+  }
+
+  /// Thématique d'un podcast : celle choisie à la main, sinon celle du flux (traduite), sinon « Autres ».
+  String theme(Podcast p) {
+    final o = themeOverrides[p.feedUrl];
+    if (o != null && o.isNotEmpty) return o;
+    final c = p.category;
+    if (c != null && c.isNotEmpty) return translate(c);
+    return p.loaded ? 'Autres' : '…';
+  }
+
+  void setTheme(Podcast p, String? theme) {
+    final o = themeOverrides;
+    if (theme == null || theme.trim().isEmpty) {
+      o.remove(p.feedUrl);
+    } else {
+      o[p.feedUrl] = theme.trim();
+    }
+    prefs.setString('podcast-themes', jsonEncode(o));
+    notifyListeners();
+  }
+
+  /// Thématiques présentes, « Autres » à la fin.
+  List<String> get themes {
+    final all = list.map(theme).where((t) => t != '…').toSet().toList();
+    all.sort((a, b) {
+      if (a == 'Autres') return 1;
+      if (b == 'Autres') return -1;
+      return a.toLowerCase().compareTo(b.toLowerCase());
+    });
+    return all;
+  }
+
+  static const _french = {
+    'Arts': 'Arts', 'Business': 'Économie', 'Comedy': 'Humour', 'Education': 'Éducation', 'Fiction': 'Fiction',
+    'Government': 'Politique', 'Health & Fitness': 'Santé et forme', 'History': 'Histoire',
+    'Kids & Family': 'Enfants et famille', 'Leisure': 'Loisirs', 'Music': 'Musique', 'News': 'Actualités',
+    'Religion & Spirituality': 'Religion et spiritualité', 'Science': 'Sciences', 'Society & Culture': 'Société et culture',
+    'Sports': 'Sport', 'Technology': 'Tech', 'True Crime': 'Faits divers', 'TV & Film': 'Cinéma et séries',
+    'Video Games': 'Jeux vidéo', 'Games & Hobbies': 'Loisirs',
+  };
+
+  static String translate(String c) {
+    final clean = c.replaceAll('&amp;', '&');
+    return _french[clean] ?? clean;
+  }
+
+  static const suggestedThemes = ['Actualités', 'Tech', 'Musique', 'Culture', 'Humour', 'Sciences', 'Histoire',
+      'Économie', 'Sport', 'Société et culture', 'Cinéma et séries', 'Jeux vidéo', 'Faits divers'];
+
   void unsubscribe(Podcast p) {
     list.removeWhere((x) => x.feedUrl == p.feedUrl);
     _save();
@@ -208,22 +280,31 @@ class PodcastStore extends ChangeNotifier {
   }
 }
 
-/// Position de lecture des épisodes, pour reprendre là où on s'était arrêté.
+/// Prévient les écrans quand un épisode avance ou change d'état (écouté, non écouté).
+final progressSignal = ValueNotifier<int>(0);
+
+/// Position de lecture des épisodes, pour reprendre là où on s'était arrêté
+/// et savoir lesquels sont déjà écoutés, comme dans l'app Podcasts.
 class EpisodeProgress {
   static const _key = 'episode-progress';
+  static Map<String, List<int>>? _cache;
 
   static Map<String, List<int>> get _all {
+    if (_cache != null) return _cache!;
     final raw = prefs.getStringList(_key) ?? [];
     final out = <String, List<int>>{};
     for (final line in raw) {
       final parts = line.split('\u0001');
       if (parts.length == 3) out[parts[0]] = [int.tryParse(parts[1]) ?? 0, int.tryParse(parts[2]) ?? 0];
     }
-    return out;
+    return _cache = out;
   }
 
-  static void _write(Map<String, List<int>> all) =>
-      prefs.setStringList(_key, [for (final e in all.entries) '${e.key}\u0001${e.value[0]}\u0001${e.value[1]}']);
+  static void _write(Map<String, List<int>> all) {
+    _cache = all;
+    prefs.setStringList(_key, [for (final e in all.entries) '${e.key}\u0001${e.value[0]}\u0001${e.value[1]}']);
+    progressSignal.value++;
+  }
 
   static Duration? position(String id) {
     final v = _all[id];
@@ -236,17 +317,37 @@ class EpisodeProgress {
     return (v[0] / v[1]).clamp(0, 1).toDouble();
   }
 
+  /// Temps restant d'un épisode commencé.
+  static Duration? remaining(String id) {
+    final v = _all[id];
+    if (v == null || v[1] <= 0 || v[0] <= 0) return null;
+    return Duration(seconds: (v[1] - v[0]).clamp(0, v[1]));
+  }
+
   static bool isPlayed(String id) => _all[id]?[1] == -1;
+  static bool isInProgress(String id) => remaining(id) != null && !isPlayed(id);
 
   static void save(String id, Duration pos, Duration total) {
-    final all = _all;
+    // Presque fini : on le considère comme écouté.
+    if (total.inSeconds > 0 && pos.inSeconds / total.inSeconds > 0.97) return markPlayed(id);
+    final all = Map<String, List<int>>.from(_all);
     all[id] = [pos.inSeconds, total.inSeconds];
     _write(all);
   }
 
-  static void markPlayed(String id) {
-    final all = _all;
-    all[id] = [0, -1];
+  static void markPlayed(String id) => markPlayedMany([id]);
+
+  static void markPlayedMany(Iterable<String> ids) {
+    final all = Map<String, List<int>>.from(_all);
+    for (final id in ids) {
+      all[id] = [0, -1];
+    }
+    _write(all);
+  }
+
+  static void markUnplayed(String id) {
+    final all = Map<String, List<int>>.from(_all);
+    all.remove(id);
     _write(all);
   }
 }

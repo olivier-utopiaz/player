@@ -1,7 +1,7 @@
 name: player
 description: "Player : radios et podcasts, pour Android et Windows."
 publish_to: 'none'
-version: 0.1.0+1
+version: 0.2.0+2
 
 environment:
   sdk: ">=3.4.0 <4.0.0"
@@ -20,6 +20,7 @@ dependencies:
   shared_preferences: ^2.3.0
   file_picker: any
   url_launcher: ^6.3.0
+  permission_handler: any
 
 dev_dependencies:
   flutter_test:

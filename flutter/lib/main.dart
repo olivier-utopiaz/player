@@ -7,6 +7,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:just_audio_background/just_audio_background.dart';
 
+import 'alarm.dart';
+import 'folders.dart';
 import 'player.dart';
 import 'stores.dart';
 import 'ui.dart';
@@ -23,6 +25,8 @@ Future<void> main() async {
   }
   await initStorage();
   await stations.load();
+  folders.load();
+  alarm.load();
   player.restoreLastStation();
   runApp(const PlayerApp());
   podcasts.load();

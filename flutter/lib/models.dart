@@ -289,12 +289,14 @@ class RadioFrance {
 // MARK: Podcasts
 
 class Podcast {
-  Podcast({required this.title, required this.feedUrl, this.author = '', this.artwork, List<Episode>? episodes})
+  Podcast({required this.title, required this.feedUrl, this.author = '', this.artwork, this.category, List<Episode>? episodes})
       : episodes = episodes ?? [];
   String title;
   String feedUrl;
   String author;
   String? artwork;
+  /// Catégorie annoncée par le flux (balise itunes:category), en anglais le plus souvent.
+  String? category;
   List<Episode> episodes;
   bool loaded = false;
 }
@@ -345,6 +347,7 @@ class Feeds {
         artwork: channel.getElement('itunes:image')?.getAttribute('href') ??
             channel.getElement('image')?.getElement('url')?.innerText.trim() ??
             p.artwork,
+        category: channel.getElement('itunes:category')?.getAttribute('text'),
       );
       for (final item in channel.findElements('item')) {
         final audio = item.getElement('enclosure')?.getAttribute('url');
@@ -408,6 +411,39 @@ class Feeds {
       .replaceAll('&amp;', '&')
       .replaceAll(RegExp(r'\s+'), ' ')
       .trim();
+}
+
+/// Album ou dossier de musique, pochette via l'annuaire d'Apple Music.
+class AlbumCoverFinder {
+  static Future<String?> cover(String artist, String album) async {
+    final uri = Uri.https('itunes.apple.com', '/search', {'term': '$artist $album', 'entity': 'album', 'limit': '1'});
+    final json = await Net.getJson(uri.toString());
+    final results = json is Map ? json['results'] : null;
+    if (results is! List || results.isEmpty) return null;
+    final art = results.first['artworkUrl100'] as String?;
+    return art?.replaceAll('100x100', '600x600');
+  }
+}
+
+/// « 45 min », « 1 h 12 ».
+String shortDuration(Duration d) {
+  final m = (d.inSeconds / 60).round();
+  if (m < 1) return '< 1 min';
+  if (m < 60) return '$m min';
+  return m % 60 == 0 ? '${m ~/ 60} h' : '${m ~/ 60} h ${(m % 60).toString().padLeft(2, '0')}';
+}
+
+/// Date d'épisode comme dans Podcasts : « AUJOURD'HUI », « HIER », « IL Y A 3 JOURS », « 12 NOV. ».
+String episodeDate(DateTime d) {
+  const months = ['JANV.', 'FÉVR.', 'MARS', 'AVR.', 'MAI', 'JUIN', 'JUIL.', 'AOÛT', 'SEPT.', 'OCT.', 'NOV.', 'DÉC.'];
+  final local = d.toLocal();
+  final now = DateTime.now();
+  final days = DateTime(now.year, now.month, now.day).difference(DateTime(local.year, local.month, local.day)).inDays;
+  if (days == 0) return "AUJOURD'HUI";
+  if (days == 1) return 'HIER';
+  if (days > 1 && days < 7) return 'IL Y A $days JOURS';
+  final base = '${local.day} ${months[local.month - 1]}';
+  return local.year == now.year ? base : '$base ${local.year}';
 }
 
 class PodcastResult {

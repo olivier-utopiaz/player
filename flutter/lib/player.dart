@@ -1,30 +1,43 @@
-// Moteur de lecture : radios en direct et épisodes de podcasts.
+// Moteur de lecture : radios en direct, épisodes de podcasts et morceaux de tes dossiers.
 // Sur Android, la lecture continue en arrière-plan avec la notification et l'écran verrouillé.
 
 import 'dart:async';
+import 'dart:io';
 
-import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:just_audio_background/just_audio_background.dart' show MediaItem;
 
 import 'models.dart';
 import 'stores.dart';
 
-enum MediaKind { radio, episode }
+enum MediaKind { radio, episode, track }
 
 class Media {
-  Media({required this.id, required this.kind, required this.title, required this.subtitle, required this.url, this.artwork, this.station});
+  Media({required this.id, required this.kind, required this.title, required this.subtitle, required this.url, this.artwork, this.station, this.notes});
 
   factory Media.radio(Station s) =>
       Media(id: s.url, kind: MediaKind.radio, title: s.cleanTitle, subtitle: s.subtitle, url: s.url, artwork: s.hasLogo ? s.image : null, station: s);
 
-  factory Media.episode(Episode e) =>
-      Media(id: e.audioUrl, kind: MediaKind.episode, title: e.title, subtitle: e.podcastTitle, url: e.audioUrl, artwork: e.artwork);
+  factory Media.episode(Episode e) => Media(
+      id: e.audioUrl, kind: MediaKind.episode, title: e.title, subtitle: e.podcastTitle, url: e.audioUrl, artwork: e.artwork, notes: e.summary);
 
   final String id, title, subtitle, url;
   final MediaKind kind;
   final String? artwork;
   final Station? station;
+  final String? notes;
+
+  bool get isLocal => !url.startsWith('http');
+}
+
+/// Image d'une pochette : adresse web ou fichier du disque.
+ImageProvider? imageFor(String? src) {
+  if (src == null || src.isEmpty) return null;
+  if (src.startsWith('http')) return NetworkImage(src);
+  final path = src.startsWith('file://') ? Uri.parse(src).toFilePath() : src;
+  final f = File(path);
+  return f.existsSync() ? FileImage(f) : null;
 }
 
 final player = PlayerService();
@@ -34,10 +47,7 @@ class PlayerService extends ChangeNotifier {
     _p.playerStateStream.listen((s) {
       final loading = s.processingState == ProcessingState.loading || s.processingState == ProcessingState.buffering;
       final playing = s.playing && s.processingState != ProcessingState.completed && s.processingState != ProcessingState.idle;
-      if (s.processingState == ProcessingState.completed && current?.kind == MediaKind.episode) {
-        EpisodeProgress.markPlayed(current!.id);
-        _p.pause();
-      }
+      if (s.processingState == ProcessingState.completed) _finished();
       if (loading != isLoading || playing != isPlaying) {
         isLoading = loading;
         isPlaying = playing;
@@ -54,6 +64,8 @@ class PlayerService extends ChangeNotifier {
 
   final _p = AudioPlayer();
   Media? current;
+  List<Media> queue = [];
+  int queueIndex = 0;
   bool isPlaying = false;
   bool isLoading = false;
   TrackInfo? track;
@@ -61,6 +73,10 @@ class PlayerService extends ChangeNotifier {
   String? coverUrl;
   String? error;
   DateTime? sleepAt;
+  bool sleepAtEnd = false;
+  double volume = 1;
+  /// Deux couleurs tirées de la pochette, pour le fond du grand lecteur.
+  (Color, Color)? tint;
   final position = ValueNotifier<Duration>(Duration.zero);
   final duration = ValueNotifier<Duration?>(null);
 
@@ -68,24 +84,45 @@ class PlayerService extends ChangeNotifier {
   Timer? _sleepTimer;
   int _token = 0;
   DateTime _lastSave = DateTime(1970);
+  String? _tintFor;
+  bool _finishing = false;
 
   bool get isLive => current?.kind == MediaKind.radio;
+  double get rate => prefs.getDouble('podcast-rate') ?? 1;
 
   void restoreLastStation() {
     final url = prefs.getString('last');
     final s = stations.list.where((x) => x.url == url).firstOrNull;
     if (current == null && s != null) {
       current = Media.radio(s);
+      coverUrl = current!.artwork;
+      _updateTint();
       notifyListeners();
     }
   }
 
   Future<void> playStation(Station s) async {
     prefs.setString('last', s.url);
+    queue = [];
+    queueIndex = 0;
     await _start(Media.radio(s));
   }
 
-  Future<void> playEpisode(Episode e) => _start(Media.episode(e));
+  Future<void> playEpisode(Episode e) => playQueue([Media.episode(e)]);
+
+  /// Lit une liste (album, épisode) à partir de l'élément `start`.
+  Future<void> playQueue(List<Media> items, [int start = 0]) async {
+    if (start < 0 || start >= items.length) return;
+    queue = items;
+    queueIndex = start;
+    await _start(items[start]);
+  }
+
+  Future<void> jump(int index) async {
+    if (index < 0 || index >= queue.length) return;
+    queueIndex = index;
+    await _start(queue[index]);
+  }
 
   Future<void> _start(Media m, {String? link}) async {
     _saveProgress(true);
@@ -95,6 +132,7 @@ class PlayerService extends ChangeNotifier {
     program = null;
     error = null;
     coverUrl = m.artwork;
+    _updateTint();
     isLoading = true;
     isPlaying = true;
     _liveTimer?.cancel();
@@ -103,22 +141,25 @@ class PlayerService extends ChangeNotifier {
     notifyListeners();
     final url = link ?? m.url;
     try {
-      final source = AudioSource.uri(
-        Uri.parse(await _resolve(url, m.kind)),
-        tag: MediaItem(
-          id: m.id,
-          title: m.title,
-          album: m.subtitle,
-          artist: m.kind == MediaKind.radio ? m.subtitle : m.subtitle,
-          artUri: m.artwork == null ? null : Uri.tryParse(m.artwork!),
-        ),
+      final art = m.artwork;
+      final tag = MediaItem(
+        id: m.id,
+        title: m.title,
+        album: m.subtitle,
+        artist: m.subtitle,
+        artUri: art == null ? null : (art.startsWith('http') ? Uri.tryParse(art) : Uri.file(art)),
       );
+      final source = m.isLocal
+          ? AudioSource.file(url, tag: tag)
+          : AudioSource.uri(Uri.parse(await _resolve(url, m.kind)), tag: tag);
       await _p.setAudioSource(source);
       if (token != _token) return;
+      await _p.setSpeed(m.kind == MediaKind.episode ? rate : 1);
       if (m.kind == MediaKind.episode) {
         final saved = EpisodeProgress.position(m.id);
         if (saved != null && saved.inSeconds > 30) await _p.seek(saved);
       }
+      _finishing = false;
       _p.play();
       if (m.station != null) _startLiveInfo(m.station!, token);
     } catch (e) {
@@ -148,6 +189,25 @@ class PlayerService extends ChangeNotifier {
       if (line.startsWith('http')) return line;
     }
     return link;
+  }
+
+  void _finished() {
+    final c = current;
+    if (c == null || c.kind == MediaKind.radio || _finishing) return;
+    _finishing = true;
+    if (c.kind == MediaKind.episode) EpisodeProgress.markPlayed(c.id);
+    if (sleepAtEnd) {
+      sleepAtEnd = false;
+      _p.pause();
+      notifyListeners();
+      return;
+    }
+    if (queueIndex + 1 < queue.length) {
+      jump(queueIndex + 1);
+    } else {
+      _p.pause();
+      _p.seek(Duration.zero);
+    }
   }
 
   // MARK: Commandes
@@ -188,8 +248,18 @@ class PlayerService extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> next() => _step(1);
-  Future<void> previous() => _step(-1);
+  Future<void> next() async {
+    if (!isLive && queueIndex + 1 < queue.length) return jump(queueIndex + 1);
+    if (isLive || queue.isEmpty) return _step(1);
+  }
+
+  Future<void> previous() async {
+    if (!isLive && queue.isNotEmpty) {
+      if (position.value.inSeconds > 5 || queueIndex == 0) return seek(Duration.zero);
+      return jump(queueIndex - 1);
+    }
+    return _step(-1);
+  }
 
   Future<void> _step(int d) async {
     final list = stations.list;
@@ -207,6 +277,18 @@ class PlayerService extends ChangeNotifier {
 
   Future<void> skip(int seconds) => seek(position.value + Duration(seconds: seconds));
 
+  Future<void> setRate(double r) async {
+    await prefs.setDouble('podcast-rate', r);
+    if (current?.kind == MediaKind.episode) await _p.setSpeed(r);
+    notifyListeners();
+  }
+
+  Future<void> setVolume(double v) async {
+    volume = v;
+    await _p.setVolume(v);
+    notifyListeners();
+  }
+
   void _saveProgress(bool force) {
     final c = current;
     final total = duration.value;
@@ -216,11 +298,20 @@ class PlayerService extends ChangeNotifier {
     EpisodeProgress.save(c.id, position.value, total);
   }
 
-  // MARK: Arrêt programmé
+  // MARK: Minuteur
+
+  /// Arrête la lecture à la fin de l'épisode ou du morceau en cours.
+  void sleepAtEndOfItem() {
+    _sleepTimer?.cancel();
+    sleepAt = null;
+    sleepAtEnd = true;
+    notifyListeners();
+  }
 
   void sleepAfter(int? minutes) {
     _sleepTimer?.cancel();
-    _p.setVolume(1);
+    sleepAtEnd = false;
+    _p.setVolume(volume);
     if (minutes == null) {
       sleepAt = null;
       notifyListeners();
@@ -238,13 +329,44 @@ class PlayerService extends ChangeNotifier {
         } else {
           await pause();
         }
-        await _p.setVolume(1);
+        await _p.setVolume(volume);
         notifyListeners();
       } else if (left <= 30) {
         // Fondu sur les 30 dernières secondes.
-        await _p.setVolume(left / 30);
+        await _p.setVolume(volume * left / 30);
       }
     });
+  }
+
+  /// Monte le volume doucement (réveil).
+  Future<void> rampVolume(Duration over) async {
+    const steps = 45;
+    for (var i = 1; i <= steps; i++) {
+      await _p.setVolume(volume * (0.05 + 0.95 * i / steps));
+      await Future<void>.delayed(over ~/ steps);
+    }
+  }
+
+  // MARK: Couleurs de la pochette
+
+  Future<void> _updateTint() async {
+    final src = coverUrl;
+    if (src == _tintFor) return;
+    _tintFor = src;
+    final provider = imageFor(src);
+    if (provider == null) {
+      tint = null;
+      notifyListeners();
+      return;
+    }
+    try {
+      final scheme = await ColorScheme.fromImageProvider(provider: provider, brightness: Brightness.dark);
+      if (_tintFor != src) return;
+      final top = Color.lerp(scheme.primaryContainer, Colors.black, 0.25)!;
+      final bottom = Color.lerp(scheme.primaryContainer, Colors.black, 0.6)!;
+      tint = (top, bottom);
+      notifyListeners();
+    } catch (_) {}
   }
 
   // MARK: Titre en cours
@@ -281,12 +403,14 @@ class PlayerService extends ChangeNotifier {
     if (t == track) return;
     track = t;
     coverUrl = current?.artwork;
+    _updateTint();
     notifyListeners();
     if (t == null) return;
     final token = _token;
     final cover = t.coverUrl ?? await CoverFinder.cover(t.artist, t.title);
     if (token == _token && track == t && cover != null) {
       coverUrl = cover;
+      _updateTint();
       notifyListeners();
     }
   }
