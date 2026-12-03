@@ -23,8 +23,8 @@ void snack(BuildContext context, String message) =>
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
 
 Future<List<String>> pickFiles() async {
-  final result = await FilePicker.platform.pickFiles(allowMultiple: true);
-  return result?.files.map((f) => f.path).whereType<String>().toList() ?? [];
+  final files = await FilePicker.pickFiles();
+  return files.map((f) => f.path).whereType<String>().toList();
 }
 
 Future<void> openLink(Uri uri) => launchUrl(uri, mode: LaunchMode.externalApplication);
