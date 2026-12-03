@@ -8,6 +8,8 @@ struct Podcast: Identifiable, Hashable {
     var feedURL: String
     var author: String = ""
     var artwork: String?
+    /// Catégorie annoncée par le flux (balise itunes:category), en anglais le plus souvent.
+    var category: String?
     var episodes: [Episode] = []
     var loaded = false
 }
@@ -24,7 +26,7 @@ struct Episode: Identifiable, Hashable {
 
     var item: MediaItem {
         MediaItem(id: audioURL, kind: .episode, title: title, subtitle: podcastTitle,
-                  streamURL: audioURL, artworkURL: artwork, duration: duration)
+                  streamURL: audioURL, artworkURL: artwork, duration: duration, notes: summary)
     }
 }
 
@@ -67,6 +69,53 @@ final class PodcastStore: ObservableObject {
     }
 
     func podcast(_ feedURL: String) -> Podcast? { podcasts.first { $0.feedURL == feedURL } }
+
+    // MARK: Thématiques
+
+    /// Thématiques choisies à la main, par flux.
+    @Published private(set) var themeOverrides: [String: String] =
+        UserDefaults.standard.dictionary(forKey: "podcast-themes") as? [String: String] ?? [:]
+
+    /// Thématique d'un podcast : celle choisie à la main, sinon celle du flux (traduite), sinon « Autres ».
+    func theme(of p: Podcast) -> String {
+        if let t = themeOverrides[p.feedURL], !t.isEmpty { return t }
+        if let c = p.category { return Self.translate(c) }
+        return p.loaded ? "Autres" : "…"
+    }
+
+    func setTheme(_ theme: String?, for p: Podcast) {
+        themeOverrides[p.feedURL] = theme?.trimmingCharacters(in: .whitespaces).isEmpty == false ? theme : nil
+        UserDefaults.standard.set(themeOverrides, forKey: "podcast-themes")
+    }
+
+    /// Thématiques présentes, dans l'ordre alphabétique, « Autres » à la fin.
+    var themes: [String] {
+        let all = Set(podcasts.map { theme(of: $0) }).subtracting(["…"])
+        return all.sorted { a, b in
+            if a == "Autres" { return false }
+            if b == "Autres" { return true }
+            return a.localizedCaseInsensitiveCompare(b) == .orderedAscending
+        }
+    }
+
+    /// Catégories d'Apple Podcasts, en français.
+    static let frenchCategories: [String: String] = [
+        "Arts": "Arts", "Business": "Économie", "Comedy": "Humour", "Education": "Éducation", "Fiction": "Fiction",
+        "Government": "Politique", "Health & Fitness": "Santé et forme", "History": "Histoire",
+        "Kids & Family": "Enfants et famille", "Leisure": "Loisirs", "Music": "Musique", "News": "Actualités",
+        "Religion & Spirituality": "Religion et spiritualité", "Science": "Sciences", "Society & Culture": "Société et culture",
+        "Sports": "Sport", "Technology": "Tech", "True Crime": "Faits divers", "TV & Film": "Cinéma et séries",
+        "Video Games": "Jeux vidéo", "Games & Hobbies": "Loisirs", "Society &amp; Culture": "Société et culture"
+    ]
+
+    static func translate(_ c: String) -> String {
+        let clean = c.replacingOccurrences(of: "&amp;", with: "&")
+        return frenchCategories[clean] ?? clean
+    }
+
+    /// Thématiques proposées dans le sélecteur, en plus de celles déjà utilisées.
+    static let suggestedThemes = ["Actualités", "Tech", "Musique", "Culture", "Humour", "Sciences", "Histoire",
+                                  "Économie", "Sport", "Société et culture", "Cinéma et séries", "Jeux vidéo", "Faits divers"]
     func isSubscribed(_ feedURL: String) -> Bool { podcasts.contains { $0.feedURL == feedURL } }
 
     // MARK: Abonnements
@@ -169,6 +218,8 @@ final class RSSParser: NSObject, XMLParserDelegate {
         case "enclosure": if item != nil, let u = a["url"] { item?["audio"] = u }
         case "itunes:image":
             if let h = a["href"] { if item != nil { item?["image"] = h } else if podcast.artwork == nil { podcast.artwork = h } }
+        case "itunes:category":
+            if item == nil, podcast.category == nil, let t = a["text"], !t.isEmpty { podcast.category = t }
         default: break
         }
     }

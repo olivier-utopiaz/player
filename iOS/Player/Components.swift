@@ -51,15 +51,34 @@ struct AirPlayButton: UIViewRepresentable {
     func updateUIView(_ v: AVRoutePickerView, context: Context) { v.tintColor = tint }
 }
 
-/// Volume du système, comme dans Musique.
+/// Volume du système, dessiné comme dans Musique : une barre fine, sans gros curseur.
 struct VolumeSlider: UIViewRepresentable {
     func makeUIView(context: Context) -> MPVolumeView {
         let v = MPVolumeView(frame: .zero)
-        v.tintColor = .white
+        v.setMinimumVolumeSliderImage(Self.track(alpha: 0.75), for: .normal)
+        v.setMaximumVolumeSliderImage(Self.track(alpha: 0.22), for: .normal)
+        // Curseur invisible mais assez grand pour être attrapé du doigt.
+        v.setVolumeThumbImage(Self.clearThumb, for: .normal)
+        v.setVolumeThumbImage(Self.clearThumb, for: .highlighted)
         return v
     }
 
     func updateUIView(_ v: MPVolumeView, context: Context) {}
+
+    private static func track(alpha: CGFloat) -> UIImage {
+        let size = CGSize(width: 14, height: 7)
+        let img = UIGraphicsImageRenderer(size: size).image { _ in
+            UIColor.white.withAlphaComponent(alpha).setFill()
+            UIBezierPath(roundedRect: CGRect(origin: .zero, size: size), cornerRadius: 3.5).fill()
+        }
+        return img.resizableImage(withCapInsets: UIEdgeInsets(top: 0, left: 4, bottom: 0, right: 4), resizingMode: .stretch)
+    }
+
+    private static let clearThumb: UIImage = {
+        let format = UIGraphicsImageRendererFormat()
+        format.opaque = false
+        return UIGraphicsImageRenderer(size: CGSize(width: 24, height: 24), format: format).image { _ in }
+    }()
 }
 
 /// Pochette de ce qui joue : titre en cours, sinon logo de la radio ou pochette de l'album.
@@ -117,11 +136,31 @@ struct MiniPlayer: View {
                 .accessibilityLabel(c.kind == .episode ? "Avancer de 30 secondes" : "Suivant")
             }
             .padding(.horizontal, 12).padding(.vertical, 8)
+            .overlay(alignment: .bottom) {
+                if c.kind != .radio { MiniProgress(clock: engine.clock).padding(.horizontal, 16).padding(.bottom, 3) }
+            }
             .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
             .shadow(color: .black.opacity(0.12), radius: 12, y: 4)
             .padding(.horizontal, 10).padding(.bottom, 6)
             .contentShape(Rectangle())
             .onTapGesture { showPlayer = true }
         }
+    }
+}
+
+/// Fine barre d'avancement sous le mini lecteur.
+struct MiniProgress: View {
+    @ObservedObject var clock: PlaybackClock
+    @EnvironmentObject private var engine: AudioEngine
+
+    var body: some View {
+        GeometryReader { geo in
+            Capsule().fill(Color.primary.opacity(0.12))
+                .overlay(alignment: .leading) {
+                    Capsule().fill(Color.accentColor)
+                        .frame(width: engine.duration > 0 ? geo.size.width * min(1, clock.position / engine.duration) : 0)
+                }
+        }
+        .frame(height: 3)
     }
 }

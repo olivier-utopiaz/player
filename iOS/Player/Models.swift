@@ -282,6 +282,8 @@ struct MediaItem: Identifiable, Hashable, Codable {
     var artworkURL: String?
     var station: Station?
     var duration: Double?
+    /// Notes d'un épisode de podcast.
+    var notes: String?
 
     static func radio(_ s: Station) -> MediaItem {
         MediaItem(id: s.url, kind: .radio, title: s.cleanTitle, subtitle: s.subtitle, streamURL: s.url,
@@ -289,21 +291,70 @@ struct MediaItem: Identifiable, Hashable, Codable {
     }
 }
 
-/// Position de lecture des épisodes, pour reprendre là où on s'était arrêté.
+/// Prévient les écrans quand un épisode avance ou change d'état (lu, non lu).
+@MainActor
+final class ProgressSignal: ObservableObject {
+    static let shared = ProgressSignal()
+    func changed() { objectWillChange.send() }
+}
+
+/// Position de lecture des épisodes, pour reprendre là où on s'était arrêté
+/// et savoir lesquels sont déjà écoutés, comme dans l'app Podcasts.
+@MainActor
 enum EpisodeProgress {
     private static let key = "episodeProgress"
     private static var all: [String: [Double]] {
         get { UserDefaults.standard.dictionary(forKey: key) as? [String: [Double]] ?? [:] }
-        set { UserDefaults.standard.set(newValue, forKey: key) }
+        set { UserDefaults.standard.set(newValue, forKey: key); ProgressSignal.shared.changed() }
     }
-    static func position(for id: String) -> Double? { all[id]?.first }
+    static func position(for id: String) -> Double? {
+        guard let v = all[id], v.last != -1 else { return nil }
+        return v.first
+    }
     static func fraction(for id: String) -> Double? {
         guard let v = all[id], v.count == 2, v[1] > 0 else { return nil }
         return min(1, v[0] / v[1])
     }
-    static func save(_ pos: Double, duration: Double, for id: String) { all[id] = [pos, duration] }
+    /// Temps restant d'un épisode commencé.
+    static func remaining(for id: String) -> Double? {
+        guard let v = all[id], v.count == 2, v[1] > 0, v[0] > 0 else { return nil }
+        return max(0, v[1] - v[0])
+    }
+    static func save(_ pos: Double, duration: Double, for id: String) {
+        // Presque fini : on le considère comme écouté.
+        if duration > 0, pos / duration > 0.97 { markPlayed(id); return }
+        all[id] = [pos, duration]
+    }
     static func markPlayed(_ id: String) { all[id] = [0, -1] }
+    static func markPlayed(_ ids: [String]) {
+        var a = all
+        for id in ids { a[id] = [0, -1] }
+        all = a
+    }
+    static func markUnplayed(_ id: String) { var a = all; a[id] = nil; all = a }
     static func isPlayed(_ id: String) -> Bool { all[id]?.last == -1 }
+    static func isInProgress(_ id: String) -> Bool { remaining(for: id) != nil && !isPlayed(id) }
+}
+
+/// « 45 min », « 1 h 12 », « 12 min restantes ».
+func shortDuration(_ s: Double) -> String {
+    let m = Int((s / 60).rounded())
+    if m < 1 { return "< 1 min" }
+    if m < 60 { return "\(m) min" }
+    return m % 60 == 0 ? "\(m / 60) h" : "\(m / 60) h \(String(format: "%02d", m % 60))"
+}
+
+/// Date d'épisode comme dans Podcasts : « AUJOURD'HUI », « HIER », « IL Y A 3 JOURS », « 12 NOV. ».
+func episodeDate(_ d: Date) -> String {
+    let cal = Calendar.current
+    if cal.isDateInToday(d) { return "AUJOURD'HUI" }
+    if cal.isDateInYesterday(d) { return "HIER" }
+    let days = cal.dateComponents([.day], from: cal.startOfDay(for: d), to: cal.startOfDay(for: Date())).day ?? 0
+    if days > 0 && days < 7 { return "IL Y A \(days) JOURS" }
+    let f = DateFormatter()
+    f.locale = Locale(identifier: "fr_FR")
+    f.setLocalizedDateFormatFromTemplate(cal.isDate(d, equalTo: Date(), toGranularity: .year) ? "d MMM" : "d MMM yyyy")
+    return f.string(from: d).uppercased()
 }
 
 func formatTime(_ s: Double) -> String {

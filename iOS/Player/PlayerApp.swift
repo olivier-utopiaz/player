@@ -8,6 +8,8 @@ struct PlayerApp: App {
     @StateObject private var podcasts = PodcastStore.shared
     @StateObject private var plex = PlexLibrary.shared
     @StateObject private var downloads = Downloads.shared
+    @StateObject private var folders = FolderLibrary.shared
+    @Environment(\.scenePhase) private var scenePhase
 
     var body: some Scene {
         WindowGroup {
@@ -17,13 +19,20 @@ struct PlayerApp: App {
                 .environmentObject(podcasts)
                 .environmentObject(plex)
                 .environmentObject(downloads)
+                .environmentObject(folders)
                 .task {
                     _ = store.loaded()
                     engine.stations = store.stations
                     engine.restoreLastStation()
                     PlayerShortcuts.updateAppShortcutParameters()
+                    _ = AlarmClock.shared
                     Task { await podcasts.load() }
+                    // Index construit une seule fois ; ensuite, mise à jour à la demande (menu •••).
+                    if !folders.isEmpty, folders.albums.isEmpty { Task { await folders.scan() } }
                     await plex.start()
+                }
+                .onChange(of: scenePhase) { _, phase in
+                    if phase == .active { AlarmClock.shared.catchUp() }
                 }
                 .onChange(of: store.stations) { _, list in
                     engine.stations = list

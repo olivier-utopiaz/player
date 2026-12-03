@@ -16,6 +16,10 @@ struct RadiosView: View {
     @State private var editing: Station?
     @State private var adding = false
     @State private var importing = false
+    @State private var showAlarm = false
+    @State private var editingFavorites = false
+    @AppStorage("radios-layout") private var layout = "liste"
+    @ObservedObject private var alarm = AlarmClock.shared
 
     private var filtered: [Station] {
         let q = filter.trimmingCharacters(in: .whitespaces)
@@ -31,12 +35,28 @@ struct RadiosView: View {
             Group {
                 if store.stations.isEmpty {
                     EmptyRadios(importing: $importing, adding: $adding)
+                } else if layout == "grille" {
+                    grid
                 } else {
                     list
                 }
             }
             .navigationTitle("Radios")
             .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button { showAlarm = true } label: {
+                        Image(systemName: alarm.settings.enabled ? "alarm.fill" : "alarm")
+                    }
+                    .accessibilityLabel("Réveil")
+                }
+                if !store.stations.isEmpty {
+                    ToolbarItem(placement: .topBarTrailing) {
+                        Button { withAnimation { layout = layout == "grille" ? "liste" : "grille" } } label: {
+                            Image(systemName: layout == "grille" ? "list.bullet" : "square.grid.2x2")
+                        }
+                        .accessibilityLabel(layout == "grille" ? "Afficher en liste" : "Afficher en grille")
+                    }
+                }
                 ToolbarItem(placement: .topBarTrailing) {
                     Menu {
                         Button { adding = true } label: { Label("Ajouter une radio", systemImage: "plus") }
@@ -48,6 +68,8 @@ struct RadiosView: View {
                 }
             }
             .sheet(isPresented: $adding) { StationEditor(original: nil) }
+            .sheet(isPresented: $showAlarm) { AlarmView() }
+            .sheet(isPresented: $editingFavorites) { FavoritesEditor() }
             .sheet(item: $editing) { StationEditor(original: $0) }
             .fileImporter(isPresented: $importing, allowedContentTypes: playlistTypes, allowsMultipleSelection: true) { result in
                 if case .success(let urls) = result { store.importFiles(urls) }
@@ -58,8 +80,16 @@ struct RadiosView: View {
     private var list: some View {
         List {
             if filter.isEmpty, !store.favoriteStations.isEmpty {
-                Section("Favoris") {
-                    ForEach(store.favoriteStations) { row($0) }
+                Section {
+                    favoritesScroller
+                    .listRowInsets(EdgeInsets())
+                    .listRowBackground(Color.clear)
+                } header: {
+                    HStack {
+                        Text("Favoris")
+                        Spacer()
+                        Button("Organiser") { editingFavorites = true }.font(.subheadline).textCase(nil)
+                    }
                 }
             }
             ForEach(store.groups, id: \.self) { group in
@@ -73,6 +103,69 @@ struct RadiosView: View {
         }
         .listStyle(.insetGrouped)
         .searchable(text: $filter, prompt: "Filtrer mes radios")
+    }
+
+    /// Favoris en grandes vignettes qu'on fait défiler.
+    private var favoritesScroller: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            LazyHStack(alignment: .top, spacing: 14) {
+                ForEach(store.favoriteStations) { s in
+                    FavoriteTile(station: s, playing: engine.current?.id == s.url && engine.isPlaying)
+                        .onTapGesture { engine.play(s) }
+                        .contextMenu {
+                            Button { store.toggleFavorite(s) } label: { Label("Retirer des favoris", systemImage: "star.slash") }
+                            Button { editing = s } label: { Label("Modifier", systemImage: "pencil") }
+                        }
+                }
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 4)
+        }
+    }
+
+    /// Mode grille : les logos en colonnes, catégorie par catégorie.
+    private var grid: some View {
+        ScrollView {
+            LazyVStack(alignment: .leading, spacing: 22) {
+                if filter.isEmpty, !store.favoriteStations.isEmpty {
+                    VStack(alignment: .leading, spacing: 10) {
+                        HStack {
+                            Text("Favoris").font(.title3.weight(.bold))
+                            Spacer()
+                            Button("Organiser") { editingFavorites = true }.font(.subheadline)
+                        }
+                        .padding(.horizontal, 16)
+                        favoritesScroller
+                    }
+                }
+                ForEach(store.groups, id: \.self) { group in
+                    let items = filtered.filter { $0.group == group }
+                    if !items.isEmpty {
+                        VStack(alignment: .leading, spacing: 10) {
+                            Text(group).font(.title3.weight(.bold)).padding(.horizontal, 16)
+                            LazyVGrid(columns: [GridItem(.adaptive(minimum: 96), spacing: 14)], spacing: 16) {
+                                ForEach(items) { s in
+                                    FavoriteTile(station: s, playing: engine.current?.id == s.url && engine.isPlaying)
+                                        .onTapGesture { engine.play(s) }
+                                        .contextMenu { menu(s) }
+                                }
+                            }
+                            .padding(.horizontal, 16)
+                        }
+                    }
+                }
+            }
+            .padding(.vertical, 8)
+        }
+        .searchable(text: $filter, prompt: "Filtrer mes radios")
+    }
+
+    @ViewBuilder private func menu(_ s: Station) -> some View {
+        Button { store.toggleFavorite(s) } label: {
+            Label(store.isFavorite(s) ? "Retirer des favoris" : "Ajouter aux favoris", systemImage: store.isFavorite(s) ? "star.slash" : "star")
+        }
+        Button { editing = s } label: { Label("Modifier", systemImage: "pencil") }
+        Button(role: .destructive) { store.delete(s) } label: { Label("Supprimer", systemImage: "trash") }
     }
 
     private func row(_ s: Station) -> some View {
@@ -216,6 +309,69 @@ struct StationEditor: View {
             .onAppear {
                 guard let o = original else { return }
                 title = o.title; url = o.url; group = o.group; style = o.style; image = o.image
+            }
+        }
+    }
+}
+
+
+/// Une radio favorite : grand logo, nom, et une onde quand elle joue.
+struct FavoriteTile: View {
+    let station: Station
+    var playing = false
+
+    var body: some View {
+        VStack(spacing: 6) {
+            StationLogo(station: station, size: 96)
+                .overlay(alignment: .bottomTrailing) {
+                    if playing {
+                        Image(systemName: "waveform")
+                            .font(.caption.weight(.bold))
+                            .padding(5)
+                            .background(.ultraThinMaterial, in: Circle())
+                            .symbolEffect(.variableColor.iterative)
+                            .padding(5)
+                    }
+                }
+                .shadow(color: .black.opacity(0.12), radius: 6, y: 3)
+            Text(station.cleanTitle).font(.caption.weight(.medium)).lineLimit(2)
+                .multilineTextAlignment(.center)
+                .frame(width: 96)
+        }
+        .contentShape(Rectangle())
+    }
+}
+
+/// Organiser les favoris : glisser pour changer l'ordre, balayer pour retirer.
+struct FavoritesEditor: View {
+    @EnvironmentObject private var store: StationStore
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            List {
+                Section {
+                    ForEach(store.favoriteStations) { s in
+                        HStack(spacing: 12) {
+                            StationLogo(station: s, size: 40)
+                            Text(s.cleanTitle)
+                        }
+                    }
+                    .onMove { store.moveFavorites(from: $0, to: $1) }
+                    .onDelete { store.removeFavorites(at: $0) }
+                } footer: {
+                    Text("Glisse une radio pour changer l'ordre. L'ordre des favoris est aussi celui proposé à Siri et au réveil.")
+                }
+            }
+            .environment(\.editMode, .constant(.active))
+            .navigationTitle("Mes favoris")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("OK") { dismiss() } } }
+            .overlay {
+                if store.favoriteStations.isEmpty {
+                    ContentUnavailableView("Aucun favori", systemImage: "star",
+                                           description: Text("Balaye une radio vers la droite, ou touche l'étoile dans le grand lecteur."))
+                }
             }
         }
     }

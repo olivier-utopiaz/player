@@ -15,9 +15,16 @@ actor Artwork {
     }
 
     func remote(_ src: String) async -> UIImage? {
-        guard src.hasPrefix("http") else { return nil }
         if let img = memory[src] { return img }
         if failed.contains(src) { return nil }
+        // Image d'un dossier de musique (iCloud Drive, Nextcloud…) : lue via l'app Fichiers.
+        if src.hasPrefix("file://"), let url = URL(string: src) {
+            let data = await Task.detached { FolderLibrary.read(url) }.value
+            guard let data, let img = UIImage(data: data) else { failed.insert(src); return nil }
+            memory[src] = img
+            return img
+        }
+        guard src.hasPrefix("http") else { return nil }
         let file = Self.cacheFolder.appendingPathComponent(Naming.hash(src) + "-" + String(src.count) + ".img")
         var img: UIImage?
         if let data = try? Data(contentsOf: file), let cached = UIImage(data: data) {

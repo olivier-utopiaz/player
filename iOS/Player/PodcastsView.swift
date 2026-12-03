@@ -60,8 +60,29 @@ struct DownloadButton: View {
 
 struct PodcastsView: View {
     @EnvironmentObject private var podcasts: PodcastStore
+    @ObservedObject private var progress = ProgressSignal.shared
     @State private var searching = false
     @State private var importing = false
+    @State private var theme: String?
+
+    /// Les podcasts de la thématique choisie (ou tous).
+    private var shown: [Podcast] {
+        guard let theme else { return podcasts.podcasts }
+        return podcasts.podcasts.filter { podcasts.theme(of: $0) == theme }
+    }
+
+    /// Épisodes commencés, à reprendre.
+    private var inProgress: [Episode] {
+        shown.flatMap { $0.episodes.prefix(30) }
+            .filter { EpisodeProgress.isInProgress($0.id) }
+            .sorted { ($0.date ?? .distantPast) > ($1.date ?? .distantPast) }
+    }
+
+    /// Nouveaux épisodes pas encore écoutés.
+    private var fresh: [Episode] {
+        let latest = shown.flatMap { $0.episodes.prefix(5) }.sorted { ($0.date ?? .distantPast) > ($1.date ?? .distantPast) }
+        return Array(latest.filter { !EpisodeProgress.isPlayed($0.id) && !EpisodeProgress.isInProgress($0.id) }.prefix(40))
+    }
 
     var body: some View {
         NavigationStack {
@@ -81,7 +102,7 @@ struct PodcastsView: View {
                 }
             }
             .navigationTitle("Podcasts")
-            .navigationDestination(for: Podcast.self) { PodcastDetail(feedURL: $0.feedURL) }
+            .navigationDestination(for: String.self) { PodcastDetail(feedURL: $0) }
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Menu {
@@ -107,122 +128,296 @@ struct PodcastsView: View {
 
     private var list: some View {
         List {
-            Section("Mes podcasts") {
-                ScrollView(.horizontal, showsIndicators: false) {
-                    LazyHStack(alignment: .top, spacing: 14) {
-                        ForEach(podcasts.podcasts) { p in
-                            NavigationLink(value: p) {
-                                VStack(alignment: .leading, spacing: 6) {
-                                    CoverImage(url: p.artwork, size: 120, corner: 12, placeholder: "mic")
-                                    Text(p.title).font(.caption.weight(.medium)).lineLimit(2)
-                                        .frame(width: 120, alignment: .leading)
-                                        .foregroundStyle(.primary)
-                                }
+            if !inProgress.isEmpty {
+                Section {
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        LazyHStack(alignment: .top, spacing: 14) {
+                            ForEach(inProgress) { ResumeCard(episode: $0) }
+                        }
+                        .padding(.horizontal, 16)
+                    }
+                    .listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 12, trailing: 0))
+                    .listRowSeparator(.hidden)
+                } header: { SectionTitle("Reprendre") }
+            }
+            Section {
+                if podcasts.themes.count > 1 {
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 8) {
+                            GenreChip(title: "Tous", selected: theme == nil) { theme = nil }
+                            ForEach(podcasts.themes, id: \.self) { t in
+                                GenreChip(title: t, selected: theme == t) { theme = theme == t ? nil : t }
                             }
-                            .buttonStyle(.plain)
                         }
                     }
-                    .padding(.vertical, 4)
+                    .listRowSeparator(.hidden)
                 }
-                .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
-            }
-            Section("Derniers épisodes") {
-                if podcasts.loading && podcasts.latest.isEmpty {
-                    HStack { Spacer(); ProgressView(); Spacer() }
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 96), spacing: 14)], spacing: 14) {
+                    ForEach(shown) { p in
+                        NavigationLink(value: p.feedURL) { ShowTile(podcast: p) }.buttonStyle(.plain)
+                    }
                 }
-                ForEach(podcasts.latest) { e in EpisodeRow(episode: e, showPodcast: true) }
-            }
+                .padding(.vertical, 4)
+                .listRowSeparator(.hidden)
+            } header: { SectionTitle("Mes podcasts") }
+            Section {
+                if podcasts.loading && fresh.isEmpty { HStack { Spacer(); ProgressView(); Spacer() } }
+                if !podcasts.loading && fresh.isEmpty {
+                    Text("Tu es à jour : aucun nouvel épisode à écouter.").font(.subheadline).foregroundStyle(.secondary)
+                }
+                ForEach(fresh) { EpisodeRow(episode: $0, showPodcast: true) }
+            } header: { SectionTitle("Nouveaux épisodes") }
         }
-        .listStyle(.insetGrouped)
+        .listStyle(.plain)
         .refreshable { await podcasts.refresh() }
     }
 }
 
+struct SectionTitle: View {
+    let text: String
+    init(_ text: String) { self.text = text }
+    var body: some View {
+        Text(text).font(.title2.weight(.bold)).foregroundStyle(.primary).textCase(nil)
+            .padding(.top, 6)
+    }
+}
+
+/// Pochette d'un podcast, avec le nombre d'épisodes récents pas encore écoutés.
+struct ShowTile: View {
+    let podcast: Podcast
+    @ObservedObject private var progress = ProgressSignal.shared
+
+    private var unplayed: Int {
+        let limit = Date().addingTimeInterval(-30 * 86_400)
+        return podcast.episodes.filter { ($0.date ?? .distantPast) > limit && !EpisodeProgress.isPlayed($0.id) }.count
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            GeometryReader { geo in
+                CoverImage(url: podcast.artwork, size: geo.size.width, corner: 10, placeholder: "mic")
+            }
+            .aspectRatio(1, contentMode: .fit)
+            .overlay(alignment: .topTrailing) {
+                if unplayed > 0 {
+                    Text(unplayed > 99 ? "99+" : "\(unplayed)")
+                        .font(.caption2.weight(.bold)).monospacedDigit()
+                        .padding(.horizontal, 6).padding(.vertical, 2)
+                        .background(Color.accentColor, in: Capsule())
+                        .foregroundStyle(.white)
+                        .padding(6)
+                }
+            }
+            Text(podcast.title).font(.caption.weight(.medium)).lineLimit(2)
+        }
+    }
+}
+
+/// Carte « Reprendre » : pochette, titre, temps restant.
+struct ResumeCard: View {
+    let episode: Episode
+    @EnvironmentObject private var engine: AudioEngine
+
+    var body: some View {
+        Button { engine.play([episode.item]) } label: {
+            VStack(alignment: .leading, spacing: 6) {
+                CoverImage(url: episode.artwork, size: 150, corner: 12, placeholder: "mic")
+                    .overlay(alignment: .bottom) {
+                        ProgressView(value: EpisodeProgress.fraction(for: episode.id) ?? 0)
+                            .tint(.white).padding(8)
+                    }
+                Text(episode.podcastTitle.uppercased()).font(.caption2.weight(.semibold)).foregroundStyle(.secondary).lineLimit(1)
+                Text(episode.title).font(.subheadline.weight(.semibold)).lineLimit(2)
+                if let r = EpisodeProgress.remaining(for: episode.id) {
+                    Label("\(shortDuration(r)) restantes", systemImage: "play.fill")
+                        .font(.caption.weight(.semibold)).foregroundStyle(.tint)
+                }
+            }
+            .frame(width: 150, alignment: .leading)
+        }
+        .buttonStyle(.plain)
+    }
+}
+
+/// Un épisode, présenté comme dans l'app Podcasts : date, titre, résumé,
+/// et un bouton qui dit combien de temps il reste à écouter.
 struct EpisodeRow: View {
     let episode: Episode
     var showPodcast = false
     @EnvironmentObject private var engine: AudioEngine
+    @ObservedObject private var progress = ProgressSignal.shared
 
-    private static let dateFormat: DateFormatter = {
-        let f = DateFormatter(); f.locale = Locale(identifier: "fr_FR"); f.dateStyle = .medium; return f
-    }()
-
-    private var details: String {
-        var parts: [String] = []
-        if showPodcast { parts.append(episode.podcastTitle) }
-        if let d = episode.date { parts.append(Self.dateFormat.string(from: d)) }
-        if let d = episode.duration, d > 0 { parts.append(formatTime(d)) }
-        return parts.joined(separator: " · ")
-    }
+    private var played: Bool { EpisodeProgress.isPlayed(episode.id) }
 
     var body: some View {
-        let playing = engine.current?.id == episode.id && engine.isPlaying
         HStack(alignment: .top, spacing: 12) {
-            CoverImage(url: episode.artwork, size: 52, placeholder: "mic")
-            VStack(alignment: .leading, spacing: 4) {
-                Text(episode.title).font(.subheadline.weight(.semibold)).lineLimit(2)
-                    .foregroundStyle(EpisodeProgress.isPlayed(episode.id) ? Color.secondary : Color.primary)
-                Text(details).font(.caption).foregroundStyle(.secondary).lineLimit(1)
-                if let f = EpisodeProgress.fraction(for: episode.id), f > 0 {
-                    ProgressView(value: f).tint(.accentColor)
+            if showPodcast { CoverImage(url: episode.artwork, size: 64, corner: 8, placeholder: "mic") }
+            VStack(alignment: .leading, spacing: 5) {
+                HStack(spacing: 6) {
+                    if let d = episode.date { Text(episodeDate(d)) }
+                    if showPodcast { Text("·"); Text(episode.podcastTitle.uppercased()).lineLimit(1) }
                 }
-            }
-            Spacer(minLength: 0)
-            VStack(spacing: 6) {
-                Button { playing ? engine.pause() : engine.play([episode.item]) } label: {
-                    Image(systemName: playing ? "pause.circle.fill" : "play.circle.fill").font(.title2)
+                .font(.caption2.weight(.semibold)).foregroundStyle(.secondary)
+                Text(episode.title).font(.headline).lineLimit(3)
+                    .foregroundStyle(played ? Color.secondary : Color.primary)
+                if !episode.summary.isEmpty {
+                    Text(episode.summary).font(.subheadline).foregroundStyle(.secondary).lineLimit(2)
                 }
-                .buttonStyle(.plain)
-                .foregroundStyle(.tint)
-                .accessibilityLabel(playing ? "Pause" : "Écouter")
-                DownloadButton(items: [episode.item])
+                HStack(spacing: 10) {
+                    PlayPill(episode: episode)
+                    Spacer(minLength: 0)
+                    DownloadButton(items: [episode.item])
+                    Menu {
+                        if played {
+                            Button { EpisodeProgress.markUnplayed(episode.id) } label: { Label("Marquer comme non écouté", systemImage: "circle") }
+                        } else {
+                            Button { EpisodeProgress.markPlayed(episode.id) } label: { Label("Marquer comme écouté", systemImage: "checkmark.circle") }
+                        }
+                        if let u = URL(string: episode.audioURL) {
+                            ShareLink(item: u) { Label("Partager l'épisode", systemImage: "square.and.arrow.up") }
+                        }
+                    } label: {
+                        Image(systemName: "ellipsis").font(.body.weight(.semibold)).frame(width: 32, height: 32)
+                    }
+                    .foregroundStyle(.secondary)
+                }
+                .padding(.top, 2)
             }
         }
-        .padding(.vertical, 2)
-        .contextMenu {
-            Button { EpisodeProgress.markPlayed(episode.id) } label: { Label("Marquer comme écouté", systemImage: "checkmark") }
-            if !episode.summary.isEmpty { Text(episode.summary) }
+        .padding(.vertical, 6)
+        .swipeActions(edge: .leading) {
+            if played {
+                Button { EpisodeProgress.markUnplayed(episode.id) } label: { Label("Non écouté", systemImage: "circle") }.tint(.blue)
+            } else {
+                Button { EpisodeProgress.markPlayed(episode.id) } label: { Label("Écouté", systemImage: "checkmark.circle") }.tint(.green)
+            }
         }
+    }
+}
+
+/// Bouton de lecture d'un épisode : « ▶ 45 min », « ◔ 12 min restantes », « ✓ Écouté ».
+struct PlayPill: View {
+    let episode: Episode
+    @EnvironmentObject private var engine: AudioEngine
+    @ObservedObject private var progress = ProgressSignal.shared
+
+    var body: some View {
+        let current = engine.current?.id == episode.id
+        let playing = current && engine.isPlaying
+        let played = EpisodeProgress.isPlayed(episode.id)
+        let remaining = EpisodeProgress.remaining(for: episode.id)
+        Button {
+            if playing { engine.pause() } else if current { engine.togglePlay() } else { engine.play([episode.item]) }
+        } label: {
+            HStack(spacing: 6) {
+                if playing {
+                    Image(systemName: "pause.fill")
+                    Text("En cours")
+                } else if let remaining, !played {
+                    ProgressRing(fraction: EpisodeProgress.fraction(for: episode.id) ?? 0)
+                    Text("\(shortDuration(remaining)) restantes")
+                } else if played {
+                    Image(systemName: "checkmark")
+                    Text("Écouté")
+                } else {
+                    Image(systemName: "play.fill")
+                    Text(episode.duration.map { shortDuration($0) } ?? "Écouter")
+                }
+            }
+            .font(.caption.weight(.bold))
+            .padding(.horizontal, 12).padding(.vertical, 7)
+            .background(Color.accentColor.opacity(played && !playing ? 0.08 : 0.14), in: Capsule())
+            .foregroundStyle(played && !playing ? Color.secondary : Color.accentColor)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(playing ? "Pause" : "Écouter \(episode.title)")
+    }
+}
+
+/// Petit anneau d'avancement, comme dans Podcasts.
+struct ProgressRing: View {
+    let fraction: Double
+    var body: some View {
+        ZStack {
+            Circle().stroke(Color.accentColor.opacity(0.25), lineWidth: 2.5)
+            Circle().trim(from: 0, to: fraction).stroke(Color.accentColor, style: StrokeStyle(lineWidth: 2.5, lineCap: .round))
+                .rotationEffect(.degrees(-90))
+        }
+        .frame(width: 12, height: 12)
     }
 }
 
 struct PodcastDetail: View {
     let feedURL: String
     @EnvironmentObject private var podcasts: PodcastStore
+    @EnvironmentObject private var engine: AudioEngine
+    @ObservedObject private var progress = ProgressSignal.shared
     @Environment(\.dismiss) private var dismiss
     @State private var confirmUnsubscribe = false
+    @State private var onlyUnplayed = false
+    @State private var choosingTheme = false
 
     var body: some View {
         if let p = podcasts.podcast(feedURL) {
+            let episodes = onlyUnplayed ? p.episodes.filter { !EpisodeProgress.isPlayed($0.id) } : p.episodes
+            let next = p.episodes.first { EpisodeProgress.isInProgress($0.id) } ?? p.episodes.first { !EpisodeProgress.isPlayed($0.id) }
             List {
                 Section {
-                    HStack(spacing: 16) {
-                        CoverImage(url: p.artwork, size: 110, corner: 14, placeholder: "mic")
-                        VStack(alignment: .leading, spacing: 6) {
-                            Text(p.title).font(.headline)
-                            if !p.author.isEmpty { Text(p.author).font(.subheadline).foregroundStyle(.secondary) }
-                            Text("\(p.episodes.count) épisodes").font(.caption).foregroundStyle(.secondary)
+                    VStack(spacing: 12) {
+                        CoverImage(url: p.artwork, size: 200, corner: 14, placeholder: "mic")
+                            .shadow(color: .black.opacity(0.2), radius: 16, y: 8)
+                        Text(p.title).font(.title2.weight(.bold)).multilineTextAlignment(.center)
+                        if !p.author.isEmpty { Text(p.author).font(.subheadline).foregroundStyle(.secondary) }
+                        Button { choosingTheme = true } label: {
+                            Label(podcasts.theme(of: p), systemImage: "tag")
+                                .font(.caption.weight(.semibold))
+                                .padding(.horizontal, 10).padding(.vertical, 5)
+                                .background(Color(.tertiarySystemFill), in: Capsule())
                         }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("Thématique : \(podcasts.theme(of: p)). Changer")
+                        if let next {
+                            Button { engine.play([next.item]) } label: {
+                                Label(EpisodeProgress.isInProgress(next.id) ? "Reprendre" : "Écouter le dernier épisode", systemImage: "play.fill")
+                                    .font(.headline).frame(maxWidth: 280).padding(.vertical, 4)
+                            }
+                            .buttonStyle(.borderedProminent)
+                            .buttonBorderShape(.capsule)
+                        }
+                        Picker("Épisodes", selection: $onlyUnplayed) {
+                            Text("Tous").tag(false)
+                            Text("Non écoutés").tag(true)
+                        }
+                        .pickerStyle(.segmented)
+                        .padding(.top, 6)
                     }
-                    .listRowBackground(Color.clear)
+                    .frame(maxWidth: .infinity)
+                    .listRowSeparator(.hidden)
                 }
-                Section("Épisodes") {
+                Section {
                     if !p.loaded { HStack { Spacer(); ProgressView(); Spacer() } }
-                    ForEach(p.episodes) { EpisodeRow(episode: $0) }
+                    if p.loaded && episodes.isEmpty {
+                        Text("Tous les épisodes sont écoutés.").font(.subheadline).foregroundStyle(.secondary)
+                    }
+                    ForEach(episodes) { EpisodeRow(episode: $0) }
                 }
             }
-            .listStyle(.insetGrouped)
-            .navigationTitle(p.title)
+            .listStyle(.plain)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Menu {
+                        Button { choosingTheme = true } label: { Label("Changer de thématique", systemImage: "tag") }
+                        Button { EpisodeProgress.markPlayed(p.episodes.map(\.id)) } label: {
+                            Label("Tout marquer comme écouté", systemImage: "checkmark.circle")
+                        }
                         Button(role: .destructive) { confirmUnsubscribe = true } label: {
                             Label("Se désabonner", systemImage: "minus.circle")
                         }
                     } label: { Image(systemName: "ellipsis.circle") }
                 }
             }
+            .sheet(isPresented: $choosingTheme) { ThemePicker(podcast: p) }
             .confirmationDialog("Se désabonner de \(p.title) ?", isPresented: $confirmUnsubscribe, titleVisibility: .visible) {
                 Button("Se désabonner", role: .destructive) { podcasts.unsubscribe(p); dismiss() }
             }
@@ -282,5 +477,68 @@ struct PodcastSearch: View {
             }
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("OK") { dismiss() } } }
         }
+    }
+}
+
+
+/// Choisir la thématique d'un podcast : une existante, une proposée, ou une nouvelle.
+struct ThemePicker: View {
+    let podcast: Podcast
+    @EnvironmentObject private var podcasts: PodcastStore
+    @Environment(\.dismiss) private var dismiss
+    @State private var custom = ""
+
+    private var choices: [String] {
+        var list = podcasts.themes.filter { $0 != "Autres" }
+        for t in PodcastStore.suggestedThemes where !list.contains(t) { list.append(t) }
+        return list
+    }
+
+    var body: some View {
+        NavigationStack {
+            List {
+                Section {
+                    HStack {
+                        TextField("Nouvelle thématique", text: $custom)
+                            .submitLabel(.done)
+                            .onSubmit(save)
+                        Button("Ajouter", action: save).disabled(custom.trimmingCharacters(in: .whitespaces).isEmpty)
+                    }
+                }
+                Section("Thématiques") {
+                    ForEach(choices, id: \.self) { t in
+                        Button {
+                            podcasts.setTheme(t, for: podcast)
+                            dismiss()
+                        } label: {
+                            HStack {
+                                Text(t).foregroundStyle(.primary)
+                                Spacer()
+                                if podcasts.theme(of: podcast) == t { Image(systemName: "checkmark").foregroundStyle(.tint) }
+                            }
+                        }
+                    }
+                }
+                if podcasts.themeOverrides[podcast.feedURL] != nil {
+                    Section {
+                        Button("Revenir à la thématique du flux") {
+                            podcasts.setTheme(nil, for: podcast)
+                            dismiss()
+                        }
+                    }
+                }
+            }
+            .navigationTitle("Thématique")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Annuler") { dismiss() } } }
+        }
+        .presentationDetents([.medium, .large])
+    }
+
+    private func save() {
+        let t = custom.trimmingCharacters(in: .whitespaces)
+        guard !t.isEmpty else { return }
+        podcasts.setTheme(t, for: podcast)
+        dismiss()
     }
 }

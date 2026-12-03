@@ -1,5 +1,7 @@
 import AVFoundation
 import MediaPlayer
+import CoreImage
+import SwiftUI
 import UIKit
 
 @MainActor
@@ -25,6 +27,12 @@ final class AudioEngine: ObservableObject {
     @Published private(set) var duration: Double = 0
     /// Arrêt programmé : heure de fin, ou nil.
     @Published private(set) var sleepAt: Date?
+    /// Minuteur « à la fin de l'épisode ou du morceau ».
+    @Published private(set) var sleepAtEnd = false
+    /// Vitesse de lecture des podcasts (1 = normale).
+    @Published private(set) var rate: Float = UserDefaults.standard.object(forKey: "podcast-rate") as? Float ?? 1
+    /// Deux couleurs tirées de la pochette, pour le fond du grand lecteur.
+    @Published private(set) var tint: (top: Color, bottom: Color)?
     /// La position change deux fois par seconde : elle a son propre objet observé.
     let clock = PlaybackClock()
     private(set) var position: Double {
@@ -112,7 +120,7 @@ final class AudioEngine: ObservableObject {
         playToken = token
         current = item
         track = nil; program = nil; errorMessage = nil
-        if streamURL == nil { cover = nil }
+        if streamURL == nil { setCover(nil) }
         position = 0; duration = item.duration ?? 0
         isLoading = true; isPlaying = true
         liveTask?.cancel()
@@ -126,6 +134,11 @@ final class AudioEngine: ObservableObject {
             var url: URL?
             if let local = Downloads.shared.localURL(for: item.id) { url = local }
             else if item.kind == .radio { url = await StreamResolver.resolve(link) }
+            else if let file = URL(string: link), file.isFileURL {
+                // Morceau d'un dossier dans le nuage : iOS le télécharge d'abord.
+                url = await Task.detached { FolderLibrary.materialize(file) }.value
+                if url == nil { self.fail("\(item.title) n'a pas pu être récupéré depuis le nuage. Vérifie ta connexion."); return }
+            }
             else { url = URL(string: link) }
             guard self.playToken == token else { return }
             guard let url else { self.fail("Lien invalide pour \(item.title)."); return }
@@ -161,13 +174,25 @@ final class AudioEngine: ObservableObject {
                 }
             ]
             self.player.replaceCurrentItem(with: avItem)
+            self.player.defaultRate = item.kind == .episode ? self.rate : 1
             if item.kind == .episode, let saved = EpisodeProgress.position(for: item.id), saved > 30 {
                 _ = await self.player.seek(to: CMTime(seconds: saved, preferredTimescale: 600))
                 self.position = saved
             }
             self.player.play()
             if let s = item.station { self.startLiveInfo(for: s, token: token) }
+            self.prefetchNext()
         }
+    }
+
+    /// Pendant l'écoute d'un album dans le nuage, on récupère déjà le morceau suivant :
+    /// l'enchaînement est alors immédiat.
+    private func prefetchNext() {
+        guard queueIndex + 1 < queue.count else { return }
+        let next = queue[queueIndex + 1]
+        guard Downloads.shared.localURL(for: next.id) == nil,
+              let url = URL(string: next.streamURL), url.isFileURL else { return }
+        Task.detached(priority: .utility) { _ = FolderLibrary.materialize(url) }
     }
 
     // MARK: Commandes
@@ -233,6 +258,11 @@ final class AudioEngine: ObservableObject {
 
     private func finished() {
         if current?.kind == .episode, let id = current?.id { EpisodeProgress.markPlayed(id) }
+        if sleepAtEnd {
+            sleepAtEnd = false
+            isPlaying = false; position = 0; updateNowPlaying()
+            return
+        }
         if queueIndex + 1 < queue.count { queueIndex += 1; start(queue[queueIndex]) }
         else { isPlaying = false; position = 0; updateNowPlaying() }
     }
@@ -273,8 +303,17 @@ final class AudioEngine: ObservableObject {
 
     // MARK: Arrêt programmé
 
+    /// Arrête la lecture à la fin de l'épisode ou du morceau en cours.
+    func sleepAtEndOfItem() {
+        sleepTask?.cancel()
+        sleepAt = nil
+        player.volume = 1
+        sleepAtEnd = true
+    }
+
     func sleep(after minutes: Int?) {
         sleepTask?.cancel()
+        sleepAtEnd = false
         player.volume = 1
         guard let minutes else { sleepAt = nil; return }
         let end = Date().addingTimeInterval(Double(minutes) * 60)
@@ -295,7 +334,56 @@ final class AudioEngine: ObservableObject {
         }
     }
 
+    // MARK: Vitesse et volume
+
+    func setRate(_ r: Float) {
+        rate = r
+        UserDefaults.standard.set(r, forKey: "podcast-rate")
+        guard current?.kind == .episode else { return }
+        player.defaultRate = r
+        if isPlaying { player.rate = r }
+        updateNowPlaying()
+    }
+
+    /// Monte le volume doucement (réveil).
+    func rampVolume(over seconds: Double) {
+        Task {
+            let steps = 45
+            for i in 1...steps {
+                self.player.volume = 0.05 + 0.95 * Float(i) / Float(steps)
+                try? await Task.sleep(nanoseconds: UInt64(seconds / Double(steps) * 1_000_000_000))
+            }
+            self.player.volume = 1
+        }
+    }
+
     // MARK: Titre et pochette
+
+    private func setCover(_ img: UIImage?) {
+        cover = img
+        tint = img.flatMap { Self.colors(of: $0) }
+    }
+
+    /// Couleur moyenne du haut et du bas de la pochette, assombrie pour garder le texte lisible.
+    private static let ciContext = CIContext(options: [.workingColorSpace: NSNull()])
+    private static func colors(of img: UIImage) -> (top: Color, bottom: Color)? {
+        guard let ci = CIImage(image: img) else { return nil }
+        let e = ci.extent
+        func average(_ rect: CGRect) -> Color? {
+            guard let f = CIFilter(name: "CIAreaAverage", parameters: [kCIInputImageKey: ci, kCIInputExtentKey: CIVector(cgRect: rect)]),
+                  let out = f.outputImage else { return nil }
+            var px = [UInt8](repeating: 0, count: 4)
+            ciContext.render(out, toBitmap: &px, rowBytes: 4, bounds: CGRect(x: 0, y: 0, width: 1, height: 1), format: .RGBA8, colorSpace: nil)
+            var h: CGFloat = 0, sat: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
+            UIColor(red: CGFloat(px[0]) / 255, green: CGFloat(px[1]) / 255, blue: CGFloat(px[2]) / 255, alpha: 1)
+                .getHue(&h, saturation: &sat, brightness: &b, alpha: &a)
+            return Color(hue: h, saturation: min(1, sat * 1.1), brightness: min(b, 0.55))
+        }
+        // CoreImage compte les y depuis le bas.
+        guard let top = average(CGRect(x: e.minX, y: e.midY, width: e.width, height: e.height / 2)),
+              let bottom = average(CGRect(x: e.minX, y: e.minY, width: e.width, height: e.height / 2)) else { return nil }
+        return (top, bottom)
+    }
 
     private func loadArtwork(_ item: MediaItem, token: UUID) {
         Task {
@@ -303,7 +391,7 @@ final class AudioEngine: ObservableObject {
             if let s = item.station { img = await Artwork.shared.image(for: s) }
             else if let src = item.artworkURL { img = await Artwork.shared.remote(src) }
             guard self.playToken == token, self.track == nil else { return }
-            self.cover = img
+            self.setCover(img)
             self.updateNowPlaying()
         }
     }
@@ -347,7 +435,7 @@ final class AudioEngine: ObservableObject {
             if src == nil, let t { src = await CoverFinder.cover(artist: t.artist, title: t.title) }
             if let src { img = await Artwork.shared.remote(src) }
             if img == nil, let s = self.current?.station { img = await Artwork.shared.image(for: s) }
-            if self.track == t, self.playToken == token { self.cover = img; self.updateNowPlaying() }
+            if self.track == t, self.playToken == token { self.setCover(img); self.updateNowPlaying() }
         }
     }
 
@@ -399,7 +487,8 @@ final class AudioEngine: ObservableObject {
             MPMediaItemPropertyTitle: track?.title ?? cur.title,
             MPMediaItemPropertyArtist: track?.artist ?? (program ?? cur.subtitle),
             MPNowPlayingInfoPropertyIsLiveStream: isLive,
-            MPNowPlayingInfoPropertyPlaybackRate: isPlaying ? 1.0 : 0.0
+            MPNowPlayingInfoPropertyPlaybackRate: isPlaying ? Double(cur.kind == .episode ? rate : 1) : 0.0,
+            MPNowPlayingInfoPropertyDefaultPlaybackRate: Double(cur.kind == .episode ? rate : 1)
         ]
         if isLive { info[MPMediaItemPropertyAlbumTitle] = cur.title }
         else {

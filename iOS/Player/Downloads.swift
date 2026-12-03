@@ -58,6 +58,18 @@ final class Downloads: ObservableObject {
     private func fetch(_ item: MediaItem) async {
         defer { progress[item.id] = nil; tasks[item.id] = nil }
         guard let url = URL(string: item.streamURL) else { return }
+        if url.isFileURL {
+            // Morceau d'un dossier (iCloud Drive, Nextcloud…) : on le récupère puis on le copie dans l'app.
+            let name = Naming.hash(item.id) + "-" + String(item.id.count) + "." + (url.pathExtension.isEmpty ? "mp3" : url.pathExtension)
+            let dest = Self.folder.appendingPathComponent(name)
+            let ok = await Task.detached { () -> Bool in
+                guard let ready = FolderLibrary.materialize(url) else { return false }
+                try? FileManager.default.removeItem(at: dest)
+                return (try? FileManager.default.copyItem(at: ready, to: dest)) != nil
+            }.value
+            if ok { files[item.id] = name; save() } else { lastError = "Impossible de copier \(item.title) dans l'iPhone." }
+            return
+        }
         do {
             let (temp, response) = try await URLSession.shared.download(from: url)
             guard (response as? HTTPURLResponse)?.statusCode ?? 200 < 400 else {

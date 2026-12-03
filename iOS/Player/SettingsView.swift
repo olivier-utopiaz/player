@@ -6,6 +6,8 @@ struct SettingsView: View {
     @EnvironmentObject private var downloads: Downloads
     @State private var importing = false
     @State private var confirmClear = false
+    @State private var showAlarm = false
+    @ObservedObject private var alarm = AlarmClock.shared
 
     private var version: String {
         let v = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "?"
@@ -26,6 +28,21 @@ struct SettingsView: View {
                     Text("Mes radios")
                 } footer: {
                     Text("Tes radios et tes podcasts sont enregistrés dans Fichiers › Sur mon iPhone › Player, au même format que Player Mac et VLC. Pour récupérer ceux de ton Mac, envoie‑toi le fichier .xspf (Musique › Radios) ou .opml (Musique › Podcasts) par AirDrop ou iCloud Drive, puis importe‑le.")
+                }
+
+                Section {
+                    Button { showAlarm = true } label: {
+                        LabeledContent {
+                            Text(alarm.settings.enabled ? (alarm.nextFireText ?? "Activé") : "Désactivé")
+                        } label: {
+                            Label("Réveil en musique", systemImage: "alarm")
+                        }
+                    }
+                    .foregroundStyle(.primary)
+                } header: {
+                    Text("Réveil et minuteur")
+                } footer: {
+                    Text("Le minuteur (lune) se règle depuis le grand lecteur : il arrête la lecture au bout de quelques minutes ou à la fin de l'épisode, avec un fondu.")
                 }
 
                 Section("Plex") {
@@ -64,6 +81,7 @@ struct SettingsView: View {
             .fileImporter(isPresented: $importing, allowedContentTypes: playlistTypes, allowsMultipleSelection: true) { result in
                 if case .success(let urls) = result { store.importFiles(urls) }
             }
+            .sheet(isPresented: $showAlarm) { AlarmView() }
             .confirmationDialog("Supprimer tous les albums et épisodes téléchargés ?", isPresented: $confirmClear, titleVisibility: .visible) {
                 Button("Tout supprimer", role: .destructive) { downloads.removeAll() }
             }

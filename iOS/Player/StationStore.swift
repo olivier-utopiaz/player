@@ -1,4 +1,5 @@
 import Foundation
+import SwiftUI
 
 /// Les radios de l'utilisateur, enregistrées dans Fichiers › Sur mon iPhone › Player › radios.xspf.
 /// Au premier lancement, la liste est vide : chacun compose la sienne.
@@ -6,7 +7,8 @@ import Foundation
 final class StationStore: ObservableObject {
     static let shared = StationStore()
     @Published private(set) var stations: [Station] = []
-    @Published private(set) var favorites: Set<String> = []
+    /// Radios favorites, dans l'ordre choisi.
+    @Published private(set) var favorites: [String] = []
     @Published var message: String?
     private var playlistTitle = "Mes radios"
 
@@ -16,7 +18,7 @@ final class StationStore: ObservableObject {
     private var didLoad = false
 
     private init() {
-        favorites = Set(UserDefaults.standard.stringArray(forKey: "favorites") ?? [])
+        favorites = UserDefaults.standard.stringArray(forKey: "favorites") ?? []
     }
 
     /// Groupes dans l'ordre de la playlist.
@@ -26,7 +28,7 @@ final class StationStore: ObservableObject {
         return seen
     }
 
-    var favoriteStations: [Station] { stations.filter { favorites.contains($0.url) } }
+    var favoriteStations: [Station] { favorites.compactMap { url in stations.first { $0.url == url } } }
 
     /// Charge les radios une seule fois (utile quand Siri lance une radio sans ouvrir l'app).
     func loaded() -> StationStore {
@@ -56,25 +58,40 @@ final class StationStore: ObservableObject {
     func update(_ old: Station, with new: Station) {
         guard let i = stations.firstIndex(where: { $0.url == old.url }) else { add(new); return }
         stations[i] = new
-        if old.url != new.url, favorites.remove(old.url) != nil { favorites.insert(new.url); saveFavorites() }
+        if old.url != new.url, let f = favorites.firstIndex(of: old.url) { favorites[f] = new.url; saveFavorites() }
         save()
     }
 
     func delete(_ s: Station) {
         stations.removeAll { $0.url == s.url }
-        if favorites.remove(s.url) != nil { saveFavorites() }
+        if favorites.contains(s.url) { favorites.removeAll { $0 == s.url }; saveFavorites() }
         save()
     }
 
     func toggleFavorite(_ s: Station) {
-        if favorites.contains(s.url) { favorites.remove(s.url) } else { favorites.insert(s.url) }
+        if favorites.contains(s.url) { favorites.removeAll { $0 == s.url } } else { favorites.append(s.url) }
         saveFavorites()
     }
 
     func isFavorite(_ s: Station) -> Bool { favorites.contains(s.url) }
 
+    /// Réordonner les favoris (glisser dans la liste).
+    func moveFavorites(from source: IndexSet, to destination: Int) {
+        var list = favoriteStations.map(\.url)
+        list.move(fromOffsets: source, toOffset: destination)
+        favorites = list
+        saveFavorites()
+    }
+
+    func removeFavorites(at offsets: IndexSet) {
+        var list = favoriteStations.map(\.url)
+        list.remove(atOffsets: offsets)
+        favorites = list
+        saveFavorites()
+    }
+
     private func saveFavorites() {
-        UserDefaults.standard.set(Array(favorites), forKey: "favorites")
+        UserDefaults.standard.set(favorites, forKey: "favorites")
     }
 
     // MARK: Importer
