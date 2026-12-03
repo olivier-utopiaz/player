@@ -34,6 +34,10 @@ jobs:
         run: |
           flutter create --org net.utopiaz --project-name player --platforms android .
           rm -rf test
+          # permission_handler demande de compiler avec Android 37 (la cible reste inchangée)
+          sed -i 's/compileSdk = flutter.compileSdkVersion/compileSdk = 37/' android/app/build.gradle.kts
+          grep -n "compileSdk" android/app/build.gradle.kts
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37" > /dev/null || true
       - run: flutter pub get
       - name: Icône
         run: dart run flutter_launcher_icons

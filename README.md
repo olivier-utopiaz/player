@@ -5,12 +5,14 @@
 <h1 align="center">Player</h1>
 
 <p align="center">
-  <strong>Tes radios, tes albums et tes podcasts, réunis dans une seule app pour macOS.</strong><br>
+  <strong>Tes radios, tes albums et tes podcasts, réunis dans une seule app pour macOS, iPhone, Android et Windows.</strong><br>
   Native, rapide, sans compte, sans publicité, et libre.
 </p>
 
 <p align="center">
   <img src="https://img.shields.io/badge/macOS-14%20Sonoma%20et%20plus-black?logo=apple" alt="macOS 14 et plus">
+  <img src="https://img.shields.io/badge/iPhone-iOS%2017%20et%20plus-black?logo=apple" alt="iPhone, iOS 17 et plus">
+  <img src="https://img.shields.io/badge/Android%20et%20Windows-Flutter-02569B?logo=flutter" alt="Android et Windows avec Flutter">
   <img src="https://img.shields.io/badge/Swift-SwiftUI-orange?logo=swift" alt="Swift et SwiftUI">
   <img src="https://img.shields.io/badge/licence-GPL%20v3-blue" alt="Licence GPL v3">
   <img src="https://img.shields.io/badge/statut-b%C3%AAta-ff3d5c" alt="Bêta">
@@ -29,7 +31,8 @@
 🎙️ **Tes podcasts**, avec reprise là où tu t'es arrêté<br>
 🎧 **Mini lecteur, mode soirée, AirPlay et Chromecast**<br>
 ⏰ **Réveil en musique et arrêt programmé**<br>
-🔗 **Liens Spotify, Apple Music** et partage vers tes réseaux
+🔗 **Liens Spotify, Apple Music** et partage vers tes réseaux<br>
+📱 **Aussi sur iPhone, Android et Windows** (bêta), voir plus bas
 
 > [!NOTE]
 > **Player est en bêta et distribué gratuitement ici, sur GitHub.**
@@ -217,16 +220,39 @@ Sources/Player/
 
 ## 📱 Player pour iPhone et iPad (bêta)
 
-Une version iPhone et iPad est en cours, dans le dossier [`iOS`](iOS) : radios (favoris, recherche, titre en cours, import des playlists du Mac), podcasts, albums Plex écoutables hors ligne, lecture en arrière‑plan, AirPlay, arrêt programmé, Siri et Raccourcis.
+La version iPhone et iPad est dans le dossier [`iOS`](iOS). Elle reprend l'essentiel de Player Mac, avec un design pensé pour le téléphone :
+
+* 📻 **Radios** en liste ou en **grille**, **favoris** en vignettes à réorganiser du doigt, recherche parmi plus de 50 000 radios
+* 🎙️ **Podcasts dans l'esprit de l'app Podcasts** : épisodes écoutés ou non, **temps restant**, section *Reprendre*, nouveaux épisodes, **thématiques** (Tech, Actualités, Humour…) modifiables, vitesse de lecture
+* 💿 **Mes dossiers** : ta musique dans **iCloud Drive, Nextcloud, kDrive, Google Drive ou OneDrive**, parcourue **Style › Artiste › Album** sans attente, morceau suivant préparé pendant l'écoute ; et **Plex**, avec écoute hors ligne
+* 🎧 **Grand lecteur dans l'esprit de Musique** : couleurs de la pochette, temps écoulé et restant, AirPlay, file d'attente
+* ⏰ **Minuteur** (jusqu'à la fin de l'épisode) et **réveil en musique**
+* 🗣️ **Siri et Raccourcis** : « Dis Siri, écoute FIP dans Player »
 
 Elle n'est pas encore sur l'App Store, mais tu peux l'installer sur ton propre iPhone avec un **compte Apple gratuit** : il faut Xcode, XcodeGen (`brew install xcodegen`) et un câble. Tout est expliqué dans [`iOS/README.md`](iOS/README.md). Avec un compte gratuit, l'app doit être réinstallée depuis Xcode tous les 7 jours.
 
 ---
 
+## 🤖 Player pour Android et Windows 11 (bêta)
+
+Une seule application [Flutter](https://flutter.dev), dans le dossier [`flutter`](flutter), compilée automatiquement par GitHub à chaque évolution :
+
+* 📻 Radios en liste ou en grille, favoris à réorganiser, recherche mondiale, titre en cours
+* 🎙️ Podcasts : *Reprendre*, épisodes écoutés ou non, temps restant, thématiques, vitesse
+* 💿 **Mes dossiers** : un dossier de ton PC ou de ton téléphone, y compris un dossier **synchronisé par iCloud pour Windows, Nextcloud, OneDrive ou Google Drive**, parcouru Style › Artiste › Album
+* 🎧 Grand lecteur aux couleurs de la pochette, minuteur et réveil
+* Sur **Android** : lecture en arrière‑plan et commandes sur l'écran verrouillé
+
+👉 **[Télécharger la version Android et Windows](../../releases/tag/android-windows-beta)** : `Player-Android.apk` pour ton téléphone, `Player-Windows.zip` pour ton PC (décompresse‑le et lance `player.exe`). Les détails sont dans [`flutter/README.md`](flutter/README.md).
+
+---
+
 ## 🗺️ Et ensuite ?
 
-* Publication sur le **Mac App Store** et l'**App Store** si l'app trouve son public
-* Des versions **Android et Windows**
+* Publication sur le **Mac App Store**, l'**App Store**, **Google Play** et le **Microsoft Store** si l'app trouve son public
+* **Nextcloud en direct** : lire ta musique sur ton serveur sans passer par une app de synchronisation, sur tous les appareils
+* Albums Plex et écoute hors ligne sur Android et Windows
+* Synchronisation de tes radios et podcasts entre tes appareils
 * Tes idées : ouvre une [issue](../../issues) pour signaler un bug ou proposer une fonction
 
 ---
