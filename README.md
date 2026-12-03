@@ -215,10 +215,18 @@ Sources/Player/
 
 ---
 
+## 📱 Player pour iPhone et iPad (bêta)
+
+Une version iPhone et iPad est en cours, dans le dossier [`iOS`](iOS) : radios (favoris, recherche, titre en cours, import des playlists du Mac), podcasts, albums Plex écoutables hors ligne, lecture en arrière‑plan, AirPlay, arrêt programmé, Siri et Raccourcis.
+
+Elle n'est pas encore sur l'App Store, mais tu peux l'installer sur ton propre iPhone avec un **compte Apple gratuit** : il faut Xcode, XcodeGen (`brew install xcodegen`) et un câble. Tout est expliqué dans [`iOS/README.md`](iOS/README.md). Avec un compte gratuit, l'app doit être réinstallée depuis Xcode tous les 7 jours.
+
+---
+
 ## 🗺️ Et ensuite ?
 
-* Publication sur le **Mac App Store** si l'app trouve son public
-* Une version **iPhone et iPad**
+* Publication sur le **Mac App Store** et l'**App Store** si l'app trouve son public
+* Des versions **Android et Windows**
 * Tes idées : ouvre une [issue](../../issues) pour signaler un bug ou proposer une fonction
 
 ---
