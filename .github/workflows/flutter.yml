@@ -1,0 +1,105 @@
+# Compile Player pour Android (APK) et Windows (zip) sur les serveurs de GitHub,
+# puis publie les deux fichiers dans la version bêta « Android et Windows ».
+name: Android et Windows
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "flutter/**"
+      - ".github/workflows/flutter.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+defaults:
+  run:
+    working-directory: flutter
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Créer les dossiers de la plateforme
+        run: |
+          flutter create --org net.utopiaz --project-name player --platforms android .
+          rm -rf test
+      - run: flutter pub get
+      - name: Icône
+        run: dart run flutter_launcher_icons
+      - run: flutter analyze --no-fatal-infos --no-fatal-warnings
+      - run: flutter build apk --release
+      - name: Renommer
+        run: cp build/app/outputs/flutter-apk/app-release.apk Player-Android.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Player-Android
+          path: flutter/Player-Android.apk
+
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Créer les dossiers de la plateforme
+        shell: bash
+        run: |
+          flutter create --org net.utopiaz --project-name player --platforms windows .
+          rm -rf test
+          # Nom de la fenêtre et de l'app
+          sed -i 's/L"player"/L"Player"/' windows/runner/main.cpp
+          sed -i 's/"player"/"Player"/g' windows/runner/Runner.rc
+      - run: flutter pub get
+      - name: Icône
+        run: dart run flutter_launcher_icons
+      - run: flutter build windows --release
+      - name: Archiver
+        shell: pwsh
+        run: Compress-Archive -Path build/windows/x64/runner/Release/* -DestinationPath Player-Windows.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Player-Windows
+          path: flutter/Player-Windows.zip
+
+  release:
+    needs: [android, windows]
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: .
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: android-windows-beta
+          name: Player pour Android et Windows (bêta)
+          prerelease: true
+          make_latest: false
+          files: |
+            dist/Player-Android.apk
+            dist/Player-Windows.zip
+          body: |
+            Version bêta de Player pour **Android** et **Windows 11** : radios et podcasts.
+            Ces fichiers sont recompilés automatiquement à chaque évolution du code.
+
+            **Android** : télécharge `Player-Android.apk` sur ton téléphone et ouvre‑le. Android demande d'autoriser l'installation d'applications depuis ton navigateur ou ton gestionnaire de fichiers : accepte pour cette fois.
+
+            **Windows** : télécharge `Player-Windows.zip`, décompresse‑le où tu veux, puis lance `player.exe`. Windows SmartScreen peut afficher « Windows a protégé votre ordinateur » : clique sur **Informations complémentaires**, puis **Exécuter quand même**.
+
+            Un bug, une idée ? Raconte‑le dans les [issues](https://github.com/olivier-utopiaz/player/issues).

@@ -1,0 +1,19 @@
+# Fichiers générés par Flutter (recréés par « flutter create » et la compilation)
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.packages
+build/
+pubspec.lock
+test/
+windows/
+android/*
+!android/app/
+android/app/*
+!android/app/src/
+android/app/src/*
+!android/app/src/main/
+android/app/src/main/*
+!android/app/src/main/AndroidManifest.xml
+*.iml
+.idea/

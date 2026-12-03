@@ -1,0 +1,41 @@
+name: player
+description: "Player : radios et podcasts, pour Android et Windows."
+publish_to: 'none'
+version: 0.1.0+1
+
+environment:
+  sdk: ">=3.4.0 <4.0.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  just_audio: ^0.10.0
+  just_audio_background: ^0.0.1-beta.15
+  just_audio_windows: any
+  http: ^1.2.0
+  xml: ^6.5.0
+  path_provider: ^2.1.0
+  shared_preferences: ^2.3.0
+  file_picker: any
+  url_launcher: ^6.3.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: any
+  flutter_launcher_icons: any
+
+flutter:
+  uses-material-design: true
+
+flutter_launcher_icons:
+  android: true
+  ios: false
+  image_path: "assets/icon.png"
+  min_sdk_android: 21
+  windows:
+    generate: true
+    image_path: "assets/icon-rounded.png"
+    icon_size: 256
