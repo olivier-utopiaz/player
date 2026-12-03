@@ -6,6 +6,7 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 
+import 'models.dart';
 import 'player.dart';
 import 'stores.dart';
 

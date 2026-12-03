@@ -218,7 +218,7 @@ class NowPlayingPage extends StatelessWidget {
       data: const IconThemeData(color: Colors.white70, size: 24),
       child: Row(children: [
         if (c.kind == MediaKind.episode) slot(_speedMenu()),
-        slot(_sleepMenu(c)),
+        slot(_sleepMenu(context, c)),
         if (c.kind == MediaKind.radio)
           slot(IconButton(
             tooltip: 'Réveil',
@@ -254,7 +254,7 @@ class NowPlayingPage extends StatelessWidget {
     return '$s×';
   }
 
-  Widget _sleepMenu(Media c) => PopupMenuButton<int>(
+  Widget _sleepMenu(BuildContext context, Media c) => PopupMenuButton<int>(
         tooltip: 'Minuteur',
         onSelected: (m) {
           if (m == 0) {
