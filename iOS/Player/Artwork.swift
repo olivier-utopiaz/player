@@ -46,4 +46,12 @@ actor Artwork {
     }
 
     func retryFailures() { failed.removeAll() }
+
+    /// Oublie une image remplacée (nouvelle pochette enregistrée au même endroit).
+    func forget(_ src: String) {
+        memory[src] = nil
+        failed.remove(src)
+        let file = Self.cacheFolder.appendingPathComponent(Naming.hash(src) + "-" + String(src.count) + ".img")
+        try? FileManager.default.removeItem(at: file)
+    }
 }

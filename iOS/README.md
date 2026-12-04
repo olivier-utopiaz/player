@@ -26,6 +26,10 @@
 * **Nextcloud en direct** : connexion dans Safari (Player ne voit jamais ton mot de passe), lecture en flux sans rien télécharger avant
 * Morceaux d'un album **enchaînés sans blanc**, **volume harmonisé** grâce aux réglages ReplayGain des fichiers
 * Index en arrière‑plan pour la recherche et la vue « Tous les albums », avec filtre par style
+* **Page d'album** (0.3) : boutons Lecture et Aléatoire, nombre de titres, durée totale, ton temps d'écoute, **qualité et codec** (« Sans perte · FLAC · 16 bits · 44,1 kHz »), **date de sortie** et **crédits** (production, musiciens, son…) via MusicBrainz
+* **Pochettes en cascade** (Apple Music, Deezer, MusicBrainz), **choix manuel** par un appui long, et enregistrement en `cover.jpg` dans le dossier de l'album
+* Vignettes d'albums plus compactes (trois par ligne sur iPhone), **styles illustrés** avec leur palette et leur icône
+* **Retirer un dossier réseau** par un appui long, le menu ••• ou « Gérer mes dossiers » (rien n'est supprimé sur le serveur)
 * **Plex** : connexion par code, « Ma bibliothèque »
 * **Écoute hors ligne** d'un album ou d'un épisode
 

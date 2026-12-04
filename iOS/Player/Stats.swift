@@ -123,6 +123,12 @@ final class ListeningStats: ObservableObject {
         return Array(out.values.sorted { $0.seconds > $1.seconds }.prefix(limit))
     }
 
+    /// Temps passé sur un album, depuis toujours.
+    func listened(album: String, artist: String) -> Double {
+        entries.values.filter { $0.kind == .track && $0.name == album && (artist.isEmpty || $0.artist == artist) }
+            .reduce(0) { $0 + $1.seconds }
+    }
+
     /// Artistes : morceaux des albums, et titres entendus à la radio.
     func topArtists(_ p: Period, limit: Int = 5) -> [Rank] {
         var out: [String: Rank] = [:]

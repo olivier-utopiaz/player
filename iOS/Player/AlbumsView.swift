@@ -104,7 +104,7 @@ struct PlexAlbumsContent: View {
                         .frame(maxWidth: .infinity)
                         .multilineTextAlignment(.center)
                 }
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: 14)], spacing: 18) {
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 108), spacing: 12)], spacing: 16) {
                     ForEach(albums) { a in
                         NavigationLink(value: a) { AlbumTile(album: a) }
                             .buttonStyle(.plain)
@@ -131,7 +131,7 @@ struct AlbumTile: View {
                            size: geo.size.width, corner: 10, placeholder: "opticaldisc")
             }
             .aspectRatio(1, contentMode: .fit)
-            Text(album.title).font(.subheadline.weight(.semibold)).lineLimit(1)
+            Text(album.title).font(.footnote.weight(.semibold)).lineLimit(1)
             Text(album.artist).font(.caption).foregroundStyle(.secondary).lineLimit(1)
         }
     }
@@ -150,23 +150,11 @@ struct AlbumDetail: View {
     var body: some View {
         List {
             Section {
-                VStack(spacing: 10) {
-                    CoverImage(url: artwork, size: 240, corner: 14, placeholder: "opticaldisc")
-                        .shadow(color: .black.opacity(0.2), radius: 14, y: 8)
-                    Text(album.title).font(.title3.weight(.bold)).multilineTextAlignment(.center)
-                    Text([album.artist, album.year.map { String($0) }].compactMap { $0 }.joined(separator: " · "))
-                        .font(.subheadline).foregroundStyle(.secondary)
-                    HStack(spacing: 12) {
-                        Button { engine.play(items) } label: { Label("Lecture", systemImage: "play.fill").frame(maxWidth: .infinity) }
-                            .buttonStyle(.borderedProminent)
-                        Button { engine.play(items.shuffled()) } label: { Label("Aléatoire", systemImage: "shuffle").frame(maxWidth: .infinity) }
-                            .buttonStyle(.bordered)
-                    }
-                    .disabled(items.isEmpty)
-                    .padding(.top, 4)
-                }
-                .frame(maxWidth: .infinity)
-                .listRowBackground(Color.clear)
+                AlbumHeader(title: album.title, artist: album.artist, detail: album.year.map { String($0) },
+                            artwork: artwork, items: items)
+                    .listRowBackground(Color.clear)
+                    .listRowSeparator(.hidden)
+                    .id(items.count)
             }
             Section {
                 if loading && items.isEmpty { HStack { Spacer(); ProgressView(); Spacer() } }
@@ -192,6 +180,7 @@ struct AlbumDetail: View {
                     .onTapGesture { engine.play(items, from: i) }
                 }
             }
+            AlbumCreditsSection(artist: album.artist, title: album.title)
         }
         .listStyle(.insetGrouped)
         .navigationBarTitleDisplayMode(.inline)
@@ -232,6 +221,8 @@ struct FolderAlbumsContent: View {
     @State private var picking = false
     @State private var managing = false
     @State private var connectingNextcloud = false
+    @State private var removing: MusicFolder?
+    @State private var coverFor: FolderAlbum?
     @State private var filter = ""
     @State private var genre: String?
 
@@ -301,6 +292,15 @@ struct FolderAlbumsContent: View {
         }
         .sheet(isPresented: $managing) { FoldersSheet() }
         .sheet(isPresented: $connectingNextcloud) { NextcloudConnectView() }
+        .sheet(item: $coverFor) { a in
+            CoverPickerView(artist: a.artist, title: a.title) { c, save in await library.setCover(c.image, for: a, saveToFolder: save) }
+        }
+        .confirmationDialog(removing.map { "Retirer « \($0.name) » de Player ?" } ?? "", isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } }),
+                            titleVisibility: .visible) {
+            Button("Retirer", role: .destructive) { if let f = removing { library.remove(f) }; removing = nil }
+        } message: {
+            Text(removing?.isRemote == true ? "Aucun fichier n'est supprimé sur ton Nextcloud. Player oublie simplement ce dossier et la connexion." : "Aucun fichier n'est supprimé : Player arrête simplement de lire ce dossier.")
+        }
         .alert(library.message ?? "", isPresented: Binding(get: { library.message != nil }, set: { if !$0 { library.message = nil } })) {
             Button("OK", role: .cancel) {}
         }
@@ -309,12 +309,19 @@ struct FolderAlbumsContent: View {
     /// Plusieurs dossiers choisis : une vignette par dossier.
     private var rootsGrid: some View {
         ScrollView {
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: 14)], spacing: 18) {
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 108), spacing: 12)], spacing: 16) {
                 ForEach(library.folders) { f in
                     NavigationLink(value: FolderPath(rootID: f.id, rel: "", title: f.name)) {
-                        FolderTile(path: FolderPath(rootID: f.id, rel: "", title: f.name))
+                        VStack(alignment: .leading, spacing: 1) {
+                            FolderTile(path: FolderPath(rootID: f.id, rel: "", title: f.name))
+                            Label(f.isRemote ? "Nextcloud" : "Dossier", systemImage: f.isRemote ? "cloud.fill" : "folder.fill")
+                                .font(.caption2).foregroundStyle(.secondary).labelStyle(.titleAndIcon)
+                        }
                     }
                     .buttonStyle(.plain)
+                    .contextMenu {
+                        Button(role: .destructive) { removing = f } label: { Label("Retirer de Player", systemImage: "trash") }
+                    }
                 }
             }
             .padding()
@@ -343,9 +350,10 @@ struct FolderAlbumsContent: View {
                 } else {
                     Text(results.count == 1 ? "1 album" : "\(results.count) albums").font(.footnote).foregroundStyle(.secondary)
                 }
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: 14)], spacing: 18) {
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 108), spacing: 12)], spacing: 16) {
                     ForEach(results) { a in
                         NavigationLink(value: a) { FolderAlbumTile(album: a) }.buttonStyle(.plain)
+                            .contextMenu { Button { coverFor = a } label: { Label("Changer la pochette", systemImage: "photo.on.rectangle.angled") } }
                     }
                 }
             }
@@ -361,6 +369,8 @@ struct FolderBrowserView: View {
     let path: FolderPath
     var isRoot = false
     @EnvironmentObject private var library: FolderLibrary
+    @Environment(\.dismiss) private var dismiss
+    @State private var confirmRemove: MusicFolder?
 
     private var entries: [FolderEntry]? { library.cached(path.rootID, path.rel) }
 
@@ -378,6 +388,25 @@ struct FolderBrowserView: View {
         }
         .navigationTitle(isRoot ? "Albums" : path.title)
         .task(id: path) { await library.list(path.rootID, path.rel) }
+        .toolbar {
+            if path.rel.isEmpty, !isRoot, let f = library.folders.first(where: { $0.id == path.rootID }) {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Menu {
+                        Button { Task { await library.list(path.rootID, "", refresh: true) } } label: { Label("Actualiser", systemImage: "arrow.clockwise") }
+                        Button(role: .destructive) { confirmRemove = f } label: { Label("Retirer de Player", systemImage: "trash") }
+                    } label: { Image(systemName: "ellipsis.circle") }
+                }
+            }
+        }
+        .confirmationDialog(confirmRemove.map { "Retirer « \($0.name) » de Player ?" } ?? "",
+                            isPresented: Binding(get: { confirmRemove != nil }, set: { if !$0 { confirmRemove = nil } }), titleVisibility: .visible) {
+            Button("Retirer", role: .destructive) {
+                if let f = confirmRemove { library.remove(f); dismiss() }
+                confirmRemove = nil
+            }
+        } message: {
+            Text("Aucun fichier n'est supprimé : Player oublie simplement ce dossier.")
+        }
     }
 
     private func grid(_ dirs: [FolderEntry]) -> some View {
@@ -386,7 +415,7 @@ struct FolderBrowserView: View {
                 Text("Ce dossier ne contient ni morceaux ni sous-dossiers.")
                     .font(.subheadline).foregroundStyle(.secondary).padding(.top, 40)
             }
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: 14)], spacing: 18) {
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 108), spacing: 12)], spacing: 16) {
                 ForEach(dirs, id: \.name) { d in
                     let child = FolderPath(rootID: path.rootID, rel: path.rel.isEmpty ? d.name : path.rel + "/" + d.name, title: d.name)
                     NavigationLink(value: child) { FolderTile(path: child) }.buttonStyle(.plain)
@@ -410,22 +439,11 @@ struct FolderTile: View {
                 if let c = library.folderCovers[path.rootID + "/" + path.rel], !c.isEmpty {
                     CoverImage(url: c, size: geo.size.width, corner: 10, placeholder: "opticaldisc")
                 } else {
-                    ZStack {
-                        LinearGradient(colors: [StationLogo.tint(for: path.title), StationLogo.tint(for: path.title).opacity(0.55)],
-                                       startPoint: .topLeading, endPoint: .bottomTrailing)
-                        VStack(spacing: 6) {
-                            Image(systemName: "folder.fill").font(.system(size: geo.size.width * 0.18))
-                            Text(path.title).font(.system(size: geo.size.width * 0.1, weight: .bold)).lineLimit(2)
-                                .multilineTextAlignment(.center).padding(.horizontal, 8)
-                        }
-                        .foregroundStyle(.white)
-                    }
-                    .frame(width: geo.size.width, height: geo.size.width)
-                    .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                    GenreArt(name: path.title, side: geo.size.width)
                 }
             }
             .aspectRatio(1, contentMode: .fit)
-            Text(path.title).font(.subheadline.weight(.semibold)).lineLimit(1)
+            Text(path.title).font(.footnote.weight(.semibold)).lineLimit(1)
         }
         .task(id: path) { _ = library.cover(path.rootID, path.rel) }
     }
@@ -458,7 +476,7 @@ struct FolderAlbumTile: View {
                 CoverImage(url: library.artworkURL(album), size: geo.size.width, corner: 10, placeholder: "opticaldisc")
             }
             .aspectRatio(1, contentMode: .fit)
-            Text(album.title).font(.subheadline.weight(.semibold)).lineLimit(1)
+            Text(album.title).font(.footnote.weight(.semibold)).lineLimit(1)
             Text(album.artist.isEmpty ? "\(album.tracks.count) morceaux" : album.artist)
                 .font(.caption).foregroundStyle(.secondary).lineLimit(1)
         }
@@ -470,28 +488,17 @@ struct FolderAlbumDetail: View {
     @EnvironmentObject private var library: FolderLibrary
     @EnvironmentObject private var engine: AudioEngine
     @ObservedObject private var downloads = Downloads.shared
+    @ObservedObject private var inspector = TrackInspector.shared
+    @State private var pickingCover = false
 
     var body: some View {
         let items = library.items(for: album)
         List {
             Section {
-                VStack(spacing: 10) {
-                    CoverImage(url: library.artworkURL(album), size: 240, corner: 14, placeholder: "opticaldisc")
-                        .shadow(color: .black.opacity(0.2), radius: 14, y: 8)
-                    Text(album.title).font(.title3.weight(.bold)).multilineTextAlignment(.center)
-                    Text([album.artist, album.genre ?? ""].filter { !$0.isEmpty }.joined(separator: " · "))
-                        .font(.subheadline).foregroundStyle(.secondary)
-                    HStack(spacing: 12) {
-                        Button { engine.play(items) } label: { Label("Lecture", systemImage: "play.fill").frame(maxWidth: .infinity) }
-                            .buttonStyle(.borderedProminent)
-                        Button { engine.play(items.shuffled()) } label: { Label("Aléatoire", systemImage: "shuffle").frame(maxWidth: .infinity) }
-                            .buttonStyle(.bordered)
-                    }
-                    .disabled(items.isEmpty)
-                    .padding(.top, 4)
-                }
-                .frame(maxWidth: .infinity)
-                .listRowBackground(Color.clear)
+                AlbumHeader(title: album.title, artist: album.artist, detail: album.genre,
+                            artwork: library.artworkURL(album), items: items)
+                    .listRowBackground(Color.clear)
+                    .listRowSeparator(.hidden)
             }
             Section {
                 if items.isEmpty {
@@ -509,6 +516,9 @@ struct FolderAlbumDetail: View {
                         if downloads.isDownloaded(item.id) {
                             Image(systemName: "arrow.down.circle.fill").font(.caption).foregroundStyle(.secondary)
                         }
+                        if let d = inspector.info[item.id]?.duration, d > 0 {
+                            Text(formatTime(d)).font(.callout.monospacedDigit()).foregroundStyle(.secondary)
+                        }
                     }
                     .contentShape(Rectangle())
                     .onTapGesture { engine.play(items, from: i) }
@@ -518,12 +528,20 @@ struct FolderAlbumDetail: View {
                      ? "Lu en direct depuis ton Nextcloud. Pour écouter sans réseau, touche le bouton de téléchargement."
                      : "Les morceaux viennent de ton dossier dans le nuage : le premier lancement peut prendre quelques secondes, le temps de les récupérer.")
             }
+            AlbumCreditsSection(artist: album.artist, title: album.title)
         }
         .listStyle(.insetGrouped)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
+            ToolbarItemGroup(placement: .topBarTrailing) {
+                Button { pickingCover = true } label: { Image(systemName: "photo.on.rectangle.angled") }
+                    .accessibilityLabel("Changer la pochette")
                 if !items.isEmpty { DownloadButton(items: items) }
+            }
+        }
+        .sheet(isPresented: $pickingCover) {
+            CoverPickerView(artist: album.artist, title: album.title) { c, save in
+                await library.setCover(c.image, for: album, saveToFolder: save)
             }
         }
     }
@@ -548,6 +566,13 @@ struct FoldersSheet: View {
                         } icon: { Image(systemName: f.isRemote ? "cloud" : "folder") }
                         .swipeActions {
                             Button(role: .destructive) { library.remove(f) } label: { Label("Retirer", systemImage: "trash") }
+                        }
+                        .overlay(alignment: .trailing) {
+                            Button(role: .destructive) { library.remove(f) } label: {
+                                Image(systemName: "minus.circle.fill").font(.title3).symbolRenderingMode(.multicolor)
+                            }
+                            .buttonStyle(.borderless)
+                            .accessibilityLabel("Retirer \(f.name)")
                         }
                     }
                 } footer: {

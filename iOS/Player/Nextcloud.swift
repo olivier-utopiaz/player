@@ -71,6 +71,16 @@ enum Nextcloud {
         return data
     }
 
+    /// Envoie un fichier sur Nextcloud (pochette enregistrée dans le dossier de l'album).
+    static func upload(_ data: Data, to url: URL) async -> Bool {
+        var req = URLRequest(url: url, timeoutInterval: 60)
+        req.httpMethod = "PUT"
+        req.setValue("image/jpeg", forHTTPHeaderField: "Content-Type")
+        headers(for: url)?.forEach { req.setValue($1, forHTTPHeaderField: $0) }
+        guard let (_, resp) = try? await URLSession.shared.upload(for: req, from: data) else { return false }
+        return ((resp as? HTTPURLResponse)?.statusCode ?? 500) < 300
+    }
+
     // MARK: Dossiers (WebDAV PROPFIND)
 
     static func list(_ dir: URL) async -> [FolderEntry]? {

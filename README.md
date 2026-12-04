@@ -14,6 +14,7 @@
   <img src="https://img.shields.io/badge/iPhone-iOS%2017%20et%20plus-black?logo=apple" alt="iPhone, iOS 17 et plus">
   <img src="https://img.shields.io/badge/Android%20et%20Windows-Flutter-02569B?logo=flutter" alt="Android et Windows avec Flutter">
   <img src="https://img.shields.io/badge/Swift-SwiftUI-orange?logo=swift" alt="Swift et SwiftUI">
+  <img src="https://img.shields.io/badge/Mac-1.4-ff3d5c" alt="Player Mac 1.4">
   <img src="https://img.shields.io/badge/licence-GPL%20v3-blue" alt="Licence GPL v3">
   <img src="https://img.shields.io/badge/statut-b%C3%AAta-ff3d5c" alt="Bêta">
 </p>
@@ -49,6 +50,36 @@
     <td width="50%"><img src="docs/premiers-pas.jpg" alt="Les premiers pas"><p align="center"><sub>🚀 Les premiers pas, en un clic</sub></p></td>
   </tr>
 </table>
+
+---
+
+## 🆕 Nouveautés de la version 1.4
+
+Player Mac rattrape la version iPhone et iPad, et va plus loin sur les albums.
+
+**💜 Une nouvelle section « Pour toi »** dans la barre latérale
+* **Ton écoute** : ton temps d'écoute sur 7 jours, le mois ou l'année, avec un graphique et tes artistes, albums, radios et podcasts préférés
+* **Entendu à la radio** : le journal des titres passés sur tes radios, jour par jour, avec une recherche et les liens Spotify et Apple Music
+* **Artistes suivis** : un clic droit sur un titre du journal pour suivre son artiste
+* **Album du matin** : une carte prête à partager avec ce que tu écoutes
+* **Enregistrements** : enregistre une émission de radio pendant l'écoute ou programme‑la ; les fichiers vont dans `Musique › Player Enregistrements`
+
+**💿 Des albums plus riches**
+* **Crédits et infos** : un onglet dans la fiche de l'album, avec la date de sortie, le label et tous les crédits trouvés sur [MusicBrainz](https://musicbrainz.org) (production, écriture, musiciens, ingénieurs du son, pochette)
+* **Qualité du son** : le codec, la résolution et la fréquence, par exemple « Sans perte · FLAC · 16 bits · 44,1 kHz » ou « Hi‑Res »
+* **Ton temps d'écoute** de chaque album
+* **Pochettes en cascade** : Apple Music, puis Deezer, puis MusicBrainz, avec des noms de dossiers nettoyés pour mieux trouver
+* **Enregistrer la pochette choisie** en `cover.jpg` dans le dossier de l'album (option dans Réglages), pour que tes autres lecteurs en profitent aussi
+* **Nextcloud** : bouton **+** › *Connecter Nextcloud…*, ton mot de passe est demandé par macOS et rangé dans le trousseau
+
+**🎧 Des lecteurs plus complets**
+* **Grand lecteur** : l'année de sortie, la qualité du fichier ou du flux radio (« AAC · 192 kbit/s ») et un bouton **Crédits**
+* **Mini lecteur** sans bande vide : la fenêtre épouse le lecteur, les boutons de fenêtre apparaissent au survol sur la pochette, et on la déplace depuis n'importe où
+* **Lecture sans blanc** entre les morceaux d'un album, et **volume harmonisé** (ReplayGain, réglable)
+* **Podcasts** : vitesse de lecture, **chapitres**, **silences raccourcis**, **voix renforcée**, et une **alerte** à chaque nouvel épisode
+* Un menu **•••** avec l'album du matin, suivre l'artiste et enregistrer
+
+👉 **[Télécharger Player 1.4](../../releases/latest)**
 
 ---
 
@@ -139,17 +170,24 @@ Ta bibliothèque démarre **vide** : c'est toi qui la composes. L'accueil te pro
 * **Ta musique** : rubrique *Serveur de musique* › *Ajouter un dossier*. Un dossier du Mac, un disque externe, ou le partage d'un NAS ou d'un Raspberry Pi une fois connecté dans le Finder (⌘K). Player lit les tags et les pochettes, et retrouve en ligne celles qui manquent.
 * **Plex** : rubrique *Plex* › *Se connecter*. La connexion se fait par code, sans mot de passe.
 * **Ma bibliothèque** : clique sur le ❤︎ d'un album. Active la **copie hors ligne** (Réglages › Bibliothèque) pour l'écouter même serveur éteint.
-* **Changer une pochette** : ouvre l'album et clique sur sa pochette (image du web ou fichier).
+* **Changer une pochette** : ouvre l'album et clique sur sa pochette (propositions d'Apple Music, Deezer et MusicBrainz, ou un fichier). Elle peut être enregistrée en `cover.jpg` dans le dossier de l'album.
+* **Nextcloud** : bouton **+** › *Connecter Nextcloud…*, puis choisis ton dossier de musique.
+* **Crédits et infos** : dans la fiche d'un album, la date de sortie, le label, la qualité du son et les crédits complets.
 
 ### 🎙️ Les podcasts
 
 * Bouton **+** › *S'abonner à un podcast* (annuaire Apple Podcasts), ou colle l'adresse d'un flux RSS.
 * *Fichier* › *Importer des podcasts (OPML)* reprend tes abonnements d'une autre app.
 * Player se souvient où tu t'es arrêté dans chaque épisode.
+* Pendant un épisode, le bouton de vitesse donne accès aux **chapitres**, aux **silences raccourcis** et à la **voix renforcée**.
+
+### 💜 Pour toi
+
+* **Ton écoute**, le journal **Entendu à la radio**, tes **artistes suivis** et tes **enregistrements**, dans la barre latérale.
 
 ### 🎧 Les lecteurs
 
-* **Grand lecteur** (⌘L) : pochette, liste des morceaux, ajout à la bibliothèque, suggestions d'albums du même style.
+* **Grand lecteur** (⌘L) : pochette, liste des morceaux, année, qualité du son, crédits, ajout à la bibliothèque, suggestions d'albums du même style.
 * **Mini lecteur** (⌘⇧M) : petite fenêtre flottante, à garder au premier plan.
 * **Mode soirée** (⌘⇧F) : plein écran animé pour mettre l'ambiance.
 * **AirPlay et Chromecast** : icônes à côté du volume.
@@ -181,7 +219,8 @@ Toute l'aide est aussi dans l'app : menu **Aide › Aide de Player**.
 ## 🔒 Confidentialité
 
 * Pas de compte, pas de publicité, aucune statistique d'utilisation.
-* Player ne contacte Internet que pour ce que tu écoutes, et pour tes recherches : radios ([radio-browser.info](https://www.radio-browser.info)), podcasts et pochettes (annuaire Apple, [MusicBrainz](https://musicbrainz.org)).
+* Player ne contacte Internet que pour ce que tu écoutes, et pour tes recherches : radios ([radio-browser.info](https://www.radio-browser.info)), podcasts et pochettes (annuaire Apple, [Deezer](https://www.deezer.com), [MusicBrainz](https://musicbrainz.org)), et crédits des albums (MusicBrainz).
+* Ton temps d'écoute et le journal des titres entendus restent sur ton Mac.
 * Tes données restent sur ton Mac :
 
 | Quoi | Où |
@@ -190,6 +229,7 @@ Toute l'aide est aussi dans l'app : menu **Aide › Aide de Player**.
 | Podcasts | `~/Music/Podcasts` (OPML) |
 | Cache des albums et pochettes | `~/Library/Application Support/Player` |
 | Copies hors ligne | le dossier de ton choix |
+| Enregistrements | `~/Music/Player Enregistrements` |
 
 ---
 
@@ -214,17 +254,19 @@ Sources/Player/
   Albums/           dossiers de musique, hors ligne, Plex, pochettes en ligne
   Podcasts/         OPML, flux RSS, annuaire
   Views/            interface SwiftUI
+  Extras/           Pour toi, journal, enregistrements, chapitres, crédits, Nextcloud
 ```
 
 ---
 
-## 📱 Player pour iPhone et iPad (bêta)
+## 📱 Player pour iPhone et iPad (bêta, version 0.3)
 
 La version iPhone et iPad est dans le dossier [`iOS`](iOS). Elle reprend l'essentiel de Player Mac, avec un design pensé pour le téléphone :
 
 * 📻 **Radios** en liste ou en **grille**, **favoris** en vignettes à réorganiser du doigt, recherche parmi plus de 50 000 radios
 * 🎙️ **Podcasts dans l'esprit de l'app Podcasts** : épisodes écoutés ou non, **temps restant**, section *Reprendre*, nouveaux épisodes, **thématiques** (Tech, Actualités, Humour…) modifiables, vitesse de lecture
 * 💿 **Mes dossiers** : ta musique dans **iCloud Drive, kDrive, Google Drive ou OneDrive**, parcourue **Style › Artiste › Album** sans attente ; **Nextcloud lu en direct**, sans rien télécharger avant (connexion dans Safari, Player ne voit jamais ton mot de passe) ; et **Plex**, avec écoute hors ligne
+* 💿 **Page d'album repensée** (nouveau en 0.3) : boutons Lecture et Aléatoire façon Musique, nombre de titres, durée, ton temps d'écoute, **qualité et codec**, **date de sortie** et **crédits** MusicBrainz ; vignettes plus compactes, **styles illustrés** avec leur palette et leur icône, **pochettes en cascade** (Apple Music, Deezer, MusicBrainz) avec choix manuel et enregistrement en `cover.jpg`, et retrait d'un dossier réseau
 * 🎚️ **Lecture soignée** : les morceaux d'un album **s'enchaînent sans blanc**, **volume harmonisé** (ReplayGain)
 * 🎙️ **Podcasts encore plus complets** : **chapitres**, **silences raccourcis** (avec le temps gagné), **voix renforcée**, **téléchargement automatique** et **alertes** de nouveaux épisodes
 * 💜 **Pour toi** : **ton année en musique** (temps d'écoute, artistes, albums, radios et podcasts favoris, image à partager), **journal des titres entendus** à la radio avec liens Spotify et Apple Music, **artistes suivis** avec une alerte quand ils passent sur tes radios favorites, et **album du matin** pour préparer ton post Threads

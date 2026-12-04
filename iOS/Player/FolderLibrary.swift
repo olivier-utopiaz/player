@@ -407,7 +407,12 @@ final class FolderLibrary: ObservableObject {
 
     // MARK: Lecture
 
+    /// Pochettes choisies à la main, par album.
+    @Published private(set) var coverOverrides: [String: String] =
+        UserDefaults.standard.dictionary(forKey: "cover-overrides") as? [String: String] ?? [:]
+
     func artworkURL(_ a: FolderAlbum) -> String? {
+        if let o = coverOverrides[a.id] { return o }
         if let c = a.cover, let root = roots[a.rootID] { return root.appendingPathComponent(c).absoluteString }
         return a.onlineCover
     }
@@ -452,6 +457,43 @@ final class FolderLibrary: ObservableObject {
         return try? Data(contentsOf: ready)
     }
 
+    /// Pochette choisie dans « Changer la pochette » : gardée pour Player, et si demandé enregistrée en cover.jpg dans le dossier.
+    func setCover(_ src: String, for a: FolderAlbum, saveToFolder: Bool) async -> Bool {
+        var shown = src
+        if saveToFolder, let dir = url(a.rootID, a.path) {
+            guard let data = await Net.download(src), !data.isEmpty else { return false }
+            let dest = dir.appendingPathComponent("cover.jpg")
+            let ok: Bool
+            if isRemote(a.rootID) {
+                ok = await Nextcloud.upload(data, to: dest)
+            } else {
+                ok = await Task.detached { () -> Bool in
+                    var written = false
+                    var err: NSError?
+                    NSFileCoordinator().coordinate(writingItemAt: dest, options: .forReplacing, error: &err) { u in
+                        written = (try? data.write(to: u, options: .atomic)) != nil
+                    }
+                    return written
+                }.value
+            }
+            guard ok else { return false }
+            shown = dest.absoluteString
+            await Artwork.shared.forget(shown)
+            let key = a.rootID + "/" + a.path
+            if var entries = listings[key], !entries.contains(where: { $0.name == "cover.jpg" }) {
+                entries.append(FolderEntry(name: "cover.jpg", isDir: false))
+                listings[key] = entries
+            }
+            if let i = albums.firstIndex(where: { $0.id == a.id }) { albums[i].cover = a.path.isEmpty ? "cover.jpg" : a.path + "/cover.jpg" }
+            saveCache()
+        }
+        coverOverrides[a.id] = shown
+        folderCovers[a.rootID + "/" + a.path] = shown
+        UserDefaults.standard.set(coverOverrides, forKey: "cover-overrides")
+        saveListings()
+        return true
+    }
+
     // MARK: Enregistrement
 
     private func saveFolders() {
@@ -463,16 +505,9 @@ final class FolderLibrary: ObservableObject {
     }
 }
 
-/// Pochette d'un album, via l'annuaire d'Apple Music.
+/// Pochette d'un album : Apple Music, puis Deezer, puis MusicBrainz (Cover Art Archive).
 enum AlbumCoverFinder {
     static func cover(artist: String, album: String) async -> String? {
-        var c = URLComponents(string: "https://itunes.apple.com/search")!
-        c.queryItems = [URLQueryItem(name: "term", value: "\(artist) \(album)"), URLQueryItem(name: "entity", value: "album"),
-                        URLQueryItem(name: "limit", value: "1")]
-        guard let src = c.url?.absoluteString, let data = await Net.download(src),
-              let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-              let first = (json["results"] as? [[String: Any]])?.first,
-              let art = first["artworkUrl100"] as? String else { return nil }
-        return art.replacingOccurrences(of: "100x100", with: "600x600")
+        await CoverSearch.best(artist: artist, album: album)
     }
 }
