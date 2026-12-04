@@ -6,8 +6,13 @@ struct SettingsView: View {
     @EnvironmentObject private var downloads: Downloads
     @State private var importing = false
     @State private var confirmClear = false
+    @State private var confirmStats = false
+    @EnvironmentObject private var podcasts: PodcastStore
+    @AppStorage("episode-alerts") private var episodeAlerts = true
+    @AppStorage("replaygain") private var replayGain = true
     @State private var showAlarm = false
     @ObservedObject private var alarm = AlarmClock.shared
+    @Environment(\.dismiss) private var dismiss
 
     private var version: String {
         let v = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "?"
@@ -65,6 +70,35 @@ struct SettingsView: View {
                     Text("Les albums et épisodes téléchargés restent dans l'iPhone, sans réseau. Ils ne sont pas sauvegardés dans iCloud.")
                 }
 
+                Section {
+                    Toggle(isOn: $episodeAlerts) { Label("Nouveaux épisodes", systemImage: "bell.badge") }
+                    Stepper(value: $podcasts.keepCount, in: 1...10) {
+                        Label("\(podcasts.keepCount) épisode\(podcasts.keepCount > 1 ? "s" : "") gardé\(podcasts.keepCount > 1 ? "s" : "") par podcast", systemImage: "arrow.down.circle")
+                    }
+                } header: {
+                    Text("Podcasts")
+                } footer: {
+                    Text("Le téléchargement automatique s'active podcast par podcast, depuis son menu •••. Les épisodes écoutés sont retirés de l'iPhone. iOS vérifie les nouveautés quelques fois par jour, même quand Player est fermé.")
+                }
+
+                Section {
+                    Toggle(isOn: Binding(get: { replayGain }, set: { replayGain = $0 })) {
+                        Label("Volume harmonisé", systemImage: "speaker.wave.2")
+                    }
+                } header: {
+                    Text("Albums")
+                } footer: {
+                    Text("Utilise les réglages ReplayGain de tes fichiers, quand ils en ont, pour que tous les albums sonnent au même volume. Les morceaux d'un album s'enchaînent sans blanc.")
+                }
+
+                Section {
+                    Button(role: .destructive) { confirmStats = true } label: { Label("Remettre à zéro mon temps d'écoute", systemImage: "chart.bar.xaxis") }
+                } header: {
+                    Text("Ton écoute")
+                } footer: {
+                    Text("Le temps d'écoute de « Pour toi » et le journal des titres sont calculés et gardés dans l'iPhone uniquement.")
+                }
+
                 Section("Player") {
                     Link(destination: Links.github) { Label("Le projet sur GitHub", systemImage: "chevron.left.forwardslash.chevron.right") }
                     Link(destination: Links.issues) { Label("Signaler un bug", systemImage: "ladybug") }
@@ -74,14 +108,18 @@ struct SettingsView: View {
                 Section {
                     LabeledContent("Version", value: version)
                 } footer: {
-                    Text("Astuce : dis « Dis Siri, écoute FIP dans Player », ou retrouve les actions de Player dans l'app Raccourcis.\n\nPlayer est un logiciel libre sous licence GNU GPL v3, créé par Olivier avec Claude (Anthropic). Ni compte, ni publicité, ni statistiques.")
+                    Text("Astuce : dis « Dis Siri, écoute FIP dans Player », ou retrouve les actions de Player dans l'app Raccourcis.\n\nPlayer est un logiciel libre sous licence GNU GPL v3, créé par Olivier avec Claude (Anthropic). Ni compte, ni publicité, ni pistage : ton journal et ton temps d'écoute restent dans ton iPhone.")
                 }
             }
             .navigationTitle("Réglages")
+            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("OK") { dismiss() } } }
             .fileImporter(isPresented: $importing, allowedContentTypes: playlistTypes, allowsMultipleSelection: true) { result in
                 if case .success(let urls) = result { store.importFiles(urls) }
             }
             .sheet(isPresented: $showAlarm) { AlarmView() }
+            .confirmationDialog("Remettre ton temps d'écoute à zéro ?", isPresented: $confirmStats, titleVisibility: .visible) {
+                Button("Remettre à zéro", role: .destructive) { ListeningStats.shared.reset() }
+            }
             .confirmationDialog("Supprimer tous les albums et épisodes téléchargés ?", isPresented: $confirmClear, titleVisibility: .visible) {
                 Button("Tout supprimer", role: .destructive) { downloads.removeAll() }
             }

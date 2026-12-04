@@ -12,7 +12,7 @@ options:
 settings:
   base:
     SWIFT_VERSION: "5.0"
-    MARKETING_VERSION: "0.1"
+    MARKETING_VERSION: "0.2"
     CURRENT_PROJECT_VERSION: "1"
     CODE_SIGN_STYLE: Automatic
     DEVELOPMENT_TEAM: ""
@@ -25,6 +25,15 @@ targets:
         excludes:
           - "**/._*"
           - "**/.DS_Store"
+      - path: Shared
+        excludes:
+          - "**/._*"
+    dependencies:
+      - target: PlayerWidget
+    entitlements:
+      path: Player/Player.entitlements
+      properties:
+        com.apple.security.application-groups: [group.net.utopiaz.player]
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: net.utopiaz.player.ios
@@ -40,7 +49,8 @@ targets:
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         UILaunchScreen: {}
-        UIBackgroundModes: [audio]
+        UIBackgroundModes: [audio, fetch]
+        BGTaskSchedulerPermittedIdentifiers: [net.utopiaz.player.refresh]
         UIApplicationSupportsIndirectInputEvents: true
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         UISupportedInterfaceOrientations~ipad:
@@ -54,3 +64,39 @@ targets:
         NSAppTransportSecurity:
           NSAllowsArbitraryLoads: true
           NSAllowsArbitraryLoadsForMedia: true
+
+  # Widgets de l'écran d'accueil et de l'écran verrouillé.
+  PlayerWidget:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: PlayerWidget
+        excludes:
+          - "**/._*"
+          - "**/.DS_Store"
+      - path: Shared
+        excludes:
+          - "**/._*"
+    entitlements:
+      path: PlayerWidget/PlayerWidget.entitlements
+      properties:
+        com.apple.security.application-groups: [group.net.utopiaz.player]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: net.utopiaz.player.ios.widget
+        PRODUCT_NAME: PlayerWidget
+        TARGETED_DEVICE_FAMILY: "1,2"
+        SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) WIDGET"
+        # Évite l'échec de l'édition de liens (bibliothèque de débogage des aperçus) pour une extension
+        ENABLE_DEBUG_DYLIB: NO
+        APPLICATION_EXTENSION_API_ONLY: YES
+        GENERATE_INFOPLIST_FILE: NO
+        SKIP_INSTALL: YES
+    info:
+      path: PlayerWidget/Info.plist
+      properties:
+        CFBundleDisplayName: Player
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension

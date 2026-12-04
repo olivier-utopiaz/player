@@ -407,6 +407,15 @@ struct PodcastDetail: View {
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Menu {
+                        Toggle(isOn: Binding(get: { podcasts.autoDownload.contains(p.feedURL) },
+                                             set: { podcasts.setAutoDownload($0, for: p) })) {
+                            Label("Télécharger les nouveaux épisodes", systemImage: "arrow.down.circle")
+                        }
+                        Toggle(isOn: Binding(get: { !podcasts.muted.contains(p.feedURL) },
+                                             set: { podcasts.setAlerts($0, for: p) })) {
+                            Label("M'avertir des nouveaux épisodes", systemImage: "bell")
+                        }
+                        Divider()
                         Button { choosingTheme = true } label: { Label("Changer de thématique", systemImage: "tag") }
                         Button { EpisodeProgress.markPlayed(p.episodes.map(\.id)) } label: {
                             Label("Tout marquer comme écouté", systemImage: "checkmark.circle")

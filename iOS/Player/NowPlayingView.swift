@@ -9,34 +9,43 @@ struct NowPlayingView: View {
     @State private var showQueue = false
     @State private var showNotes = false
     @State private var showAlarm = false
+    @State private var morning: MorningSource?
+    @State private var showChapters = false
+    @ObservedObject private var recorder = Recorder.shared
+
+    @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         GeometryReader { geo in
+            // iPad à l'horizontale (ou grande fenêtre) : pochette à gauche, commandes à droite.
+            let wide = geo.size.width > 700 && geo.size.width > geo.size.height * 1.1
             // Largeur utile fixe : rien ne peut plus déborder de l'écran.
             let width = max(0, geo.size.width - 64)
             Group {
                 if let c = engine.current {
-                    VStack(spacing: 0) {
-                        Capsule().fill(.white.opacity(0.3)).frame(width: 36, height: 5).padding(.top, 8)
-                        Spacer(minLength: 16)
-                        artwork(width: width)
-                        Spacer(minLength: 16)
-                        titles(c)
-                        if let error = engine.errorMessage {
-                            Text(error).font(.footnote).foregroundStyle(.white.opacity(0.75))
-                                .frame(maxWidth: .infinity, alignment: .leading).padding(.top, 4)
+                    if wide {
+                        VStack(spacing: 0) {
+                            closeBar
+                            HStack(spacing: 56) {
+                                artwork(width: min(geo.size.height - 140, geo.size.width * 0.46))
+                                panel(c).frame(width: min(440, geo.size.width * 0.4))
+                            }
+                            .frame(maxWidth: .infinity, maxHeight: .infinity)
                         }
-                        Group {
-                            if c.kind == .radio { LiveBar(program: engine.program) } else { ScrubBar(clock: engine.clock) }
+                        .foregroundStyle(.white)
+                    } else {
+                        VStack(spacing: 0) {
+                            if UIDevice.current.userInterfaceIdiom == .pad { closeBar }
+                            else { Capsule().fill(.white.opacity(0.3)).frame(width: 36, height: 5).padding(.top, 8) }
+                            Spacer(minLength: 16)
+                            artwork(width: min(width, geo.size.height * 0.5))
+                            Spacer(minLength: 16)
+                            panel(c)
                         }
-                        .padding(.top, 22)
-                        controls(c).padding(.top, 18)
-                        volume.padding(.top, 26)
-                        bottomBar(c).padding(.top, 22).padding(.bottom, 8)
+                        .frame(width: min(width, 560))
+                        .frame(maxWidth: .infinity)
+                        .foregroundStyle(.white)
                     }
-                    .frame(width: width)
-                    .frame(maxWidth: .infinity)
-                    .foregroundStyle(.white)
                 } else {
                     Text("Choisis une radio, un album ou un podcast pour commencer.")
                         .foregroundStyle(.white).multilineTextAlignment(.center).padding()
@@ -50,6 +59,43 @@ struct NowPlayingView: View {
         .sheet(isPresented: $showQueue) { QueueSheet() }
         .sheet(isPresented: $showNotes) { EpisodeNotes() }
         .sheet(isPresented: $showAlarm) { AlarmView() }
+        .sheet(isPresented: $showChapters) { ChaptersSheet(clock: engine.clock) }
+        .sheet(item: $morning) { m in MorningAlbumView(artist: m.artist, album: m.album, song: m.song) }
+    }
+
+    /// Titre, barre d'avancement, commandes, volume et barre du bas.
+    @ViewBuilder private func panel(_ c: MediaItem) -> some View {
+        VStack(spacing: 0) {
+            titles(c)
+            if let error = engine.errorMessage {
+                Text(error).font(.footnote).foregroundStyle(.white.opacity(0.75))
+                    .frame(maxWidth: .infinity, alignment: .leading).padding(.top, 4)
+            }
+            if c.kind == .episode, !engine.chapters.isEmpty {
+                ChapterLine(clock: engine.clock) { showChapters = true }.padding(.top, 14)
+            }
+            Group {
+                if c.kind == .radio { LiveBar(program: engine.program) } else { ScrubBar(clock: engine.clock) }
+            }
+            .padding(.top, c.kind == .episode && !engine.chapters.isEmpty ? 10 : 22)
+            controls(c).padding(.top, 18)
+            volume.padding(.top, 26)
+            bottomBar(c).padding(.top, 22).padding(.bottom, 8)
+        }
+    }
+
+    /// Sur iPad, le lecteur occupe tout l'écran : un bouton pour le refermer.
+    private var closeBar: some View {
+        HStack {
+            Button { dismiss() } label: {
+                Image(systemName: "chevron.down").font(.system(size: 20, weight: .semibold))
+                    .frame(width: 44, height: 44)
+                    .background(.white.opacity(0.12), in: Circle())
+            }
+            .accessibilityLabel("Fermer le lecteur")
+            Spacer()
+        }
+        .padding(.horizontal, 24).padding(.top, 12)
     }
 
     // MARK: Fond
@@ -117,6 +163,28 @@ struct NowPlayingView: View {
                 }
                 Button { EpisodeProgress.markPlayed(c.id) } label: { Label("Marquer comme écouté", systemImage: "checkmark.circle") }
             }
+            if let m = MorningSource.current(engine) {
+                Button { morning = m } label: { Label("Album du matin", systemImage: "sun.horizon") }
+            }
+            if let s = c.station {
+                if Recorder.shared.isRecording(s) {
+                    Button(role: .destructive) { Recorder.shared.stop() } label: { Label("Arrêter l'enregistrement", systemImage: "stop.circle") }
+                } else if !Recorder.shared.isRecording {
+                    Menu {
+                        Button("Jusqu'à ce que je l'arrête") { Task { await Recorder.shared.start(s) } }
+                        ForEach([30, 60, 120], id: \.self) { m in
+                            Button(m < 60 ? "\(m) minutes" : "\(m / 60) heure\(m > 60 ? "s" : "")") { Task { await Recorder.shared.start(s, minutes: m) } }
+                        }
+                    } label: { Label("Enregistrer", systemImage: "record.circle") }
+                }
+            }
+            if let t = engine.track, c.kind == .radio {
+                Button { History.shared.toggleFollow(t.artist) } label: {
+                    History.shared.isFollowed(t.artist)
+                        ? Label("Ne plus suivre \(t.artist)", systemImage: "bell.slash")
+                        : Label("Suivre \(t.artist)", systemImage: "bell")
+                }
+            }
             if engine.queue.count > 1 {
                 Button { showQueue = true } label: { Label("À suivre", systemImage: "list.bullet") }
             }
@@ -178,6 +246,13 @@ struct NowPlayingView: View {
                     .frame(maxWidth: .infinity)
             }
             AirPlayButton(tint: UIColor.white.withAlphaComponent(0.8)).frame(width: 44, height: 44).frame(maxWidth: .infinity)
+            if c.kind == .episode, !engine.chapters.isEmpty {
+                Button { showChapters = true } label: {
+                    Image(systemName: "list.bullet.rectangle.portrait").font(.system(size: 21)).frame(width: 44, height: 44)
+                }
+                .accessibilityLabel("Chapitres")
+                .frame(maxWidth: .infinity)
+            }
             if c.kind != .radio {
                 Button { showQueue = true } label: { Image(systemName: "list.bullet").font(.system(size: 21)).frame(width: 44, height: 44) }
                     .disabled(engine.queue.count < 2)
@@ -191,16 +266,26 @@ struct NowPlayingView: View {
 
     private var speedMenu: some View {
         Menu {
-            ForEach([0.75, 1, 1.25, 1.5, 1.75, 2] as [Float], id: \.self) { r in
-                Button { engine.setRate(r) } label: {
-                    if r == engine.rate { Label(Self.speed(r), systemImage: "checkmark") } else { Text(Self.speed(r)) }
+            Section("Vitesse") {
+                ForEach([0.75, 1, 1.25, 1.5, 1.75, 2] as [Float], id: \.self) { r in
+                    Button { engine.setRate(r) } label: {
+                        if r == engine.rate { Label(Self.speed(r), systemImage: "checkmark") } else { Text(Self.speed(r)) }
+                    }
+                }
+            }
+            Section(engine.silenceSaved >= 60 ? "\(ListeningStats.hours(engine.silenceSaved)) gagnées sur les silences" : "Effets") {
+                Toggle(isOn: Binding(get: { engine.skipSilence }, set: { engine.setSkipSilence($0) })) {
+                    Label("Raccourcir les silences", systemImage: "waveform.path.badge.minus")
+                }
+                Toggle(isOn: Binding(get: { engine.voiceBoost }, set: { engine.setVoiceBoost($0) })) {
+                    Label("Voix renforcée", systemImage: "person.wave.2")
                 }
             }
         } label: {
             Text(Self.speed(engine.rate))
                 .font(.system(size: 15, weight: .bold, design: .rounded))
                 .padding(.horizontal, 10).frame(minWidth: 44, minHeight: 30)
-                .background(.white.opacity(engine.rate == 1 ? 0.0 : 0.18), in: Capsule())
+                .background(.white.opacity(engine.rate == 1 && !engine.skipSilence && !engine.voiceBoost ? 0.0 : 0.18), in: Capsule())
                 .overlay(Capsule().strokeBorder(.white.opacity(0.5), lineWidth: 1.2))
         }
         .accessibilityLabel("Vitesse de lecture")
@@ -309,6 +394,7 @@ struct LiveBar: View {
         VStack(spacing: 6) {
             Capsule().fill(.white.opacity(0.22)).frame(height: 7).frame(height: 20)
             HStack(spacing: 6) {
+                RecordingBadge()
                 Text("EN DIRECT")
                     .font(.caption2.weight(.heavy))
                     .padding(.horizontal, 6).padding(.vertical, 2)

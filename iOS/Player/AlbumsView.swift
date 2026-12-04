@@ -231,6 +231,7 @@ struct FolderAlbumsContent: View {
     @AppStorage("folders-mode") private var mode = "dossiers"
     @State private var picking = false
     @State private var managing = false
+    @State private var connectingNextcloud = false
     @State private var filter = ""
     @State private var genre: String?
 
@@ -249,10 +250,12 @@ struct FolderAlbumsContent: View {
                 ContentUnavailableView {
                     Label("Ajoute ton dossier de musique", systemImage: "folder.badge.plus")
                 } description: {
-                    Text("Choisis le dossier où sont rangés tes albums, par style, artiste puis album : iCloud Drive, ou Nextcloud, kDrive, Google Drive, OneDrive si leur app est installée sur ton iPhone. Les morceaux sont récupérés au moment où tu les écoutes.")
+                    Text("Choisis le dossier où sont rangés tes albums, par style, artiste puis album : iCloud Drive, kDrive, Google Drive, OneDrive… Avec Nextcloud, Player lit tes morceaux en direct, sans les télécharger.")
                 } actions: {
                     Button { picking = true } label: { Label("Choisir un dossier", systemImage: "folder") }
                         .buttonStyle(.borderedProminent)
+                    Button { connectingNextcloud = true } label: { Label("Connecter Nextcloud", systemImage: "cloud") }
+                        .buttonStyle(.bordered)
                 }
             } else if !filter.trimmingCharacters(in: .whitespaces).isEmpty || mode == "albums" {
                 allAlbums
@@ -286,6 +289,7 @@ struct FolderAlbumsContent: View {
                         }
                         Divider()
                         Button { picking = true } label: { Label("Ajouter un dossier", systemImage: "folder.badge.plus") }
+                        Button { connectingNextcloud = true } label: { Label("Ajouter Nextcloud", systemImage: "cloud") }
                         Button { Task { await library.scan() } } label: { Label("Mettre à jour l'index", systemImage: "arrow.clockwise") }
                         Button { managing = true } label: { Label("Gérer mes dossiers", systemImage: "gearshape") }
                     } label: { Image(systemName: "ellipsis.circle") }
@@ -296,6 +300,7 @@ struct FolderAlbumsContent: View {
             if case .success(let url) = result { Task { await library.add(url) } }
         }
         .sheet(isPresented: $managing) { FoldersSheet() }
+        .sheet(isPresented: $connectingNextcloud) { NextcloudConnectView() }
         .alert(library.message ?? "", isPresented: Binding(get: { library.message != nil }, set: { if !$0 { library.message = nil } })) {
             Button("OK", role: .cancel) {}
         }
@@ -509,7 +514,9 @@ struct FolderAlbumDetail: View {
                     .onTapGesture { engine.play(items, from: i) }
                 }
             } footer: {
-                Text("Les morceaux viennent de ton dossier dans le nuage : le premier lancement peut prendre quelques secondes, le temps de les récupérer.")
+                Text(library.isRemote(album.rootID)
+                     ? "Lu en direct depuis ton Nextcloud. Pour écouter sans réseau, touche le bouton de téléchargement."
+                     : "Les morceaux viennent de ton dossier dans le nuage : le premier lancement peut prendre quelques secondes, le temps de les récupérer.")
             }
         }
         .listStyle(.insetGrouped)
@@ -538,7 +545,7 @@ struct FoldersSheet: View {
                                 Text(f.name)
                                 Text(count == 1 ? "1 album" : "\(count) albums").font(.caption).foregroundStyle(.secondary)
                             }
-                        } icon: { Image(systemName: "folder") }
+                        } icon: { Image(systemName: f.isRemote ? "cloud" : "folder") }
                         .swipeActions {
                             Button(role: .destructive) { library.remove(f) } label: { Label("Retirer", systemImage: "trash") }
                         }

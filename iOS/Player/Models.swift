@@ -284,6 +284,9 @@ struct MediaItem: Identifiable, Hashable, Codable {
     var duration: Double?
     /// Notes d'un épisode de podcast.
     var notes: String?
+    /// Chapitres de l'épisode, donnés par le flux ou par un fichier JSON.
+    var chapters: [Chapter]?
+    var chaptersURL: String?
 
     static func radio(_ s: Station) -> MediaItem {
         MediaItem(id: s.url, kind: .radio, title: s.cleanTitle, subtitle: s.subtitle, streamURL: s.url,

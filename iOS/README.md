@@ -7,6 +7,7 @@
 * **Favoris** en grandes vignettes en tête de page, à **réorganiser** du doigt (« Organiser »)
 * Recherche parmi plus de 50 000 radios (radio-browser.info), ajout et modification d'une webradio
 * Titre en cours et pochette (FIP, Radio France et la plupart des webradios), liens Spotify et Apple Music
+* **Enregistrer une émission** pendant l'écoute (30 minutes, 1 heure, 2 heures ou jusqu'à l'arrêt), ou la **programmer** ; fichiers dans Fichiers › Player › Enregistrements
 * Import des playlists de Player Mac et de VLC (.xspf, .m3u)
 
 **Podcasts, dans l'esprit de l'app Podcasts**
@@ -15,10 +16,15 @@
 * **Nouveaux épisodes** non écoutés, pastilles de non‑lus sur chaque podcast, filtre « Non écoutés »
 * **Thématiques** (Tech, Actualités, Humour…) lues dans les flux et traduites, modifiables à la main, filtre par pastilles
 * Vitesse de lecture de 0,75× à 2×, sauts de 15 et 30 secondes, notes d'épisode, téléchargement
+* **Chapitres** (Podlove, Podcasting 2.0 ou inscrits dans le fichier) : pastille au‑dessus de la barre, liste complète
+* **Raccourcir les silences** (avec le temps gagné) et **voix renforcée**, dans le menu de vitesse
+* **Téléchargement automatique** des nouveaux épisodes et **alertes**, réglables podcast par podcast ; les épisodes écoutés sont retirés de l'iPhone
 
 **Albums**
 * **Mes dossiers** : ta musique dans iCloud Drive, Nextcloud, kDrive, Google Drive ou OneDrive (via l'app Fichiers), parcourue dossier par dossier, **Style › Artiste › Album**, sans attendre
 * Morceaux récupérés au moment de l'écoute, **morceau suivant préparé** pendant que tu écoutes
+* **Nextcloud en direct** : connexion dans Safari (Player ne voit jamais ton mot de passe), lecture en flux sans rien télécharger avant
+* Morceaux d'un album **enchaînés sans blanc**, **volume harmonisé** grâce aux réglages ReplayGain des fichiers
 * Index en arrière‑plan pour la recherche et la vue « Tous les albums », avec filtre par style
 * **Plex** : connexion par code, « Ma bibliothèque »
 * **Écoute hors ligne** d'un album ou d'un épisode
@@ -27,7 +33,16 @@
 * Fond aux couleurs de la pochette, barre d'avancement fine avec **temps écoulé et restant**, mention EN DIRECT pour les radios
 * Volume du système, AirPlay, file d'attente, menu « ••• »
 
+**Pour toi**
+* **Ton année en musique** : temps d'écoute sur 7 jours, le mois ou l'année, graphique, artistes, albums, radios et podcasts favoris, image à partager
+* **Journal des titres entendus** à la radio, groupé par jour, avec recherche et liens Spotify et Apple Music
+* **Artistes suivis** : une alerte quand l'un d'eux passe sur une de tes radios favorites Radio France
+* **Album du matin** : une affiche et ton post « Bonjour, bonjour les amis Threads » prêts à publier
+* Tout reste dans l'iPhone : rien n'est envoyé
+
 **Et aussi**
+* **Widgets** « Mes radios » et « En cours », sur l'écran d'accueil et l'écran verrouillé
+* **iPad** : lecteur en plein écran, pochette à gauche et commandes à droite
 * **Minuteur** : 5 à 90 minutes ou fin de l'épisode, avec fondu
 * **Réveil en musique** : heure, jours, radio, volume progressif, notification de secours
 * **Siri et Raccourcis** : « Dis Siri, écoute FIP dans Player »

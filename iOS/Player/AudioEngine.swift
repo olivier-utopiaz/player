@@ -45,7 +45,17 @@ final class AudioEngine: ObservableObject {
     var isLive: Bool { current?.kind == .radio }
     var station: Station? { current?.station }
 
-    let player = AVPlayer()
+    /// File de lecture : le morceau suivant d'un album est chargé à l'avance, pour un enchaînement sans blanc.
+    let player = AVQueuePlayer()
+    private var currentAVItem: AVPlayerItem?
+    private var nextPrepared: (index: Int, item: AVPlayerItem, gain: Float)?
+    /// Chapitres de l'épisode en cours.
+    @Published private(set) var chapters: [Chapter] = []
+    /// Temps gagné en raccourcissant les silences, en secondes, depuis toujours.
+    @Published private(set) var silenceSaved: Double = UserDefaults.standard.double(forKey: "silence-saved")
+    @Published private(set) var skipSilence = UserDefaults.standard.bool(forKey: "skip-silence")
+    @Published private(set) var voiceBoost = UserDefaults.standard.bool(forKey: "voice-boost")
+    private var silenceStart: Date?
     private let meta = MetadataBridge()
     private var observations: [NSKeyValueObservation] = []
     private var liveTask: Task<Void, Never>?
@@ -63,11 +73,13 @@ final class AudioEngine: ObservableObject {
             Task { @MainActor in self?.tick(seconds) }
         }
         setupRemoteCommands()
+        startListeningClock()
+        AudioProcessor.shared.onSilence = { [weak self] silent in Task { @MainActor in self?.silenceChanged(silent) } }
         let nc = NotificationCenter.default
         nc.addObserver(forName: .AVPlayerItemDidPlayToEndTime, object: nil, queue: .main) { [weak self] n in
             let item = n.object as? AVPlayerItem
             Task { @MainActor in
-                guard let self, item === self.player.currentItem else { return }
+                guard let self, item === self.currentAVItem else { return }
                 self.finished()
             }
         }
@@ -79,6 +91,18 @@ final class AudioEngine: ObservableObject {
             let reason = (n.userInfo?[AVAudioSessionRouteChangeReasonKey] as? UInt).flatMap { AVAudioSession.RouteChangeReason(rawValue: $0) }
             // Casque débranché : on coupe, comme Musique.
             if reason == .oldDeviceUnavailable { Task { @MainActor in if self?.isPlaying == true { self?.pause() } } }
+        }
+    }
+
+    /// Compte le temps d'écoute pour « Ton année en musique ».
+    private func startListeningClock() {
+        Task {
+            while true {
+                try? await Task.sleep(nanoseconds: 15_000_000_000)
+                if self.isPlaying, !self.isLoading, self.errorMessage == nil, let c = self.current {
+                    ListeningStats.shared.add(15, item: c, track: self.track)
+                }
+            }
         }
     }
 
@@ -120,6 +144,8 @@ final class AudioEngine: ObservableObject {
         playToken = token
         current = item
         track = nil; program = nil; errorMessage = nil
+        chapters = []
+        silenceStart = nil
         if streamURL == nil { setCover(nil) }
         position = 0; duration = item.duration ?? 0
         isLoading = true; isPlaying = true
@@ -131,68 +157,191 @@ final class AudioEngine: ObservableObject {
         let link = streamURL ?? item.streamURL
 
         Task {
-            var url: URL?
-            if let local = Downloads.shared.localURL(for: item.id) { url = local }
-            else if item.kind == .radio { url = await StreamResolver.resolve(link) }
-            else if let file = URL(string: link), file.isFileURL {
-                // Morceau d'un dossier dans le nuage : iOS le télécharge d'abord.
-                url = await Task.detached { FolderLibrary.materialize(file) }.value
-                if url == nil { self.fail("\(item.title) n'a pas pu être récupéré depuis le nuage. Vérifie ta connexion."); return }
-            }
-            else { url = URL(string: link) }
+            let url = await self.resolveURL(item, link: link)
             guard self.playToken == token else { return }
-            guard let url else { self.fail("Lien invalide pour \(item.title)."); return }
-            let avItem = AVPlayerItem(url: url)
+            guard let url else {
+                if URL(string: link)?.isFileURL == true {
+                    self.fail("\(item.title) n'a pas pu être récupéré depuis le nuage. Vérifie ta connexion.")
+                } else {
+                    self.fail("Lien invalide pour \(item.title).")
+                }
+                return
+            }
+            let avItem = self.makeItem(url, kind: item.kind)
             if item.kind == .radio {
                 let output = AVPlayerItemMetadataOutput(identifiers: nil)
                 output.setDelegate(self.meta, queue: .main)
                 avItem.add(output)
             }
-            self.observations = [
-                avItem.observe(\.status, options: [.new]) { [weak self] it, _ in
-                    let status = it.status
-                    let d = it.duration.seconds
-                    Task { @MainActor in
-                        guard let self, self.playToken == token else { return }
-                        if status == .failed {
-                            // Beaucoup de radios sont passées en https : on retente une fois avant d'abandonner.
-                            if item.kind == .radio, link.hasPrefix("http://") {
-                                self.start(item, streamURL: "https://" + link.dropFirst(7))
-                            } else {
-                                self.fail("\(item.title) ne répond pas pour le moment.")
-                            }
-                        }
-                        if status == .readyToPlay, item.kind != .radio, d.isFinite, d > 0 { self.duration = d; self.updateNowPlaying() }
-                    }
-                },
-                self.player.observe(\.timeControlStatus, options: [.new]) { [weak self] p, _ in
-                    let waiting = p.timeControlStatus == .waitingToPlayAtSpecifiedRate
-                    Task { @MainActor in
-                        guard let self, self.playToken == token else { return }
-                        self.isLoading = waiting
-                    }
-                }
-            ]
-            self.player.replaceCurrentItem(with: avItem)
+            self.observe(avItem, item: item, token: token, link: link)
+            self.player.removeAllItems()
+            self.nextPrepared = nil
+            self.currentAVItem = avItem
+            self.player.insert(avItem, after: nil)
             self.player.defaultRate = item.kind == .episode ? self.rate : 1
             if item.kind == .episode, let saved = EpisodeProgress.position(for: item.id), saved > 30 {
                 _ = await self.player.seek(to: CMTime(seconds: saved, preferredTimescale: 600))
                 self.position = saved
             }
+            self.configureProcessing(for: item, avItem: avItem)
             self.player.play()
             if let s = item.station { self.startLiveInfo(for: s, token: token) }
-            self.prefetchNext()
+            if item.kind == .episode {
+                Task {
+                    let list = await Chapters.load(for: item, asset: avItem.asset)
+                    if self.playToken == token { self.chapters = list }
+                }
+            }
+            self.prepareNext(token: token)
         }
     }
 
-    /// Pendant l'écoute d'un album dans le nuage, on récupère déjà le morceau suivant :
-    /// l'enchaînement est alors immédiat.
-    private func prefetchNext() {
-        guard queueIndex + 1 < queue.count else { return }
-        let next = queue[queueIndex + 1]
-        guard Downloads.shared.localURL(for: next.id) == nil,
-              let url = URL(string: next.streamURL), url.isFileURL else { return }
-        Task.detached(priority: .utility) { _ = FolderLibrary.materialize(url) }
+    /// Adresse à lire : fichier hors ligne, flux de radio, fichier du nuage (récupéré d'abord) ou lien direct.
+    private func resolveURL(_ item: MediaItem, link: String) async -> URL? {
+        if let local = Downloads.shared.localURL(for: item.id) { return local }
+        if item.kind == .radio { return await StreamResolver.resolve(link) }
+        if let file = URL(string: link), file.isFileURL {
+            return await Task.detached { FolderLibrary.materialize(file) }.value
+        }
+        return URL(string: link)
+    }
+
+    private func makeItem(_ url: URL, kind: MediaKind) -> AVPlayerItem {
+        let it: AVPlayerItem
+        if let headers = Nextcloud.headers(for: url) {
+            // Nextcloud : lecture en direct, avec l'authentification du compte.
+            it = AVPlayerItem(asset: AVURLAsset(url: url, options: ["AVURLAssetHTTPHeaderFieldsKey": headers]))
+        } else {
+            it = AVPlayerItem(url: url)
+        }
+        // Qualité de voix préservée en lecture accélérée.
+        if kind == .episode { it.audioTimePitchAlgorithm = .spectral }
+        return it
+    }
+
+    private func observe(_ avItem: AVPlayerItem, item: MediaItem, token: UUID, link: String) {
+        observations = [
+            avItem.observe(\.status, options: [.new]) { [weak self] it, _ in
+                let status = it.status
+                let d = it.duration.seconds
+                Task { @MainActor in
+                    guard let self, self.playToken == token else { return }
+                    if status == .failed {
+                        // Beaucoup de radios sont passées en https : on retente une fois avant d'abandonner.
+                        if item.kind == .radio, link.hasPrefix("http://") {
+                            self.start(item, streamURL: "https://" + link.dropFirst(7))
+                        } else {
+                            self.fail("\(item.title) ne répond pas pour le moment.")
+                        }
+                    }
+                    if status == .readyToPlay, item.kind != .radio, d.isFinite, d > 0 { self.duration = d; self.updateNowPlaying() }
+                }
+            },
+            player.observe(\.timeControlStatus, options: [.new]) { [weak self] p, _ in
+                let waiting = p.timeControlStatus == .waitingToPlayAtSpecifiedRate
+                Task { @MainActor in
+                    guard let self, self.playToken == token else { return }
+                    self.isLoading = waiting
+                }
+            }
+        ]
+    }
+
+    /// Volume harmonisé (ReplayGain) pour les morceaux, voix renforcée et silences pour les épisodes.
+    private func configureProcessing(for item: MediaItem, avItem: AVPlayerItem) {
+        let p = AudioProcessor.shared
+        p.reset()
+        p.gain = 1
+        p.voiceBoost = item.kind == .episode && voiceBoost
+        p.detectSilence = item.kind == .episode && skipSilence
+        switch item.kind {
+        case .radio: return
+        case .episode: Task { await p.attach(to: avItem) }
+        case .track:
+            guard UserDefaults.standard.object(forKey: "replaygain") as? Bool ?? true else { return }
+            Task {
+                guard let g = await AudioProcessor.replayGain(of: avItem.asset), self.currentAVItem === avItem else { return }
+                p.gain = g
+                await p.attach(to: avItem)
+            }
+        }
+    }
+
+    /// Prépare le morceau suivant de l'album : il démarre sans blanc à la fin de celui-ci.
+    /// Pour un dossier dans le nuage, il est récupéré pendant l'écoute.
+    private func prepareNext(token: UUID) {
+        guard queueIndex + 1 < queue.count, !sleepAtEnd else { return }
+        let index = queueIndex + 1
+        let next = queue[index]
+        guard next.kind == .track else { return }
+        Task {
+            guard let url = await self.resolveURL(next, link: next.streamURL),
+                  self.playToken == token, self.queueIndex + 1 == index, let current = self.currentAVItem else { return }
+            let it = self.makeItem(url, kind: next.kind)
+            var gain: Float = 1
+            if UserDefaults.standard.object(forKey: "replaygain") as? Bool ?? true,
+               let g = await AudioProcessor.replayGain(of: it.asset) {
+                gain = g
+                await AudioProcessor.shared.attach(to: it)
+            }
+            guard self.playToken == token, self.currentAVItem === current, !self.sleepAtEnd,
+                  self.player.canInsert(it, after: current) else { return }
+            self.player.insert(it, after: current)
+            self.nextPrepared = (index, it, gain)
+        }
+    }
+
+    /// Le morceau suivant, déjà chargé, vient de prendre le relais.
+    private func adopt(_ n: (index: Int, item: AVPlayerItem, gain: Float)) {
+        let token = UUID()
+        playToken = token
+        queueIndex = n.index
+        let item = queue[n.index]
+        current = item
+        track = nil; program = nil; errorMessage = nil
+        position = 0; duration = item.duration ?? 0
+        nextPrepared = nil
+        currentAVItem = n.item
+        AudioProcessor.shared.reset()
+        AudioProcessor.shared.gain = n.gain
+        observe(n.item, item: item, token: token, link: item.streamURL)
+        let d = n.item.duration.seconds
+        if d.isFinite, d > 0 { duration = d }
+        loadArtwork(item, token: token)
+        updateNowPlaying()
+        prepareNext(token: token)
+    }
+
+    // MARK: Silences et voix
+
+    func setSkipSilence(_ on: Bool) {
+        skipSilence = on
+        UserDefaults.standard.set(on, forKey: "skip-silence")
+        AudioProcessor.shared.detectSilence = on && current?.kind == .episode
+        if !on { silenceChanged(false) }
+    }
+
+    func setVoiceBoost(_ on: Bool) {
+        voiceBoost = on
+        UserDefaults.standard.set(on, forKey: "voice-boost")
+        AudioProcessor.shared.voiceBoost = on && current?.kind == .episode
+    }
+
+    private var silenceRate: Float { min(3, max(2, rate * 2)) }
+
+    /// Pendant un silence, l'épisode file à grande vitesse ; on compte le temps gagné.
+    private func silenceChanged(_ silent: Bool) {
+        if silent {
+            guard skipSilence, isPlaying, current?.kind == .episode else { return }
+            silenceStart = Date()
+            player.rate = silenceRate
+        } else if let start = silenceStart {
+            silenceStart = nil
+            let wall = Date().timeIntervalSince(start)
+            silenceSaved += wall * Double(silenceRate / rate - 1)
+            UserDefaults.standard.set(silenceSaved, forKey: "silence-saved")
+            if isPlaying { player.rate = rate }
+        }
     }
 
     // MARK: Commandes
@@ -215,6 +364,7 @@ final class AudioEngine: ObservableObject {
         if isLive { stop(); return }
         player.pause(); isPlaying = false
         saveProgress(force: true)
+        ListeningStats.shared.save()
         updateNowPlaying()
     }
 
@@ -223,8 +373,10 @@ final class AudioEngine: ObservableObject {
         saveProgress(force: true)
         playToken = UUID()
         liveTask?.cancel()
-        player.replaceCurrentItem(with: nil)
+        player.removeAllItems()
+        currentAVItem = nil; nextPrepared = nil
         isPlaying = false; isLoading = false
+        ListeningStats.shared.save()
         updateNowPlaying()
     }
 
@@ -260,17 +412,21 @@ final class AudioEngine: ObservableObject {
         if current?.kind == .episode, let id = current?.id { EpisodeProgress.markPlayed(id) }
         if sleepAtEnd {
             sleepAtEnd = false
+            player.pause(); player.removeAllItems()
+            currentAVItem = nil; nextPrepared = nil
             isPlaying = false; position = 0; updateNowPlaying()
             return
         }
-        if queueIndex + 1 < queue.count { queueIndex += 1; start(queue[queueIndex]) }
-        else { isPlaying = false; position = 0; updateNowPlaying() }
+        if let n = nextPrepared, n.index == queueIndex + 1, queue.indices.contains(n.index) { adopt(n) }
+        else if queueIndex + 1 < queue.count { queueIndex += 1; start(queue[queueIndex]) }
+        else { currentAVItem = nil; isPlaying = false; position = 0; updateNowPlaying() }
     }
 
     private func fail(_ message: String) {
         errorMessage = message
         isPlaying = false; isLoading = false
-        player.replaceCurrentItem(with: nil)
+        player.removeAllItems()
+        currentAVItem = nil; nextPrepared = nil
         updateNowPlaying()
     }
 
@@ -309,6 +465,8 @@ final class AudioEngine: ObservableObject {
         sleepAt = nil
         player.volume = 1
         sleepAtEnd = true
+        // Le morceau suivant ne doit pas démarrer.
+        if let n = nextPrepared { player.remove(n.item); nextPrepared = nil }
     }
 
     func sleep(after minutes: Int?) {
@@ -428,12 +586,16 @@ final class AudioEngine: ObservableObject {
         guard t != track else { return }
         track = t
         updateNowPlaying()
+        if let t, let s = current?.station { History.shared.record(t, on: s) }
         let token = playToken
         Task {
             var img: UIImage?
             var src = t?.coverURL
             if src == nil, let t { src = await CoverFinder.cover(artist: t.artist, title: t.title) }
-            if let src { img = await Artwork.shared.remote(src) }
+            if let src {
+                img = await Artwork.shared.remote(src)
+                if img != nil, let t { History.shared.attachCover(src, to: t) }
+            }
             if img == nil, let s = self.current?.station { img = await Artwork.shared.image(for: s) }
             if self.track == t, self.playToken == token { self.setCover(img); self.updateNowPlaying() }
         }
@@ -482,7 +644,7 @@ final class AudioEngine: ObservableObject {
         c.changePlaybackPositionCommand.isEnabled = !isLive
 
         let center = MPNowPlayingInfoCenter.default()
-        guard let cur = current else { center.nowPlayingInfo = nil; return }
+        guard let cur = current else { center.nowPlayingInfo = nil; WidgetSync.shared.update(); return }
         var info: [String: Any] = [
             MPMediaItemPropertyTitle: track?.title ?? cur.title,
             MPMediaItemPropertyArtist: track?.artist ?? (program ?? cur.subtitle),
@@ -497,6 +659,7 @@ final class AudioEngine: ObservableObject {
         }
         if let img = cover { info[MPMediaItemPropertyArtwork] = Self.artwork(img) }
         center.nowPlayingInfo = info
+        WidgetSync.shared.update()
     }
 
     /// Hors du fil principal : iOS peut demander l'image depuis un autre fil.

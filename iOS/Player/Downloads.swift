@@ -71,7 +71,9 @@ final class Downloads: ObservableObject {
             return
         }
         do {
-            let (temp, response) = try await URLSession.shared.download(from: url)
+            var req = URLRequest(url: url)
+            Nextcloud.headers(for: url)?.forEach { req.setValue($1, forHTTPHeaderField: $0) }
+            let (temp, response) = try await URLSession.shared.download(for: req)
             guard (response as? HTTPURLResponse)?.statusCode ?? 200 < 400 else {
                 lastError = "Téléchargement refusé pour \(item.title)."
                 return

@@ -29,6 +29,11 @@ actor Artwork {
         var img: UIImage?
         if let data = try? Data(contentsOf: file), let cached = UIImage(data: data) {
             img = cached
+        } else if let url = URL(string: src), Nextcloud.owns(url),
+                  let data = await Nextcloud.download(url), let fresh = UIImage(data: data) {
+            img = fresh
+            try? FileManager.default.createDirectory(at: Self.cacheFolder, withIntermediateDirectories: true)
+            try? data.write(to: file)
         } else if let data = await Net.download(src), let fresh = UIImage(data: data) {
             img = fresh
             try? FileManager.default.createDirectory(at: Self.cacheFolder, withIntermediateDirectories: true)

@@ -224,10 +224,17 @@ La version iPhone et iPad est dans le dossier [`iOS`](iOS). Elle reprend l'essen
 
 * 📻 **Radios** en liste ou en **grille**, **favoris** en vignettes à réorganiser du doigt, recherche parmi plus de 50 000 radios
 * 🎙️ **Podcasts dans l'esprit de l'app Podcasts** : épisodes écoutés ou non, **temps restant**, section *Reprendre*, nouveaux épisodes, **thématiques** (Tech, Actualités, Humour…) modifiables, vitesse de lecture
-* 💿 **Mes dossiers** : ta musique dans **iCloud Drive, Nextcloud, kDrive, Google Drive ou OneDrive**, parcourue **Style › Artiste › Album** sans attente, morceau suivant préparé pendant l'écoute ; et **Plex**, avec écoute hors ligne
-* 🎧 **Grand lecteur dans l'esprit de Musique** : couleurs de la pochette, temps écoulé et restant, AirPlay, file d'attente
+* 💿 **Mes dossiers** : ta musique dans **iCloud Drive, kDrive, Google Drive ou OneDrive**, parcourue **Style › Artiste › Album** sans attente ; **Nextcloud lu en direct**, sans rien télécharger avant (connexion dans Safari, Player ne voit jamais ton mot de passe) ; et **Plex**, avec écoute hors ligne
+* 🎚️ **Lecture soignée** : les morceaux d'un album **s'enchaînent sans blanc**, **volume harmonisé** (ReplayGain)
+* 🎙️ **Podcasts encore plus complets** : **chapitres**, **silences raccourcis** (avec le temps gagné), **voix renforcée**, **téléchargement automatique** et **alertes** de nouveaux épisodes
+* 💜 **Pour toi** : **ton année en musique** (temps d'écoute, artistes, albums, radios et podcasts favoris, image à partager), **journal des titres entendus** à la radio avec liens Spotify et Apple Music, **artistes suivis** avec une alerte quand ils passent sur tes radios favorites, et **album du matin** pour préparer ton post Threads
+* ⏺️ **Enregistrer une émission** pendant l'écoute, ou la **programmer** comme un magnétoscope
+* 🎧 **Grand lecteur dans l'esprit de Musique** : couleurs de la pochette, temps écoulé et restant, AirPlay, file d'attente ; en plein écran sur **iPad**
+* 🧩 **Widgets** : tes radios favorites et la lecture en cours, sur l'écran d'accueil et l'écran verrouillé
 * ⏰ **Minuteur** (jusqu'à la fin de l'épisode) et **réveil en musique**
 * 🗣️ **Siri et Raccourcis** : « Dis Siri, écoute FIP dans Player »
+
+Tout reste sur ton appareil : ton journal et ton temps d'écoute ne sont envoyés nulle part.
 
 Elle n'est pas encore sur l'App Store, mais tu peux l'installer sur ton propre iPhone avec un **compte Apple gratuit** : il faut Xcode, XcodeGen (`brew install xcodegen`) et un câble. Tout est expliqué dans [`iOS/README.md`](iOS/README.md). Avec un compte gratuit, l'app doit être réinstallée depuis Xcode tous les 7 jours.
 
@@ -239,9 +246,12 @@ Une seule application [Flutter](https://flutter.dev), dans le dossier [`flutter`
 
 * 📻 Radios en liste ou en grille, favoris à réorganiser, recherche mondiale, titre en cours
 * 🎙️ Podcasts : *Reprendre*, épisodes écoutés ou non, temps restant, thématiques, vitesse
-* 💿 **Mes dossiers** : un dossier de ton PC ou de ton téléphone, y compris un dossier **synchronisé par iCloud pour Windows, Nextcloud, OneDrive ou Google Drive**, parcouru Style › Artiste › Album
+* 💿 **Mes dossiers** : un dossier de ton PC ou de ton téléphone (iCloud pour Windows, OneDrive, Google Drive…), parcouru Style › Artiste › Album, et **Nextcloud lu en direct** ; albums enchaînés sans blanc
+* 💜 **Pour toi** : ton année en musique, journal des titres entendus, artistes suivis avec alertes, album du matin pour Threads
+* 🎙️ Chapitres, écoute hors ligne, téléchargement automatique et alertes de nouveaux épisodes ; silences raccourcis et voix renforcée sur Android
+* ⏺️ Enregistrement d'émissions, immédiat ou programmé
 * 🎧 Grand lecteur aux couleurs de la pochette, minuteur et réveil
-* Sur **Android** : lecture en arrière‑plan et commandes sur l'écran verrouillé
+* Sur **Android** : lecture en arrière‑plan et commandes sur l'écran verrouillé. Sur **Windows** : un paquet prêt pour le **Microsoft Store**
 
 👉 **[Télécharger la version Android et Windows](../../releases/tag/android-windows-beta)** : `Player-Android.apk` pour ton téléphone, `Player-Windows.zip` pour ton PC (décompresse‑le et lance `player.exe`). Les détails sont dans [`flutter/README.md`](flutter/README.md).
 
@@ -250,8 +260,8 @@ Une seule application [Flutter](https://flutter.dev), dans le dossier [`flutter`
 ## 🗺️ Et ensuite ?
 
 * Publication sur le **Mac App Store**, l'**App Store**, **Google Play** et le **Microsoft Store** si l'app trouve son public
-* **Nextcloud en direct** : lire ta musique sur ton serveur sans passer par une app de synchronisation, sur tous les appareils
-* Albums Plex et écoute hors ligne sur Android et Windows
+* Albums Plex sur Android et Windows
+* Widgets Android, Chromecast et Android Auto
 * Synchronisation de tes radios et podcasts entre tes appareils
 * Tes idées : ouvre une [issue](../../issues) pour signaler un bug ou proposer une fonction
 

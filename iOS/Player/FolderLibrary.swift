@@ -6,6 +6,11 @@ struct MusicFolder: Codable, Identifiable, Hashable {
     var id: String
     var name: String
     var bookmark: Data
+    /// Dossier Nextcloud lu en direct : son adresse WebDAV, et le compte utilisé.
+    var remote: String?
+    var account: String?
+
+    var isRemote: Bool { remote != nil }
 }
 
 struct FolderTrack: Codable, Hashable {
@@ -84,6 +89,7 @@ final class FolderLibrary: ObservableObject {
     private func resolveRoots() {
         var changed = false
         for (i, f) in folders.enumerated() {
+            if let r = f.remote { roots[f.id] = URL(string: r); continue }
             var stale = false
             guard let url = try? URL(resolvingBookmarkData: f.bookmark, options: [], relativeTo: nil, bookmarkDataIsStale: &stale) else { continue }
             _ = url.startAccessingSecurityScopedResource()
@@ -119,7 +125,25 @@ final class FolderLibrary: ObservableObject {
         Task { await scan() }
     }
 
+    /// Ajoute un dossier de Nextcloud, lu en direct.
+    func addRemote(account: NextcloudAccount, rel: String) async {
+        guard let base = account.davRoot else { return }
+        let url = rel.isEmpty ? base : base.appendingPathComponent(rel)
+        if folders.contains(where: { $0.remote == url.absoluteString }) { return }
+        let name = rel.isEmpty ? "Nextcloud" : (rel as NSString).lastPathComponent
+        let f = MusicFolder(id: UUID().uuidString, name: name, bookmark: Data(), remote: url.absoluteString, account: account.id)
+        folders.append(f)
+        roots[f.id] = url
+        saveFolders()
+        await list(f.id, "")
+        Task { await scan() }
+    }
+
+    func isRemote(_ rootID: String) -> Bool { folders.first { $0.id == rootID }?.isRemote ?? false }
+
     func remove(_ f: MusicFolder) {
+        if let acc = f.account, !folders.contains(where: { $0.id != f.id && $0.account == acc }),
+           let a = Nextcloud.accounts.first(where: { $0.id == acc }) { Nextcloud.forget(a) }
         roots[f.id]?.stopAccessingSecurityScopedResource()
         roots[f.id] = nil
         folders.removeAll { $0.id == f.id }
@@ -177,7 +201,17 @@ final class FolderLibrary: ObservableObject {
         let key = rootID + "/" + rel
         if !refresh, let c = listings[key] { return c }
         guard let dir = url(rootID, rel) else { return [] }
-        let entries = await Task.detached { Self.listDirectory(dir) }.value
+        let entries: [FolderEntry]
+        if isRemote(rootID) {
+            // Nextcloud injoignable : on garde ce qu'on connaissait déjà.
+            guard let fresh = await Nextcloud.list(dir) else {
+                if listings[key] == nil { message = "Ton Nextcloud ne répond pas. Vérifie ta connexion." }
+                return listings[key] ?? []
+            }
+            entries = fresh
+        } else {
+            entries = await Task.detached { Self.listDirectory(dir) }.value
+        }
         listings[key] = entries
         saveListings()
         return entries
@@ -256,7 +290,9 @@ final class FolderLibrary: ObservableObject {
             for entry in top where entry.isDir {
                 scanStatus = "Indexation : \(entry.name)…"
                 let dir = root.appendingPathComponent(entry.name)
-                let found = await Task.detached { Self.scanTree(rootID: id, dir: dir, relative: entry.name) }.value
+                let found = f.isRemote
+                    ? await Self.scanRemoteTree(rootID: id, dir: dir, relative: entry.name)
+                    : await Task.detached { Self.scanTree(rootID: id, dir: dir, relative: entry.name) }.value
                 replace(rootID: id, prefix: entry.name, with: found, onlyRoot: false)
             }
             // Dossiers disparus.
@@ -305,6 +341,30 @@ final class FolderLibrary: ObservableObject {
             }
         }
         walk(dir, rel: relative, depth: 1)
+        return albums
+    }
+
+    /// Même parcours, sur Nextcloud : une requête par dossier, sans rien télécharger.
+    nonisolated private static func scanRemoteTree(rootID: String, dir: URL, relative: String) async -> [FolderAlbum] {
+        var albums: [FolderAlbum] = []
+        var stack: [(URL, String, Int)] = [(dir, relative, 1)]
+        while let next = stack.popLast() {
+            let (url, rel, depth) = next
+            guard depth < 6, let entries = await Nextcloud.list(url) else { continue }
+            if entries.contains(where: { !$0.isDir && $0.isAudio }) {
+                var a = newAlbum(rootID: rootID, relative: rel, rootName: "")
+                a.tracks = entries.filter { !$0.isDir && $0.isAudio }.map { FolderTrack(path: rel + "/" + $0.name, title: trackTitle($0.name)) }
+                let pics = entries.filter { !$0.isDir && $0.isImage }.map(\.name)
+                if !pics.isEmpty {
+                    let preferred = pics.first { n in ["cover", "folder", "front", "album"].contains { n.lowercased().contains($0) } }
+                    a.cover = rel + "/" + (preferred ?? pics[0])
+                }
+                albums.append(a)
+            }
+            for e in entries.reversed() where e.isDir {
+                stack.append((url.appendingPathComponent(e.name), rel + "/" + e.name, depth + 1))
+            }
+        }
         return albums
     }
 
