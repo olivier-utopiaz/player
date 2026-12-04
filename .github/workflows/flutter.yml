@@ -74,6 +74,9 @@ jobs:
           # Nom de la fenêtre et de l'app
           sed -i 's/L"player"/L"Player"/' windows/runner/main.cpp
           sed -i 's/"player"/"Player"/g' windows/runner/Runner.rc
+          # Le module d'alertes pour Windows utilise une ancienne extension C++ que Visual Studio 2026 refuse par défaut
+          sed -i '/^project(/a add_compile_definitions(_SILENCE_EXPERIMENTAL_COROUTINE_DEPRECATION_WARNINGS)' windows/CMakeLists.txt
+          grep -n "SILENCE" windows/CMakeLists.txt
       - run: flutter pub get
       - name: Icône
         run: dart run flutter_launcher_icons
