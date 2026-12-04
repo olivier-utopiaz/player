@@ -75,7 +75,7 @@ class PlayerService extends ChangeNotifier {
     _p.durationStream.listen((d) => duration.value = d);
   }
 
-  final _p = AudioPlayer(audioPipeline: _enhancer == null ? null : AudioPipeline(androidAudioEffects: [_enhancer]));
+  final _p = AudioPlayer(audioPipeline: _enhancer == null ? null : AudioPipeline(androidAudioEffects: [_enhancer!]));
   /// Album en cours lu comme une liste continue : les morceaux s'enchaînent sans blanc.
   bool _playlist = false;
   /// Chapitres de l'épisode en cours.

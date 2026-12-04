@@ -371,7 +371,7 @@ class SettingsPage extends StatelessWidget {
           ListTile(leading: const Icon(Icons.info_outline), title: const Text('Version'), subtitle: Text('0.3 bêta · ${Platform.operatingSystem}')),
           Padding(
             padding: const EdgeInsets.all(16),
-            child: Text('Player est un logiciel libre sous licence GNU GPL v3, créé par Olivier avec Claude (Anthropic). Ni compte, ni publicité, ni pistage : ton journal et ton temps d'écoute restent sur ton appareil.',
+            child: Text("Player est un logiciel libre sous licence GNU GPL v3, créé par Olivier avec Claude (Anthropic). Ni compte, ni publicité, ni pistage : ton journal et ton temps d'écoute restent sur ton appareil.",
                 style: muted),
           ),
         ]),
