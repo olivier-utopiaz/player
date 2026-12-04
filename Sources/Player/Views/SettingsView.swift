@@ -12,6 +12,9 @@ struct SettingsView: View {
 
 struct AppearanceSettings: View {
     @EnvironmentObject private var settings: AppSettings
+    @AppStorage("replaygain") private var replayGain = true
+    @AppStorage("episode-alerts") private var episodeAlerts = true
+    @ViewState var confirmReset = false
 
     var body: some View {
         Form {
@@ -30,6 +33,17 @@ struct AppearanceSettings: View {
                 Toggle("Spectre animé dans les lecteurs", isOn: $settings.visualizer)
                 Toggle("Mini lecteur toujours au premier plan", isOn: $settings.miniOnTop)
             }
+            Section("Albums et podcasts") {
+                Toggle("Volume harmonisé (ReplayGain)", isOn: $replayGain)
+                Toggle("Alerte à chaque nouvel épisode de podcast", isOn: $episodeAlerts)
+                Text("Les morceaux d'un album s'enchaînent sans blanc. La vitesse, les silences raccourcis et la voix renforcée se règlent depuis le bouton de vitesse du lecteur, pendant un épisode.")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+            Section("Ton écoute") {
+                Button("Remettre à zéro mon temps d'écoute…") { confirmReset = true }
+                Text("Ton temps d'écoute et le journal des titres restent sur ce Mac : Player ne les envoie nulle part.")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
             Section("Raccourcis") {
                 LabeledContent("Lecture, pause", value: "Espace")
                 LabeledContent("Suivant, précédent", value: "⌘→  ⌘←")
@@ -38,6 +52,9 @@ struct AppearanceSettings: View {
             }
         }
         .formStyle(.grouped)
+        .confirmationDialog("Remettre ton temps d'écoute à zéro ?", isPresented: $confirmReset) {
+            Button("Remettre à zéro", role: .destructive) { ListeningStats.shared.reset() }
+        }
     }
 }
 

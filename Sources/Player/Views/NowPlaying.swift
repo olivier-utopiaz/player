@@ -213,10 +213,12 @@ struct NowPlayingBar: View {
 
             HStack(spacing: 0) {
                 CastBanner().padding(.trailing, 6)
+                PodcastControls().padding(.horizontal, 4)
                 FavoriteButton()
                 ShareButton()
                 MusicLinkButtons()
                 OutputButtons().padding(.horizontal, 2)
+                MoreActionsMenu().padding(.horizontal, 4)
                 SleepTimerButton().padding(.horizontal, 2)
                 AlarmButton()
                 VolumeControl(width: 76).padding(.horizontal, 4)
@@ -346,6 +348,8 @@ struct PlayerWindowView: View {
             }
             .multilineTextAlignment(.center)
             .padding(.top, 18)
+            ChapterLabel(clock: engine.clock).padding(.top, 4)
+            NowInfoRow().padding(.top, 8)
             if settings.visualizer {
                 Visualizer(active: engine.isPlaying && !engine.isLoading, bars: 36, color: .white)
                     .frame(width: 300, height: 28).padding(.top, 12)
@@ -355,10 +359,12 @@ struct PlayerWindowView: View {
             TransportControls(large: true).padding(.top, 10)
             VolumeControl(width: 190).padding(.top, 10)
             HStack(spacing: 4) {
+                PodcastControls(size: 14).padding(.horizontal, 4)
                 FavoriteButton(size: 15)
                 ShareButton(size: 15)
                 MusicLinkButtons(size: 15)
                 OutputButtons()
+                MoreActionsMenu(size: 15).padding(.horizontal, 4)
             }
             .padding(.top, 8)
         }
@@ -663,11 +669,24 @@ struct MiniPlayerView: View {
             }
         }
         .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+        // Le contenu monte jusqu'en haut de la fenêtre : plus de bande vide à la place de la barre de titre.
+        .ignoresSafeArea()
         .environment(\.colorScheme, .dark)
         .onHover { h in withAnimation(.easeOut(duration: 0.15)) { hover = h } }
         .background(WindowConfigurator { w in
             w.level = settings.miniOnTop ? .floating : .normal
+            w.styleMask.insert(.fullSizeContentView)
             w.titlebarAppearsTransparent = true
+            w.titlebarSeparatorStyle = .none
+            w.isMovableByWindowBackground = true
+            // La fenêtre gardait la hauteur de l'ancienne barre de titre : on la ramène à celle du mini lecteur, en gardant le haut en place.
+            let size = NSSize(width: 330, height: 128)
+            if w.frame.size != size {
+                var f = w.frame
+                f.origin.y += f.height - size.height
+                f.size = size
+                w.setFrame(f, display: true)
+            }
             w.titleVisibility = .hidden
             w.isOpaque = false
             w.backgroundColor = .clear

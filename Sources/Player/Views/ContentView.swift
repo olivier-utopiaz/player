@@ -10,6 +10,9 @@ enum SidebarItem: Hashable {
     case albumsPlex
     case podcastsLatest
     case podcastsAll
+    case listening
+    case journal
+    case recordings
 }
 
 struct ContentView: View {
@@ -42,6 +45,9 @@ struct ContentView: View {
                         case .albumsPlex: PlexAlbumsView()
                         case .podcastsLatest: LatestEpisodesView()
                         case .podcastsAll: PodcastsView()
+                        case .listening: ListeningView()
+                        case .journal: JournalView()
+                        case .recordings: RecordingsView()
                         }
                     }
                 }
@@ -108,6 +114,11 @@ struct ContentView: View {
                 Label("Nouveaux épisodes", systemImage: "sparkles").tag(SidebarItem.podcastsLatest)
                 Label("Mes podcasts", systemImage: "mic.fill").badge(podcasts.podcasts.count).tag(SidebarItem.podcastsAll)
             }
+            Section("Pour toi") {
+                Label("Ton écoute", systemImage: "chart.bar.xaxis").tag(SidebarItem.listening)
+                Label("Entendu à la radio", systemImage: "music.note.list").badge(History.shared.heard.count).tag(SidebarItem.journal)
+                Label("Enregistrements", systemImage: "record.circle").badge(Recorder.shared.recordings.count).tag(SidebarItem.recordings)
+            }
         }
         .listStyle(.sidebar)
         .navigationSplitViewColumnWidth(min: 210, ideal: 240, max: 320)
@@ -132,6 +143,9 @@ struct ContentView: View {
                 Divider()
                 Button { local.addFolder() } label: {
                     Label("Ajouter un dossier de musique…", systemImage: "folder.badge.plus")
+                }
+                Button { ui.sheet = .nextcloud } label: {
+                    Label("Connecter Nextcloud…", systemImage: "cloud")
                 }
             } label: {
                 Label("Ajouter", systemImage: "plus")
@@ -159,6 +173,10 @@ struct ContentView: View {
             PlexAlbumDetail(album: a).frame(minWidth: 600, minHeight: 600)
         case .alarm:
             AlarmView()
+        case .morning(let m):
+            MorningAlbumView(source: m)
+        case .nextcloud:
+            NextcloudMountView()
         }
     }
 
@@ -178,6 +196,9 @@ struct ContentView: View {
         case .albumsPlex: return "Plex"
         case .podcastsLatest: return "Nouveaux épisodes"
         case .podcastsAll: return "Mes podcasts"
+        case .listening: return "Ton écoute"
+        case .journal: return "Entendu à la radio"
+        case .recordings: return "Enregistrements"
         }
     }
 
@@ -195,6 +216,9 @@ extension SidebarItem {
         case .albumsPlex: return "albumsAll"
         case .podcastsLatest: return "podcastsLatest"
         case .podcastsAll: return "podcastsAll"
+        case .listening: return "listening"
+        case .journal: return "journal"
+        case .recordings: return "recordings"
         }
     }
 
@@ -205,7 +229,8 @@ extension SidebarItem {
         if k.hasPrefix("group:") { return .radioGroup(String(k.dropFirst(6))) }
         let map: [String: SidebarItem] = [
             "favorites": .favorites, "albumsSaved": .albumsSaved, "albumsLocal": .albumsLocal, "albumsAll": .albumsPlex,
-            "podcastsLatest": .podcastsLatest, "podcastsAll": .podcastsAll
+            "podcastsLatest": .podcastsLatest, "podcastsAll": .podcastsAll,
+            "listening": .listening, "journal": .journal, "recordings": .recordings
         ]
         return map[k] ?? .allRadios
     }

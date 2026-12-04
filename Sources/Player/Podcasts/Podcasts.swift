@@ -1,3 +1,4 @@
+import UserNotifications
 import AppKit
 import UniformTypeIdentifiers
 
@@ -20,6 +21,8 @@ struct Episode: Identifiable, Hashable {
     var summary: String
     var artwork: String?
     var podcastTitle: String
+    var chaptersURL: String? = nil
+    var chapters: [Chapter]? = nil
 }
 
 /// Tes podcasts, rangés dans un fichier OPML (Musique › Podcasts), lisible par toutes les apps de podcasts.
@@ -62,6 +65,35 @@ final class PodcastStore: ObservableObject {
             }
         }
         loading = false
+        checkNewEpisodes()
+    }
+
+    // MARK: Alertes de nouveaux épisodes
+
+    private static var knownFile: URL { LibraryPaths.support.appendingPathComponent("episodes-connus.json") }
+
+    /// Compare aux épisodes déjà connus : une alerte par nouveauté. Un podcast tout juste ajouté n'en déclenche pas.
+    func checkNewEpisodes() {
+        var known = (try? Data(contentsOf: Self.knownFile)).flatMap { try? JSONDecoder().decode([String: [String]].self, from: $0) } ?? [:]
+        let alerts = UserDefaults.standard.object(forKey: "episode-alerts") as? Bool ?? true
+        for p in podcasts where p.loaded && !p.episodes.isEmpty {
+            let ids = p.episodes.prefix(30).map(\.id)
+            defer { known[p.feedURL] = ids }
+            guard let before = known[p.feedURL], alerts else { continue }
+            let old = Set(before)
+            for e in p.episodes.prefix(5).filter({ !old.contains($0.id) }).prefix(2) {
+                let c = UNMutableNotificationContent()
+                c.title = p.title
+                c.body = "Nouvel épisode : \(e.title)"
+                c.sound = .default
+                c.threadIdentifier = p.feedURL
+                c.userInfo = ["episode": e.id, "podcast": p.feedURL]
+                UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: "episode-" + Naming.hash(e.id), content: c, trigger: nil))
+            }
+        }
+        known = known.filter { k, _ in podcasts.contains { $0.feedURL == k } }
+        try? FileManager.default.createDirectory(at: LibraryPaths.support, withIntermediateDirectories: true)
+        if let data = try? JSONEncoder().encode(known) { try? data.write(to: Self.knownFile, options: .atomic) }
     }
 
     // MARK: Abonnements
@@ -144,7 +176,8 @@ final class PodcastStore: ObservableObject {
     func items(_ episodes: [Episode]) -> [MediaItem] {
         episodes.map { e in
             MediaItem(id: e.audioURL, kind: .episode, title: e.title, subtitle: e.podcastTitle,
-                      streamURL: e.audioURL, artworkURL: e.artwork, duration: e.duration)
+                      streamURL: e.audioURL, artworkURL: e.artwork, duration: e.duration,
+                      chapters: e.chapters, chaptersURL: e.chaptersURL)
         }
     }
 }
@@ -176,6 +209,7 @@ final class OPMLParser: NSObject, XMLParserDelegate {
 
 /// Lecteur RSS de podcast (RSS 2.0 + balises iTunes).
 final class RSSParser: NSObject, XMLParserDelegate {
+    fileprivate var chapters: [Chapter] = []
     private var podcast = Podcast(title: "", feedURL: "")
     private var item: [String: String]?
     private var text = ""
@@ -183,7 +217,7 @@ final class RSSParser: NSObject, XMLParserDelegate {
     private var podcastTitle = ""
 
     static func parse(_ data: Data, podcastTitle: String) -> Podcast {
-        let d = RSSParser(); d.podcastTitle = podcastTitle
+        let d = RSSParser(); d.podcastTitle = podcastTitle; d.chapters = []
         let p = XMLParser(data: data); p.delegate = d; p.parse()
         return d.podcast
     }
@@ -192,7 +226,12 @@ final class RSSParser: NSObject, XMLParserDelegate {
                 qualifiedName qName: String?, attributes a: [String: String] = [:]) {
         text = ""
         switch name {
-        case "item": item = [:]
+        case "item": item = [:]; chapters = []
+        case "podcast:chapters": if item != nil, let u = a["url"] { item?["chapters"] = u }
+        case "psc:chapter":
+            if item != nil, let start = Self.duration(a["start"]) {
+                chapters.append(Chapter(start: start, title: a["title"] ?? "", image: a["image"], link: a["href"]))
+            }
         case "image": inImage = item == nil
         case "enclosure": if item != nil, let u = a["url"] { item?["audio"] = u }
         case "itunes:image":
@@ -218,7 +257,8 @@ final class RSSParser: NSObject, XMLParserDelegate {
                         title: i["title"] ?? "Épisode", audioURL: audio, date: Self.date(i["date"]),
                         duration: Self.duration(i["duration"]), summary: Self.plain(i["summary"] ?? ""),
                         artwork: i["image"] ?? podcast.artwork,
-                        podcastTitle: podcast.title.isEmpty ? podcastTitle : podcast.title))
+                        podcastTitle: podcast.title.isEmpty ? podcastTitle : podcast.title,
+                        chaptersURL: i["chapters"], chapters: chapters.isEmpty ? nil : chapters))
                 }
                 item = nil
             default: break

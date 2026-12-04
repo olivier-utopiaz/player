@@ -356,7 +356,10 @@ struct AlbumSheet: View {
     let toggleSaved: () -> Void
     let play: (Int, Bool) -> Void
     let setCover: (String?) -> Void
+    var items: [MediaItem] = []
     @ViewState var chooseCover = false
+    @ViewState var tab = 0
+    @ObservedObject var facts = AlbumFactsStore.shared
     @ViewState var hoverCover = false
 
     var body: some View {
@@ -400,7 +403,16 @@ struct AlbumSheet: View {
             }
             .fixedSize(horizontal: false, vertical: true)
             .padding(24)
+            Picker("", selection: $tab) {
+                Text("Morceaux").tag(0)
+                Text("Crédits et infos").tag(1)
+            }
+            .pickerStyle(.segmented).labelsHidden().frame(width: 280)
+            .padding(.bottom, 10).padding(.horizontal, 24)
             Divider()
+            if tab == 1 {
+                AlbumExtrasView(title: title, artist: artist, items: items)
+            } else {
             ZStack {
                 List(Array(rows.enumerated()), id: \.element.id) { i, r in
                     let current = engine.current?.id == r.id
@@ -429,8 +441,10 @@ struct AlbumSheet: View {
                 .scrollContentBackground(.hidden)
                 if loading { ProgressView() }
             }
+            }
         }
         .background(TranslucentBackground())
+        .onAppear { facts.load(artist: artist, title: title) }
         .sheet(isPresented: $chooseCover) {
             CoverChooser(kind: .album, query: "\(artist) \(title)", current: artwork, onChoose: setCover)
         }
@@ -439,6 +453,7 @@ struct AlbumSheet: View {
     private var meta: String {
         var parts: [String] = []
         if let year { parts.append(String(year)) }
+        else if let y = facts.facts[AlbumFactsStore.key(artist, title)]?.year { parts.append(y) }
         parts.append("\(rows.count) morceaux")
         let total = rows.compactMap(\.duration).reduce(0, +)
         if total > 0 { parts.append("\(Int(total / 60)) min") }
@@ -464,7 +479,8 @@ struct LocalAlbumDetail: View {
                            let items = local.items(a)
                            engine.play(shuffle ? items.shuffled() : items, from: shuffle ? 0 : i, context: .localAlbum(a.id))
                        },
-                       setCover: { local.setCover($0, for: a) })
+                       setCover: { local.setCover($0, for: a) },
+                       items: local.items(a))
         } else {
             Notice(text: "Album introuvable.")
         }
@@ -489,7 +505,8 @@ struct PlexAlbumDetail: View {
                        let items = plex.items(for: album, tracks: tracks)
                        engine.play(shuffle ? items.shuffled() : items, from: shuffle ? 0 : i, context: .plexAlbum(album))
                    },
-                   setCover: { plex.setCover($0, for: album) })
+                   setCover: { plex.setCover($0, for: album) },
+                   items: plex.items(for: album, tracks: tracks))
         .task { tracks = await plex.tracks(of: album); loading = false }
     }
 }

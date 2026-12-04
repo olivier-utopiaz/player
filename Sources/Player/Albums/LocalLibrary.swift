@@ -119,14 +119,15 @@ final class LocalLibrary: ObservableObject {
 
     // MARK: Dossiers
 
-    func addFolder() {
+    func addFolder(startingAt start: String? = nil) {
         let panel = NSOpenPanel()
         panel.canChooseDirectories = true
         panel.canChooseFiles = false
         panel.allowsMultipleSelection = true
         panel.prompt = "Ajouter"
         panel.message = "Choisis ton dossier de musique : sur ce Mac, un disque, ou le partage de ton serveur une fois connecté dans le Finder."
-        if let first = folders.first { panel.directoryURL = URL(fileURLWithPath: first) }
+        if let start { panel.directoryURL = URL(fileURLWithPath: start); panel.message = "Choisis ton dossier de musique sur Nextcloud." }
+        else if let first = folders.first { panel.directoryURL = URL(fileURLWithPath: first) }
         else { panel.directoryURL = URL(fileURLWithPath: "/Volumes") }
         guard panel.runModal() == .OK else { return }
         for url in panel.urls where !folders.contains(url.path) {
@@ -284,6 +285,21 @@ final class LocalLibrary: ObservableObject {
     func setCover(_ url: String?, for a: LocalAlbum) {
         customCovers[a.id] = url
         UserDefaults.standard.set(customCovers, forKey: "local-custom-covers")
+        // Option : la pochette choisie est aussi enregistrée en cover.jpg à côté des morceaux.
+        guard let url, UserDefaults.standard.object(forKey: "cover-save-to-folder") as? Bool ?? true,
+              let first = a.tracks.first else { return }
+        let dest = URL(fileURLWithPath: first.path).deletingLastPathComponent().appendingPathComponent("cover.jpg")
+        Task {
+            let data: Data?
+            if url.hasPrefix("file://"), let u = URL(string: url) { data = try? Data(contentsOf: u) }
+            else { data = await Artwork.download(url) }
+            guard let data, !data.isEmpty else { return }
+            let jpeg = NSBitmapImageRep(data: data)?.representation(using: .jpeg, properties: [.compressionFactor: 0.9]) ?? data
+            if (try? jpeg.write(to: dest, options: .atomic)) != nil {
+                customCovers[a.id] = dest.absoluteString
+                UserDefaults.standard.set(customCovers, forKey: "local-custom-covers")
+            }
+        }
     }
 
     /// Oublie les recherches sans résultat, pour réessayer.

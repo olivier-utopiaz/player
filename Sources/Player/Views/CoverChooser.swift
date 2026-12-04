@@ -30,6 +30,9 @@ enum CoverSearch {
         switch kind {
         case .album:
             out += await itunes(q, entity: "album")
+            out += await CoverCascade.deezer("", NameCleaner.album(q)).map {
+                CoverResult(url: $0.image, thumb: $0.thumb, label: [$0.title, $0.artist].filter { !$0.isEmpty }.joined(separator: " · ") + " (Deezer)")
+            }
             out += await musicBrainz(q)
         case .podcast:
             out += await itunes(q, entity: "podcast")
@@ -103,6 +106,7 @@ struct CoverChooser: View {
     @ViewState var searching = false
     @ViewState var searched = false
     @ViewState var address = ""
+    @AppStorage("cover-save-to-folder") private var saveToFolder = true
     private let columns = [GridItem(.adaptive(minimum: 120, maximum: 150), spacing: 14)]
 
     init(kind: CoverKind, query: String, current: String?, onChoose: @escaping (String?) -> Void) {
@@ -138,6 +142,10 @@ struct CoverChooser: View {
                 } label: { Label("Fichier sur le Mac…", systemImage: "folder") }
             }
             .padding(.horizontal, 20)
+            if kind == .album {
+                Toggle("Enregistrer aussi en cover.jpg dans le dossier de l'album (serveur de musique)", isOn: $saveToFolder)
+                    .font(.callout).padding(.horizontal, 20).padding(.top, 8)
+            }
 
             ZStack {
                 ScrollView {

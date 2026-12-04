@@ -73,6 +73,8 @@ final class UIState: ObservableObject {
         case localAlbum(String)
         case plexAlbum(PlexAlbum)
         case alarm
+        case morning(MorningSource)
+        case nextcloud
 
         var id: String {
             switch self {
@@ -84,6 +86,8 @@ final class UIState: ObservableObject {
             case .localAlbum(let id): return "local-\(id)"
             case .plexAlbum(let a): return "plex-\(a.id)"
             case .alarm: return "alarm"
+            case .morning(let m): return "morning-\(m.id)"
+            case .nextcloud: return "nextcloud"
             }
         }
     }

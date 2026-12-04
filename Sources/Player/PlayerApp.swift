@@ -1,4 +1,5 @@
 import SwiftUI
+import UserNotifications
 
 @main
 struct PlayerApp: App {
@@ -21,6 +22,10 @@ struct PlayerApp: App {
                 .task {
                     guard store.stations.isEmpty else { return }
                     appDelegate.engine = engine
+                    Hub.engine = engine; Hub.store = store; Hub.podcasts = podcasts; Hub.local = local
+                    UNUserNotificationCenter.current().delegate = NotificationRouter.shared
+                    _ = Recorder.shared
+                    History.shared.startWatching()
                     engine.cast = cast
                     cast.engine = engine
                     cast.startDiscovery()

@@ -4,6 +4,8 @@ import Foundation
 /// d'abord dans l'annuaire d'Apple Music, puis dans MusicBrainz (Cover Art Archive).
 enum CoverService {
     static func find(artist: String, album: String) async -> String? {
+        // Apple Music, Deezer puis MusicBrainz, avec des noms nettoyés (B.O, [FLAC], Deluxe…).
+        if let url = await CoverCascade.best(artist: artist, album: album) { return url }
         if let url = await itunes(artist: artist, album: album) { return url }
         return await musicBrainz(artist: artist, album: album)
     }

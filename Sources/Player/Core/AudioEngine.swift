@@ -3,7 +3,7 @@ import AppKit
 import MediaPlayer
 
 /// Ce que l'app sait jouer : une radio en direct, un morceau d'album (Plex) ou un épisode de podcast.
-enum MediaKind: Equatable { case radio, track, episode }
+enum MediaKind: String, Codable, Equatable { case radio, track, episode }
 
 struct MediaItem: Identifiable, Equatable {
     var id: String
@@ -14,6 +14,9 @@ struct MediaItem: Identifiable, Equatable {
     var artworkURL: String?
     var station: Station?
     var duration: Double?
+    /// Chapitres d'un épisode, donnés par le flux ou par un fichier JSON.
+    var chapters: [Chapter]? = nil
+    var chaptersURL: String? = nil
 
     static func radio(_ s: Station) -> MediaItem {
         MediaItem(id: s.url, kind: .radio, title: s.cleanTitle, subtitle: s.group, streamURL: s.url, station: s)
@@ -94,7 +97,18 @@ final class AudioEngine: ObservableObject {
     var isLive: Bool { current?.kind == .radio }
     var station: Station? { current?.station }
 
-    let player = AVPlayer()
+    /// File de lecture : le morceau suivant d'un album est chargé à l'avance, pour un enchaînement sans blanc.
+    let player = AVQueuePlayer()
+    private var currentAVItem: AVPlayerItem?
+    private var nextPrepared: (index: Int, item: AVPlayerItem, gain: Float)?
+    /// Chapitres de l'épisode en cours.
+    @Published private(set) var chapters: [Chapter] = []
+    /// Vitesse de lecture des podcasts.
+    @Published private(set) var rate: Float = UserDefaults.standard.object(forKey: "podcast-rate") as? Float ?? 1
+    @Published private(set) var silenceSaved: Double = UserDefaults.standard.double(forKey: "silence-saved")
+    @Published private(set) var skipSilence = UserDefaults.standard.bool(forKey: "skip-silence")
+    @Published private(set) var voiceBoost = UserDefaults.standard.bool(forKey: "voice-boost")
+    private var silenceStart: Date?
     private let meta = MetadataBridge()
     private var observations: [NSKeyValueObservation] = []
     private var timeObserver: Any?
@@ -112,11 +126,22 @@ final class AudioEngine: ObservableObject {
         }
         endObserver = NotificationCenter.default.addObserver(forName: .AVPlayerItemDidPlayToEndTime, object: nil, queue: .main) { [weak self] n in
             Task { @MainActor in
-                guard let self, (n.object as? AVPlayerItem) === self.player.currentItem else { return }
+                guard let self, (n.object as? AVPlayerItem) === self.currentAVItem else { return }
                 self.finished()
             }
         }
         setupRemoteCommands()
+        Hub.engine = self
+        AudioProcessor.shared.onSilence = { [weak self] silent in Task { @MainActor in self?.silenceChanged(silent) } }
+        // Temps d'écoute, pour « Ton écoute ».
+        Task {
+            while true {
+                try? await Task.sleep(nanoseconds: 15_000_000_000)
+                if self.isPlaying, !self.isLoading, self.errorMessage == nil, let c = self.current {
+                    ListeningStats.shared.add(15, item: c, track: self.track)
+                }
+            }
+        }
     }
 
     // MARK: Lancer une lecture
@@ -165,6 +190,8 @@ final class AudioEngine: ObservableObject {
         playToken = token
         current = item
         track = nil; program = nil; cover = nil; errorMessage = nil
+        chapters = item.chapters ?? []
+        silenceStart = nil
         position = 0; duration = item.duration ?? 0
         isLoading = true; isPlaying = true
         castingCurrent = false
@@ -178,7 +205,8 @@ final class AudioEngine: ObservableObject {
             guard self.playToken == token else { return }
             guard let url = resolved else { self.fail("Lien invalide pour \(item.title)."); return }
             if let cast = self.cast, cast.isCasting, !url.isFileURL {
-                self.player.replaceCurrentItem(with: nil)
+                self.player.removeAllItems()
+                self.currentAVItem = nil; self.nextPrepared = nil
                 self.castingCurrent = true
                 let artist = item.kind == .radio ? item.subtitle : (item.subtitle.components(separatedBy: " · ").first ?? "")
                 cast.load(url: url, live: item.kind == .radio, title: item.title, artist: artist, image: item.artworkURL ?? item.station?.image)
@@ -188,6 +216,8 @@ final class AudioEngine: ObservableObject {
                 return
             }
             let avItem = AVPlayerItem(url: url)
+            // Qualité de voix préservée en lecture accélérée.
+            if item.kind == .episode { avItem.audioTimePitchAlgorithm = .spectral }
             if item.kind == .radio {
                 let output = AVPlayerItemMetadataOutput(identifiers: nil)
                 output.setDelegate(self.meta, queue: .main)
@@ -220,12 +250,24 @@ final class AudioEngine: ObservableObject {
                     }
                 }
             ]
-            self.player.replaceCurrentItem(with: avItem)
+            self.player.removeAllItems()
+            self.nextPrepared = nil
+            self.currentAVItem = avItem
+            self.player.insert(avItem, after: nil)
+            self.player.defaultRate = item.kind == .episode ? self.rate : 1
             if item.kind == .episode, let saved = EpisodeProgress.position(for: item.id), saved > 30 {
                 _ = await self.player.seek(to: CMTime(seconds: saved, preferredTimescale: 600))
             }
+            self.configureProcessing(for: item, avItem: avItem)
             self.player.play()
             if let s = item.station { self.startLiveInfo(for: s, token: token) }
+            if item.kind == .episode, self.chapters.isEmpty {
+                Task {
+                    let list = await Chapters.load(for: item, asset: avItem.asset)
+                    if self.playToken == token { self.chapters = list }
+                }
+            }
+            self.prepareNext(token: token)
         }
     }
 
@@ -238,7 +280,7 @@ final class AudioEngine: ObservableObject {
             return
         }
         if isPlaying {
-            if isLive { stop() } else { player.pause(); isPlaying = false; saveProgress(force: true); updateNowPlaying() }
+            if isLive { stop() } else { player.pause(); isPlaying = false; saveProgress(force: true); ListeningStats.shared.save(); updateNowPlaying() }
         } else if let c = current {
             if !isLive, player.currentItem != nil { player.play(); isPlaying = true; updateNowPlaying() }
             else if let s = c.station { play(station: s) } else { start(c) }
@@ -253,8 +295,10 @@ final class AudioEngine: ObservableObject {
         saveProgress(force: true)
         playToken = UUID()
         liveTask?.cancel()
-        player.replaceCurrentItem(with: nil)
+        player.removeAllItems()
+        currentAVItem = nil; nextPrepared = nil
         isPlaying = false; isLoading = false
+        ListeningStats.shared.save()
         updateNowPlaying()
     }
 
@@ -290,14 +334,124 @@ final class AudioEngine: ObservableObject {
         if current?.kind == .episode, let id = current?.id { EpisodeProgress.markPlayed(id) }
         if stopAfterCurrent {
             stopAfterCurrent = false
+            player.pause(); player.removeAllItems()
+            currentAVItem = nil; nextPrepared = nil
             isPlaying = false; position = 0; updateNowPlaying()
             SleepTimer.shared.finishedByTrackEnd()
             return
         }
         if repeatMode == .one, let c = current { start(c); return }
+        if let n = nextPrepared, n.index == queueIndex + 1, queue.indices.contains(n.index) { adopt(n); return }
         if queueIndex + 1 < queue.count { queueIndex += 1; start(queue[queueIndex]) }
         else if repeatMode == .all, !queue.isEmpty { queueIndex = 0; start(queue[0]) }
         else { isPlaying = false; position = 0; updateNowPlaying() }
+    }
+
+    // MARK: Enchaînement sans blanc, volume harmonisé, effets
+
+    /// Volume harmonisé (ReplayGain) pour les morceaux, voix renforcée et silences pour les épisodes.
+    private func configureProcessing(for item: MediaItem, avItem: AVPlayerItem) {
+        let p = AudioProcessor.shared
+        p.reset()
+        p.gain = 1
+        p.voiceBoost = item.kind == .episode && voiceBoost
+        p.detectSilence = item.kind == .episode && skipSilence
+        switch item.kind {
+        case .radio: return
+        case .episode: Task { await p.attach(to: avItem) }
+        case .track:
+            guard UserDefaults.standard.object(forKey: "replaygain") as? Bool ?? true else { return }
+            Task {
+                guard let g = await AudioProcessor.replayGain(of: avItem.asset), self.currentAVItem === avItem else { return }
+                p.gain = g
+                await p.attach(to: avItem)
+            }
+        }
+    }
+
+    /// Prépare le morceau suivant de l'album : il démarre sans blanc à la fin de celui-ci.
+    private func prepareNext(token: UUID) {
+        guard queueIndex + 1 < queue.count, !stopAfterCurrent, repeatMode != .one, !castingCurrent else { return }
+        let index = queueIndex + 1
+        let next = queue[index]
+        guard next.kind == .track, let url = URL(string: next.streamURL) else { return }
+        Task {
+            let it = AVPlayerItem(url: url)
+            var gain: Float = 1
+            if UserDefaults.standard.object(forKey: "replaygain") as? Bool ?? true,
+               let g = await AudioProcessor.replayGain(of: it.asset) {
+                gain = g
+                await AudioProcessor.shared.attach(to: it)
+            }
+            guard self.playToken == token, self.queueIndex + 1 == index, let current = self.currentAVItem,
+                  !self.stopAfterCurrent, self.player.canInsert(it, after: current) else { return }
+            self.player.insert(it, after: current)
+            self.nextPrepared = (index, it, gain)
+        }
+    }
+
+    /// Le morceau suivant, déjà chargé, vient de prendre le relais.
+    private func adopt(_ n: (index: Int, item: AVPlayerItem, gain: Float)) {
+        let token = UUID()
+        playToken = token
+        queueIndex = n.index
+        let item = queue[n.index]
+        current = item
+        track = nil; program = nil; errorMessage = nil
+        position = 0; duration = item.duration ?? 0
+        nextPrepared = nil
+        currentAVItem = n.item
+        AudioProcessor.shared.reset()
+        AudioProcessor.shared.gain = n.gain
+        observations = [
+            player.observe(\.timeControlStatus, options: [.new]) { [weak self] p, _ in
+                Task { @MainActor in
+                    guard let self, self.playToken == token else { return }
+                    self.isLoading = p.timeControlStatus == .waitingToPlayAtSpecifiedRate
+                }
+            }
+        ]
+        loadItemArtwork(item, token: token)
+        updateNowPlaying()
+        prepareNext(token: token)
+    }
+
+    func setRate(_ r: Float) {
+        rate = r
+        UserDefaults.standard.set(r, forKey: "podcast-rate")
+        guard current?.kind == .episode else { return }
+        player.defaultRate = r
+        if isPlaying { player.rate = r }
+        updateNowPlaying()
+    }
+
+    func setSkipSilence(_ on: Bool) {
+        skipSilence = on
+        UserDefaults.standard.set(on, forKey: "skip-silence")
+        AudioProcessor.shared.detectSilence = on && current?.kind == .episode
+        if !on { silenceChanged(false) }
+    }
+
+    func setVoiceBoost(_ on: Bool) {
+        voiceBoost = on
+        UserDefaults.standard.set(on, forKey: "voice-boost")
+        AudioProcessor.shared.voiceBoost = on && current?.kind == .episode
+    }
+
+    private var silenceRate: Float { min(3, max(2, rate * 2)) }
+
+    /// Pendant un silence, l'épisode file à grande vitesse ; on compte le temps gagné.
+    private func silenceChanged(_ silent: Bool) {
+        if silent {
+            guard skipSilence, isPlaying, current?.kind == .episode, !castingCurrent else { return }
+            silenceStart = Date()
+            player.rate = silenceRate
+        } else if let start = silenceStart {
+            silenceStart = nil
+            silenceSaved += Date().timeIntervalSince(start) * Double(silenceRate / rate - 1)
+            UserDefaults.standard.set(silenceSaved, forKey: "silence-saved")
+            if isPlaying { player.rate = rate }
+        }
     }
 
     // MARK: Aléatoire et répétition
@@ -332,7 +486,8 @@ final class AudioEngine: ObservableObject {
     private func fail(_ message: String) {
         errorMessage = message
         isPlaying = false; isLoading = false
-        player.replaceCurrentItem(with: nil)
+        player.removeAllItems()
+        currentAVItem = nil; nextPrepared = nil
         updateNowPlaying()
     }
 
@@ -394,6 +549,7 @@ final class AudioEngine: ObservableObject {
         guard t != track else { return }
         track = t
         updateNowPlaying()
+        if let t, let s = current?.station { History.shared.record(t, on: s) }
         if let t, AppSettings.shared.notifications {
             Notifier.post(title: t.title, body: "\(t.artist) · \(current?.title ?? "")")
         }
@@ -402,7 +558,10 @@ final class AudioEngine: ObservableObject {
             var img: NSImage?
             var src = t?.coverURL
             if src == nil, let t { src = await CoverFinder.cover(artist: t.artist, title: t.title) }
-            if let src { img = await Artwork.shared.remote(src) }
+            if let src {
+                img = await Artwork.shared.remote(src)
+                if img != nil, let t { History.shared.attachCover(src, to: t) }
+            }
             if img == nil, let s = self.current?.station { img = await Artwork.shared.image(for: s) }
             if self.track == t, self.playToken == token { self.cover = img; self.updateNowPlaying() }
         }
@@ -446,7 +605,7 @@ final class AudioEngine: ObservableObject {
         if !isLive {
             info[MPMediaItemPropertyPlaybackDuration] = duration
             info[MPNowPlayingInfoPropertyElapsedPlaybackTime] = position
-            info[MPNowPlayingInfoPropertyPlaybackRate] = isPlaying ? 1.0 : 0.0
+            info[MPNowPlayingInfoPropertyPlaybackRate] = isPlaying ? Double(c.kind == .episode ? rate : 1) : 0.0
         }
         if let img = cover { info[MPMediaItemPropertyArtwork] = MPMediaItemArtwork(boundsSize: img.size) { _ in img } }
         center.nowPlayingInfo = info
