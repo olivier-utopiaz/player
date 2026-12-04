@@ -10,6 +10,7 @@ import 'package:flutter/foundation.dart';
 import 'package:permission_handler/permission_handler.dart';
 
 import 'models.dart';
+import 'nextcloud.dart';
 import 'player.dart';
 import 'stores.dart';
 
@@ -65,10 +66,25 @@ class FolderLibrary extends ChangeNotifier {
   }
 
   static String sep = Platform.pathSeparator;
-  static String join(String a, String b) => a.endsWith(sep) ? '$a$b' : '$a$sep$b';
+  /// Dossier Nextcloud (adresse WebDAV) plutôt que dossier de l'appareil.
+  static bool isRemote(String path) => path.startsWith('http');
+  static String join(String a, String b) {
+    if (isRemote(a)) return a.endsWith('/') ? '$a${Uri.encodeComponent(b)}' : '$a/${Uri.encodeComponent(b)}';
+    return a.endsWith(sep) ? '$a$b' : '$a$sep$b';
+  }
+
   static String nameOf(String path) {
     final parts = path.split(RegExp(r'[\\/]')).where((p) => p.isNotEmpty).toList();
-    return parts.isEmpty ? path : parts.last;
+    final last = parts.isEmpty ? path : parts.last;
+    return isRemote(path) ? Uri.decodeComponent(last) : last;
+  }
+
+  Future<void> addRoot(String root) async {
+    if (!roots.contains(root)) {
+      roots.add(root);
+      await prefs.setStringList('music-folders', roots);
+      notifyListeners();
+    }
   }
 
   /// Choisir un dossier de musique.
@@ -92,6 +108,8 @@ class FolderLibrary extends ChangeNotifier {
 
   void remove(String root) {
     roots.remove(root);
+    final account = isRemote(root) ? nextcloud.accountFor(root) : null;
+    if (account != null && !roots.any((r) => r.startsWith(account.server))) nextcloud.forget(account.id);
     prefs.setStringList('music-folders', roots);
     _listings.removeWhere((k, _) => k.startsWith(root));
     notifyListeners();
@@ -102,6 +120,13 @@ class FolderLibrary extends ChangeNotifier {
   /// Liste un seul dossier (sans descendre dans les sous-dossiers).
   Future<List<FolderEntry>> list(String path, {bool refresh = false}) async {
     if (!refresh && _listings[path] != null) return _listings[path]!;
+    if (isRemote(path)) {
+      final remote = await nextcloud.list(path);
+      if (remote == null) return _listings[path] ?? [];
+      _listings[path] = remote;
+      notifyListeners();
+      return remote;
+    }
     final out = <FolderEntry>[];
     try {
       await for (final e in Directory(path).list(followLinks: false)) {
@@ -119,7 +144,8 @@ class FolderLibrary extends ChangeNotifier {
 
   /// L'album correspondant à un dossier qui contient des morceaux : Style › Artiste › Album › (CD 1).
   FolderAlbum album(String path, List<FolderEntry> entries) {
-    final parts = path.split(RegExp(r'[\\/]')).where((p) => p.isNotEmpty).toList();
+    final remote = isRemote(path);
+    final parts = path.split(RegExp(r'[\\/]')).where((p) => p.isNotEmpty).map((p) => remote ? Uri.decodeComponent(p) : p).toList();
     // On ne lit le classement qu'à l'intérieur du dossier choisi.
     final root = roots.where((r) => path.startsWith(r)).fold<String>('', (a, b) => b.length > a.length ? b : a);
     final rootDepth = root.split(RegExp(r'[\\/]')).where((p) => p.isNotEmpty).length;

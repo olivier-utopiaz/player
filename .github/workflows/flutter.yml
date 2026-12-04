@@ -38,6 +38,14 @@ jobs:
           sed -i 's/compileSdk = flutter.compileSdkVersion/compileSdk = 37/' android/app/build.gradle.kts
           grep -n "compileSdk" android/app/build.gradle.kts
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37" > /dev/null || true
+          # Les alertes (flutter_local_notifications) demandent la « désucrage » des bibliothèques Java
+          python3 - <<'P'
+          p = 'android/app/build.gradle.kts'
+          s = open(p).read()
+          s = s.replace('compileOptions {', 'compileOptions {\n        isCoreLibraryDesugaringEnabled = true', 1)
+          s = s.rstrip() + '\n\ndependencies {\n    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")\n}\n'
+          open(p, 'w').write(s)
+          P
       - run: flutter pub get
       - name: Icône
         run: dart run flutter_launcher_icons
@@ -73,10 +81,17 @@ jobs:
       - name: Archiver
         shell: pwsh
         run: Compress-Archive -Path build/windows/x64/runner/Release/* -DestinationPath Player-Windows.zip
+      - name: Paquet pour le Microsoft Store
+        shell: bash
+        run: |
+          dart run msix:create --build-windows false
+          cp build/windows/x64/runner/Release/*.msix Player-Windows-Store.msix
       - uses: actions/upload-artifact@v4
         with:
           name: Player-Windows
-          path: flutter/Player-Windows.zip
+          path: |
+            flutter/Player-Windows.zip
+            flutter/Player-Windows-Store.msix
 
   release:
     needs: [android, windows]
@@ -98,12 +113,15 @@ jobs:
           files: |
             dist/Player-Android.apk
             dist/Player-Windows.zip
+            dist/Player-Windows-Store.msix
           body: |
-            Version bêta de Player pour **Android** et **Windows 11** : radios et podcasts.
+            Version bêta de Player pour **Android** et **Windows 11** : radios, albums (dossiers et Nextcloud en direct) et podcasts.
             Ces fichiers sont recompilés automatiquement à chaque évolution du code.
 
             **Android** : télécharge `Player-Android.apk` sur ton téléphone et ouvre‑le. Android demande d'autoriser l'installation d'applications depuis ton navigateur ou ton gestionnaire de fichiers : accepte pour cette fois.
 
             **Windows** : télécharge `Player-Windows.zip`, décompresse‑le où tu veux, puis lance `player.exe`. Windows SmartScreen peut afficher « Windows a protégé votre ordinateur » : clique sur **Informations complémentaires**, puis **Exécuter quand même**.
+
+            `Player-Windows-Store.msix` est le paquet préparé pour le Microsoft Store : il ne s'installe pas tel quel, il est destiné à l'Espace partenaires.
 
             Un bug, une idée ? Raconte‑le dans les [issues](https://github.com/olivier-utopiaz/player/issues).

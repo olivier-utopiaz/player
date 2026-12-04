@@ -6,8 +6,12 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 
 import 'alarm.dart';
+import 'chapters.dart';
+import 'for_you.dart';
+import 'history.dart';
 import 'models.dart';
 import 'player.dart';
+import 'recorder.dart';
 import 'stores.dart';
 import 'ui.dart';
 
@@ -17,7 +21,7 @@ class NowPlayingPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: Listenable.merge([player, stations]),
+      listenable: Listenable.merge([player, stations, recorder, history]),
       builder: (context, _) {
         final c = player.current;
         final tint = player.tint;
@@ -56,6 +60,10 @@ class NowPlayingPage extends StatelessWidget {
                                   padding: const EdgeInsets.only(top: 6),
                                   child: Text(player.error!, style: const TextStyle(color: Colors.white70, fontSize: 13)),
                                 ),
+                              if (c.kind == MediaKind.episode && player.chapters.isNotEmpty) ...[
+                                const SizedBox(height: 12),
+                                const _ChapterLine(),
+                              ],
                               const SizedBox(height: 18),
                               c.kind == MediaKind.radio ? _LiveBar(program: player.program) : const _ScrubBar(),
                               const SizedBox(height: 14),
@@ -144,6 +152,19 @@ class NowPlayingPage extends StatelessWidget {
               );
             case 'alarm':
               Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AlarmPage()));
+            case 'morning':
+              final m = MorningSource.current();
+              if (m != null) Navigator.of(context).push(MaterialPageRoute(builder: (_) => MorningAlbumPage(source: m)));
+            case 'follow':
+              history.toggleFollow(t!.artist);
+            case 'record':
+              recorder.start(s!);
+            case 'record60':
+              recorder.start(s!, minutes: 60);
+            case 'stoprecord':
+              recorder.stop();
+            case 'chapters':
+              showChapters(context);
           }
         },
         itemBuilder: (_) => [
@@ -152,6 +173,13 @@ class NowPlayingPage extends StatelessWidget {
           if (t != null) const PopupMenuItem(value: 'apple', child: Text('Ouvrir dans Apple Music')),
           if (c.kind == MediaKind.episode && (c.notes ?? '').isNotEmpty) const PopupMenuItem(value: 'notes', child: Text("Notes de l'épisode")),
           if (c.kind == MediaKind.episode) const PopupMenuItem(value: 'played', child: Text('Marquer comme écouté')),
+          if (MorningSource.current() != null) const PopupMenuItem(value: 'morning', child: Text('☀️ Album du matin')),
+          if (t != null && c.kind == MediaKind.radio)
+            PopupMenuItem(value: 'follow', child: Text(history.isFollowed(t.artist) ? 'Ne plus suivre ${t.artist}' : 'Suivre ${t.artist}')),
+          if (s != null && recorder.isRecordingStation(s)) const PopupMenuItem(value: 'stoprecord', child: Text("Arrêter l'enregistrement")),
+          if (s != null && !recorder.isRecording) const PopupMenuItem(value: 'record', child: Text('Enregistrer')),
+          if (s != null && !recorder.isRecording) const PopupMenuItem(value: 'record60', child: Text('Enregistrer 1 heure')),
+          if (player.chapters.isNotEmpty) const PopupMenuItem(value: 'chapters', child: Text('Chapitres')),
           const PopupMenuItem(value: 'alarm', child: Text('Réveil')),
         ],
       ),
@@ -225,6 +253,8 @@ class NowPlayingPage extends StatelessWidget {
             icon: const Icon(Icons.alarm),
             onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AlarmPage())),
           )),
+        if (c.kind == MediaKind.episode && player.chapters.isNotEmpty)
+          slot(IconButton(tooltip: 'Chapitres', icon: const Icon(Icons.toc), onPressed: () => showChapters(context))),
         if (c.kind != MediaKind.radio)
           slot(IconButton(
             tooltip: 'À suivre',
@@ -236,11 +266,24 @@ class NowPlayingPage extends StatelessWidget {
   }
 
   Widget _speedMenu() => PopupMenuButton<double>(
-        tooltip: 'Vitesse de lecture',
-        onSelected: player.setRate,
+        tooltip: 'Vitesse et effets',
+        onSelected: (v) {
+          if (v == -1) {
+            player.setSkipSilence(!player.skipSilence);
+          } else if (v == -2) {
+            player.setVoiceBoost(!player.voiceBoost);
+          } else {
+            player.setRate(v);
+          }
+        },
         itemBuilder: (_) => [
           for (final r in const [0.75, 1.0, 1.25, 1.5, 1.75, 2.0])
             CheckedPopupMenuItem(value: r, checked: r == player.rate, child: Text(speedLabel(r))),
+          if (player.hasEffects) ...[
+            const PopupMenuDivider(),
+            CheckedPopupMenuItem(value: -1.0, checked: player.skipSilence, child: const Text('Raccourcir les silences')),
+            CheckedPopupMenuItem(value: -2.0, checked: player.voiceBoost, child: const Text('Voix renforcée')),
+          ],
         ],
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
@@ -378,6 +421,17 @@ class _LiveBar extends StatelessWidget {
           child: Container(height: 7, decoration: BoxDecoration(color: Colors.white24, borderRadius: BorderRadius.circular(4))),
         ),
         Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+          if (recorder.isRecording)
+            Container(
+              margin: const EdgeInsets.only(right: 8),
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+              decoration: BoxDecoration(color: Colors.red.withValues(alpha: 0.3), borderRadius: BorderRadius.circular(10)),
+              child: const Row(mainAxisSize: MainAxisSize.min, children: [
+                Icon(Icons.fiber_manual_record, size: 10, color: Colors.red),
+                SizedBox(width: 4),
+                Text('ENR', style: TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w900)),
+              ]),
+            ),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
             decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.9), borderRadius: BorderRadius.circular(4)),
@@ -392,4 +446,43 @@ class _LiveBar extends StatelessWidget {
             ),
         ]),
       ]);
+}
+
+
+/// Titre du chapitre en cours, au-dessus de la barre d'avancement.
+class _ChapterLine extends StatelessWidget {
+  const _ChapterLine();
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder<Duration>(
+        valueListenable: player.position,
+        builder: (context, pos, _) {
+          final c = Chapters.current(player.chapters, pos);
+          if (c == null) return const SizedBox.shrink();
+          return Align(
+            alignment: Alignment.centerLeft,
+            child: Material(
+              color: Colors.white.withValues(alpha: 0.14),
+              shape: const StadiumBorder(),
+              child: InkWell(
+                customBorder: const StadiumBorder(),
+                onTap: () => showChapters(context),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                  child: Row(mainAxisSize: MainAxisSize.min, children: [
+                    const Icon(Icons.toc, size: 16, color: Colors.white70),
+                    const SizedBox(width: 6),
+                    ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 300),
+                      child: Text(c.title.isEmpty ? 'Chapitre' : c.title,
+                          maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white70, fontWeight: FontWeight.w600, fontSize: 13)),
+                    ),
+                    const Icon(Icons.chevron_right, size: 16, color: Colors.white70),
+                  ]),
+                ),
+              ),
+            ),
+          );
+        },
+      );
 }

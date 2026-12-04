@@ -6,6 +6,8 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:xml/xml.dart';
 
+import 'chapters.dart';
+
 class Station {
   Station({required this.title, required this.url, this.group = 'Radios', this.style = '', this.image = ''});
 
@@ -302,11 +304,16 @@ class Podcast {
 }
 
 class Episode {
-  Episode({required this.title, required this.audioUrl, this.date, this.duration, this.summary = '', this.artwork, required this.podcastTitle});
+  Episode({required this.title, required this.audioUrl, this.date, this.duration, this.summary = '', this.artwork, required this.podcastTitle,
+      this.chaptersUrl, this.chapters});
   final String title, audioUrl, summary, podcastTitle;
   final DateTime? date;
   final Duration? duration;
   final String? artwork;
+  /// Chapitres : fichier JSON (Podcasting 2.0) ou liste du flux (Podlove).
+  final String? chaptersUrl;
+  final List<Chapter>? chapters;
+  String get id => audioUrl;
 }
 
 class Feeds {
@@ -352,6 +359,11 @@ class Feeds {
       for (final item in channel.findElements('item')) {
         final audio = item.getElement('enclosure')?.getAttribute('url');
         if (audio == null || audio.isEmpty) continue;
+        final podlove = [
+          for (final c in item.findAllElements('psc:chapter'))
+            if (Chapters.parse(c.getAttribute('start')) != null)
+              Chapter(Chapters.parse(c.getAttribute('start'))!, c.getAttribute('title') ?? '', image: c.getAttribute('image'), link: c.getAttribute('href'))
+        ];
         out.episodes.add(Episode(
           title: item.getElement('title')?.innerText.trim() ?? 'Épisode',
           audioUrl: audio,
@@ -360,6 +372,8 @@ class Feeds {
           summary: _plain(item.getElement('itunes:summary')?.innerText ?? item.getElement('description')?.innerText ?? ''),
           artwork: item.getElement('itunes:image')?.getAttribute('href') ?? out.artwork,
           podcastTitle: out.title,
+          chaptersUrl: item.getElement('podcast:chapters')?.getAttribute('url'),
+          chapters: podlove.isEmpty ? null : podlove,
         ));
       }
       out.loaded = true;

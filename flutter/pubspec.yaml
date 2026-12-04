@@ -1,7 +1,7 @@
 name: player
-description: "Player : radios et podcasts, pour Android et Windows."
+description: "Player : radios, albums et podcasts, pour Android et Windows."
 publish_to: 'none'
-version: 0.2.0+2
+version: 0.3.0+3
 
 environment:
   sdk: ">=3.4.0 <4.0.0"
@@ -21,12 +21,15 @@ dependencies:
   file_picker: any
   url_launcher: ^6.3.0
   permission_handler: any
+  flutter_local_notifications: ^19.0.0
+  flutter_secure_storage: any
 
 dev_dependencies:
   flutter_test:
     sdk: flutter
   flutter_lints: any
   flutter_launcher_icons: any
+  msix: any
 
 flutter:
   uses-material-design: true
@@ -40,3 +43,17 @@ flutter_launcher_icons:
     generate: true
     image_path: "assets/icon-rounded.png"
     icon_size: 256
+
+# Paquet MSIX pour le Microsoft Store. Avant de l'envoyer au Store, remplace identity_name, publisher
+# et publisher_display_name par les valeurs données par l'Espace partenaires (Identité du produit).
+msix_config:
+  display_name: Player
+  publisher_display_name: Olivier
+  identity_name: Utopiaz.Player
+  publisher: CN=Utopiaz
+  msix_version: 0.3.0.0
+  logo_path: assets/icon.png
+  capabilities: internetClient, musicLibrary
+  languages: fr-fr, en-us
+  store: true
+  build_windows: false

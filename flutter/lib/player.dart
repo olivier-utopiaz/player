@@ -8,25 +8,34 @@ import 'package:flutter/material.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:just_audio_background/just_audio_background.dart' show MediaItem;
 
+import 'chapters.dart';
+import 'history.dart';
 import 'models.dart';
+import 'nextcloud.dart';
+import 'offline.dart';
 import 'stores.dart';
 
 enum MediaKind { radio, episode, track }
 
 class Media {
-  Media({required this.id, required this.kind, required this.title, required this.subtitle, required this.url, this.artwork, this.station, this.notes});
+  Media({required this.id, required this.kind, required this.title, required this.subtitle, required this.url, this.artwork, this.station, this.notes,
+      this.chapters, this.chaptersUrl, this.duration});
 
   factory Media.radio(Station s) =>
       Media(id: s.url, kind: MediaKind.radio, title: s.cleanTitle, subtitle: s.subtitle, url: s.url, artwork: s.hasLogo ? s.image : null, station: s);
 
   factory Media.episode(Episode e) => Media(
-      id: e.audioUrl, kind: MediaKind.episode, title: e.title, subtitle: e.podcastTitle, url: e.audioUrl, artwork: e.artwork, notes: e.summary);
+      id: e.audioUrl, kind: MediaKind.episode, title: e.title, subtitle: e.podcastTitle, url: e.audioUrl, artwork: e.artwork, notes: e.summary,
+      chapters: e.chapters, chaptersUrl: e.chaptersUrl, duration: e.duration);
 
   final String id, title, subtitle, url;
   final MediaKind kind;
   final String? artwork;
   final Station? station;
   final String? notes;
+  final List<Chapter>? chapters;
+  final String? chaptersUrl;
+  final Duration? duration;
 
   bool get isLocal => !url.startsWith('http');
 }
@@ -34,7 +43,7 @@ class Media {
 /// Image d'une pochette : adresse web ou fichier du disque.
 ImageProvider? imageFor(String? src) {
   if (src == null || src.isEmpty) return null;
-  if (src.startsWith('http')) return NetworkImage(src);
+  if (src.startsWith('http')) return NetworkImage(src, headers: nextcloud.headersFor(src));
   final path = src.startsWith('file://') ? Uri.parse(src).toFilePath() : src;
   final f = File(path);
   return f.existsSync() ? FileImage(f) : null;
@@ -42,8 +51,12 @@ ImageProvider? imageFor(String? src) {
 
 final player = PlayerService();
 
+/// Sur Android : voix renforcée (amplificateur du système).
+final _enhancer = Platform.isAndroid ? AndroidLoudnessEnhancer() : null;
+
 class PlayerService extends ChangeNotifier {
   PlayerService() {
+    _p.currentIndexStream.listen(_indexChanged);
     _p.playerStateStream.listen((s) {
       final loading = s.processingState == ProcessingState.loading || s.processingState == ProcessingState.buffering;
       final playing = s.playing && s.processingState != ProcessingState.completed && s.processingState != ProcessingState.idle;
@@ -62,7 +75,15 @@ class PlayerService extends ChangeNotifier {
     _p.durationStream.listen((d) => duration.value = d);
   }
 
-  final _p = AudioPlayer();
+  final _p = AudioPlayer(audioPipeline: _enhancer == null ? null : AudioPipeline(androidAudioEffects: [_enhancer]));
+  /// Album en cours lu comme une liste continue : les morceaux s'enchaînent sans blanc.
+  bool _playlist = false;
+  /// Chapitres de l'épisode en cours.
+  List<Chapter> chapters = [];
+  bool get skipSilence => prefs.getBool('skip-silence') ?? false;
+  bool get voiceBoost => prefs.getBool('voice-boost') ?? false;
+  /// Ces deux effets n'existent que sur Android.
+  bool get hasEffects => Platform.isAndroid;
   Media? current;
   List<Media> queue = [];
   int queueIndex = 0;
@@ -115,46 +136,131 @@ class PlayerService extends ChangeNotifier {
     if (start < 0 || start >= items.length) return;
     queue = items;
     queueIndex = start;
+    if (items.length > 1 && items.every((m) => m.kind == MediaKind.track)) return _startPlaylist(start);
     await _start(items[start]);
   }
 
   Future<void> jump(int index) async {
     if (index < 0 || index >= queue.length) return;
+    if (_playlist) {
+      await _p.seek(Duration.zero, index: index);
+      _p.play();
+      return;
+    }
     queueIndex = index;
     await _start(queue[index]);
+  }
+
+  AudioSource _source(Media m, {String? link}) {
+    final art = m.artwork;
+    final tag = MediaItem(
+      id: m.id,
+      title: m.title,
+      album: m.subtitle,
+      artist: m.subtitle,
+      artUri: art == null ? null : (art.startsWith('http') ? Uri.tryParse(art) : Uri.file(art)),
+    );
+    final offline = downloads.localPath(m.id);
+    if (offline != null) return AudioSource.file(offline, tag: tag);
+    final url = link ?? m.url;
+    if (m.isLocal) return AudioSource.file(url, tag: tag);
+    return AudioSource.uri(Uri.parse(url), headers: nextcloud.headersFor(url), tag: tag);
+  }
+
+  /// Un album entier, chargé d'un coup : enchaînement sans blanc entre les morceaux.
+  Future<void> _startPlaylist(int start) async {
+    _saveProgress(true);
+    final token = ++_token;
+    _playlist = true;
+    isLoading = true;
+    isPlaying = true;
+    _setCurrent(queue[start]);
+    try {
+      await _p.setAudioSources([for (final m in queue) _source(m)], initialIndex: start);
+      if (token != _token) return;
+      await _p.setSpeed(1);
+      await _applyEffects(MediaKind.track);
+      _finishing = false;
+      _p.play();
+    } catch (e) {
+      if (token != _token) return;
+      error = '${queue[start].title} ne répond pas pour le moment.';
+      isPlaying = false;
+      isLoading = false;
+      notifyListeners();
+    }
+  }
+
+  void _indexChanged(int? i) {
+    if (!_playlist || i == null || i == queueIndex || i < 0 || i >= queue.length) return;
+    queueIndex = i;
+    if (sleepAtEnd) {
+      sleepAtEnd = false;
+      _p.pause();
+      _p.seek(Duration.zero, index: i - 1 >= 0 ? i - 1 : 0);
+    }
+    _setCurrent(queue[i]);
+  }
+
+  void _setCurrent(Media m) {
+    current = m;
+    track = null;
+    program = null;
+    error = null;
+    chapters = m.chapters ?? [];
+    coverUrl = m.artwork;
+    _updateTint();
+    _liveTimer?.cancel();
+    position.value = Duration.zero;
+    duration.value = m.duration;
+    notifyListeners();
+  }
+
+  /// Raccourcir les silences et voix renforcée : pour les épisodes, sur Android.
+  Future<void> _applyEffects(MediaKind kind) async {
+    if (!Platform.isAndroid) return;
+    final episode = kind == MediaKind.episode;
+    try {
+      await _p.setSkipSilenceEnabled(episode && skipSilence);
+      await _enhancer?.setTargetGain(0.7);
+      await _enhancer?.setEnabled(episode && voiceBoost);
+    } catch (_) {}
+  }
+
+  Future<void> setSkipSilence(bool on) async {
+    await prefs.setBool('skip-silence', on);
+    await _applyEffects(current?.kind ?? MediaKind.radio);
+    notifyListeners();
+  }
+
+  Future<void> setVoiceBoost(bool on) async {
+    await prefs.setBool('voice-boost', on);
+    await _applyEffects(current?.kind ?? MediaKind.radio);
+    notifyListeners();
   }
 
   Future<void> _start(Media m, {String? link}) async {
     _saveProgress(true);
     final token = ++_token;
-    current = m;
-    track = null;
-    program = null;
-    error = null;
-    coverUrl = m.artwork;
-    _updateTint();
+    _playlist = false;
     isLoading = true;
     isPlaying = true;
-    _liveTimer?.cancel();
-    position.value = Duration.zero;
-    duration.value = null;
-    notifyListeners();
+    _setCurrent(m);
     final url = link ?? m.url;
     try {
-      final art = m.artwork;
-      final tag = MediaItem(
-        id: m.id,
-        title: m.title,
-        album: m.subtitle,
-        artist: m.subtitle,
-        artUri: art == null ? null : (art.startsWith('http') ? Uri.tryParse(art) : Uri.file(art)),
-      );
-      final source = m.isLocal
-          ? AudioSource.file(url, tag: tag)
-          : AudioSource.uri(Uri.parse(await _resolve(url, m.kind)), tag: tag);
-      await _p.setAudioSource(source);
+      final resolved = m.isLocal ? url : await _resolve(url, m.kind);
+      await _p.setAudioSource(_source(m, link: resolved));
       if (token != _token) return;
       await _p.setSpeed(m.kind == MediaKind.episode ? rate : 1);
+      await _applyEffects(m.kind);
+      if (m.kind == MediaKind.episode && chapters.isEmpty) {
+        Chapters.load(m).then((list) {
+          if (token == _token) {
+            chapters = list;
+            notifyListeners();
+          }
+        });
+      }
       if (m.kind == MediaKind.episode) {
         final saved = EpisodeProgress.position(m.id);
         if (saved != null && saved.inSeconds > 30) await _p.seek(saved);
@@ -195,6 +301,11 @@ class PlayerService extends ChangeNotifier {
     final c = current;
     if (c == null || c.kind == MediaKind.radio || _finishing) return;
     _finishing = true;
+    if (_playlist) {
+      _p.pause();
+      _p.seek(Duration.zero, index: 0);
+      return;
+    }
     if (c.kind == MediaKind.episode) EpisodeProgress.markPlayed(c.id);
     if (sleepAtEnd) {
       sleepAtEnd = false;
@@ -249,11 +360,19 @@ class PlayerService extends ChangeNotifier {
   }
 
   Future<void> next() async {
+    if (_playlist) {
+      if (_p.hasNext) await _p.seekToNext();
+      return;
+    }
     if (!isLive && queueIndex + 1 < queue.length) return jump(queueIndex + 1);
     if (isLive || queue.isEmpty) return _step(1);
   }
 
   Future<void> previous() async {
+    if (_playlist) {
+      if (position.value.inSeconds > 5 || !_p.hasPrevious) return seek(Duration.zero);
+      return _p.seekToPrevious();
+    }
     if (!isLive && queue.isNotEmpty) {
       if (position.value.inSeconds > 5 || queueIndex == 0) return seek(Duration.zero);
       return jump(queueIndex - 1);
@@ -402,6 +521,8 @@ class PlayerService extends ChangeNotifier {
   Future<void> _setTrack(TrackInfo? t) async {
     if (t == track) return;
     track = t;
+    final st = current?.station;
+    if (t != null && st != null) history.record(t, st);
     coverUrl = current?.artwork;
     _updateTint();
     notifyListeners();
@@ -409,6 +530,7 @@ class PlayerService extends ChangeNotifier {
     final token = _token;
     final cover = t.coverUrl ?? await CoverFinder.cover(t.artist, t.title);
     if (token == _token && track == t && cover != null) {
+      history.attachCover(cover, t);
       coverUrl = cover;
       _updateTint();
       notifyListeners();

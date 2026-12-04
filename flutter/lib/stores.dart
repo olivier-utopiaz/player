@@ -9,6 +9,9 @@ import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'models.dart';
+import 'notify.dart';
+import 'offline.dart';
+import 'player.dart';
 
 late SharedPreferences prefs;
 late Directory dataFolder;
@@ -172,6 +175,80 @@ class PodcastStore extends ChangeNotifier {
     await Future.wait(list.map((p) => _reload(p.feedUrl)));
     loading = false;
     notifyListeners();
+    _checkNewEpisodes();
+    syncAutoDownloads();
+  }
+
+  // Nouveaux épisodes : alertes et téléchargement automatique
+
+  Set<String> get autoDownload => (prefs.getStringList('podcast-autodownload') ?? []).toSet();
+  Set<String> get muted => (prefs.getStringList('podcast-muted') ?? []).toSet();
+  int get keepCount => prefs.getInt('podcast-keep') ?? 3;
+  bool get alerts => prefs.getBool('episode-alerts') ?? true;
+
+  void setAutoDownload(Podcast p, bool on) {
+    final set = autoDownload;
+    on ? set.add(p.feedUrl) : set.remove(p.feedUrl);
+    prefs.setStringList('podcast-autodownload', set.toList());
+    syncAutoDownloads();
+    notifyListeners();
+  }
+
+  void setAlerts(Podcast p, bool on) {
+    final set = muted;
+    on ? set.remove(p.feedUrl) : set.add(p.feedUrl);
+    prefs.setStringList('podcast-muted', set.toList());
+    if (on) notifier.ask();
+    notifyListeners();
+  }
+
+  void setKeepCount(int n) {
+    prefs.setInt('podcast-keep', n);
+    syncAutoDownloads();
+    notifyListeners();
+  }
+
+  void setGlobalAlerts(bool on) {
+    prefs.setBool('episode-alerts', on);
+    if (on) notifier.ask();
+    notifyListeners();
+  }
+
+  /// Compare les épisodes aux derniers connus. Un podcast tout juste ajouté ne déclenche aucune alerte.
+  void _checkNewEpisodes() {
+    Map<String, dynamic> known;
+    try {
+      known = Map<String, dynamic>.from(jsonDecode(prefs.getString('episodes-known') ?? '{}') as Map);
+    } catch (_) {
+      known = {};
+    }
+    final muted = this.muted;
+    for (final p in list.where((p) => p.loaded && p.episodes.isNotEmpty)) {
+      final ids = p.episodes.take(30).map((e) => e.id).toList();
+      final before = known[p.feedUrl];
+      known[p.feedUrl] = ids;
+      if (before is! List) continue;
+      final old = before.cast<String>().toSet();
+      final fresh = p.episodes.take(5).where((e) => !old.contains(e.id)).take(2);
+      if (!alerts || muted.contains(p.feedUrl)) continue;
+      for (final e in fresh) {
+        notifier.show(p.title, 'Nouvel épisode : ${e.title}', payload: 'episode|${p.feedUrl}|${e.id}');
+      }
+    }
+    known.removeWhere((k, _) => !isSubscribed(k));
+    prefs.setString('episodes-known', jsonEncode(known));
+  }
+
+  /// Garde sur l'appareil les derniers épisodes non écoutés des podcasts en téléchargement automatique,
+  /// et retire ceux qui ont été écoutés.
+  void syncAutoDownloads() {
+    final auto = autoDownload;
+    for (final p in list.where((p) => auto.contains(p.feedUrl) && p.loaded)) {
+      final wanted = p.episodes.where((e) => !EpisodeProgress.isPlayed(e.id)).take(keepCount).toList();
+      downloads.download(wanted.map(Media.episode).toList());
+      final keep = wanted.map((e) => e.id).toSet();
+      downloads.remove(p.episodes.where((e) => !keep.contains(e.id) && EpisodeProgress.isPlayed(e.id) && downloads.isDownloaded(e.id)).map((e) => e.id));
+    }
   }
 
   Future<void> _reload(String feedUrl) async {

@@ -1,6 +1,7 @@
 // Player pour Android et Windows : radios et podcasts.
 // Logiciel libre sous licence GNU GPL v3, créé par Olivier avec Claude (Anthropic).
 
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -9,7 +10,13 @@ import 'package:just_audio_background/just_audio_background.dart';
 
 import 'alarm.dart';
 import 'folders.dart';
+import 'history.dart';
+import 'nextcloud.dart';
+import 'notify.dart';
+import 'offline.dart';
 import 'player.dart';
+import 'recorder.dart';
+import 'stats.dart';
 import 'stores.dart';
 import 'ui.dart';
 
@@ -25,11 +32,32 @@ Future<void> main() async {
   }
   await initStorage();
   await stations.load();
+  await nextcloud.load();
   folders.load();
+  downloads.load();
   alarm.load();
+  history.load();
+  listening.load();
+  recorder.load();
   player.restoreLastStation();
+  notifier.onOpen = _open;
+  await notifier.init();
   runApp(const PlayerApp());
-  podcasts.load();
+  await podcasts.load();
+  // Nouveaux épisodes : vérifiés toutes les deux heures tant que Player est ouvert.
+  Timer.periodic(const Duration(hours: 2), (_) => podcasts.refresh());
+}
+
+/// On a touché une alerte : on lance la radio ou l'épisode concerné.
+void _open(String payload) {
+  final parts = payload.split('|');
+  if (parts.first == 'radio' && parts.length > 1) {
+    final s = stations.list.where((x) => x.url == parts[1]).firstOrNull;
+    if (s != null) player.playStation(s);
+  } else if (parts.first == 'episode' && parts.length > 2) {
+    final e = podcasts.find(parts[1])?.episodes.where((x) => x.audioUrl == parts[2]).firstOrNull;
+    if (e != null) player.playEpisode(e);
+  }
 }
 
 class PlayerApp extends StatelessWidget {

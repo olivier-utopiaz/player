@@ -3,6 +3,7 @@
 import 'package:flutter/material.dart';
 
 import 'folders.dart';
+import 'nextcloud.dart';
 import 'player.dart';
 import 'ui.dart';
 
@@ -26,8 +27,14 @@ class AlbumsPage extends StatelessWidget {
               icon: Icons.create_new_folder_outlined,
               title: 'Ajoute ton dossier de musique',
               text: 'Choisis le dossier où sont rangés tes albums, par style, artiste puis album. Sur Windows, ça peut être un dossier '
-                  'synchronisé par iCloud, Nextcloud, OneDrive ou Google Drive. Les morceaux sont lus directement depuis le dossier.',
-              actions: [FilledButton.icon(onPressed: () => _pick(context), icon: const Icon(Icons.folder_open), label: const Text('Choisir un dossier'))],
+                  'synchronisé par iCloud, OneDrive ou Google Drive. Avec Nextcloud, Player lit tes morceaux en direct, sans les télécharger.',
+              actions: [
+                FilledButton.icon(onPressed: () => _pick(context), icon: const Icon(Icons.folder_open), label: const Text('Choisir un dossier')),
+                OutlinedButton.icon(
+                    onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const NextcloudConnectPage())),
+                    icon: const Icon(Icons.cloud_outlined),
+                    label: const Text('Connecter Nextcloud')),
+              ],
             ),
           );
         }
@@ -52,12 +59,15 @@ class AlbumsPage extends StatelessWidget {
           if (v == 'add') {
             final error = await folders.pick();
             if (error != null && context.mounted) snack(context, error);
+          } else if (v == 'nextcloud') {
+            if (context.mounted) Navigator.of(context).push(MaterialPageRoute(builder: (_) => const NextcloudConnectPage()));
           } else if (v == 'manage') {
             if (context.mounted) Navigator.of(context).push(MaterialPageRoute(builder: (_) => const FoldersManagePage()));
           }
         },
         itemBuilder: (_) => const [
           PopupMenuItem(value: 'add', child: Text('Ajouter un dossier')),
+          PopupMenuItem(value: 'nextcloud', child: Text('Ajouter Nextcloud')),
           PopupMenuItem(value: 'manage', child: Text('Gérer mes dossiers')),
         ],
       );
@@ -191,7 +201,7 @@ class FoldersManagePage extends StatelessWidget {
         builder: (context, _) => ListView(children: [
           for (final r in folders.roots)
             ListTile(
-              leading: const Icon(Icons.folder),
+              leading: Icon(FolderLibrary.isRemote(r) ? Icons.cloud_outlined : Icons.folder),
               title: Text(FolderLibrary.nameOf(r)),
               subtitle: Text(r, maxLines: 1, overflow: TextOverflow.ellipsis),
               trailing: IconButton(tooltip: 'Retirer', icon: const Icon(Icons.delete_outline), onPressed: () => folders.remove(r)),

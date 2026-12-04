@@ -4,6 +4,7 @@
 import 'package:flutter/material.dart';
 
 import 'models.dart';
+import 'offline.dart';
 import 'player.dart';
 import 'stores.dart';
 import 'ui.dart';
@@ -213,6 +214,15 @@ class EpisodeTile extends StatelessWidget {
                 icon: pillIcon,
                 label: Text(pillText, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
               ),
+              const SizedBox(width: 8),
+              ListenableBuilder(
+                listenable: downloads,
+                builder: (context, _) => downloads.isDownloading(id)
+                    ? SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, value: downloads.progress[id]))
+                    : downloads.isDownloaded(id)
+                        ? Icon(Icons.download_done, size: 18, color: scheme.onSurfaceVariant)
+                        : const SizedBox.shrink(),
+              ),
               const Spacer(),
               PopupMenuButton<String>(
                 tooltip: 'Options',
@@ -220,11 +230,18 @@ class EpisodeTile extends StatelessWidget {
                 onSelected: (v) {
                   if (v == 'played') {
                     EpisodeProgress.markPlayed(id);
+                  } else if (v == 'download') {
+                    downloads.download([Media.episode(episode)]);
+                  } else if (v == 'remove') {
+                    downloads.remove([id]);
                   } else {
                     EpisodeProgress.markUnplayed(id);
                   }
                 },
                 itemBuilder: (_) => [
+                  if (!downloads.isDownloaded(id) && !downloads.isDownloading(id))
+                    const PopupMenuItem(value: 'download', child: Text('Télécharger pour écouter hors ligne')),
+                  if (downloads.isDownloaded(id)) const PopupMenuItem(value: 'remove', child: Text("Retirer de l'appareil")),
                   if (!played) const PopupMenuItem(value: 'played', child: Text('Marquer comme écouté')),
                   if (played || remaining != null) const PopupMenuItem(value: 'unplayed', child: Text('Marquer comme non écouté')),
                 ],
@@ -292,6 +309,8 @@ class _PodcastPageState extends State<PodcastPage> {
             PopupMenuButton<String>(
               onSelected: (v) async {
                 if (v == 'theme') return _chooseTheme(p);
+                if (v == 'auto') return podcasts.setAutoDownload(p, !podcasts.autoDownload.contains(p.feedUrl));
+                if (v == 'alerts') return podcasts.setAlerts(p, podcasts.muted.contains(p.feedUrl));
                 if (v == 'all') return EpisodeProgress.markPlayedMany(p.episodes.map((e) => e.audioUrl));
                 final ok = await showDialog<bool>(
                   context: context,
@@ -308,10 +327,13 @@ class _PodcastPageState extends State<PodcastPage> {
                   Navigator.pop(context);
                 }
               },
-              itemBuilder: (_) => const [
-                PopupMenuItem(value: 'theme', child: Text('Changer de thématique')),
-                PopupMenuItem(value: 'all', child: Text('Tout marquer comme écouté')),
-                PopupMenuItem(value: 'unsubscribe', child: Text('Se désabonner')),
+              itemBuilder: (_) => [
+                CheckedPopupMenuItem(value: 'auto', checked: podcasts.autoDownload.contains(p.feedUrl), child: const Text('Télécharger les nouveaux épisodes')),
+                CheckedPopupMenuItem(value: 'alerts', checked: !podcasts.muted.contains(p.feedUrl), child: const Text("M'avertir des nouveaux épisodes")),
+                const PopupMenuDivider(),
+                const PopupMenuItem(value: 'theme', child: Text('Changer de thématique')),
+                const PopupMenuItem(value: 'all', child: Text('Tout marquer comme écouté')),
+                const PopupMenuItem(value: 'unsubscribe', child: Text('Se désabonner')),
               ],
             ),
           ]),

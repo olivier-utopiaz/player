@@ -8,10 +8,13 @@ import 'package:url_launcher/url_launcher.dart';
 
 import 'albums_page.dart';
 import 'alarm.dart';
+import 'for_you.dart';
 import 'now_playing.dart';
+import 'offline.dart';
 import 'player.dart';
 import 'podcasts_page.dart';
 import 'radios_page.dart';
+import 'stats.dart';
 import 'stores.dart';
 
 // MARK: Petits outils
@@ -162,12 +165,12 @@ class _HomeState extends State<Home> {
     (Icons.mic_none, Icons.mic, 'Podcasts'),
     (Icons.album_outlined, Icons.album, 'Albums'),
     (Icons.search, Icons.search, 'Rechercher'),
-    (Icons.settings_outlined, Icons.settings, 'Réglages'),
+    (Icons.favorite_border, Icons.favorite, 'Pour toi'),
   ];
 
   @override
   Widget build(BuildContext context) {
-    final pages = const [RadiosPage(), PodcastsPage(), AlbumsPage(), SearchPage(), SettingsPage()];
+    final pages = const [RadiosPage(), PodcastsPage(), AlbumsPage(), SearchPage(), ForYouPage()];
     return LayoutBuilder(builder: (context, box) {
       final wide = box.maxWidth >= 720;
       final body = IndexedStack(index: _tab, children: pages);
@@ -283,7 +286,7 @@ class SettingsPage extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(title: const Text('Réglages')),
       body: ListenableBuilder(
-        listenable: alarm,
+        listenable: Listenable.merge([alarm, podcasts, downloads]),
         builder: (context, _) => ListView(children: [
           const SectionHeader('Réveil et minuteur'),
           ListTile(
@@ -296,6 +299,52 @@ class SettingsPage extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 16),
             child: Text("Le minuteur (lune) se règle depuis le grand lecteur : il arrête la lecture au bout de quelques minutes ou à la fin de l'épisode, avec un fondu.",
                 style: muted),
+          ),
+          const SectionHeader('Podcasts'),
+          SwitchListTile(
+            secondary: const Icon(Icons.notifications_active_outlined),
+            title: const Text('Nouveaux épisodes'),
+            subtitle: const Text('Une alerte quand un podcast suivi publie un épisode'),
+            value: podcasts.alerts,
+            onChanged: podcasts.setGlobalAlerts,
+          ),
+          ListTile(
+            leading: const Icon(Icons.download_outlined),
+            title: Text('${podcasts.keepCount} épisode${podcasts.keepCount > 1 ? 's' : ''} gardé${podcasts.keepCount > 1 ? 's' : ''} par podcast'),
+            subtitle: const Text('Pour le téléchargement automatique'),
+            trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+              IconButton(icon: const Icon(Icons.remove), onPressed: podcasts.keepCount > 1 ? () => podcasts.setKeepCount(podcasts.keepCount - 1) : null),
+              IconButton(icon: const Icon(Icons.add), onPressed: podcasts.keepCount < 10 ? () => podcasts.setKeepCount(podcasts.keepCount + 1) : null),
+            ]),
+          ),
+          ListTile(
+            leading: const Icon(Icons.sd_storage_outlined),
+            title: const Text('Écoute hors ligne'),
+            subtitle: Text('${(downloads.totalSize / 1e6).toStringAsFixed(0)} Mo utilisés'),
+            trailing: downloads.files.isEmpty ? null : TextButton(onPressed: downloads.removeAll, child: const Text('Tout supprimer')),
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Text("Le téléchargement automatique s'active podcast par podcast, depuis son menu. Les épisodes écoutés sont retirés de l'appareil. Les nouveautés sont vérifiées quand Player est ouvert.",
+                style: muted),
+          ),
+          const SectionHeader('Ton écoute'),
+          ListTile(
+            leading: const Icon(Icons.bar_chart),
+            title: const Text("Remettre à zéro mon temps d'écoute"),
+            onTap: () async {
+              final ok = await showDialog<bool>(
+                context: context,
+                builder: (c) => AlertDialog(
+                  title: const Text("Remettre ton temps d'écoute à zéro ?"),
+                  actions: [
+                    TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Annuler')),
+                    FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('Remettre à zéro')),
+                  ],
+                ),
+              );
+              if (ok == true) listening.reset();
+            },
           ),
           const SectionHeader('Mes radios et mes podcasts'),
           ListTile(
@@ -319,10 +368,10 @@ class SettingsPage extends StatelessWidget {
           ListTile(leading: const Icon(Icons.code), title: const Text('Le projet sur GitHub'), onTap: () => openLink(githubUrl)),
           ListTile(leading: const Icon(Icons.bug_report_outlined), title: const Text('Signaler un bug'), onTap: () => openLink(issuesUrl)),
           ListTile(leading: const Icon(Icons.forum_outlined), title: const Text('Partager une idée sur Discord'), onTap: () => openLink(discordUrl)),
-          ListTile(leading: const Icon(Icons.info_outline), title: const Text('Version'), subtitle: Text('0.2 bêta · ${Platform.operatingSystem}')),
+          ListTile(leading: const Icon(Icons.info_outline), title: const Text('Version'), subtitle: Text('0.3 bêta · ${Platform.operatingSystem}')),
           Padding(
             padding: const EdgeInsets.all(16),
-            child: Text('Player est un logiciel libre sous licence GNU GPL v3, créé par Olivier avec Claude (Anthropic). Ni compte, ni publicité, ni statistiques.',
+            child: Text('Player est un logiciel libre sous licence GNU GPL v3, créé par Olivier avec Claude (Anthropic). Ni compte, ni publicité, ni pistage : ton journal et ton temps d'écoute restent sur ton appareil.',
                 style: muted),
           ),
         ]),
