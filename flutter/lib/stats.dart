@@ -141,6 +141,11 @@ class ListeningStats extends ChangeNotifier {
     return l.take(limit).toList();
   }
 
+  /// Temps passé sur un album, depuis toujours.
+  double listened(String album, String artist) => _entries.values
+      .where((e) => e.kind == MediaKind.track && e.name == album && (artist.isEmpty || e.artist == artist))
+      .fold(0, (a, e) => a + e.seconds);
+
   List<Rank> topArtists(Period p, {int limit = 5}) {
     final out = <String, Rank>{};
     for (final e in list(p).where((e) => e.artist.isNotEmpty && e.kind != MediaKind.episode)) {

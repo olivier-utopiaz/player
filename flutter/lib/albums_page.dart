@@ -3,8 +3,11 @@
 import 'package:flutter/material.dart';
 
 import 'folders.dart';
+import 'genre_art.dart';
+import 'music_info.dart';
 import 'nextcloud.dart';
 import 'player.dart';
+import 'stats.dart';
 import 'ui.dart';
 
 class AlbumsPage extends StatelessWidget {
@@ -42,11 +45,11 @@ class AlbumsPage extends StatelessWidget {
         return Scaffold(
           appBar: AppBar(title: const Text('Albums'), actions: [_menu(context)]),
           body: GridView.extent(
-            maxCrossAxisExtent: 180,
+            maxCrossAxisExtent: 130,
             padding: const EdgeInsets.all(16),
             mainAxisSpacing: 16,
             crossAxisSpacing: 14,
-            childAspectRatio: 0.8,
+            childAspectRatio: 0.82,
             children: [for (final r in folders.roots) FolderTile(path: r)],
           ),
         );
@@ -109,11 +112,11 @@ class _FolderPageState extends State<FolderPage> {
             child: dirs.isEmpty
                 ? ListView(children: const [Padding(padding: EdgeInsets.all(32), child: Center(child: Text('Ce dossier ne contient ni morceaux ni sous-dossiers.')))])
                 : GridView.extent(
-                    maxCrossAxisExtent: 180,
+                    maxCrossAxisExtent: 130,
                     padding: const EdgeInsets.all(16),
                     mainAxisSpacing: 16,
                     crossAxisSpacing: 14,
-                    childAspectRatio: 0.8,
+                    childAspectRatio: 0.82,
                     children: [for (final d in dirs) FolderTile(path: FolderLibrary.join(widget.path, d.name))],
                   ),
           ),
@@ -124,45 +127,123 @@ class _FolderPageState extends State<FolderPage> {
 
   Widget _album(FolderAlbum a) {
     final items = folders.items(a);
+    final scheme = Theme.of(context).colorScheme;
+    final current = items.any((m) => m.id == player.current?.id) && player.isPlaying;
     return Scaffold(
-      appBar: AppBar(title: Text(a.title)),
-      body: ListView(children: [
-        const SizedBox(height: 8),
-        Center(child: Art(url: a.cover, label: a.title, size: 220, radius: 14, icon: Icons.album)),
-        const SizedBox(height: 12),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 24),
-          child: Text(a.title, textAlign: TextAlign.center, style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold)),
+      appBar: AppBar(actions: [
+        IconButton(
+          tooltip: 'Changer la pochette',
+          icon: const Icon(Icons.image_search),
+          onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => CoverPickerPage(album: a))),
         ),
-        Text([a.artist, a.genre ?? ''].where((s) => s.isNotEmpty).join(' · '), textAlign: TextAlign.center),
-        const SizedBox(height: 12),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 24),
-          child: Row(children: [
-            Expanded(child: FilledButton.icon(onPressed: () => player.playQueue(items), icon: const Icon(Icons.play_arrow), label: const Text('Lecture'))),
-            const SizedBox(width: 12),
-            Expanded(
-              child: OutlinedButton.icon(
-                onPressed: () => player.playQueue([...items]..shuffle()),
-                icon: const Icon(Icons.shuffle),
-                label: const Text('Aléatoire'),
-              ),
-            ),
-          ]),
-        ),
-        const SizedBox(height: 8),
-        for (var i = 0; i < items.length; i++)
-          ListTile(
-            leading: SizedBox(width: 28, child: Text('${i + 1}', textAlign: TextAlign.center)),
-            title: Text(items[i].title,
-                style: TextStyle(color: player.current?.id == items[i].id ? Theme.of(context).colorScheme.primary : null)),
-            trailing: player.current?.id == items[i].id && player.isPlaying ? const Icon(Icons.graphic_eq) : null,
-            onTap: () => player.playQueue(items, i),
-          ),
-        const SizedBox(height: 24),
       ]),
+      body: ListenableBuilder(
+        listenable: Listenable.merge([albumFacts, listening]),
+        builder: (context, _) {
+          final year = albumFacts.get(a.artist, a.title)?.year;
+          final detail = [a.genre ?? '', year ?? ''].where((s) => s.isNotEmpty).join(' · ');
+          final listened = listening.listened(a.title, a.artist);
+          return Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 720),
+              child: ListView(children: [
+                const SizedBox(height: 4),
+                Center(
+                  child: Container(
+                    decoration: BoxDecoration(borderRadius: BorderRadius.circular(16), boxShadow: [
+                      BoxShadow(color: Colors.black.withValues(alpha: 0.35), blurRadius: 22, offset: const Offset(0, 12)),
+                    ]),
+                    child: Art(url: a.cover, label: a.title, size: 240, radius: 16, icon: Icons.album),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 24),
+                  child: Text(a.title, textAlign: TextAlign.center, style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.bold)),
+                ),
+                if (a.artist.isNotEmpty)
+                  Text(a.artist, textAlign: TextAlign.center, style: TextStyle(fontSize: 18, color: scheme.primary)),
+                if (detail.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 4),
+                    child: Text(detail.toUpperCase(),
+                        textAlign: TextAlign.center, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, letterSpacing: 0.6, color: scheme.onSurfaceVariant)),
+                  ),
+                const SizedBox(height: 12),
+                Wrap(alignment: WrapAlignment.center, spacing: 8, runSpacing: 6, children: [
+                  _chip(context, Icons.queue_music, '${items.length} titre${items.length > 1 ? 's' : ''}'),
+                  _chip(context, Icons.graphic_eq, _formats(a)),
+                  if (listened >= 60) _chip(context, Icons.headphones, 'Écouté ${ListeningStats.hours(listened)}'),
+                ]),
+                const SizedBox(height: 16),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  child: Row(children: [
+                    Expanded(
+                      child: SizedBox(
+                        height: 50,
+                        child: FilledButton.icon(
+                          style: FilledButton.styleFrom(shape: const StadiumBorder(), textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+                          onPressed: () => player.playQueue(items),
+                          icon: Icon(current ? Icons.graphic_eq : Icons.play_arrow_rounded),
+                          label: Text(current ? 'En cours' : 'Lecture'),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: SizedBox(
+                        height: 50,
+                        child: FilledButton.tonalIcon(
+                          style: FilledButton.styleFrom(shape: const StadiumBorder(), textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+                          onPressed: () => player.playQueue([...items]..shuffle()),
+                          icon: const Icon(Icons.shuffle),
+                          label: const Text('Aléatoire'),
+                        ),
+                      ),
+                    ),
+                  ]),
+                ),
+                const SizedBox(height: 12),
+                for (var i = 0; i < items.length; i++)
+                  ListTile(
+                    leading: SizedBox(width: 28, child: Text('${i + 1}', textAlign: TextAlign.center, style: TextStyle(color: scheme.onSurfaceVariant))),
+                    title: Text(items[i].title,
+                        style: TextStyle(color: player.current?.id == items[i].id ? scheme.primary : null)),
+                    trailing: player.current?.id == items[i].id && player.isPlaying ? Icon(Icons.graphic_eq, color: scheme.primary) : null,
+                    onTap: () => player.playQueue(items, i),
+                  ),
+                CreditsSection(artist: a.artist, title: a.title),
+                const SizedBox(height: 32),
+              ]),
+            ),
+          );
+        },
+      ),
     );
   }
+
+  /// Formats présents dans l'album, d'après les fichiers : « FLAC », « MP3 et FLAC »…
+  String _formats(FolderAlbum a) {
+    final set = <String>{};
+    for (final t in a.tracks) {
+      final e = t.split('?').first.split('.').last.toUpperCase();
+      set.add(e == 'M4A' ? 'AAC' : e);
+    }
+    final l = set.toList()..sort();
+    final lossless = l.every((e) => const ['FLAC', 'WAV', 'AIFF', 'AIF', 'ALAC'].contains(e));
+    return '${l.join(' et ')}${lossless ? ' · sans perte' : ''}';
+  }
+
+  Widget _chip(BuildContext context, IconData icon, String text) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+        decoration: BoxDecoration(color: Theme.of(context).colorScheme.surfaceContainerHighest, borderRadius: BorderRadius.circular(20)),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          Icon(icon, size: 14, color: Theme.of(context).colorScheme.onSurfaceVariant),
+          const SizedBox(width: 5),
+          Text(text, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Theme.of(context).colorScheme.onSurfaceVariant)),
+        ]),
+      );
 }
 
 /// Vignette d'un dossier : la pochette s'il s'agit d'un album, sinon une couleur et le nom.
@@ -180,9 +261,9 @@ class FolderTile extends StatelessWidget {
       child: LayoutBuilder(builder: (context, box) {
         final side = box.maxWidth;
         return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Art(url: cover, label: name, size: side, radius: 12, icon: cover == null ? Icons.folder : null),
-          const SizedBox(height: 6),
-          Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600)),
+          cover == null ? GenreArt(name: name, side: side) : Art(url: cover, label: name, size: side, radius: 12),
+          const SizedBox(height: 5),
+          Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
         ]);
       }),
     );

@@ -7,6 +7,7 @@ import 'package:http/http.dart' as http;
 import 'package:xml/xml.dart';
 
 import 'chapters.dart';
+import 'music_info.dart';
 
 class Station {
   Station({required this.title, required this.url, this.group = 'Radios', this.style = '', this.image = ''});
@@ -427,16 +428,9 @@ class Feeds {
       .trim();
 }
 
-/// Album ou dossier de musique, pochette via l'annuaire d'Apple Music.
+/// Album ou dossier de musique : Apple Music, puis Deezer, puis MusicBrainz (Cover Art Archive).
 class AlbumCoverFinder {
-  static Future<String?> cover(String artist, String album) async {
-    final uri = Uri.https('itunes.apple.com', '/search', {'term': '$artist $album', 'entity': 'album', 'limit': '1'});
-    final json = await Net.getJson(uri.toString());
-    final results = json is Map ? json['results'] : null;
-    if (results is! List || results.isEmpty) return null;
-    final art = results.first['artworkUrl100'] as String?;
-    return art?.replaceAll('100x100', '600x600');
-  }
+  static Future<String?> cover(String artist, String album) => CoverSearch.best(artist, album);
 }
 
 /// « 45 min », « 1 h 12 ».

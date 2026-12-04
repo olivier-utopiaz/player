@@ -58,8 +58,22 @@ class FolderLibrary extends ChangeNotifier {
   final Map<String, String> covers = {};
   final Set<String> _lookups = {};
 
+  /// Pochettes choisies à la main, par dossier d'album.
+  Map<String, String> coverOverrides = {};
+
+  void setCoverOverride(String path, String src) {
+    coverOverrides[path] = src;
+    covers[path] = src;
+    prefs.setString('cover-overrides', jsonEncode(coverOverrides));
+    prefs.setString('folder-covers', jsonEncode(covers));
+    notifyListeners();
+  }
+
   void load() {
     roots = prefs.getStringList('music-folders') ?? [];
+    try {
+      coverOverrides = Map<String, String>.from(jsonDecode(prefs.getString('cover-overrides') ?? '{}') as Map);
+    } catch (_) {}
     try {
       covers.addAll(Map<String, String>.from(jsonDecode(prefs.getString('folder-covers') ?? '{}') as Map));
     } catch (_) {}
@@ -168,7 +182,7 @@ class FolderLibrary extends ChangeNotifier {
       artist: artist,
       genre: genre,
       tracks: entries.where((e) => e.isAudio).map((e) => join(path, e.name)).toList(),
-      cover: cover ?? ((covers[path]?.isNotEmpty ?? false) ? covers[path] : null),
+      cover: coverOverrides[path] ?? cover ?? ((covers[path]?.isNotEmpty ?? false) ? covers[path] : null),
     );
   }
 
@@ -186,6 +200,8 @@ class FolderLibrary extends ChangeNotifier {
 
   /// Pochette d'un dossier affiché en vignette : on n'ouvre ce dossier qu'au moment où la vignette apparaît.
   String? cover(String path) {
+    final o = coverOverrides[path];
+    if (o != null) return o;
     final c = covers[path];
     if (c != null) return c.isEmpty ? null : c;
     if (_lookups.add(path)) _findCover(path);
