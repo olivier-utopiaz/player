@@ -14,7 +14,7 @@
   <img src="https://img.shields.io/badge/iPhone-iOS%2017%20et%20plus-black?logo=apple" alt="iPhone, iOS 17 et plus">
   <img src="https://img.shields.io/badge/Android%20et%20Windows-Flutter-02569B?logo=flutter" alt="Android et Windows avec Flutter">
   <img src="https://img.shields.io/badge/Swift-SwiftUI-orange?logo=swift" alt="Swift et SwiftUI">
-  <img src="https://img.shields.io/badge/Mac-1.4-ff3d5c" alt="Player Mac 1.4">
+  <img src="https://img.shields.io/badge/Mac-1.5-ff3d5c" alt="Player Mac 1.5">
   <img src="https://img.shields.io/badge/licence-GPL%20v3-blue" alt="Licence GPL v3">
   <img src="https://img.shields.io/badge/statut-b%C3%AAta-ff3d5c" alt="Bêta">
 </p>
@@ -30,6 +30,7 @@
 📻 **Radios du monde entier**, avec le titre en cours et sa pochette<br>
 💿 **Tes albums** (Mac, disque, NAS, Raspberry Pi, Plex), écoutables hors ligne<br>
 🎙️ **Tes podcasts**, avec reprise là où tu t'es arrêté<br>
+🎨 **Thèmes** façon lecteurs d'autrefois : Rétro 2000, Hi‑fi 80, Cassette, Vinyle, Néon<br>
 🎧 **Mini lecteur, mode soirée, AirPlay et Chromecast**<br>
 ⏰ **Réveil en musique et arrêt programmé**<br>
 🔗 **Liens Spotify, Apple Music** et partage vers tes réseaux<br>
@@ -50,6 +51,27 @@
     <td width="50%"><img src="docs/premiers-pas.jpg" alt="Les premiers pas"><p align="center"><sub>🚀 Les premiers pas, en un clic</sub></p></td>
   </tr>
 </table>
+
+---
+
+## 🎨 Nouveau dans la version 1.5 : les thèmes
+
+Comme les lecteurs « à skins » d'autrefois, Player change d'allure d'un clic. Chaque thème habille le **grand lecteur** et le **mini lecteur**, et la fenêtre prend la taille du thème.
+
+| Thème | L'ambiance |
+|---|---|
+| 💾 **Rétro 2000** | Pour les nostalgiques des lecteurs MP3 des années 2000 : façade grise en relief, afficheur vert, gros chiffres, titre qui défile, spectre vert‑jaune‑rouge, débit en kbps et kHz, touches ALÉA et RÉP, et la liste de lecture en vert, qu'on lance d'un double‑clic |
+| 🎚️ **Hi‑fi 80** | Façade en alu brossé, deux vumètres à aiguille, afficheur bleu et touches rondes |
+| 📼 **Cassette** | L'étiquette porte la pochette et le titre, les bobines tournent et la bande passe de l'une à l'autre au fil du morceau |
+| 💿 **Vinyle** | Une platine : le disque tourne à 33 tours avec la pochette au centre, et le bras se pose quand la lecture démarre |
+| 🌆 **Néon** | Grille rétro rose, pochette et boutons lumineux |
+| 🎵 **Player** | Le style d'origine, aux couleurs de la pochette |
+
+👉 **Pour choisir** : *Réglages › Général › Thème du lecteur* (avec un aperçu de chaque thème), l'icône palette 🎨 en haut du grand lecteur, ou le menu ••• du mini lecteur.
+
+Aussi dans cette version : le mini lecteur fait exactement sa taille, sans bande vide en bas.
+
+👉 **[Télécharger Player 1.5](../../releases/latest)**
 
 ---
 
@@ -79,8 +101,6 @@ Player Mac rattrape la version iPhone et iPad, et va plus loin sur les albums.
 * **Podcasts** : vitesse de lecture, **chapitres**, **silences raccourcis**, **voix renforcée**, et une **alerte** à chaque nouvel épisode
 * **Pochettes de podcasts** : clic droit › *Changer la pochette…*, avec les propositions d'Apple Podcasts (en 1400 px) et de Deezer, un fichier ou une adresse. Si un flux n'a pas d'image, ou que son lien ne répond plus, Player en retrouve une tout seul
 * Un menu **•••** avec l'album du matin, suivre l'artiste et enregistrer
-
-👉 **[Télécharger Player 1.4](../../releases/latest)**
 
 ---
 
@@ -192,6 +212,7 @@ Ta bibliothèque démarre **vide** : c'est toi qui la composes. L'accueil te pro
 
 * **Grand lecteur** (⌘L) : pochette, liste des morceaux, année, qualité du son, crédits, ajout à la bibliothèque, suggestions d'albums du même style.
 * **Mini lecteur** (⌘⇧M) : petite fenêtre flottante, à garder au premier plan.
+* **Thèmes** : Rétro 2000, Hi‑fi 80, Cassette, Vinyle ou Néon, dans *Réglages › Général*, l'icône palette du grand lecteur ou le menu ••• du mini lecteur.
 * **Mode soirée** (⌘⇧F) : plein écran animé pour mettre l'ambiance.
 * **AirPlay et Chromecast** : icônes à côté du volume.
 * **Spotify et Apple Music** : un clic ouvre le morceau en cours dans ton app.
@@ -262,7 +283,7 @@ Sources/Player/
 
 ---
 
-## 📱 Player pour iPhone et iPad (bêta, version 0.3)
+## 📱 Player pour iPhone et iPad (bêta, version 0.4)
 
 La version iPhone et iPad est dans le dossier [`iOS`](iOS). Elle reprend l'essentiel de Player Mac, avec un design pensé pour le téléphone :
 
