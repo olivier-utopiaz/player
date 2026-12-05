@@ -67,6 +67,25 @@ Comme les lecteurs « à skins » d'autrefois, Player change d'allure d'un clic.
 | 🌆 **Néon** | Grille rétro rose, pochette et boutons lumineux |
 | 🎵 **Player** | Le style d'origine, aux couleurs de la pochette |
 
+<table>
+  <tr>
+    <td width="50%"><img src="docs/themes/neon.jpg" alt="Le grand lecteur en thème Néon"><p align="center"><sub>🌆 Néon</sub></p></td>
+    <td width="50%"><img src="docs/themes/cassette.jpg" alt="Le grand lecteur en thème Cassette"><p align="center"><sub>📼 Cassette</sub></p></td>
+  </tr>
+</table>
+
+<p align="center">
+  <img src="docs/themes/mini-retro.jpg" width="32%" alt="Le mini lecteur en thème Rétro 2000">
+  <img src="docs/themes/mini-cassette.jpg" width="32%" alt="Le mini lecteur en thème Cassette">
+  <img src="docs/themes/mini-neon.jpg" width="32%" alt="Le mini lecteur en thème Néon"><br>
+  <sub>Le mini lecteur en Rétro 2000, Cassette et Néon</sub>
+</p>
+
+<p align="center">
+  <img src="docs/themes/reglages.jpg" width="520" alt="Le choix du thème dans les Réglages"><br>
+  <sub>Le choix du thème, dans les Réglages</sub>
+</p>
+
 👉 **Pour choisir** : *Réglages › Général › Thème du lecteur* (avec un aperçu de chaque thème), l'icône palette 🎨 en haut du grand lecteur, ou le menu ••• du mini lecteur.
 
 Aussi dans cette version : le mini lecteur fait exactement sa taille, sans bande vide en bas.
