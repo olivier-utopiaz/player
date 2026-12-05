@@ -5,14 +5,14 @@
 <h1 align="center">Player</h1>
 
 <p align="center">
-  <strong>Tes radios, tes albums et tes podcasts, réunis dans une seule app pour macOS, iPhone, Android et Windows.</strong><br>
+  <strong>Tes radios, tes albums et tes podcasts, réunis dans une seule app pour macOS, iPhone, Android, Windows et Linux.</strong><br>
   Native, rapide, sans compte, sans publicité, et libre.
 </p>
 
 <p align="center">
   <img src="https://img.shields.io/badge/macOS-14%20Sonoma%20et%20plus-black?logo=apple" alt="macOS 14 et plus">
   <img src="https://img.shields.io/badge/iPhone-iOS%2017%20et%20plus-black?logo=apple" alt="iPhone, iOS 17 et plus">
-  <img src="https://img.shields.io/badge/Android%20et%20Windows-Flutter-02569B?logo=flutter" alt="Android et Windows avec Flutter">
+  <img src="https://img.shields.io/badge/Android%2C%20Windows%2C%20Linux-Flutter-02569B?logo=flutter" alt="Android, Windows et Linux avec Flutter">
   <img src="https://img.shields.io/badge/Swift-SwiftUI-orange?logo=swift" alt="Swift et SwiftUI">
   <img src="https://img.shields.io/badge/Mac-1.5-ff3d5c" alt="Player Mac 1.5">
   <img src="https://img.shields.io/badge/licence-GPL%20v3-blue" alt="Licence GPL v3">
@@ -34,7 +34,7 @@
 🎧 **Mini lecteur, mode soirée, AirPlay et Chromecast**<br>
 ⏰ **Réveil en musique et arrêt programmé**<br>
 🔗 **Liens Spotify, Apple Music** et partage vers tes réseaux<br>
-📱 **Aussi sur iPhone, Android et Windows** (bêta), voir plus bas
+📱 **Aussi sur iPhone, Android, Windows et Linux** (bêta), voir plus bas
 
 > [!NOTE]
 > **Player est en bêta et distribué gratuitement ici, sur GitHub.**
@@ -326,7 +326,7 @@ Elle n'est pas encore sur l'App Store, mais tu peux l'installer sur ton propre i
 
 ---
 
-## 🤖 Player pour Android et Windows 11 (bêta)
+## 🤖 Player pour Android, Windows 11 et Linux (bêta)
 
 Une seule application [Flutter](https://flutter.dev), dans le dossier [`flutter`](flutter), compilée automatiquement par GitHub à chaque évolution :
 
@@ -338,15 +338,17 @@ Une seule application [Flutter](https://flutter.dev), dans le dossier [`flutter`
 * ⏺️ Enregistrement d'émissions, immédiat ou programmé
 * 🎧 Grand lecteur aux couleurs de la pochette, minuteur et réveil
 * Sur **Android** : lecture en arrière‑plan et commandes sur l'écran verrouillé. Sur **Windows** : un paquet prêt pour le **Microsoft Store**
+* 🐧 **Nouveau : Linux** ! Un paquet `.deb` pour Debian, Ubuntu, Linux Mint, Zorin OS, Pop!_OS…, et une **AppImage** qui marche sur les autres distributions (Fedora, Arch, openSUSE…)
 
-👉 **[Télécharger la version Android et Windows](../../releases/tag/android-windows-beta)** : `Player-Android.apk` pour ton téléphone, `Player-Windows.zip` pour ton PC (décompresse‑le et lance `player.exe`). Les détails sont dans [`flutter/README.md`](flutter/README.md).
+👉 **[Télécharger la version Android, Windows et Linux](../../releases/tag/android-windows-beta)** : `Player-Android.apk` pour ton téléphone, `Player-Windows.zip` pour ton PC (décompresse‑le et lance `player.exe`), `Player-Linux-amd64.deb` ou `Player-Linux-x86_64.AppImage` pour Linux. Les détails sont dans [`flutter/README.md`](flutter/README.md).
 
 ---
 
 ## 🗺️ Et ensuite ?
 
 * Publication sur le **Mac App Store**, l'**App Store**, **Google Play** et le **Microsoft Store** si l'app trouve son public
-* Albums Plex sur Android et Windows
+* Albums Plex sur Android, Windows et Linux
+* Touches multimédia du clavier et contrôle depuis le bureau sous Linux (MPRIS), puis Flathub
 * Widgets Android, Chromecast et Android Auto
 * Synchronisation de tes radios et podcasts entre tes appareils
 * Tes idées : ouvre une [issue](../../issues) pour signaler un bug ou proposer une fonction

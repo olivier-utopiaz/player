@@ -1,6 +1,6 @@
-# Player pour Android et Windows 11 (bêta)
+# Player pour Android, Windows 11 et Linux (bêta)
 
-Une seule application [Flutter](https://flutter.dev) pour Android et Windows, avec les mêmes fichiers
+Une seule application [Flutter](https://flutter.dev) pour Android, Windows et Linux, avec les mêmes fichiers
 que Player Mac et iPhone : `radios.xspf` (format de VLC) et `podcasts.opml`.
 
 ## Ce que fait Player
@@ -28,17 +28,27 @@ que Player Mac et iPhone : `radios.xspf` (format de VLC) et `podcasts.opml`.
 **Grand lecteur**
 * Fond aux couleurs de la pochette, barre fine avec **temps écoulé et restant**, EN DIRECT pour les radios
 * **Minuteur** (jusqu'à 90 minutes ou fin de l'épisode, avec fondu) et **réveil en musique**
-* Sur Android : lecture en arrière‑plan, notification et écran verrouillé. Sur Windows : volume de Player
+* Sur Android : lecture en arrière‑plan, notification et écran verrouillé. Sur Windows et Linux : volume de Player
 
 ## Télécharger
 
 Les versions compilées sont publiées automatiquement dans la version
-[Player pour Android et Windows (bêta)](../../releases/tag/android-windows-beta).
+[Player pour Android, Windows et Linux (bêta)](../../releases/tag/android-windows-beta).
 
 * **Android** : télécharge `Player-Android.apk` sur ton téléphone et ouvre‑le ; Android demande d'autoriser
   l'installation depuis ton navigateur ou ton gestionnaire de fichiers.
 * **Windows** : télécharge `Player-Windows.zip`, décompresse‑le, puis lance `player.exe`. Si SmartScreen affiche
   « Windows a protégé votre ordinateur », clique sur **Informations complémentaires**, puis **Exécuter quand même**.
+
+* **Linux, Debian et dérivées** (Debian, Ubuntu, Linux Mint, Zorin OS, Pop!_OS, elementary…) : télécharge
+  `Player-Linux-amd64.deb` et ouvre‑le d'un double‑clic, ou `sudo apt install ./Player-Linux-amd64.deb`.
+  Le paquet installe aussi ce dont Player a besoin (mpv pour le son). Player rejoint le menu des applications.
+* **Linux, autres distributions** (Fedora, Arch, openSUSE…) : télécharge `Player-Linux-x86_64.AppImage`, rends‑le
+  exécutable (`chmod +x Player-Linux-x86_64.AppImage`, ou Propriétés › Autoriser l'exécution) et lance‑le.
+  L'AppImage embarque mpv. `Player-Linux-x86_64.tar.gz` est le dossier brut (il faut alors installer `mpv`).
+
+Sous Linux, tes radios et podcasts sont rangés dans `~/Documents/Player` (ou `~/.local/share/net.utopiaz.player/Player`
+s'il n'y a pas de dossier Documents).
 
 Le réveil sonne tant que Player est ouvert (ou en arrière‑plan sur Android, si le système ne l'a pas fermé).
 
@@ -46,9 +56,12 @@ Le réveil sonne tant que Player est ouvert (ou en arrière‑plan sur Android, 
 
 ```sh
 cd flutter
-flutter create --org net.utopiaz --project-name player --platforms android,windows .
+flutter create --org net.utopiaz --project-name player --platforms android,windows,linux .
 flutter pub get
 flutter run
 ```
+
+Sous Linux, il faut d'abord `sudo apt install clang cmake ninja-build pkg-config libgtk-3-dev libmpv-dev libsecret-1-dev`.
+Les paquets .deb et AppImage sont fabriqués par `packaging/linux/package.sh`.
 
 La compilation automatique est décrite dans `.github/workflows/flutter.yml`.
