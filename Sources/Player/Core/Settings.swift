@@ -21,6 +21,8 @@ final class AppSettings: ObservableObject {
     }
     @Published var visualizer: Bool { didSet { d.set(visualizer, forKey: "visualizer") } }
     @Published var miniOnTop: Bool { didSet { d.set(miniOnTop, forKey: "miniOnTop") } }
+    /// Thème du grand lecteur et du mini lecteur.
+    @Published var skin: PlayerSkin { didSet { d.set(skin.rawValue, forKey: "skin") } }
     @Published private(set) var favorites: [String] { didSet { d.set(favorites, forKey: "favorites") } }
     /// L'accueil (autorisations, premiers pas) a été vu.
     @Published var onboarded: Bool { didSet { d.set(onboarded, forKey: "onboarded") } }
@@ -30,6 +32,7 @@ final class AppSettings: ObservableObject {
         notifications = d.object(forKey: "notifications") as? Bool ?? true
         visualizer = d.object(forKey: "visualizer") as? Bool ?? true
         miniOnTop = d.object(forKey: "miniOnTop") as? Bool ?? true
+        skin = PlayerSkin(rawValue: d.string(forKey: "skin") ?? "") ?? .standard
         favorites = d.stringArray(forKey: "favorites") ?? []
         onboarded = d.bool(forKey: "onboarded")
     }

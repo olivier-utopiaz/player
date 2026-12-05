@@ -77,6 +77,7 @@ Player Mac rattrape la version iPhone et iPad, et va plus loin sur les albums.
 * **Mini lecteur** sans bande vide : la fenêtre épouse le lecteur, les boutons de fenêtre apparaissent au survol sur la pochette, et on la déplace depuis n'importe où
 * **Lecture sans blanc** entre les morceaux d'un album, et **volume harmonisé** (ReplayGain, réglable)
 * **Podcasts** : vitesse de lecture, **chapitres**, **silences raccourcis**, **voix renforcée**, et une **alerte** à chaque nouvel épisode
+* **Pochettes de podcasts** : clic droit › *Changer la pochette…*, avec les propositions d'Apple Podcasts (en 1400 px) et de Deezer, un fichier ou une adresse. Si un flux n'a pas d'image, ou que son lien ne répond plus, Player en retrouve une tout seul
 * Un menu **•••** avec l'album du matin, suivre l'artiste et enregistrer
 
 👉 **[Télécharger Player 1.4](../../releases/latest)**
@@ -179,6 +180,8 @@ Ta bibliothèque démarre **vide** : c'est toi qui la composes. L'accueil te pro
 * Bouton **+** › *S'abonner à un podcast* (annuaire Apple Podcasts), ou colle l'adresse d'un flux RSS.
 * *Fichier* › *Importer des podcasts (OPML)* reprend tes abonnements d'une autre app.
 * Player se souvient où tu t'es arrêté dans chaque épisode.
+* **Changer la pochette** : clic droit sur un podcast › *Changer la pochette…*. Player cherche dans l'annuaire Apple Podcasts puis sur Deezer ; tu peux aussi prendre un fichier ou coller une adresse, et *Retirer* revient à l'image du flux. Ton choix est gardé même quand le flux se met à jour, et s'applique aussi aux épisodes.
+* **Pochettes retrouvées toutes seules** : un flux sans image, ou dont l'image ne répond plus, reçoit celle trouvée sur Apple Podcasts ou Deezer.
 * Pendant un épisode, le bouton de vitesse donne accès aux **chapitres**, aux **silences raccourcis** et à la **voix renforcée**.
 
 ### 💜 Pour toi
@@ -269,6 +272,7 @@ La version iPhone et iPad est dans le dossier [`iOS`](iOS). Elle reprend l'essen
 * 💿 **Page d'album repensée** (nouveau en 0.3) : boutons Lecture et Aléatoire façon Musique, nombre de titres, durée, ton temps d'écoute, **qualité et codec**, **date de sortie** et **crédits** MusicBrainz ; vignettes plus compactes, **styles illustrés** avec leur palette et leur icône, **pochettes en cascade** (Apple Music, Deezer, MusicBrainz) avec choix manuel et enregistrement en `cover.jpg`, et retrait d'un dossier réseau
 * 🎚️ **Lecture soignée** : les morceaux d'un album **s'enchaînent sans blanc**, **volume harmonisé** (ReplayGain)
 * 🎙️ **Podcasts encore plus complets** : **chapitres**, **silences raccourcis** (avec le temps gagné), **voix renforcée**, **téléchargement automatique** et **alertes** de nouveaux épisodes
+* 🖼️ **Pochettes de podcasts** : appui long sur un podcast, ou toucher sa pochette, pour en choisir une autre (Apple Podcasts, Deezer ou ta photothèque) ; un flux sans image en reçoit une automatiquement
 * 💜 **Pour toi** : **ton année en musique** (temps d'écoute, artistes, albums, radios et podcasts favoris, image à partager), **journal des titres entendus** à la radio avec liens Spotify et Apple Music, **artistes suivis** avec une alerte quand ils passent sur tes radios favorites, et **album du matin** pour préparer ton post Threads
 * ⏺️ **Enregistrer une émission** pendant l'écoute, ou la **programmer** comme un magnétoscope
 * 🎧 **Grand lecteur dans l'esprit de Musique** : couleurs de la pochette, temps écoulé et restant, AirPlay, file d'attente ; en plein écran sur **iPad**
@@ -287,7 +291,7 @@ Elle n'est pas encore sur l'App Store, mais tu peux l'installer sur ton propre i
 Une seule application [Flutter](https://flutter.dev), dans le dossier [`flutter`](flutter), compilée automatiquement par GitHub à chaque évolution :
 
 * 📻 Radios en liste ou en grille, favoris à réorganiser, recherche mondiale, titre en cours
-* 🎙️ Podcasts : *Reprendre*, épisodes écoutés ou non, temps restant, thématiques, vitesse
+* 🎙️ Podcasts : *Reprendre*, épisodes écoutés ou non, temps restant, thématiques, vitesse, et pochettes à choisir (Apple Podcasts, Deezer, image de l'appareil) ou retrouvées toutes seules
 * 💿 **Mes dossiers** : un dossier de ton PC ou de ton téléphone (iCloud pour Windows, OneDrive, Google Drive…), parcouru Style › Artiste › Album, et **Nextcloud lu en direct** ; albums enchaînés sans blanc
 * 💜 **Pour toi** : ton année en musique, journal des titres entendus, artistes suivis avec alertes, album du matin pour Threads
 * 🎙️ Chapitres, écoute hors ligne, téléchargement automatique et alertes de nouveaux épisodes ; silences raccourcis et voix renforcée sur Android

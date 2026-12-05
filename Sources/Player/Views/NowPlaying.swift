@@ -278,6 +278,20 @@ struct PlayerWindowView: View {
     private var showsQueue: Bool { engine.context != nil || engine.queue.count > 1 }
 
     var body: some View {
+        Group {
+            if settings.skin == .standard { standard } else { SkinnedPlayerView(skin: settings.skin) }
+        }
+        .environment(\.colorScheme, .dark)
+        .frame(minWidth: 640, minHeight: 560)
+        .background(WindowConfigurator { w in
+            w.titlebarAppearsTransparent = true
+            w.titleVisibility = .hidden
+            w.backgroundColor = .black
+        })
+    }
+
+    /// Le lecteur d'origine, aux couleurs de la pochette.
+    private var standard: some View {
         GeometryReader { geo in
             let suggestions = Recommender.suggestions(engine: engine, local: local, plex: plex, stations: store.stations)
             let showSuggestions = !suggestions.items.isEmpty && geo.size.height > 700
@@ -290,6 +304,7 @@ struct PlayerWindowView: View {
                     CastBanner()
                     HStack(spacing: 2) {
                         Spacer()
+                        SkinMenu()
                         IconButton(symbol: "party.popper", size: 13, help: "Mode soirée") { openWindow(id: "party") }
                         WindowButtons(id: "player")
                     }
@@ -320,13 +335,6 @@ struct PlayerWindowView: View {
             }
             .ignoresSafeArea()
         }
-        .environment(\.colorScheme, .dark)
-        .frame(minWidth: 640, minHeight: 560)
-        .background(WindowConfigurator { w in
-            w.titlebarAppearsTransparent = true
-            w.titleVisibility = .hidden
-            w.backgroundColor = .black
-        })
     }
 
     private func controls(art: CGFloat) -> some View {
@@ -602,6 +610,44 @@ struct MiniPlayerView: View {
     @ViewState var hover = false
 
     var body: some View {
+        Group {
+            if settings.skin == .standard { standard } else { SkinnedMiniView(skin: settings.skin) }
+        }
+        .frame(width: 330, height: 128)
+        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+        // Le contenu monte jusqu'en haut de la fenêtre : plus de bande vide à la place de la barre de titre.
+        .ignoresSafeArea()
+        .environment(\.colorScheme, .dark)
+        .onHover { h in withAnimation(.easeOut(duration: 0.15)) { hover = h } }
+        .background(WindowConfigurator { w in
+            w.level = settings.miniOnTop ? .floating : .normal
+            w.styleMask.insert(.fullSizeContentView)
+            w.titlebarAppearsTransparent = true
+            w.titlebarSeparatorStyle = .none
+            w.isMovableByWindowBackground = true
+            // La fenêtre gardait la hauteur de l'ancienne barre de titre : on la ramène à celle du mini lecteur, en gardant le haut en place.
+            let size = NSSize(width: 330, height: 128)
+            if w.frame.size != size {
+                var f = w.frame
+                f.origin.y += f.height - size.height
+                f.size = size
+                w.setFrame(f, display: true)
+            }
+            w.titleVisibility = .hidden
+            w.isOpaque = false
+            w.backgroundColor = .clear
+            w.hasShadow = true
+            // Comme Apple Music : les boutons de fenêtre n'apparaissent qu'au survol, sur la pochette.
+            for b in [NSWindow.ButtonType.closeButton, .miniaturizeButton, .zoomButton] {
+                w.standardWindowButton(b)?.isHidden = !hover
+            }
+            w.standardWindowButton(.zoomButton)?.isEnabled = false
+            w.collectionBehavior.insert(.canJoinAllSpaces)
+        })
+    }
+
+    /// Le mini lecteur d'origine.
+    private var standard: some View {
         VStack(spacing: 0) {
             HStack(spacing: 10) {
                 NowArtwork()
@@ -620,6 +666,9 @@ struct MiniPlayerView: View {
                             Button("Grand lecteur") { openWindow(id: "player") }
                             Button("Fenêtre principale") { openWindow(id: "main") }
                             Divider()
+                            Picker("Thème", selection: $settings.skin) {
+                                ForEach(PlayerSkin.allCases) { s in Text(s.name).tag(s) }
+                            }
                             Toggle("Toujours au premier plan", isOn: $settings.miniOnTop)
                             Menu("Arrêt programmé") { SleepTimerMenuItems() }
                             Divider()
@@ -668,36 +717,6 @@ struct MiniPlayerView: View {
                 WindowDragBackground()
             }
         }
-        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-        // Le contenu monte jusqu'en haut de la fenêtre : plus de bande vide à la place de la barre de titre.
-        .ignoresSafeArea()
-        .environment(\.colorScheme, .dark)
-        .onHover { h in withAnimation(.easeOut(duration: 0.15)) { hover = h } }
-        .background(WindowConfigurator { w in
-            w.level = settings.miniOnTop ? .floating : .normal
-            w.styleMask.insert(.fullSizeContentView)
-            w.titlebarAppearsTransparent = true
-            w.titlebarSeparatorStyle = .none
-            w.isMovableByWindowBackground = true
-            // La fenêtre gardait la hauteur de l'ancienne barre de titre : on la ramène à celle du mini lecteur, en gardant le haut en place.
-            let size = NSSize(width: 330, height: 128)
-            if w.frame.size != size {
-                var f = w.frame
-                f.origin.y += f.height - size.height
-                f.size = size
-                w.setFrame(f, display: true)
-            }
-            w.titleVisibility = .hidden
-            w.isOpaque = false
-            w.backgroundColor = .clear
-            w.hasShadow = true
-            // Comme Apple Music : les boutons de fenêtre n'apparaissent qu'au survol, sur la pochette.
-            for b in [NSWindow.ButtonType.closeButton, .miniaturizeButton, .zoomButton] {
-                w.standardWindowButton(b)?.isHidden = !hover
-            }
-            w.standardWindowButton(.zoomButton)?.isEnabled = false
-            w.collectionBehavior.insert(.canJoinAllSpaces)
-        })
     }
 
     private var miniSubtitle: String {

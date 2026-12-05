@@ -845,32 +845,10 @@ struct NowInfoRow: View {
         // Le flux met quelques secondes à livrer son format et son débit.
         for _ in 0..<6 {
             try? await Task.sleep(nanoseconds: 2_000_000_000)
-            guard engine.current?.id == c.id, let item = engine.player.currentItem else { continue }
-            var t = TrackTech(duration: 0, codec: "", sampleRate: 0, bits: 0, bitrate: 0)
-            if let f = item.tracks.compactMap({ $0.assetTrack }).first.flatMap({ track -> CMFormatDescription? in
-                (track.formatDescriptions as? [CMFormatDescription])?.first
-            }) {
-                switch CMFormatDescriptionGetMediaSubType(f) {
-                case kAudioFormatMPEGLayer3: t.codec = "MP3"
-                case kAudioFormatMPEG4AAC: t.codec = "AAC"
-                case kAudioFormatMPEG4AAC_HE, kAudioFormatMPEG4AAC_HE_V2: t.codec = "HE‑AAC"
-                case kAudioFormatFLAC: t.codec = "FLAC"
-                case kAudioFormatOpus: t.codec = "Opus"
-                case kAudioFormatAppleLossless: t.codec = "ALAC"
-                default: break
-                }
-                if let asbd = CMAudioFormatDescriptionGetStreamBasicDescription(f)?.pointee { t.sampleRate = asbd.mSampleRate }
-            }
-            if let e = item.accessLog()?.events.last {
-                let b = e.indicatedBitrate > 0 ? e.indicatedBitrate : e.observedBitrate
-                if b > 0, b < 2_000_000 { t.bitrate = b }
-            }
-            if t.bitrate == 0, let r = item.tracks.compactMap({ $0.assetTrack }).first?.estimatedDataRate, r > 0 { t.bitrate = Double(r) }
-            if !t.codec.isEmpty || t.bitrate > 0 {
-                if t.codec.isEmpty { t.codec = "Flux" }
-                stream = t
-                if t.bitrate > 0 { return }
-            }
+            guard engine.current?.id == c.id, let item = engine.player.currentItem,
+                  let t = TrackTech.stream(of: item) else { continue }
+            stream = t
+            if t.bitrate > 0 { return }
         }
     }
 }
@@ -886,5 +864,34 @@ struct InfoPill: View {
             .foregroundStyle(tint.map { AnyShapeStyle($0) } ?? AnyShapeStyle(.secondary))
             .padding(.horizontal, 9).padding(.vertical, 4)
             .background((tint ?? .white).opacity(0.12), in: Capsule())
+    }
+}
+
+extension TrackTech {
+    /// Format et débit d'un flux en cours de lecture (radio, épisode). Le flux met quelques secondes à les livrer.
+    @MainActor static func stream(of item: AVPlayerItem) -> TrackTech? {
+        var t = TrackTech(duration: 0, codec: "", sampleRate: 0, bits: 0, bitrate: 0)
+        if let f = item.tracks.compactMap({ $0.assetTrack }).first.flatMap({ track -> CMFormatDescription? in
+            (track.formatDescriptions as? [CMFormatDescription])?.first
+        }) {
+            switch CMFormatDescriptionGetMediaSubType(f) {
+            case kAudioFormatMPEGLayer3: t.codec = "MP3"
+            case kAudioFormatMPEG4AAC: t.codec = "AAC"
+            case kAudioFormatMPEG4AAC_HE, kAudioFormatMPEG4AAC_HE_V2: t.codec = "HE‑AAC"
+            case kAudioFormatFLAC: t.codec = "FLAC"
+            case kAudioFormatOpus: t.codec = "Opus"
+            case kAudioFormatAppleLossless: t.codec = "ALAC"
+            default: break
+            }
+            if let asbd = CMAudioFormatDescriptionGetStreamBasicDescription(f)?.pointee { t.sampleRate = asbd.mSampleRate }
+        }
+        if let e = item.accessLog()?.events.last {
+            let b = e.indicatedBitrate > 0 ? e.indicatedBitrate : e.observedBitrate
+            if b > 0, b < 2_000_000 { t.bitrate = b }
+        }
+        if t.bitrate == 0, let r = item.tracks.compactMap({ $0.assetTrack }).first?.estimatedDataRate, r > 0 { t.bitrate = Double(r) }
+        guard !t.codec.isEmpty || t.bitrate > 0 else { return nil }
+        if t.codec.isEmpty { t.codec = "Flux" }
+        return t
     }
 }

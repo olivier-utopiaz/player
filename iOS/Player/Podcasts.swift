@@ -52,7 +52,7 @@ final class PodcastStore: ObservableObject {
 
     func load() async {
         guard let data = try? Data(contentsOf: Self.opml) else { podcasts = []; return }
-        let list = OPMLParser.parse(data)
+        let list = OPMLParser.parse(data).map(dressed)
         if podcasts.isEmpty { podcasts = list }
         await refresh()
     }
@@ -66,12 +66,68 @@ final class PodcastStore: ObservableObject {
                 group.addTask { (p.feedURL, await FeedLoader.load(p)) }
             }
             for await (url, updated) in group {
-                if let updated, let i = podcasts.firstIndex(where: { $0.feedURL == url }) { podcasts[i] = updated }
+                if let updated, let i = podcasts.firstIndex(where: { $0.feedURL == url }) { podcasts[i] = dressed(updated) }
             }
         }
         loading = false
         checkNewEpisodes()
         syncAutoDownloads()
+        await repairArtwork()
+    }
+
+    // MARK: Pochettes
+
+    /// Pochettes choisies à la main, par flux : gardées même quand le flux se met à jour.
+    @Published private(set) var customArtwork: [String: String] =
+        UserDefaults.standard.dictionary(forKey: "podcast-artwork") as? [String: String] ?? [:]
+    /// Pochettes retrouvées en ligne quand le flux n'en donne pas, ou que son lien ne répond plus.
+    private var foundArtwork: [String: String] =
+        UserDefaults.standard.dictionary(forKey: "podcast-artwork-found") as? [String: String] ?? [:]
+    /// Flux déjà vérifiés pendant cette session.
+    private var checkedArtwork = Set<String>()
+
+    /// Applique la pochette choisie (ou retrouvée) au podcast et aux épisodes qui reprenaient celle du flux.
+    func dressed(_ p: Podcast) -> Podcast {
+        guard let own = customArtwork[p.feedURL] ?? foundArtwork[p.feedURL] else { return p }
+        var p = p
+        let original = p.artwork
+        p.artwork = own
+        for i in p.episodes.indices where p.episodes[i].artwork == nil || p.episodes[i].artwork == original {
+            p.episodes[i].artwork = own
+        }
+        return p
+    }
+
+    func hasOwnArtwork(_ p: Podcast) -> Bool { customArtwork[p.feedURL] != nil || foundArtwork[p.feedURL] != nil }
+
+    /// Pochette choisie à la main ; nil revient à l'image du flux.
+    func setArtwork(_ url: String?, for p: Podcast) {
+        customArtwork[p.feedURL] = url
+        UserDefaults.standard.set(customArtwork, forKey: "podcast-artwork")
+        if url == nil {
+            foundArtwork[p.feedURL] = nil
+            UserDefaults.standard.set(foundArtwork, forKey: "podcast-artwork-found")
+            checkedArtwork.insert(p.feedURL)
+        }
+        guard let i = podcasts.firstIndex(where: { $0.feedURL == p.feedURL }) else { return }
+        if url != nil {
+            podcasts[i] = dressed(podcasts[i])
+        } else {
+            podcasts[i].artwork = nil
+            Task { await reload(p.feedURL) }
+        }
+    }
+
+    /// Flux sans image, ou image qui ne s'affiche plus : Player en cherche une dans Apple Podcasts puis Deezer.
+    private func repairArtwork() async {
+        for p in podcasts where p.loaded && !hasOwnArtwork(p) && !checkedArtwork.contains(p.feedURL) {
+            checkedArtwork.insert(p.feedURL)
+            if let a = p.artwork, await Artwork.shared.remote(a) != nil { continue }
+            guard let found = await PodcastArt.best(title: p.title) else { continue }
+            foundArtwork[p.feedURL] = found
+            UserDefaults.standard.set(foundArtwork, forKey: "podcast-artwork-found")
+            if let i = podcasts.firstIndex(where: { $0.feedURL == p.feedURL }) { podcasts[i] = dressed(podcasts[i]) }
+        }
     }
 
     // MARK: Nouveaux épisodes : alertes et téléchargement automatique
@@ -208,6 +264,7 @@ final class PodcastStore: ObservableObject {
         podcasts.append(Podcast(title: title, feedURL: feedURL, artwork: artwork))
         saveOPML()
         await reload(feedURL)
+        await repairArtwork()
     }
 
     func unsubscribe(_ p: Podcast) {
@@ -237,7 +294,7 @@ final class PodcastStore: ObservableObject {
     private func reload(_ feedURL: String) async {
         guard let p = podcast(feedURL), let fresh = await FeedLoader.load(p),
               let i = podcasts.firstIndex(where: { $0.feedURL == feedURL }) else { return }
-        podcasts[i] = fresh
+        podcasts[i] = dressed(fresh)
     }
 
     private func saveOPML() {

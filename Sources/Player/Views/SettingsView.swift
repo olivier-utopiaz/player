@@ -18,6 +18,11 @@ struct AppearanceSettings: View {
 
     var body: some View {
         Form {
+            Section("Thème du lecteur") {
+                SkinGallery()
+                Text("Le thème habille le grand lecteur (⌘L) et le mini lecteur (⌘⇧M). Tu peux aussi en changer depuis l'icône palette du grand lecteur, ou le menu ••• du mini lecteur.")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
             Section("Fenêtre") {
                 LabeledContent("Opacité du fond") {
                     HStack {

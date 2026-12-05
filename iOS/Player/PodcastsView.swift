@@ -62,6 +62,8 @@ struct PodcastsView: View {
     @EnvironmentObject private var podcasts: PodcastStore
     @ObservedObject private var progress = ProgressSignal.shared
     @State private var searching = false
+    @State private var opened: String?
+    @State private var coverFor: Podcast?
     @State private var importing = false
     @State private var theme: String?
 
@@ -103,6 +105,7 @@ struct PodcastsView: View {
             }
             .navigationTitle("Podcasts")
             .navigationDestination(for: String.self) { PodcastDetail(feedURL: $0) }
+            .navigationDestination(item: $opened) { PodcastDetail(feedURL: $0) }
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Menu {
@@ -116,6 +119,7 @@ struct PodcastsView: View {
                 }
             }
             .sheet(isPresented: $searching) { PodcastSearch() }
+            .sheet(item: $coverFor) { PodcastCoverPicker(podcast: $0) }
             .fileImporter(isPresented: $importing, allowedContentTypes: opmlTypes, allowsMultipleSelection: true) { result in
                 if case .success(let urls) = result { Task { await podcasts.importOPML(urls) } }
             }
@@ -154,7 +158,18 @@ struct PodcastsView: View {
                 }
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 96), spacing: 14)], spacing: 14) {
                     ForEach(shown) { p in
-                        NavigationLink(value: p.feedURL) { ShowTile(podcast: p) }.buttonStyle(.plain)
+                        // Des gestes par vignette (et non des liens ou un menu contextuel) : dans une liste, toute la grille
+                        // forme une seule ligne. Les liens s'ouvraient tous, et le menu contextuel soulevait la grille entière.
+                        // Toucher ouvre le podcast ; un appui long ouvre directement le choix de la pochette.
+                        ShowTile(podcast: p)
+                            .contentShape(Rectangle())
+                            .onTapGesture { opened = p.feedURL }
+                            .onLongPressGesture(minimumDuration: 0.4) {
+                                UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+                                coverFor = p
+                            }
+                            .accessibilityAddTraits(.isButton)
+                            .accessibilityAction(named: "Changer la pochette") { coverFor = p }
                     }
                 }
                 .padding(.vertical, 4)
@@ -356,6 +371,7 @@ struct PodcastDetail: View {
     @State private var confirmUnsubscribe = false
     @State private var onlyUnplayed = false
     @State private var choosingTheme = false
+    @State private var choosingCover = false
 
     var body: some View {
         if let p = podcasts.podcast(feedURL) {
@@ -364,8 +380,12 @@ struct PodcastDetail: View {
             List {
                 Section {
                     VStack(spacing: 12) {
-                        CoverImage(url: p.artwork, size: 200, corner: 14, placeholder: "mic")
-                            .shadow(color: .black.opacity(0.2), radius: 16, y: 8)
+                        Button { choosingCover = true } label: {
+                            CoverImage(url: p.artwork, size: 200, corner: 14, placeholder: "mic")
+                                .shadow(color: .black.opacity(0.2), radius: 16, y: 8)
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("Pochette. Changer")
                         Text(p.title).font(.title2.weight(.bold)).multilineTextAlignment(.center)
                         if !p.author.isEmpty { Text(p.author).font(.subheadline).foregroundStyle(.secondary) }
                         Button { choosingTheme = true } label: {
@@ -417,6 +437,7 @@ struct PodcastDetail: View {
                         }
                         Divider()
                         Button { choosingTheme = true } label: { Label("Changer de thématique", systemImage: "tag") }
+                        Button { choosingCover = true } label: { Label("Changer la pochette", systemImage: "photo") }
                         Button { EpisodeProgress.markPlayed(p.episodes.map(\.id)) } label: {
                             Label("Tout marquer comme écouté", systemImage: "checkmark.circle")
                         }
@@ -427,6 +448,7 @@ struct PodcastDetail: View {
                 }
             }
             .sheet(isPresented: $choosingTheme) { ThemePicker(podcast: p) }
+            .sheet(isPresented: $choosingCover) { PodcastCoverPicker(podcast: p) }
             .confirmationDialog("Se désabonner de \(p.title) ?", isPresented: $confirmUnsubscribe, titleVisibility: .visible) {
                 Button("Se désabonner", role: .destructive) { podcasts.unsubscribe(p); dismiss() }
             }
