@@ -198,9 +198,8 @@ struct SkinBackground: View {
                 VStack(spacing: 0) {
                     Spacer()
                     ForEach(0..<3, id: \.self) { i in
-                        Rectangle().fill([rgb(0xFFD23F), rgb(0xF08A3C), rgb(0xC2412D)][i].opacity(0.55)).frame(height: 14)
+                        Rectangle().fill([rgb(0xFFD23F), rgb(0xF08A3C), rgb(0xC2412D)][i].opacity(0.55)).frame(height: 6)
                     }
-                    Spacer().frame(height: 60)
                 }
             default:
                 EmptyView()
@@ -1064,11 +1063,11 @@ struct SkinnedPlayerView: View {
     static func size(_ skin: PlayerSkin, queue: Bool) -> CGSize {
         let side: CGFloat = queue && skin != .retro ? 400 : 0
         switch skin {
-        case .retro: return CGSize(width: 640, height: queue ? 600 : 400)
-        case .hifi: return CGSize(width: 640 + side, height: 600)
-        case .cassette: return CGSize(width: 640 + side, height: 680)
-        case .vinyl: return CGSize(width: 640 + side, height: 700)
-        case .neon: return CGSize(width: 640 + side, height: 710)
+        case .retro: return CGSize(width: 640, height: queue ? 550 : 350)
+        case .hifi: return CGSize(width: 640 + side, height: 570)
+        case .cassette: return CGSize(width: 640 + side, height: 600)
+        case .vinyl: return CGSize(width: 640 + side, height: 620)
+        case .neon: return CGSize(width: 640 + side, height: 650)
         case .standard: return CGSize(width: 1100, height: 880)
         }
     }
