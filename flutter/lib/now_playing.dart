@@ -5,6 +5,7 @@ import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import 'alarm.dart';
 import 'chapters.dart';
@@ -21,6 +22,14 @@ class NowPlayingPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Échap referme le grand lecteur (les autres raccourcis sont communs à toute l'app).
+    return CallbackShortcuts(
+      bindings: {const SingleActivator(LogicalKeyboardKey.escape): () => Navigator.maybePop(context)},
+      child: Focus(autofocus: true, child: _page()),
+    );
+  }
+
+  Widget _page() {
     return ListenableBuilder(
       listenable: Listenable.merge([player, stations, recorder, history]),
       builder: (context, _) {
@@ -79,7 +88,7 @@ class NowPlayingPage extends StatelessWidget {
                   left: 8,
                   child: SafeArea(
                     child: IconButton(
-                      tooltip: 'Fermer',
+                      tooltip: 'Réduire (Échap)',
                       color: Colors.white,
                       icon: const Icon(Icons.keyboard_arrow_down, size: 30),
                       onPressed: () => Navigator.pop(context),
@@ -155,7 +164,7 @@ class NowPlayingPage extends StatelessWidget {
         const SizedBox(height: 14),
         _controls(c),
         if (Platform.isWindows || Platform.isLinux) ...[const SizedBox(height: 14), _volume()],
-        const SizedBox(height: 16),
+        const SizedBox(height: 26),
         _bottomBar(context, c),
       ];
 
@@ -271,7 +280,7 @@ class NowPlayingPage extends StatelessWidget {
           iconSize: 40,
           color: Colors.white,
           tooltip: episode ? 'Reculer de 15 secondes' : 'Précédent',
-          icon: Icon(episode ? Icons.replay : Icons.fast_rewind_rounded),
+          icon: Icon(episode ? Icons.replay : Icons.skip_previous_rounded),
           onPressed: () => episode ? player.skip(-15) : player.previous(),
         ),
       ),
@@ -299,7 +308,7 @@ class NowPlayingPage extends StatelessWidget {
           iconSize: 40,
           color: Colors.white,
           tooltip: episode ? 'Avancer de 30 secondes' : 'Suivant',
-          icon: Icon(episode ? Icons.forward_30 : Icons.fast_forward_rounded),
+          icon: Icon(episode ? Icons.forward_30 : Icons.skip_next_rounded),
           onPressed: () => episode ? player.skip(30) : player.next(),
         ),
       ),
@@ -325,26 +334,32 @@ class NowPlayingPage extends StatelessWidget {
       ]);
 
   Widget _bottomBar(BuildContext context, Media c) {
-    Widget slot(Widget w) => Expanded(child: Center(child: w));
+    // Chaque option porte son nom sous l'icône : rien à deviner.
+    Widget slot(Widget w, [String? label]) => Expanded(
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            w,
+            if (label != null) Text(label, style: const TextStyle(color: Colors.white60, fontSize: 11)),
+          ]),
+        );
     return IconTheme(
       data: const IconThemeData(color: Colors.white70, size: 24),
       child: Row(children: [
-        if (c.kind == MediaKind.episode) slot(_speedMenu()),
-        slot(_sleepMenu(context, c)),
+        if (c.kind == MediaKind.episode) slot(_speedMenu(), 'Vitesse'),
+        slot(_sleepMenu(context, c), 'Minuteur'),
         if (c.kind == MediaKind.radio)
           slot(IconButton(
             tooltip: 'Réveil',
             icon: const Icon(Icons.alarm),
             onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AlarmPage())),
-          )),
+          ), 'Réveil'),
         if (c.kind == MediaKind.episode && player.chapters.isNotEmpty)
-          slot(IconButton(tooltip: 'Chapitres', icon: const Icon(Icons.toc), onPressed: () => showChapters(context))),
+          slot(IconButton(tooltip: 'Chapitres', icon: const Icon(Icons.toc), onPressed: () => showChapters(context)), 'Chapitres'),
         if (c.kind != MediaKind.radio)
           slot(IconButton(
             tooltip: 'À suivre',
             icon: const Icon(Icons.queue_music),
             onPressed: player.queue.length < 2 ? null : () => _showQueue(context),
-          )),
+          ), 'À suivre'),
       ]),
     );
   }
@@ -500,10 +515,7 @@ class _LiveBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Column(children: [
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 14),
-          child: Container(height: 7, decoration: BoxDecoration(color: Colors.white24, borderRadius: BorderRadius.circular(4))),
-        ),
+        const SizedBox(height: 6),
         Row(mainAxisAlignment: MainAxisAlignment.center, children: [
           if (recorder.isRecording)
             Container(
@@ -519,7 +531,11 @@ class _LiveBar extends StatelessWidget {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
             decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.9), borderRadius: BorderRadius.circular(4)),
-            child: const Text('EN DIRECT', style: TextStyle(color: Colors.black, fontSize: 11, fontWeight: FontWeight.w900)),
+            child: const Row(mainAxisSize: MainAxisSize.min, children: [
+              Icon(Icons.circle, size: 8, color: Color(0xFFD61A3C)),
+              SizedBox(width: 5),
+              Text('EN DIRECT', style: TextStyle(color: Colors.black, fontSize: 11, fontWeight: FontWeight.w900)),
+            ]),
           ),
           if (program != null)
             Flexible(

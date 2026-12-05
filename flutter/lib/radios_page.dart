@@ -80,7 +80,7 @@ class _RadiosPageState extends State<RadiosPage> {
           for (final g in stations.groups) {
             final items = filtered.where((s) => s.group == g).toList();
             if (items.isEmpty) continue;
-            children.add(SectionHeader(g));
+            if (stations.groups.length > 1 || stations.favoriteStations.isNotEmpty) children.add(SectionHeader(g));
             if (_grid) {
               children.add(Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -208,13 +208,21 @@ class StationTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final playing = player.current?.id == station.url && player.isPlaying;
+    final current = player.current?.id == station.url;
+    final playing = current && player.isPlaying;
+    final scheme = Theme.of(context).colorScheme;
     return ListTile(
+      selected: current,
+      selectedTileColor: scheme.primaryContainer.withValues(alpha: 0.35),
+      selectedColor: scheme.onSurface,
       leading: Art(url: station.image, label: station.title),
       title: Text(station.cleanTitle, maxLines: 1, overflow: TextOverflow.ellipsis),
       subtitle: station.style.isEmpty ? null : Text(station.style, maxLines: 1),
       trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-        if (playing) Icon(Icons.graphic_eq, color: Theme.of(context).colorScheme.primary),
+        if (current && player.isLoading)
+          const Padding(padding: EdgeInsets.all(4), child: SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)))
+        else if (playing)
+          Icon(Icons.graphic_eq, color: scheme.primary),
         IconButton(tooltip: 'Options', icon: const Icon(Icons.more_vert), onPressed: () => openMenu(context, station)),
       ]),
       onTap: () => player.playStation(station),

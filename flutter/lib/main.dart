@@ -5,6 +5,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:just_audio_background/just_audio_background.dart';
 import 'package:just_audio_media_kit/just_audio_media_kit.dart';
@@ -45,10 +46,35 @@ Future<void> main() async {
   player.restoreLastStation();
   notifier.onOpen = _open;
   await notifier.init();
+  HardwareKeyboard.instance.addHandler(_shortcuts);
   runApp(const PlayerApp());
   await podcasts.load();
   // Nouveaux épisodes : vérifiés toutes les deux heures tant que Player est ouvert.
   Timer.periodic(const Duration(hours: 2), (_) => podcasts.refresh());
+}
+
+/// Raccourcis sur ordinateur : Espace = lecture/pause, Ctrl+↑/↓ = volume.
+/// Rien ne se passe quand on écrit dans un champ de texte.
+bool _shortcuts(KeyEvent e) {
+  if (e is! KeyDownEvent && e is! KeyRepeatEvent) return false;
+  if (!(Platform.isLinux || Platform.isWindows)) return false;
+  final focus = FocusManager.instance.primaryFocus?.context;
+  if (focus != null && (focus.widget is EditableText || focus.findAncestorWidgetOfExactType<EditableText>() != null)) return false;
+  final ctrl = HardwareKeyboard.instance.isControlPressed;
+  if (e.logicalKey == LogicalKeyboardKey.space && e is KeyDownEvent && !ctrl) {
+    if (player.current == null) return false;
+    player.toggle();
+    return true;
+  }
+  if (ctrl && e.logicalKey == LogicalKeyboardKey.arrowUp) {
+    player.setVolume((player.volume + 0.1).clamp(0.0, 1.0));
+    return true;
+  }
+  if (ctrl && e.logicalKey == LogicalKeyboardKey.arrowDown) {
+    player.setVolume((player.volume - 0.1).clamp(0.0, 1.0));
+    return true;
+  }
+  return false;
 }
 
 /// On a touché une alerte : on lance la radio ou l'épisode concerné.

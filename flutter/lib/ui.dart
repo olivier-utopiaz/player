@@ -179,7 +179,7 @@ class _HomeState extends State<Home> {
         // mini lecteur flottant en bas.
         final scheme = Theme.of(context).colorScheme;
         return Scaffold(
-          backgroundColor: scheme.surfaceContainer,
+          backgroundColor: scheme.surfaceContainerHigh,
           body: Row(children: [
             NavigationRail(
               backgroundColor: Colors.transparent,
@@ -213,9 +213,15 @@ class _HomeState extends State<Home> {
             Expanded(
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(0, 8, 8, 0),
-                child: ClipRRect(
-                  borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
-                  child: Material(color: scheme.surface, child: body),
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+                    border: Border.all(color: scheme.outlineVariant.withValues(alpha: 0.6)),
+                  ),
+                  child: ClipRRect(
+                    borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+                    child: Material(color: scheme.surface, child: body),
+                  ),
                 ),
               ),
             ),
@@ -286,11 +292,21 @@ class MiniPlayer extends StatelessWidget {
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
                       Text(t?.title ?? c.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600)),
-                      Text(t != null ? '${t.artist} · ${c.title}' : (player.program ?? c.subtitle),
-                          maxLines: 1, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.bodySmall),
+                      if (player.error != null)
+                        Text(player.error!, maxLines: 1, overflow: TextOverflow.ellipsis,
+                            style: Theme.of(context).textTheme.bodySmall?.copyWith(color: scheme.error, fontWeight: FontWeight.w600))
+                      else
+                        Text(player.isLoading ? 'Connexion…' : (t != null ? '${t.artist} · ${c.title}' : (player.program ?? c.subtitle)),
+                            maxLines: 1, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.bodySmall),
                     ]),
                   ),
-                  if (player.isLoading)
+                  if (player.error != null && !player.isLoading)
+                    TextButton.icon(
+                      onPressed: player.toggle,
+                      icon: const Icon(Icons.refresh_rounded, size: 18),
+                      label: const Text('Réessayer'),
+                    )
+                  else if (player.isLoading)
                     const Padding(padding: EdgeInsets.all(12), child: SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2)))
                   else
                     IconButton(
@@ -325,7 +341,7 @@ class MiniPlayer extends StatelessWidget {
         );
         if (!floating) return card;
         return Container(
-          color: scheme.surfaceContainer,
+          color: scheme.surfaceContainerHigh,
           padding: const EdgeInsets.fromLTRB(88, 8, 8, 8),
           child: card,
         );
