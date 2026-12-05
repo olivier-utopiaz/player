@@ -4,6 +4,7 @@
 import 'package:flutter/material.dart';
 
 import 'models.dart';
+import 'music_info.dart' show PodcastCoverPage;
 import 'offline.dart';
 import 'player.dart';
 import 'stores.dart';
@@ -102,6 +103,7 @@ class ShowTile extends StatelessWidget {
       child: InkWell(
         borderRadius: BorderRadius.circular(12),
         onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => PodcastPage(feedUrl: podcast.feedUrl))),
+        onLongPress: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => PodcastCoverPage(podcast: podcast))),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Stack(children: [
             Art(url: podcast.artwork, label: podcast.title, size: 110, radius: 12, icon: Icons.mic),
@@ -309,6 +311,10 @@ class _PodcastPageState extends State<PodcastPage> {
             PopupMenuButton<String>(
               onSelected: (v) async {
                 if (v == 'theme') return _chooseTheme(p);
+                if (v == 'cover') {
+                  Navigator.of(context).push(MaterialPageRoute(builder: (_) => PodcastCoverPage(podcast: p)));
+                  return;
+                }
                 if (v == 'auto') return podcasts.setAutoDownload(p, !podcasts.autoDownload.contains(p.feedUrl));
                 if (v == 'alerts') return podcasts.setAlerts(p, podcasts.muted.contains(p.feedUrl));
                 if (v == 'all') return EpisodeProgress.markPlayedMany(p.episodes.map((e) => e.audioUrl));
@@ -332,6 +338,7 @@ class _PodcastPageState extends State<PodcastPage> {
                 CheckedPopupMenuItem(value: 'alerts', checked: !podcasts.muted.contains(p.feedUrl), child: const Text("M'avertir des nouveaux épisodes")),
                 const PopupMenuDivider(),
                 const PopupMenuItem(value: 'theme', child: Text('Changer de thématique')),
+                const PopupMenuItem(value: 'cover', child: Text('Changer la pochette')),
                 const PopupMenuItem(value: 'all', child: Text('Tout marquer comme écouté')),
                 const PopupMenuItem(value: 'unsubscribe', child: Text('Se désabonner')),
               ],
@@ -339,7 +346,11 @@ class _PodcastPageState extends State<PodcastPage> {
           ]),
           body: ListView(children: [
             Column(children: [
-              Art(url: p.artwork, label: p.title, size: 200, radius: 14, icon: Icons.mic),
+              InkWell(
+                borderRadius: BorderRadius.circular(14),
+                onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => PodcastCoverPage(podcast: p))),
+                child: Art(url: p.artwork, label: p.title, size: 200, radius: 14, icon: Icons.mic),
+              ),
               const SizedBox(height: 12),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 24),

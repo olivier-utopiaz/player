@@ -9,6 +9,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'models.dart';
+import 'music_info.dart' show PodcastArt;
 import 'notify.dart';
 import 'offline.dart';
 import 'player.dart';
@@ -163,7 +164,7 @@ class PodcastStore extends ChangeNotifier {
   Podcast? find(String feedUrl) => list.where((p) => p.feedUrl == feedUrl).firstOrNull;
 
   Future<void> load() async {
-    if (await file.exists()) list = Feeds.parseOpml(await file.readAsString());
+    if (await file.exists()) list = Feeds.parseOpml(await file.readAsString()).map(_dressed).toList();
     notifyListeners();
     await refresh();
   }
@@ -177,6 +178,75 @@ class PodcastStore extends ChangeNotifier {
     notifyListeners();
     _checkNewEpisodes();
     syncAutoDownloads();
+    await _repairArtwork();
+  }
+
+  // Pochettes
+
+  Map<String, String> _map(String key) {
+    try {
+      return Map<String, String>.from(jsonDecode(prefs.getString(key) ?? '{}') as Map);
+    } catch (_) {
+      return {};
+    }
+  }
+
+  /// Pochettes choisies à la main, par flux : gardées même quand le flux se met à jour.
+  Map<String, String> get customArtwork => _map('podcast-artwork');
+  /// Pochettes retrouvées en ligne quand le flux n'en donne pas, ou que son lien ne répond plus.
+  Map<String, String> get _foundArtwork => _map('podcast-artwork-found');
+  final _checkedArtwork = <String>{};
+
+  bool hasOwnArtwork(Podcast p) => customArtwork.containsKey(p.feedUrl) || _foundArtwork.containsKey(p.feedUrl);
+
+  /// Applique la pochette choisie (ou retrouvée) au podcast et aux épisodes qui reprenaient celle du flux.
+  Podcast _dressed(Podcast p) {
+    final own = customArtwork[p.feedUrl] ?? _foundArtwork[p.feedUrl];
+    if (own == null) return p;
+    final original = p.artwork;
+    p.artwork = own;
+    p.episodes = [for (final e in p.episodes) e.artwork == null || e.artwork == original ? e.withArtwork(own) : e];
+    return p;
+  }
+
+  /// Pochette choisie à la main ; null revient à l'image du flux.
+  void setArtwork(Podcast p, String? url) {
+    final custom = customArtwork, found = _foundArtwork;
+    if (url == null) {
+      custom.remove(p.feedUrl);
+      found.remove(p.feedUrl);
+      _checkedArtwork.add(p.feedUrl);
+    } else {
+      custom[p.feedUrl] = url;
+    }
+    prefs.setString('podcast-artwork', jsonEncode(custom));
+    prefs.setString('podcast-artwork-found', jsonEncode(found));
+    final x = find(p.feedUrl);
+    if (x == null) return;
+    if (url != null) {
+      _dressed(x);
+      notifyListeners();
+    } else {
+      x.artwork = null;
+      notifyListeners();
+      _reload(p.feedUrl);
+    }
+  }
+
+  /// Flux sans image, ou image qui ne répond plus : Player en cherche une dans Apple Podcasts puis Deezer.
+  Future<void> _repairArtwork() async {
+    for (final p in List.of(list)) {
+      if (!p.loaded || hasOwnArtwork(p) || !_checkedArtwork.add(p.feedUrl)) continue;
+      final a = p.artwork;
+      if (a != null && a.isNotEmpty && (!a.startsWith('http') || await Net.alive(a))) continue;
+      final best = await PodcastArt.best(p.title);
+      if (best == null) continue;
+      final found = _foundArtwork..[p.feedUrl] = best;
+      prefs.setString('podcast-artwork-found', jsonEncode(found));
+      final x = find(p.feedUrl);
+      if (x != null) _dressed(x);
+      notifyListeners();
+    }
   }
 
   // Nouveaux épisodes : alertes et téléchargement automatique
@@ -257,7 +327,7 @@ class PodcastStore extends ChangeNotifier {
     final fresh = await Feeds.load(p);
     final i = list.indexWhere((x) => x.feedUrl == feedUrl);
     if (fresh != null && i >= 0) {
-      list[i] = fresh;
+      list[i] = _dressed(fresh);
       notifyListeners();
     }
   }
@@ -267,6 +337,7 @@ class PodcastStore extends ChangeNotifier {
     list.add(Podcast(title: title, feedUrl: feedUrl, artwork: artwork));
     _save();
     await _reload(feedUrl);
+    await _repairArtwork();
   }
 
   // Thématiques

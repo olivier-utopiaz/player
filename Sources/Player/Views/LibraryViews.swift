@@ -537,6 +537,7 @@ struct PodcastTile: View {
     @EnvironmentObject private var ui: UIState
     let podcast: Podcast
     @ViewState var hover = false
+    @ViewState var choosingCover = false
 
     var body: some View {
         Tile(title: podcast.title, subtitle: podcast.loaded ? (podcast.author.isEmpty ? "\(podcast.episodes.count) épisodes" : podcast.author) : "Chargement…",
@@ -548,9 +549,13 @@ struct PodcastTile: View {
         .onHover { h in withAnimation(.easeOut(duration: 0.15)) { hover = h } }
         .contextMenu {
             Button("Modifier…") { ui.sheet = .editPodcast(podcast) }
+            Button("Changer la pochette…") { choosingCover = true }
             ShareLink(item: "🎙️ \(podcast.title) : \(podcast.feedURL)") { Label("Partager…", systemImage: "square.and.arrow.up") }
             Divider()
             Button("Se désabonner", role: .destructive) { podcasts.unsubscribe(podcast) }
+        }
+        .sheet(isPresented: $choosingCover) {
+            CoverChooser(kind: .podcast, query: podcast.title, current: podcast.artwork) { podcasts.setArtwork(podcast, $0) }
         }
     }
 }

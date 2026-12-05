@@ -32,7 +32,7 @@ enum NameCleaner {
 }
 
 /// Deux titres désignent-ils le même album ?
-private func sameTitle(_ a: String, _ b: String) -> Bool {
+func sameTitle(_ a: String, _ b: String) -> Bool {
     let x = History.normalize(NameCleaner.album(a)), y = History.normalize(NameCleaner.album(b))
     return !x.isEmpty && (x == y || x.contains(y) || y.contains(x))
 }

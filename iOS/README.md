@@ -19,6 +19,8 @@
 * **Chapitres** (Podlove, Podcasting 2.0 ou inscrits dans le fichier) : pastille au‑dessus de la barre, liste complète
 * **Raccourcir les silences** (avec le temps gagné) et **voix renforcée**, dans le menu de vitesse
 * **Téléchargement automatique** des nouveaux épisodes et **alertes**, réglables podcast par podcast ; les épisodes écoutés sont retirés de l'iPhone
+* **Changer la pochette** : appui long sur un podcast, toucher sa grande pochette ou menu ••• › *Changer la pochette*. Propositions d'Apple Podcasts (1400 px) et de Deezer, une image de ta **photothèque**, ou retour à l'*image du flux*. Le choix est gardé quand le flux se met à jour et vaut aussi pour les épisodes
+* **Pochettes retrouvées toutes seules** : un flux sans image, ou dont le lien ne répond plus, reçoit celle trouvée sur Apple Podcasts ou Deezer
 
 **Albums**
 * **Mes dossiers** : ta musique dans iCloud Drive, Nextcloud, kDrive, Google Drive ou OneDrive (via l'app Fichiers), parcourue dossier par dossier, **Style › Artiste › Album**, sans attendre

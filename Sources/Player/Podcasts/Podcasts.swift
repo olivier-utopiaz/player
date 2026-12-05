@@ -66,6 +66,7 @@ final class PodcastStore: ObservableObject {
         }
         loading = false
         checkNewEpisodes()
+        await repairArtwork()
     }
 
     // MARK: Alertes de nouveaux épisodes
@@ -103,6 +104,7 @@ final class PodcastStore: ObservableObject {
         podcasts.append(Podcast(title: title, feedURL: feedURL))
         saveOPML()
         await reload(feedURL)
+        await repairArtwork()
     }
 
     func unsubscribe(_ p: Podcast) {
@@ -139,17 +141,44 @@ final class PodcastStore: ObservableObject {
         set { UserDefaults.standard.set(newValue, forKey: "podcast-artwork") }
     }
 
+    /// Pochettes retrouvées en ligne quand le flux n'en donne pas, ou que son lien ne répond plus.
+    private var foundArtwork: [String: String] {
+        get { UserDefaults.standard.dictionary(forKey: "podcast-artwork-found") as? [String: String] ?? [:] }
+        set { UserDefaults.standard.set(newValue, forKey: "podcast-artwork-found") }
+    }
+    /// Flux déjà vérifiés pendant cette session.
+    private var checkedArtwork = Set<String>()
+
+    /// Applique la pochette choisie (ou retrouvée) au podcast et aux épisodes qui reprenaient celle du flux.
     private func withCustomArtwork(_ p: Podcast) -> Podcast {
+        guard let own = customArtwork[p.feedURL] ?? foundArtwork[p.feedURL] else { return p }
         var p = p
-        if let custom = customArtwork[p.feedURL] { p.artwork = custom }
+        let original = p.artwork
+        p.artwork = own
+        for i in p.episodes.indices where p.episodes[i].artwork == nil || p.episodes[i].artwork == original {
+            p.episodes[i].artwork = own
+        }
         return p
     }
 
     /// Image choisie à la main ; nil revient à celle du flux.
     func setArtwork(_ p: Podcast, _ url: String?) {
         customArtwork[p.feedURL] = url
-        if let url, let i = podcasts.firstIndex(where: { $0.feedURL == p.feedURL }) { podcasts[i].artwork = url }
-        if url == nil { Task { await reload(p.feedURL) } }
+        if url == nil { foundArtwork[p.feedURL] = nil; checkedArtwork.insert(p.feedURL) }
+        guard let i = podcasts.firstIndex(where: { $0.feedURL == p.feedURL }) else { return }
+        if url != nil { podcasts[i] = withCustomArtwork(podcasts[i]) } else { Task { await reload(p.feedURL) } }
+    }
+
+    /// Flux sans image, ou image qui ne s'affiche plus : Player en cherche une dans Apple Podcasts puis Deezer.
+    private func repairArtwork() async {
+        for p in podcasts where p.loaded && customArtwork[p.feedURL] == nil && foundArtwork[p.feedURL] == nil
+            && !checkedArtwork.contains(p.feedURL) {
+            checkedArtwork.insert(p.feedURL)
+            if let a = p.artwork, await Artwork.shared.remote(a) != nil { continue }
+            guard let found = await PodcastArt.best(title: p.title) else { continue }
+            foundArtwork[p.feedURL] = found
+            if let i = podcasts.firstIndex(where: { $0.feedURL == p.feedURL }) { podcasts[i] = withCustomArtwork(podcasts[i]) }
+        }
     }
 
     func isSubscribed(_ feedURL: String) -> Bool { podcasts.contains { $0.feedURL == feedURL } }

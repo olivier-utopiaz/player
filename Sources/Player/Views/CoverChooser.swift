@@ -21,7 +21,7 @@ struct CoverResult: Identifiable, Hashable {
     let label: String
 }
 
-/// Recherche d'images sur le web : Apple (albums, podcasts), MusicBrainz, annuaire des radios.
+/// Recherche d'images sur le web : Apple et Deezer (albums, podcasts), MusicBrainz, annuaire des radios.
 enum CoverSearch {
     static func search(_ kind: CoverKind, _ query: String) async -> [CoverResult] {
         let q = query.trimmingCharacters(in: .whitespaces)
@@ -35,7 +35,7 @@ enum CoverSearch {
             }
             out += await musicBrainz(q)
         case .podcast:
-            out += await itunes(q, entity: "podcast")
+            out += await PodcastArt.candidates(q)
         case .radio:
             out += await RadioBrowser.search(q).compactMap { r in
                 r.favicon.isEmpty ? nil : CoverResult(url: r.favicon, thumb: r.favicon, label: r.name)

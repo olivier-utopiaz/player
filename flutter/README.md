@@ -17,6 +17,8 @@ que Player Mac et iPhone : `radios.xspf` (format de VLC) et `podcasts.opml`.
 * **Reprendre**, épisodes **écoutés ou non**, **temps restant**, nouveaux épisodes non écoutés, pastilles de non‑lus
 * **Thématiques** lues dans les flux et traduites (Tech, Actualités, Humour…), modifiables, filtre par pastilles
 * Vitesse de lecture de 0,75× à 2×, sauts de 15 et 30 secondes
+* **Changer la pochette** : appui long sur un podcast, toucher sa grande pochette ou menu › *Changer la pochette*. Propositions d'Apple Podcasts (1400 px) et de Deezer, une image de l'appareil, ou retour à l'*image du flux*. Le choix est gardé quand le flux se met à jour
+* **Pochettes retrouvées toutes seules** : un flux sans image, ou dont le lien ne répond plus, reçoit celle trouvée sur Apple Podcasts ou Deezer
 
 **Albums : Mes dossiers**
 * Un dossier du PC ou du téléphone, y compris un dossier synchronisé par **iCloud pour Windows, Nextcloud, OneDrive ou Google Drive**
