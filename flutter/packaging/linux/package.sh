@@ -65,9 +65,12 @@ rm -rf "$APP"
 mkdir -p "$APP/usr/share/player"
 cp -r "$BUNDLE"/. "$APP/usr/share/player/"
 MPV=$(ls /usr/lib/x86_64-linux-gnu/libmpv.so.[0-9] | head -1)
-"$TOOLS/linuxdeploy" --appdir "$APP" --library "$MPV" \
-  --desktop-file "$HERE/player.desktop" --icon-file "$PNG"
+# linuxdeploy ne sert qu'à rassembler libmpv et ses dépendances dans usr/lib.
+"$TOOLS/linuxdeploy" --appdir "$APP" --library "$MPV"
 rm -f "$APP/AppRun"
+cp "$HERE/player.desktop" "$APP/player.desktop"
+cp "$PNG" "$APP/player.png"
+ln -sf player.png "$APP/.DirIcon"
 cat > "$APP/AppRun" <<'RUN'
 #!/bin/sh
 HERE="$(dirname "$(readlink -f "$0")")"
