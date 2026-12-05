@@ -62,6 +62,7 @@ struct PodcastsView: View {
     @EnvironmentObject private var podcasts: PodcastStore
     @ObservedObject private var progress = ProgressSignal.shared
     @State private var searching = false
+    @State private var opened: String?
     @State private var importing = false
     @State private var theme: String?
 
@@ -103,6 +104,7 @@ struct PodcastsView: View {
             }
             .navigationTitle("Podcasts")
             .navigationDestination(for: String.self) { PodcastDetail(feedURL: $0) }
+            .navigationDestination(item: $opened) { PodcastDetail(feedURL: $0) }
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Menu {
@@ -154,7 +156,10 @@ struct PodcastsView: View {
                 }
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 96), spacing: 14)], spacing: 14) {
                     ForEach(shown) { p in
-                        NavigationLink(value: p.feedURL) { ShowTile(podcast: p) }.buttonStyle(.plain)
+                        // Un bouton par vignette (et non un lien) : dans une liste, plusieurs liens sur une même ligne
+                        // s'ouvraient tous, l'un après l'autre, quel que soit le podcast touché.
+                        Button { opened = p.feedURL } label: { ShowTile(podcast: p) }
+                            .buttonStyle(.plain)
                     }
                 }
                 .padding(.vertical, 4)
