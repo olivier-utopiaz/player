@@ -18,6 +18,7 @@ struct AlbumsView: View {
                 if source == "plex" { PlexAlbumsContent() } else { FolderAlbumsContent() }
             }
             .navigationTitle("Albums")
+            .toolbar { ToolbarItem(placement: .topBarLeading) { SettingsButton() } }
             .navigationDestination(for: PlexAlbum.self) { AlbumDetail(album: $0) }
             .navigationDestination(for: FolderAlbum.self) { FolderAlbumDetail(album: $0) }
             .navigationDestination(for: FolderPath.self) { FolderBrowserView(path: $0) }

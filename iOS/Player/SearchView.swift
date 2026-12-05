@@ -28,6 +28,7 @@ struct SearchView: View {
                 }
             }
             .navigationTitle("Rechercher")
+            .toolbar { ToolbarItem(placement: .topBarLeading) { SettingsButton() } }
             .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Nom, ville ou style")
             .onSubmit(of: .search) { run() }
             .onChange(of: query) { _, q in if q.isEmpty { results = []; searched = false } }

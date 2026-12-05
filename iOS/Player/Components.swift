@@ -164,3 +164,14 @@ struct MiniProgress: View {
         .frame(height: 3)
     }
 }
+
+/// Roue dentée des Réglages, en haut à gauche de chaque onglet : on y importe, connecte Plex et gère le hors ligne.
+struct SettingsButton: View {
+    @State private var showSettings = false
+
+    var body: some View {
+        Button { showSettings = true } label: { Image(systemName: "gearshape") }
+            .accessibilityLabel("Réglages")
+            .sheet(isPresented: $showSettings) { SettingsView() }
+    }
+}

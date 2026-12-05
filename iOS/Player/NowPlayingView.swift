@@ -132,14 +132,15 @@ struct NowPlayingView: View {
         HStack(alignment: .center, spacing: 18) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(engine.track?.title ?? c.title)
-                    .font(.system(size: 22, weight: .bold)).lineLimit(1)
+                    .font(.title2.bold()).lineLimit(1)
                 Text(engine.track?.artist ?? c.subtitle)
-                    .font(.system(size: 22)).foregroundStyle(.white.opacity(0.6)).lineLimit(1)
+                    .font(.title2).foregroundStyle(.white.opacity(0.75)).lineLimit(1)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             if let s = c.station, store.contains(s.url) {
                 Button { store.toggleFavorite(s) } label: {
                     Image(systemName: store.isFavorite(s) ? "star.fill" : "star").font(.system(size: 24))
+                        .frame(width: 44, height: 44).contentShape(Rectangle())
                 }
                 .accessibilityLabel(store.isFavorite(s) ? "Retirer des favoris" : "Ajouter aux favoris")
             }
@@ -190,7 +191,7 @@ struct NowPlayingView: View {
             }
             Button { showAlarm = true } label: { Label("Réveil", systemImage: "alarm") }
         } label: {
-            Image(systemName: "ellipsis").font(.system(size: 22, weight: .bold)).frame(width: 30, height: 30)
+            Image(systemName: "ellipsis").font(.system(size: 22, weight: .bold)).frame(width: 44, height: 44).contentShape(Rectangle())
         }
         .accessibilityLabel("Plus d'options")
     }

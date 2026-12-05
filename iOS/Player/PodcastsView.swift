@@ -107,6 +107,7 @@ struct PodcastsView: View {
             .navigationDestination(for: String.self) { PodcastDetail(feedURL: $0) }
             .navigationDestination(item: $opened) { PodcastDetail(feedURL: $0) }
             .toolbar {
+                ToolbarItem(placement: .topBarLeading) { SettingsButton() }
                 ToolbarItem(placement: .topBarTrailing) {
                     Menu {
                         Button { searching = true } label: { Label("Chercher un podcast", systemImage: "magnifyingglass") }
@@ -292,7 +293,7 @@ struct EpisodeRow: View {
                             ShareLink(item: u) { Label("Partager l'épisode", systemImage: "square.and.arrow.up") }
                         }
                     } label: {
-                        Image(systemName: "ellipsis").font(.body.weight(.semibold)).frame(width: 32, height: 32)
+                        Image(systemName: "ellipsis").font(.body.weight(.semibold)).frame(width: 44, height: 44).contentShape(Rectangle())
                     }
                     .foregroundStyle(.secondary)
                 }

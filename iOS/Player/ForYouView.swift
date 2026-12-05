@@ -7,7 +7,6 @@ struct ForYouView: View {
     @EnvironmentObject private var engine: AudioEngine
     @ObservedObject private var history = History.shared
     @ObservedObject private var stats = ListeningStats.shared
-    @State private var showSettings = false
     @State private var morning: MorningSource?
 
     var body: some View {
@@ -32,12 +31,8 @@ struct ForYouView: View {
             }
             .navigationTitle("Pour toi")
             .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button { showSettings = true } label: { Image(systemName: "gearshape") }
-                        .accessibilityLabel("Réglages")
-                }
+                ToolbarItem(placement: .topBarLeading) { SettingsButton() }
             }
-            .sheet(isPresented: $showSettings) { SettingsView() }
             .sheet(item: $morning) { s in MorningAlbumView(artist: s.artist, album: s.album, song: s.song) }
         }
     }
