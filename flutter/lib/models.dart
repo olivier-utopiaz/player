@@ -48,6 +48,16 @@ class Net {
     }
   }
 
+  /// L'adresse répond-elle encore ? (HEAD, sans télécharger l'image)
+  static Future<bool> alive(String url) async {
+    try {
+      final r = await http.head(Uri.parse(url), headers: {'User-Agent': _agent}).timeout(const Duration(seconds: 12));
+      return r.statusCode < 400 || r.statusCode == 405;
+    } catch (_) {
+      return false;
+    }
+  }
+
   static Future<dynamic> getJson(String url) async {
     final text = await getText(url);
     if (text == null) return null;
@@ -315,6 +325,10 @@ class Episode {
   final String? chaptersUrl;
   final List<Chapter>? chapters;
   String get id => audioUrl;
+
+  /// Le même épisode avec une autre pochette (celle choisie pour son podcast).
+  Episode withArtwork(String? image) => Episode(title: title, audioUrl: audioUrl, date: date, duration: duration, summary: summary,
+      artwork: image, podcastTitle: podcastTitle, chaptersUrl: chaptersUrl, chapters: chapters);
 }
 
 class Feeds {

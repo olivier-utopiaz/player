@@ -603,3 +603,175 @@ class _CoverPickerPageState extends State<CoverPickerPage> {
     );
   }
 }
+
+// MARK: Pochettes de podcasts
+
+/// Pochettes de podcasts trouvées en ligne : l'annuaire Apple Podcasts d'abord, puis Deezer.
+/// Deux sources gratuites et sans clé ; les grandes images sont demandées directement (1400 px chez Apple).
+class PodcastArt {
+  static Future<List<CoverCandidate>> candidates(String query) async {
+    final q = query.trim();
+    if (q.isEmpty) return [];
+    final r = await Future.wait([apple(q), deezer(q)]);
+    final seen = <String>{};
+    return [for (final l in r) ...l].where((c) => seen.add(c.image)).toList();
+  }
+
+  /// La meilleure image trouvée toute seule : un nom qui correspond, Apple puis Deezer.
+  static Future<String?> best(String title) async {
+    for (final source in [apple, deezer]) {
+      final hit = (await source(title)).where((c) => sameTitle(c.title, title)).firstOrNull;
+      if (hit != null) return hit.image;
+    }
+    return null;
+  }
+
+  /// Les images d'Apple existent en plusieurs tailles : il suffit de changer « 600x600bb » dans l'adresse.
+  static String sized(String url, int side) =>
+      url.replaceFirst(RegExp(r'/\d+x\d+(bb)?\.(jpg|png|webp)$'), '/${side}x${side}bb.jpg');
+
+  static Future<List<CoverCandidate>> apple(String q) async {
+    final uri = Uri.https('itunes.apple.com', '/search', {'term': q, 'media': 'podcast', 'country': 'fr', 'limit': '12'});
+    final json = await Net.getJson(uri.toString());
+    final list = json is Map ? json['results'] : null;
+    if (list is! List) return [];
+    return [
+      for (final r in list.whereType<Map>())
+        if ((r['artworkUrl600'] ?? r['artworkUrl100']) is String)
+          CoverCandidate(sized((r['artworkUrl600'] ?? r['artworkUrl100']) as String, 1400), sized((r['artworkUrl600'] ?? r['artworkUrl100']) as String, 300),
+              'Apple Podcasts', r['collectionName'] as String? ?? '', r['artistName'] as String? ?? '', ''),
+    ];
+  }
+
+  static Future<List<CoverCandidate>> deezer(String q) async {
+    final json = await Net.getJson(Uri.https('api.deezer.com', '/search/podcast', {'q': q, 'limit': '8'}).toString());
+    final list = json is Map ? json['data'] : null;
+    if (list is! List) return [];
+    return [
+      for (final r in list.whereType<Map>())
+        if (((r['picture_xl'] ?? r['picture_big']) as String? ?? '').isNotEmpty)
+          CoverCandidate((r['picture_xl'] ?? r['picture_big']) as String, r['picture_medium'] as String? ?? (r['picture_xl'] ?? r['picture_big']) as String,
+              'Deezer', r['title'] as String? ?? '', '', ''),
+    ];
+  }
+
+  /// Copie une image choisie sur l'appareil dans les pochettes personnelles de Player.
+  static Future<String?> store(String path) async {
+    final ext = path.split('.').last.toLowerCase();
+    if (!['jpg', 'jpeg', 'png', 'webp', 'gif', 'bmp', 'heic'].contains(ext)) return null;
+    final sep = Platform.pathSeparator;
+    final folder = Directory('${dataFolder.path}${sep}Pochettes perso');
+    await folder.create(recursive: true);
+    final dest = '${folder.path}$sep${DateTime.now().microsecondsSinceEpoch}.$ext';
+    try {
+      await File(path).copy(dest);
+      return dest;
+    } catch (_) {
+      return null;
+    }
+  }
+}
+
+/// « Changer la pochette » d'un podcast : Apple Podcasts et Deezer, une image de l'appareil, ou l'image du flux.
+class PodcastCoverPage extends StatefulWidget {
+  const PodcastCoverPage({super.key, required this.podcast});
+  final Podcast podcast;
+
+  @override
+  State<PodcastCoverPage> createState() => _PodcastCoverPageState();
+}
+
+class _PodcastCoverPageState extends State<PodcastCoverPage> {
+  List<CoverCandidate>? _list;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _search(widget.podcast.title);
+  }
+
+  Future<void> _search(String q) async {
+    setState(() => _list = null);
+    final l = await PodcastArt.candidates(q.trim().isEmpty ? widget.podcast.title : q);
+    if (mounted) setState(() => _list = l);
+  }
+
+  void _use(String? image) {
+    podcasts.setArtwork(widget.podcast, image);
+    Navigator.pop(context);
+  }
+
+  Future<void> _fromDevice() async {
+    final files = await pickFiles();
+    if (files.isEmpty) return;
+    final stored = await PodcastArt.store(files.first);
+    if (!mounted) return;
+    if (stored == null) {
+      setState(() => _error = "Cette image n'a pas pu être utilisée. Choisis un JPEG ou un PNG.");
+    } else {
+      _use(stored);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final p = podcasts.find(widget.podcast.feedUrl) ?? widget.podcast;
+    final own = podcasts.hasOwnArtwork(p);
+    return Scaffold(
+      appBar: AppBar(title: const Text('Changer la pochette')),
+      body: ListView(padding: const EdgeInsets.all(16), children: [
+        Row(children: [
+          Art(url: p.artwork, label: p.title, size: 64, radius: 10, icon: Icons.mic),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(p.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
+              Text(own ? 'Pochette choisie pour Player' : 'Pochette du flux RSS', style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant)),
+            ]),
+          ),
+        ]),
+        const SizedBox(height: 14),
+        SearchBar(hintText: 'Nom du podcast', leading: const Icon(Icons.search), onSubmitted: _search),
+        const SizedBox(height: 12),
+        Wrap(spacing: 10, runSpacing: 8, children: [
+          OutlinedButton.icon(onPressed: _fromDevice, icon: const Icon(Icons.image_outlined), label: const Text("Image de l'appareil")),
+          if (own) OutlinedButton.icon(onPressed: () => _use(null), icon: const Icon(Icons.undo), label: const Text('Image du flux')),
+        ]),
+        if (_error != null) Padding(padding: const EdgeInsets.all(8), child: Text(_error!, style: TextStyle(color: scheme.error))),
+        const SizedBox(height: 8),
+        if (_list == null)
+          const Padding(padding: EdgeInsets.all(40), child: Center(child: CircularProgressIndicator()))
+        else if (_list!.isEmpty)
+          const Padding(padding: EdgeInsets.all(40), child: Center(child: Text('Aucune image trouvée. Essaie une autre recherche.')))
+        else
+          GridView.extent(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            maxCrossAxisExtent: 170,
+            mainAxisSpacing: 14,
+            crossAxisSpacing: 12,
+            childAspectRatio: 0.72,
+            children: [
+              for (final c in _list!)
+                InkWell(
+                  borderRadius: BorderRadius.circular(10),
+                  onTap: () => _use(c.image),
+                  child: LayoutBuilder(
+                    builder: (context, box) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Art(url: c.thumb, label: c.title, size: box.maxWidth, radius: 10, icon: Icons.mic),
+                      const SizedBox(height: 4),
+                      Text(c.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
+                      if (c.artist.isNotEmpty)
+                        Text(c.artist, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant)),
+                      Text(c.source, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: scheme.primary)),
+                    ]),
+                  ),
+                ),
+            ],
+          ),
+      ]),
+    );
+  }
+}
