@@ -92,6 +92,8 @@ struct PlayerApp: App {
                 .modifier(Models(store: store, plex: plex, local: local, podcasts: podcasts, engine: engine, settings: settings, ui: ui, cast: cast))
         }
         .windowStyle(.hiddenTitleBar)
+        // La fenêtre prend la taille de chaque thème ; le style d'origine reste redimensionnable.
+        .windowResizability(.contentSize)
         .defaultSize(width: 1100, height: 880)
 
         Window("Aide de Player", id: "help") {

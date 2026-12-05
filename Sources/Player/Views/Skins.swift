@@ -1057,37 +1057,47 @@ struct SkinnedPlayerView: View {
     @ObservedObject private var tech = NowTech.shared
 
     private var showsQueue: Bool { engine.context != nil || engine.queue.count > 1 }
+    /// Rétro 2000 empile sa liste sous l'afficheur ; les autres thèmes la mettent à droite.
+    private var sidePlaylist: Bool { showsQueue && skin != .retro }
+
+    /// Taille de la fenêtre pour chaque thème : juste ce qu'il faut, sans vide autour.
+    static func size(_ skin: PlayerSkin, queue: Bool) -> CGSize {
+        let side: CGFloat = queue && skin != .retro ? 400 : 0
+        switch skin {
+        case .retro: return CGSize(width: 640, height: queue ? 600 : 400)
+        case .hifi: return CGSize(width: 640 + side, height: 600)
+        case .cassette: return CGSize(width: 640 + side, height: 680)
+        case .vinyl: return CGSize(width: 640 + side, height: 700)
+        case .neon: return CGSize(width: 640 + side, height: 710)
+        case .standard: return CGSize(width: 1100, height: 880)
+        }
+    }
 
     var body: some View {
-        GeometryReader { geo in
-            let wide = showsQueue && geo.size.width > 1020
-            let piece = min(320, max(150, geo.size.height - 330))
-            VStack(spacing: 0) {
-                ZStack {
-                    CastBanner()
-                    HStack(spacing: 2) {
-                        Spacer()
-                        SkinMenu()
-                        IconButton(symbol: "party.popper", size: 13, help: "Mode soirée") { openWindow(id: "party") }
-                        WindowButtons(id: "player")
-                    }
+        let size = Self.size(skin, queue: showsQueue)
+        VStack(spacing: 0) {
+            ZStack {
+                CastBanner()
+                HStack(spacing: 2) {
+                    Spacer()
+                    SkinMenu()
+                    IconButton(symbol: "party.popper", size: 13, help: "Mode soirée") { openWindow(id: "party") }
+                    WindowButtons(id: "player")
                 }
-                .frame(height: 30)
-                .padding(.horizontal, 16).padding(.top, 8)
-
-                Spacer(minLength: 0)
-                HStack(alignment: .center, spacing: 40) {
-                    deck(piece: piece, playlistBelow: !wide && showsQueue && geo.size.height > 680)
-                        .frame(width: 540)
-                    if wide {
-                        SkinPlaylist(skin: skin).frame(width: 380, height: min(520, geo.size.height - 120))
-                    }
-                }
-                .padding(.horizontal, 30)
-                Spacer(minLength: 0)
             }
-            .frame(width: geo.size.width, height: geo.size.height)
+            .frame(height: 30)
+            .padding(.horizontal, 16).padding(.top, 4)
+
+            Spacer(minLength: 0)
+            HStack(alignment: .center, spacing: 30) {
+                deck.frame(width: 540)
+                if sidePlaylist {
+                    SkinPlaylist(skin: skin).frame(width: 370, height: size.height - 110)
+                }
+            }
+            Spacer(minLength: 0)
         }
+        .frame(width: size.width, height: size.height)
         .background {
             ZStack {
                 SkinBackground(skin: skin)
@@ -1098,36 +1108,36 @@ struct SkinnedPlayerView: View {
         .task(id: engine.current?.id) { await tech.refresh(engine) }
     }
 
-    @ViewBuilder private func deck(piece: CGFloat, playlistBelow: Bool) -> some View {
+    @ViewBuilder private var deck: some View {
         switch skin {
         case .retro:
             VStack(spacing: 10) {
                 RetroMainPanel(skin: skin)
-                if playlistBelow { SkinPlaylist(skin: skin).frame(height: 190) }
+                if showsQueue { SkinPlaylist(skin: skin).frame(height: 190) }
                 NowInfoRow()
                 SkinExtras()
             }
         case .hifi:
             VStack(spacing: 14) {
-                HifiFaceplate(meters: min(150, piece * 0.6))
+                HifiFaceplate(meters: 140)
                 NowInfoRow()
                 SkinExtras()
             }
         case .cassette:
             VStack(spacing: 12) {
-                CassetteView(width: min(500, piece * 1.5))
+                CassetteView(width: 440)
                 SkinTitles(skin: skin)
                 controls
             }
         case .vinyl:
             VStack(spacing: 12) {
-                TurntableView(size: piece)
+                TurntableView(size: 290)
                 SkinTitles(skin: skin)
                 controls
             }
         case .neon:
             VStack(spacing: 12) {
-                NeonArtwork(size: piece * 0.9)
+                NeonArtwork(size: 260)
                 SkinTitles(skin: skin)
                 SkinSpectrum(active: engine.isPlaying && !engine.isLoading, bars: 32,
                              colors: [skin.palette.lcd, rgb(0x8A5CFF), skin.palette.accent], glow: true)

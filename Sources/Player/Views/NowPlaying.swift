@@ -279,10 +279,23 @@ struct PlayerWindowView: View {
 
     var body: some View {
         Group {
-            if settings.skin == .standard { standard } else { SkinnedPlayerView(skin: settings.skin) }
+            if settings.skin == .standard {
+                standard.frame(minWidth: 640, minHeight: 560)
+            } else {
+                SkinnedPlayerView(skin: settings.skin)
+            }
         }
         .environment(\.colorScheme, .dark)
-        .frame(minWidth: 640, minHeight: 560)
+        .onChange(of: settings.skin) { _, skin in
+            // Retour au style d'origine : la fenêtre reprend sa grande taille, en gardant le haut en place.
+            guard skin == .standard,
+                  let w = NSApp.windows.first(where: { $0.identifier?.rawValue.hasPrefix("player") == true }) else { return }
+            var f = w.frame
+            let size = NSSize(width: max(f.width, 1100), height: max(f.height, 880))
+            f.origin.y += f.height - size.height
+            f.size = size
+            w.setFrame(f, display: true, animate: true)
+        }
         .background(WindowConfigurator { w in
             w.titlebarAppearsTransparent = true
             w.titleVisibility = .hidden
@@ -608,6 +621,8 @@ struct MiniPlayerView: View {
     @Environment(\.openWindow) private var openWindow
     @Environment(\.dismissWindow) private var dismissWindow
     @ViewState var hover = false
+    /// Hauteur de la barre de titre (cachée) que macOS garde en haut de la fenêtre.
+    @ViewState var titlebar: CGFloat = 0
 
     var body: some View {
         Group {
@@ -615,11 +630,14 @@ struct MiniPlayerView: View {
         }
         .frame(width: 330, height: 128)
         .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-        // Le contenu monte jusqu'en haut de la fenêtre : plus de bande vide à la place de la barre de titre.
-        .ignoresSafeArea()
         .environment(\.colorScheme, .dark)
         .onHover { h in withAnimation(.easeOut(duration: 0.15)) { hover = h } }
+        // macOS ajoute la barre de titre à la hauteur demandée, d'où la bande vide en bas.
+        // On demande donc 128 points moins cette barre, et le lecteur déborde vers le haut, à la place de la barre.
+        .frame(width: 330, height: max(40, 128 - titlebar), alignment: .bottom)
         .background(WindowConfigurator { w in
+            let bar = w.frame.height - w.contentLayoutRect.height
+            if bar >= 0, bar < 80, abs(bar - titlebar) > 0.5 { titlebar = bar }
             w.level = settings.miniOnTop ? .floating : .normal
             w.styleMask.insert(.fullSizeContentView)
             w.titlebarAppearsTransparent = true
