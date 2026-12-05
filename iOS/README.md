@@ -7,6 +7,7 @@
 * **Favoris** en grandes vignettes en tête de page, à **réorganiser** du doigt (« Organiser »)
 * Recherche parmi plus de 50 000 radios (radio-browser.info), ajout et modification d'une webradio
 * Titre en cours et pochette (FIP, Radio France et la plupart des webradios), liens Spotify et Apple Music
+* **Changer le logo** d'une radio (appui long, ou « Chercher un logo… » dans sa fiche) : propositions de l'annuaire des radios et d'Apple Podcasts, photothèque ou app Fichiers
 * **Enregistrer une émission** pendant l'écoute (30 minutes, 1 heure, 2 heures ou jusqu'à l'arrêt), ou la **programmer** ; fichiers dans Fichiers › Player › Enregistrements
 * Import des playlists de Player Mac et de VLC (.xspf, .m3u)
 

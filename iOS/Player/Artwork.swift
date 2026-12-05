@@ -18,7 +18,14 @@ actor Artwork {
         if let img = memory[src] { return img }
         if failed.contains(src) { return nil }
         // Image d'un dossier de musique (iCloud Drive, Nextcloud…) : lue via l'app Fichiers.
-        if src.hasPrefix("file://"), let url = URL(string: src) {
+        if src.hasPrefix("file://"), var url = URL(string: src) {
+            // Image choisie dans Player (photothèque, Fichiers) : après une réinstallation depuis Xcode,
+            // le dossier de l'app change d'adresse, on la retrouve donc par son nom.
+            if src.contains("/Pochettes%20perso/") || src.contains("/Pochettes perso/") {
+                url = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+                    .appendingPathComponent("Pochettes perso", isDirectory: true)
+                    .appendingPathComponent(url.lastPathComponent)
+            }
             let data = await Task.detached { FolderLibrary.read(url) }.value
             guard let data, let img = UIImage(data: data) else { failed.insert(src); return nil }
             memory[src] = img

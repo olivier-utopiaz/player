@@ -266,7 +266,7 @@ Sources/Player/
 
 La version iPhone et iPad est dans le dossier [`iOS`](iOS). Elle reprend l'essentiel de Player Mac, avec un design pensé pour le téléphone :
 
-* 📻 **Radios** en liste ou en **grille**, **favoris** en vignettes à réorganiser du doigt, recherche parmi plus de 50 000 radios
+* 📻 **Radios** en liste ou en **grille**, **favoris** en vignettes à réorganiser du doigt, recherche parmi plus de 50 000 radios, **logos à changer** (en ligne, photothèque ou Fichiers)
 * 🎙️ **Podcasts dans l'esprit de l'app Podcasts** : épisodes écoutés ou non, **temps restant**, section *Reprendre*, nouveaux épisodes, **thématiques** (Tech, Actualités, Humour…) modifiables, vitesse de lecture
 * 💿 **Mes dossiers** : ta musique dans **iCloud Drive, kDrive, Google Drive ou OneDrive**, parcourue **Style › Artiste › Album** sans attente ; **Nextcloud lu en direct**, sans rien télécharger avant (connexion dans Safari, Player ne voit jamais ton mot de passe) ; et **Plex**, avec écoute hors ligne
 * 💿 **Page d'album repensée** (nouveau en 0.3) : boutons Lecture et Aléatoire façon Musique, nombre de titres, durée, ton temps d'écoute, **qualité et codec**, **date de sortie** et **crédits** MusicBrainz ; vignettes plus compactes, **styles illustrés** avec leur palette et leur icône, **pochettes en cascade** (Apple Music, Deezer, MusicBrainz) avec choix manuel et enregistrement en `cover.jpg`, et retrait d'un dossier réseau

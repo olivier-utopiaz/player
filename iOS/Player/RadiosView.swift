@@ -18,6 +18,7 @@ struct RadiosView: View {
     @State private var importing = false
     @State private var showAlarm = false
     @State private var editingFavorites = false
+    @State private var logoFor: Station?
     @AppStorage("radios-layout") private var layout = "liste"
     @ObservedObject private var alarm = AlarmClock.shared
 
@@ -71,6 +72,13 @@ struct RadiosView: View {
             .sheet(isPresented: $showAlarm) { AlarmView() }
             .sheet(isPresented: $editingFavorites) { FavoritesEditor() }
             .sheet(item: $editing) { StationEditor(original: $0) }
+            .sheet(item: $logoFor) { s in
+                RadioLogoPicker(station: s) { image in
+                    var changed = s
+                    changed.image = image ?? ""
+                    store.update(s, with: changed)
+                }
+            }
             .fileImporter(isPresented: $importing, allowedContentTypes: playlistTypes, allowsMultipleSelection: true) { result in
                 if case .success(let urls) = result { store.importFiles(urls) }
             }
@@ -114,6 +122,7 @@ struct RadiosView: View {
                         .onTapGesture { engine.play(s) }
                         .contextMenu {
                             Button { store.toggleFavorite(s) } label: { Label("Retirer des favoris", systemImage: "star.slash") }
+                            Button { logoFor = s } label: { Label("Changer le logo", systemImage: "photo") }
                             Button { editing = s } label: { Label("Modifier", systemImage: "pencil") }
                         }
                 }
@@ -164,6 +173,7 @@ struct RadiosView: View {
         Button { store.toggleFavorite(s) } label: {
             Label(store.isFavorite(s) ? "Retirer des favoris" : "Ajouter aux favoris", systemImage: store.isFavorite(s) ? "star.slash" : "star")
         }
+        Button { logoFor = s } label: { Label("Changer le logo", systemImage: "photo") }
         Button { editing = s } label: { Label("Modifier", systemImage: "pencil") }
         Button(role: .destructive) { store.delete(s) } label: { Label("Supprimer", systemImage: "trash") }
     }
@@ -186,6 +196,7 @@ struct RadiosView: View {
                 Button { store.toggleFavorite(s) } label: {
                     Label(store.isFavorite(s) ? "Retirer des favoris" : "Ajouter aux favoris", systemImage: "star")
                 }
+                Button { logoFor = s } label: { Label("Changer le logo", systemImage: "photo") }
                 Button { editing = s } label: { Label("Modifier", systemImage: "pencil") }
                 Button(role: .destructive) { store.delete(s) } label: { Label("Supprimer", systemImage: "trash") }
             }
@@ -242,6 +253,7 @@ struct StationEditor: View {
     @State private var group = ""
     @State private var style = ""
     @State private var image = ""
+    @State private var choosingLogo = false
 
     private var valid: Bool {
         !title.trimmingCharacters(in: .whitespaces).isEmpty
@@ -281,12 +293,16 @@ struct StationEditor: View {
                     }
                 }
                 Section {
+                    Button { choosingLogo = true } label: {
+                        Label("Chercher un logo…", systemImage: "magnifyingglass")
+                    }
+                    .disabled(title.trimmingCharacters(in: .whitespaces).isEmpty)
                     TextField("Adresse du logo (https://…)", text: $image)
                         .keyboardType(.URL).textInputAutocapitalization(.never).autocorrectionDisabled()
                 } header: {
                     Text("Logo")
                 } footer: {
-                    Text("Facultatif. Sans logo, Player affiche les initiales de la radio.")
+                    Text("Facultatif : cherche‑le en ligne, prends une image de ta photothèque ou de Fichiers, ou colle son adresse. Sans logo, Player affiche les initiales de la radio.")
                 }
             }
             .navigationTitle(original == nil ? "Nouvelle radio" : "Modifier")
@@ -305,6 +321,9 @@ struct StationEditor: View {
                     }
                     .disabled(!valid)
                 }
+            }
+            .sheet(isPresented: $choosingLogo) {
+                RadioLogoPicker(station: Station(title: title, url: url, group: group, style: style, image: image)) { image = $0 ?? "" }
             }
             .onAppear {
                 guard let o = original else { return }
