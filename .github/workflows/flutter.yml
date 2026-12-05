@@ -1,6 +1,6 @@
-# Compile Player pour Android (APK) et Windows (zip) sur les serveurs de GitHub,
-# puis publie les deux fichiers dans la version bêta « Android et Windows ».
-name: Android et Windows
+# Compile Player pour Android (APK), Windows (zip) et Linux (.deb, AppImage) sur les
+# serveurs de GitHub, puis publie les fichiers dans la version bêta « Android, Windows et Linux ».
+name: Android, Windows et Linux
 
 on:
   push:
@@ -96,8 +96,53 @@ jobs:
             flutter/Player-Windows.zip
             flutter/Player-Windows-Store.msix
 
+  linux:
+    # Ubuntu 22.04 : les paquets fonctionnent ainsi sur les distributions un peu plus anciennes
+    # (Debian 12, Mint 21, Zorin 17) comme sur les récentes.
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Outils de compilation Linux
+        working-directory: .
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev \
+            libstdc++-12-dev libmpv-dev mpv libsecret-1-dev imagemagick file
+      - name: Créer les dossiers de la plateforme
+        run: |
+          flutter create --org net.utopiaz --project-name player --platforms linux .
+          rm -rf test
+          # Nom de la fenêtre
+          sed -i 's/"player")/"Player")/g' linux/runner/my_application.cc
+          grep -n "Player" linux/runner/my_application.cc
+      - run: flutter pub get
+      - run: flutter build linux --release
+      - name: Outils AppImage
+        working-directory: .
+        run: |
+          mkdir -p /tmp/appimage-tools && cd /tmp/appimage-tools
+          curl -fsSL -o linuxdeploy https://github.com/linuxdeploy/linuxdeploy/releases/download/continuous/linuxdeploy-x86_64.AppImage
+          curl -fsSL -o appimagetool https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage
+          chmod +x linuxdeploy appimagetool
+      - name: Paquets .deb, AppImage et archive
+        run: |
+          VERSION=$(grep '^version:' pubspec.yaml | sed 's/version: *//; s/+.*//') bash packaging/linux/package.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Player-Linux
+          path: |
+            flutter/Player-Linux-amd64.deb
+            flutter/Player-Linux-x86_64.AppImage
+            flutter/Player-Linux-x86_64.tar.gz
+
   release:
-    needs: [android, windows]
+    needs: [android, windows, linux]
+    # On ne publie que depuis main (les essais sur une autre branche s'arrêtent à la compilation).
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -110,15 +155,18 @@ jobs:
       - uses: softprops/action-gh-release@v2
         with:
           tag_name: android-windows-beta
-          name: Player pour Android et Windows (bêta)
+          name: Player pour Android, Windows et Linux (bêta)
           prerelease: true
           make_latest: false
           files: |
             dist/Player-Android.apk
             dist/Player-Windows.zip
             dist/Player-Windows-Store.msix
+            dist/Player-Linux-amd64.deb
+            dist/Player-Linux-x86_64.AppImage
+            dist/Player-Linux-x86_64.tar.gz
           body: |
-            Version bêta de Player pour **Android** et **Windows 11** : radios, albums (dossiers et Nextcloud en direct) et podcasts.
+            Version bêta de Player pour **Android**, **Windows 11** et **Linux** : radios, albums (dossiers et Nextcloud en direct) et podcasts.
             Ces fichiers sont recompilés automatiquement à chaque évolution du code.
 
             **Android** : télécharge `Player-Android.apk` sur ton téléphone et ouvre‑le. Android demande d'autoriser l'installation d'applications depuis ton navigateur ou ton gestionnaire de fichiers : accepte pour cette fois.
@@ -126,5 +174,9 @@ jobs:
             **Windows** : télécharge `Player-Windows.zip`, décompresse‑le où tu veux, puis lance `player.exe`. Windows SmartScreen peut afficher « Windows a protégé votre ordinateur » : clique sur **Informations complémentaires**, puis **Exécuter quand même**.
 
             `Player-Windows-Store.msix` est le paquet préparé pour le Microsoft Store : il ne s'installe pas tel quel, il est destiné à l'Espace partenaires.
+
+            **Linux, Debian et dérivées (Ubuntu, Mint, Zorin, Pop!_OS…)** : télécharge `Player-Linux-amd64.deb` et ouvre‑le (double‑clic), ou dans un terminal : `sudo apt install ./Player-Linux-amd64.deb`. Player apparaît ensuite dans le menu des applications.
+
+            **Linux, autres distributions (Fedora, Arch, openSUSE…)** : télécharge `Player-Linux-x86_64.AppImage`, rends‑le exécutable (clic droit > Propriétés > Autoriser l'exécution, ou `chmod +x Player-Linux-x86_64.AppImage`) puis lance‑le. `Player-Linux-x86_64.tar.gz` est le dossier brut de l'app (il faut alors installer mpv soi‑même).
 
             Un bug, une idée ? Raconte‑le dans les [issues](https://github.com/olivier-utopiaz/player/issues).

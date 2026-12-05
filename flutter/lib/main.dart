@@ -1,4 +1,4 @@
-// Player pour Android et Windows : radios et podcasts.
+// Player pour Android, Windows et Linux : radios, albums et podcasts.
 // Logiciel libre sous licence GNU GPL v3, créé par Olivier avec Claude (Anthropic).
 
 import 'dart:async';
@@ -7,6 +7,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:just_audio_background/just_audio_background.dart';
+import 'package:just_audio_media_kit/just_audio_media_kit.dart';
 
 import 'alarm.dart';
 import 'folders.dart';
@@ -22,6 +23,8 @@ import 'ui.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // Linux : la lecture passe par mpv (media_kit). Windows garde son moteur actuel.
+  if (Platform.isLinux) JustAudioMediaKit.ensureInitialized(linux: true, windows: false);
   if (Platform.isAndroid) {
     // Lecture en arrière-plan, notification et écran verrouillé.
     await JustAudioBackground.init(

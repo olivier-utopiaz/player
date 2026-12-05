@@ -1,5 +1,5 @@
 // Les radios et les podcasts de l'utilisateur, enregistrés dans un dossier « Player »
-// (Documents sur Windows, dossier de l'app sur Android), aux mêmes formats que Player Mac.
+// (Documents sur Windows et Linux, dossier de l'app sur Android), aux mêmes formats que Player Mac.
 
 import 'dart:convert';
 import 'dart:io';
@@ -19,9 +19,24 @@ late Directory dataFolder;
 
 Future<void> initStorage() async {
   prefs = await SharedPreferences.getInstance();
-  final docs = await getApplicationDocumentsDirectory();
+  final docs = await _documentsFolder();
   dataFolder = Directory('${docs.path}${Platform.pathSeparator}Player');
   await dataFolder.create(recursive: true);
+}
+
+/// Le dossier Documents ; sous Linux, il peut manquer (pas de dossier XDG « Documents ») :
+/// on se rabat alors sur ~/Documents s'il existe, sinon sur ~/.local/share.
+Future<Directory> _documentsFolder() async {
+  try {
+    return await getApplicationDocumentsDirectory();
+  } catch (_) {
+    if (!Platform.isLinux) rethrow;
+    final home = Platform.environment['HOME'];
+    if (home != null && Directory('$home/Documents').existsSync()) {
+      return Directory('$home/Documents');
+    }
+    return getApplicationSupportDirectory();
+  }
 }
 
 final stations = StationStore();

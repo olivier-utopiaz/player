@@ -1,5 +1,5 @@
 // Alertes du système : un artiste suivi passe à la radio, un nouvel épisode est sorti,
-// un enregistrement programmé commence. Sur Android et Windows.
+// un enregistrement programmé commence. Sur Android, Windows et Linux.
 
 import 'dart:io';
 
@@ -16,7 +16,7 @@ class Notifier {
   void Function(String payload)? onOpen;
 
   Future<void> init() async {
-    if (_ready || !(Platform.isAndroid || Platform.isWindows)) return;
+    if (_ready || !(Platform.isAndroid || Platform.isWindows || Platform.isLinux)) return;
     try {
       await _n.initialize(
         const InitializationSettings(
@@ -26,6 +26,7 @@ class Notifier {
             appUserModelId: 'Utopiaz.Player',
             guid: '7d3a0a8e-5c55-4b8e-9a51-3e2f0d6b9c41',
           ),
+          linux: LinuxInitializationSettings(defaultActionName: 'Ouvrir'),
         ),
         onDidReceiveNotificationResponse: (r) {
           final p = r.payload;
@@ -56,6 +57,7 @@ class Notifier {
           android: AndroidNotificationDetails('player-alertes', 'Alertes',
               channelDescription: 'Artistes suivis, nouveaux épisodes, enregistrements', importance: Importance.high, priority: Priority.high),
           windows: WindowsNotificationDetails(),
+          linux: LinuxNotificationDetails(),
         ),
         payload: payload,
       );

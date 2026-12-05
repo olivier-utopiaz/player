@@ -1,5 +1,5 @@
 name: player
-description: "Player : radios, albums et podcasts, pour Android et Windows."
+description: "Player : radios, albums et podcasts, pour Android, Windows et Linux."
 publish_to: 'none'
 version: 0.3.1+4
 
@@ -14,6 +14,9 @@ dependencies:
   just_audio: ^0.10.0
   just_audio_background: ^0.0.1-beta.15
   just_audio_windows: any
+  # Linux : lecture par mpv (media_kit), branchée sur just_audio.
+  just_audio_media_kit: any
+  media_kit_libs_linux: any
   http: ^1.2.0
   xml: ^6.5.0
   path_provider: ^2.1.0

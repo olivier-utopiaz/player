@@ -68,7 +68,7 @@ class NowPlayingPage extends StatelessWidget {
                               c.kind == MediaKind.radio ? _LiveBar(program: player.program) : const _ScrubBar(),
                               const SizedBox(height: 14),
                               _controls(c),
-                              if (Platform.isWindows) ...[const SizedBox(height: 14), _volume()],
+                              if (Platform.isWindows || Platform.isLinux) ...[const SizedBox(height: 14), _volume()],
                               const SizedBox(height: 16),
                               _bottomBar(context, c),
                               const SizedBox(height: 8),
@@ -222,7 +222,7 @@ class NowPlayingPage extends StatelessWidget {
     ]);
   }
 
-  /// Volume de Player (Windows) ; sur Android, ce sont les boutons du téléphone.
+  /// Volume de Player (Windows, Linux) ; sur Android, ce sont les boutons du téléphone.
   Widget _volume() => Row(children: [
         const Icon(Icons.volume_mute, size: 18, color: Colors.white60),
         Expanded(
