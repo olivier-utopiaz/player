@@ -70,7 +70,7 @@ class NowPlayingPage extends StatelessWidget {
                       ? const Center(child: Text('Choisis une radio, un album ou un podcast pour commencer.'))
                       : LayoutBuilder(builder: (context, box) {
                           // Grand écran (ordinateur) : pochette à gauche, commandes à droite.
-                          final wide = box.maxWidth >= 820 && box.maxWidth > box.maxHeight * 1.05;
+                          final wide = box.maxWidth >= 680 && box.maxWidth > box.maxHeight * 1.1;
                           return wide ? _wideLayout(context, box, c) : _narrowLayout(context, box, c);
                         }),
                 ),
