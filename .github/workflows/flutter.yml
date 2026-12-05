@@ -122,9 +122,8 @@ jobs:
         run: |
           flutter create --org net.utopiaz --project-name player --platforms linux .
           rm -rf test
-          # Nom de la fenêtre
-          sed -i 's/"player")/"Player")/g' linux/runner/my_application.cc
-          grep -n "Player" linux/runner/my_application.cc
+          # La fenêtre (taille, barre de titre, icône) vient du dépôt : flutter create ne la remplace pas.
+          grep -q "gtk_header_bar_new" linux/runner/my_application.cc
       - run: flutter pub get --enforce-lockfile
       - run: flutter build linux --release
       - name: Outils AppImage

@@ -68,13 +68,43 @@ class PlayerApp extends StatelessWidget {
 
   static const accent = Color(0xFFD61A3C);
 
+  /// Thème commun, clair ou sombre selon le système : coins arrondis, barres discrètes,
+  /// transitions en fondu sur ordinateur.
+  static ThemeData _theme(Brightness b) {
+    final scheme = ColorScheme.fromSeed(seedColor: accent, brightness: b);
+    return ThemeData(
+      colorScheme: scheme,
+      useMaterial3: true,
+      visualDensity: VisualDensity.standard,
+      appBarTheme: AppBarTheme(backgroundColor: scheme.surface, scrolledUnderElevation: 0, centerTitle: false),
+      listTileTheme: ListTileThemeData(shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
+      cardTheme: CardThemeData(
+        elevation: 0,
+        color: scheme.surfaceContainerLow,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      ),
+      navigationRailTheme: NavigationRailThemeData(
+        indicatorColor: scheme.primaryContainer,
+        selectedIconTheme: IconThemeData(color: scheme.onPrimaryContainer),
+        selectedLabelTextStyle: TextStyle(color: scheme.onSurface, fontWeight: FontWeight.w600, fontSize: 12),
+        unselectedLabelTextStyle: TextStyle(color: scheme.onSurfaceVariant, fontSize: 12),
+      ),
+      sliderTheme: const SliderThemeData(trackHeight: 4, thumbShape: RoundSliderThumbShape(enabledThumbRadius: 7)),
+      scrollbarTheme: const ScrollbarThemeData(radius: Radius.circular(8), thickness: WidgetStatePropertyAll(6)),
+      pageTransitionsTheme: const PageTransitionsTheme(builders: {
+        TargetPlatform.linux: FadeForwardsPageTransitionsBuilder(),
+        TargetPlatform.windows: FadeForwardsPageTransitionsBuilder(),
+      }),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
       title: 'Player',
       debugShowCheckedModeBanner: false,
-      theme: ThemeData(colorSchemeSeed: accent, useMaterial3: true),
-      darkTheme: ThemeData(colorSchemeSeed: accent, brightness: Brightness.dark, useMaterial3: true),
+      theme: _theme(Brightness.light),
+      darkTheme: _theme(Brightness.dark),
       locale: const Locale('fr'),
       supportedLocales: const [Locale('fr'), Locale('en')],
       localizationsDelegates: const [

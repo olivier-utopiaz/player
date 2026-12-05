@@ -16,3 +16,8 @@ android/app/src/main/*
 !android/app/src/main/AndroidManifest.xml
 *.iml
 .idea/
+# Linux : seule la fenêtre (my_application.cc) est gardée, le reste est recréé par « flutter create »
+linux/*
+!linux/runner/
+linux/runner/*
+!linux/runner/my_application.cc

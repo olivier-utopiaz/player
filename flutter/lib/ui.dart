@@ -175,21 +175,52 @@ class _HomeState extends State<Home> {
       final wide = box.maxWidth >= 720;
       final body = IndexedStack(index: _tab, children: pages);
       if (wide) {
+        // Ordinateur : barre latérale sur un fond teinté, contenu dans un panneau arrondi,
+        // mini lecteur flottant en bas.
+        final scheme = Theme.of(context).colorScheme;
         return Scaffold(
+          backgroundColor: scheme.surfaceContainer,
           body: Row(children: [
             NavigationRail(
+              backgroundColor: Colors.transparent,
               selectedIndex: _tab,
               onDestinationSelected: (i) => setState(() => _tab = i),
               labelType: NavigationRailLabelType.all,
+              minWidth: 88,
+              groupAlignment: -0.9,
+              leading: Padding(
+                padding: const EdgeInsets.only(top: 12, bottom: 20),
+                child: Container(
+                  width: 44,
+                  height: 44,
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(12),
+                    gradient: LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [scheme.primary, Color.lerp(scheme.primary, Colors.black, 0.35)!],
+                    ),
+                    boxShadow: [BoxShadow(color: scheme.primary.withValues(alpha: 0.35), blurRadius: 10, offset: const Offset(0, 4))],
+                  ),
+                  child: const Icon(Icons.graphic_eq_rounded, color: Colors.white, size: 26),
+                ),
+              ),
               destinations: [
                 for (final d in _destinations)
                   NavigationRailDestination(icon: Icon(d.$1), selectedIcon: Icon(d.$2), label: Text(d.$3)),
               ],
             ),
-            const VerticalDivider(width: 1),
-            Expanded(child: body),
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(0, 8, 8, 0),
+                child: ClipRRect(
+                  borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+                  child: Material(color: scheme.surface, child: body),
+                ),
+              ),
+            ),
           ]),
-          bottomNavigationBar: const MiniPlayer(),
+          bottomNavigationBar: const MiniPlayer(floating: true),
         );
       }
       return Scaffold(
@@ -212,7 +243,10 @@ class _HomeState extends State<Home> {
 // MARK: Mini lecteur
 
 class MiniPlayer extends StatelessWidget {
-  const MiniPlayer({super.key});
+  const MiniPlayer({super.key, this.floating = false});
+
+  /// Sur ordinateur : carte arrondie et ombrée, avec le volume.
+  final bool floating;
 
   @override
   Widget build(BuildContext context) {
@@ -223,8 +257,13 @@ class MiniPlayer extends StatelessWidget {
         if (c == null) return const SizedBox.shrink();
         final t = player.track;
         final episode = c.kind == MediaKind.episode;
-        return Material(
-          color: Theme.of(context).colorScheme.surfaceContainerHigh,
+        final scheme = Theme.of(context).colorScheme;
+        final card = Material(
+          color: floating ? scheme.surfaceContainerLowest : scheme.surfaceContainerHigh,
+          elevation: floating ? 4 : 0,
+          shadowColor: Colors.black38,
+          borderRadius: floating ? BorderRadius.circular(16) : null,
+          clipBehavior: floating ? Clip.antiAlias : Clip.none,
           child: InkWell(
             onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const NowPlayingPage(), fullscreenDialog: true)),
             child: Column(mainAxisSize: MainAxisSize.min, children: [
@@ -265,10 +304,30 @@ class MiniPlayer extends StatelessWidget {
                     icon: Icon(episode ? Icons.forward_30 : Icons.skip_next_rounded),
                     onPressed: () => episode ? player.skip(30) : player.next(),
                   ),
+                  if (floating && (Platform.isLinux || Platform.isWindows)) ...[
+                    const SizedBox(width: 8),
+                    Icon(Icons.volume_down_rounded, size: 20, color: scheme.onSurfaceVariant),
+                    SizedBox(
+                      width: 130,
+                      child: Slider(value: player.volume, onChanged: player.setVolume),
+                    ),
+                  ],
+                  if (floating)
+                    IconButton(
+                      tooltip: 'Grand lecteur',
+                      icon: const Icon(Icons.open_in_full_rounded, size: 20),
+                      onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const NowPlayingPage(), fullscreenDialog: true)),
+                    ),
                 ]),
               ),
             ]),
           ),
+        );
+        if (!floating) return card;
+        return Container(
+          color: scheme.surfaceContainer,
+          padding: const EdgeInsets.fromLTRB(88, 8, 8, 8),
+          child: card,
         );
       },
     );

@@ -2,6 +2,7 @@
 // et restant, EN DIRECT pour les radios, vitesse, minuteur, réveil, file d'attente.
 
 import 'dart:io';
+import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 
@@ -34,49 +35,58 @@ class NowPlayingPage extends StatelessWidget {
             body: AnimatedContainer(
               duration: const Duration(milliseconds: 600),
               decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [top, bottom])),
-              child: SafeArea(
-                child: c == null
-                    ? const Center(child: Text('Choisis une radio, un album ou un podcast pour commencer.'))
-                    : LayoutBuilder(builder: (context, box) {
-                        // Largeur utile fixe, centrée : rien ne déborde, même sur un grand écran Windows.
-                        final width = (box.maxWidth - 64).clamp(200.0, 460.0);
-                        return Center(
-                          child: SizedBox(
-                            width: width,
-                            child: Column(children: [
-                              Align(
-                                alignment: Alignment.centerLeft,
-                                child: IconButton(
-                                    tooltip: 'Fermer',
-                                    icon: const Icon(Icons.keyboard_arrow_down, size: 30),
-                                    onPressed: () => Navigator.pop(context)),
-                              ),
-                              const Spacer(),
-                              _artwork(width, c),
-                              const Spacer(),
-                              _titles(context, c),
-                              if (player.error != null)
-                                Padding(
-                                  padding: const EdgeInsets.only(top: 6),
-                                  child: Text(player.error!, style: const TextStyle(color: Colors.white70, fontSize: 13)),
-                                ),
-                              if (c.kind == MediaKind.episode && player.chapters.isNotEmpty) ...[
-                                const SizedBox(height: 12),
-                                const _ChapterLine(),
-                              ],
-                              const SizedBox(height: 18),
-                              c.kind == MediaKind.radio ? _LiveBar(program: player.program) : const _ScrubBar(),
-                              const SizedBox(height: 14),
-                              _controls(c),
-                              if (Platform.isWindows || Platform.isLinux) ...[const SizedBox(height: 14), _volume()],
-                              const SizedBox(height: 16),
-                              _bottomBar(context, c),
-                              const SizedBox(height: 8),
-                            ]),
+              child: Stack(children: [
+                // Halo de la pochette, très flou, derrière tout le lecteur.
+                if (c != null)
+                  Positioned.fill(
+                    child: IgnorePointer(
+                      child: Opacity(
+                        opacity: 0.35,
+                        child: ImageFiltered(
+                          imageFilter: ui.ImageFilter.blur(sigmaX: 90, sigmaY: 90, tileMode: TileMode.decal),
+                          child: FittedBox(
+                            fit: BoxFit.cover,
+                            clipBehavior: Clip.hardEdge,
+                            child: Art(url: player.coverUrl, label: c.title, size: 300, radius: 0),
                           ),
-                        );
-                      }),
-              ),
+                        ),
+                      ),
+                    ),
+                  ),
+                if (c != null)
+                  Positioned.fill(
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: [Colors.black.withValues(alpha: 0.15), Colors.black.withValues(alpha: 0.55)],
+                        ),
+                      ),
+                    ),
+                  ),
+                SafeArea(
+                  child: c == null
+                      ? const Center(child: Text('Choisis une radio, un album ou un podcast pour commencer.'))
+                      : LayoutBuilder(builder: (context, box) {
+                          // Grand écran (ordinateur) : pochette à gauche, commandes à droite.
+                          final wide = box.maxWidth >= 820 && box.maxWidth > box.maxHeight * 1.05;
+                          return wide ? _wideLayout(context, box, c) : _narrowLayout(context, box, c);
+                        }),
+                ),
+                Positioned(
+                  top: 8,
+                  left: 8,
+                  child: SafeArea(
+                    child: IconButton(
+                      tooltip: 'Fermer',
+                      color: Colors.white,
+                      icon: const Icon(Icons.keyboard_arrow_down, size: 30),
+                      onPressed: () => Navigator.pop(context),
+                    ),
+                  ),
+                ),
+              ]),
             ),
           ),
         );
@@ -84,9 +94,75 @@ class NowPlayingPage extends StatelessWidget {
     );
   }
 
+  /// Téléphone ou fenêtre étroite : une colonne, la pochette prend la place qui reste.
+  Widget _narrowLayout(BuildContext context, BoxConstraints box, Media c) {
+    final width = (box.maxWidth - 48).clamp(200.0, 460.0);
+    return Center(
+      child: SizedBox(
+        width: width,
+        child: Column(children: [
+          const SizedBox(height: 56),
+          Expanded(
+            child: LayoutBuilder(
+              builder: (context, b) => Center(child: _artwork((b.maxWidth < b.maxHeight ? b.maxWidth : b.maxHeight) - 8, c)),
+            ),
+          ),
+          const SizedBox(height: 20),
+          ..._panel(context, c),
+          const SizedBox(height: 8),
+        ]),
+      ),
+    );
+  }
+
+  /// Ordinateur : pochette à gauche, titres et commandes à droite, tout tient dans la fenêtre.
+  Widget _wideLayout(BuildContext context, BoxConstraints box, Media c) {
+    final panel = (box.maxWidth * 0.36).clamp(340.0, 460.0);
+    var art = box.maxHeight - 120;
+    final room = box.maxWidth - panel - 64 - 56;
+    if (art > room) art = room;
+    if (art > 600) art = 600;
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 32),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          _artwork(art, c),
+          const SizedBox(width: 56),
+          SizedBox(
+            width: panel,
+            child: SingleChildScrollView(
+              child: Column(mainAxisSize: MainAxisSize.min, children: _panel(context, c)),
+            ),
+          ),
+        ]),
+      ),
+    );
+  }
+
+  List<Widget> _panel(BuildContext context, Media c) => [
+        _titles(context, c),
+        if (player.error != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: Text(player.error!, style: const TextStyle(color: Colors.white70, fontSize: 13)),
+          ),
+        if (c.kind == MediaKind.episode && player.chapters.isNotEmpty) ...[
+          const SizedBox(height: 12),
+          const _ChapterLine(),
+        ],
+        const SizedBox(height: 18),
+        c.kind == MediaKind.radio ? _LiveBar(program: player.program) : const _ScrubBar(),
+        const SizedBox(height: 14),
+        _controls(c),
+        if (Platform.isWindows || Platform.isLinux) ...[const SizedBox(height: 14), _volume()],
+        const SizedBox(height: 16),
+        _bottomBar(context, c),
+      ];
+
   /// Grande quand ça joue, plus petite en pause, comme dans Musique.
   Widget _artwork(double width, Media c) {
-    final side = player.isPlaying ? width : width * 0.78;
+    if (width < 80) width = 80;
+    final side = player.isPlaying ? width : width * 0.82;
     return SizedBox(
       width: width,
       height: width,
@@ -202,12 +278,20 @@ class NowPlayingPage extends StatelessWidget {
       Expanded(
         child: player.isLoading
             ? const Center(child: SizedBox(width: 44, height: 44, child: CircularProgressIndicator(color: Colors.white)))
-            : IconButton(
-                iconSize: 64,
-                color: Colors.white,
-                tooltip: player.isPlaying ? 'Pause' : 'Écouter',
-                icon: Icon(playIcon),
-                onPressed: player.toggle,
+            : Center(
+                child: IconButton.filled(
+                  iconSize: 44,
+                  style: IconButton.styleFrom(
+                    backgroundColor: Colors.white,
+                    foregroundColor: Colors.black87,
+                    fixedSize: const Size(72, 72),
+                    elevation: 6,
+                    shadowColor: Colors.black54,
+                  ),
+                  tooltip: player.isPlaying ? 'Pause' : 'Écouter',
+                  icon: Icon(playIcon),
+                  onPressed: player.toggle,
+                ),
               ),
       ),
       Expanded(
