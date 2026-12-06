@@ -105,14 +105,15 @@ struct SavedAlbumsView: View {
     var body: some View {
         let localSaved = filter.apply(local.albums.filter { local.isSaved($0) })
         let plexSaved = filter.apply(plex.saved)
+        let subsonicSaved = filter.apply(SubsonicLibrary.shared.saved)
         let genres = AlbumFilter.genres(local: local.albums.filter { local.isSaved($0) }, plex: plex.saved)
         ScrollView {
             VStack(alignment: .leading, spacing: 10) {
-                if local.saved.isEmpty && plex.saved.isEmpty {
+                if local.saved.isEmpty && plex.saved.isEmpty && SubsonicLibrary.shared.saved.isEmpty {
                     Notice(text: "Ta bibliothèque est vide. Ouvre un album (serveur de musique ou Plex) et clique sur le cœur pour l'ajouter ici. Les albums du serveur sont alors copiés pour s'écouter même quand il est éteint.",
                            symbol: "heart")
                 } else {
-                    AlbumFilterBar(filter: $filter, genres: genres, count: localSaved.count + plexSaved.count)
+                    AlbumFilterBar(filter: $filter, genres: genres, count: localSaved.count + plexSaved.count + subsonicSaved.count)
                     if !local.offlineMessage.isEmpty {
                         Label(local.offlineMessage, systemImage: "externaldrive.badge.exclamationmark")
                             .font(.callout).foregroundStyle(.orange)
@@ -128,6 +129,12 @@ struct SavedAlbumsView: View {
                     SectionTitle(text: "Plex", big: true)
                     LazyVGrid(columns: albumColumns, alignment: .leading, spacing: 22) {
                         ForEach(plexSaved) { PlexAlbumTile(album: $0) }
+                    }
+                }
+                if !subsonicSaved.isEmpty {
+                    SectionTitle(text: SubsonicLibrary.shared.displayName, big: true)
+                    LazyVGrid(columns: albumColumns, alignment: .leading, spacing: 22) {
+                        ForEach(subsonicSaved) { SubsonicAlbumTile(album: $0) }
                     }
                 }
             }
@@ -365,6 +372,9 @@ struct AlbumSheet: View {
     let play: (Int, Bool) -> Void
     let setCover: (String?) -> Void
     var items: [MediaItem] = []
+    /// Page de l'album chez le disquaire (Bandcamp), pour l'acheter ou soutenir l'artiste.
+    var storeLink: URL? = nil
+    @Environment(\.openURL) private var openURL
     @ViewState var chooseCover = false
     @ViewState var tab = 0
     @ObservedObject var facts = AlbumFactsStore.shared
@@ -401,6 +411,10 @@ struct AlbumSheet: View {
                             Label(saved ? "Dans ma bibliothèque" : "Ajouter à ma bibliothèque", systemImage: saved ? "heart.fill" : "heart")
                         }
                         Button { chooseCover = true } label: { Label("Pochette…", systemImage: "photo") }
+                        if let storeLink {
+                            Button { openURL(storeLink) } label: { Label("Bandcamp", systemImage: "bag") }
+                                .help("Ouvrir la page de l'album sur Bandcamp")
+                        }
                     }
                     .controlSize(.large).disabled(rows.isEmpty).padding(.top, 8)
                 }

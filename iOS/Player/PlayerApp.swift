@@ -35,6 +35,7 @@ struct PlayerApp: App {
                     Task { await podcasts.load() }
                     // Index construit une seule fois ; ensuite, mise à jour à la demande (menu •••).
                     if !folders.isEmpty, folders.albums.isEmpty { Task { await folders.scan() } }
+                    Task { await SubsonicLibrary.shared.start() }
                     await plex.start()
                 }
                 .onChange(of: scenePhase) { _, phase in

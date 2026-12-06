@@ -36,6 +36,12 @@ struct HelpView: View {
         Topic(symbol: "play.square.stack", title: "Albums Plex", lines: [
             "Rubrique « Plex », puis « Se connecter à Plex » : une page Plex s'ouvre, valide la connexion. Aucun mot de passe n'est gardé, le jeton est rangé dans le trousseau macOS."
         ]),
+        Topic(symbol: "bag", title: "Bandcamp et serveurs Subsonic", lines: [
+            "Rubrique « Bandcamp » : sur bandcamp.com, ouvre Réglages › Fan › Subsonic et crée un identifiant (différent de ton mot de passe Bandcamp), puis colle-le dans Player. Tes albums achetés et tes playlists apparaissent.",
+            "Le même écran marche avec Navidrome, Gonic ou tout serveur Subsonic : choisis « Autre serveur » et donne son adresse.",
+            "Bandcamp ne permet pas d'acheter depuis une autre app : le bouton « Bandcamp » d'un album ouvre sa page sur le site, pour l'acheter ou soutenir l'artiste.",
+            "Le mot de passe est rangé dans le trousseau macOS. L'accès Subsonic de Bandcamp est en bêta : une grosse collection peut être lente à charger."
+        ]),
         Topic(symbol: "heart", title: "Ma bibliothèque", lines: [
             "Ouvre un album et clique sur « Ajouter à ma bibliothèque », ou utilise le cœur dans le grand lecteur.",
             "La rubrique « Ma bibliothèque » regroupe tes albums préférés, du serveur comme de Plex.",

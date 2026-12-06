@@ -10,8 +10,10 @@ struct SettingsView: View {
     @EnvironmentObject private var podcasts: PodcastStore
     @AppStorage("episode-alerts") private var episodeAlerts = true
     @AppStorage("replaygain") private var replayGain = true
+    @AppStorage("lyrics-online") private var lyricsOnline = true
     @State private var showAlarm = false
     @ObservedObject private var alarm = AlarmClock.shared
+    @ObservedObject private var equalizer = Equalizer.shared
     @Environment(\.dismiss) private var dismiss
     @State private var language = AppLanguage.saved
     private let languageAtLaunch = AppLanguage.saved
@@ -19,6 +21,11 @@ struct SettingsView: View {
     private var version: String {
         let v = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "?"
         return String(localized: "\(v) bêta")
+    }
+
+    private var equalizerStatus: Text {
+        guard equalizer.enabled else { return Text("Désactivé") }
+        return equalizer.preset.map { Text($0.name) } ?? Text("Personnalisé")
     }
 
     var body: some View {
@@ -74,6 +81,8 @@ struct SettingsView: View {
                     }
                 }
 
+                SubsonicSettingsSection()
+
                 Section {
                     LabeledContent("Place utilisée", value: ByteCountFormatter.string(fromByteCount: downloads.totalSize, countStyle: .file))
                     if !downloads.files.isEmpty {
@@ -97,13 +106,37 @@ struct SettingsView: View {
                 }
 
                 Section {
+                    NavigationLink {
+                        Form {
+                            Section {
+                                EqualizerView()
+                            } footer: {
+                                Text("S'applique aux albums, aux podcasts et à la plupart des radios. Certaines radios (flux HLS) ne laissent pas modifier leur son.")
+                            }
+                        }
+                        .navigationTitle("Égaliseur")
+                    } label: {
+                        LabeledContent {
+                            equalizerStatus
+                        } label: {
+                            Label("Égaliseur", systemImage: "slider.vertical.3")
+                        }
+                    }
+                } header: {
+                    Text("Son")
+                }
+
+                Section {
                     Toggle(isOn: Binding(get: { replayGain }, set: { replayGain = $0 })) {
                         Label("Volume harmonisé", systemImage: "speaker.wave.2")
+                    }
+                    Toggle(isOn: $lyricsOnline) {
+                        Label("Paroles sur internet (LRCLIB)", systemImage: "quote.bubble")
                     }
                 } header: {
                     Text("Albums")
                 } footer: {
-                    Text("Utilise les réglages ReplayGain de tes fichiers, quand ils en ont, pour que tous les albums sonnent au même volume. Les morceaux d'un album s'enchaînent sans blanc.")
+                    Text("Utilise les réglages ReplayGain de tes fichiers, quand ils en ont, pour que tous les albums sonnent au même volume. Les morceaux d'un album s'enchaînent sans blanc. Les paroles viennent d'abord d'un fichier .lrc du même nom que le morceau, puis du fichier lui-même, puis de LRCLIB : seuls l'artiste, l'album, le titre et la durée sont envoyés.")
                 }
 
                 Section {

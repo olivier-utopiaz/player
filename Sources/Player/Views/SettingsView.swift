@@ -5,6 +5,7 @@ struct SettingsView: View {
         TabView {
             AppearanceSettings().tabItem { Label("Général", systemImage: "slider.horizontal.3") }
             LibrarySettings().tabItem { Label("Bibliothèque", systemImage: "music.note.house") }
+            SoundSettings().tabItem { Label("Son", systemImage: "slider.vertical.3") }
         }
         .frame(width: 600, height: 560)
     }
@@ -14,6 +15,7 @@ struct AppearanceSettings: View {
     @EnvironmentObject private var settings: AppSettings
     @AppStorage("replaygain") private var replayGain = true
     @AppStorage("episode-alerts") private var episodeAlerts = true
+    @AppStorage("lyrics-online") private var lyricsOnline = true
     @ViewState var confirmReset = false
 
     var body: some View {
@@ -44,7 +46,8 @@ struct AppearanceSettings: View {
             Section("Albums et podcasts") {
                 Toggle("Volume harmonisé (ReplayGain)", isOn: $replayGain)
                 Toggle("Alerte à chaque nouvel épisode de podcast", isOn: $episodeAlerts)
-                Text("Les morceaux d'un album s'enchaînent sans blanc. La vitesse, les silences raccourcis et la voix renforcée se règlent depuis le bouton de vitesse du lecteur, pendant un épisode.")
+                Toggle("Chercher les paroles sur internet (LRCLIB)", isOn: $lyricsOnline)
+                Text("Les morceaux d'un album s'enchaînent sans blanc. Les paroles (bouton bulle du grand lecteur) viennent d'abord d'un fichier .lrc du même nom que le morceau, puis du fichier lui-même, puis de LRCLIB : seuls l'artiste, l'album, le titre et la durée sont envoyés. La vitesse, les silences raccourcis et la voix renforcée se règlent depuis le bouton de vitesse du lecteur, pendant un épisode.")
                     .font(.caption).foregroundStyle(.secondary)
             }
             Section("Ton écoute") {
@@ -63,6 +66,22 @@ struct AppearanceSettings: View {
         .confirmationDialog("Remettre ton temps d'écoute à zéro ?", isPresented: $confirmReset) {
             Button("Remettre à zéro", role: .destructive) { ListeningStats.shared.reset() }
         }
+    }
+}
+
+struct SoundSettings: View {
+    var body: some View {
+        Form {
+            Section {
+                EqualizerView()
+            } header: {
+                Text("Égaliseur")
+            } footer: {
+                Text("S'applique aux albums, aux podcasts et à la plupart des radios. Certaines radios (flux HLS) ne laissent pas modifier leur son. Le mode simple règle graves, médiums et aigus ; le mode 10 bandes, chaque fréquence.")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+        }
+        .formStyle(.grouped)
     }
 }
 
@@ -131,6 +150,7 @@ struct LibrarySettings: View {
                     Text("Connexion en cours…").foregroundStyle(.secondary)
                 }
             }
+            SubsonicSettingsSection()
             Section("Fichiers") {
                 Button { NSWorkspace.shared.open(Paths.radios) } label: { Label("Ouvrir le dossier des radios", systemImage: "radio") }
                 Button { NSWorkspace.shared.activateFileViewerSelecting([PodcastStore.opml]) } label: {

@@ -1,7 +1,8 @@
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// Albums : tes dossiers de musique (iCloud Drive, Nextcloud, kDrive, Google Drive, OneDrive…) et ton serveur Plex.
+/// Albums : tes dossiers de musique (iCloud Drive, Nextcloud, kDrive, Google Drive, OneDrive…), ton serveur Plex
+/// et ta collection Bandcamp (ou un serveur Subsonic).
 struct AlbumsView: View {
     @AppStorage("albums-source") private var source = "dossiers"
 
@@ -11,14 +12,21 @@ struct AlbumsView: View {
                 Picker("Source", selection: $source) {
                     Text("Mes dossiers").tag("dossiers")
                     Text("Plex").tag("plex")
+                    Text("Bandcamp").tag("subsonic")
                 }
                 .pickerStyle(.segmented)
                 .padding(.horizontal)
                 .padding(.bottom, 8)
-                if source == "plex" { PlexAlbumsContent() } else { FolderAlbumsContent() }
+                switch source {
+                case "plex": PlexAlbumsContent()
+                case "subsonic": SubsonicAlbumsContent()
+                default: FolderAlbumsContent()
+                }
             }
             .navigationTitle("Albums")
             .navigationDestination(for: PlexAlbum.self) { AlbumDetail(album: $0) }
+            .navigationDestination(for: SubsonicAlbum.self) { SubsonicAlbumDetail(album: $0) }
+            .navigationDestination(for: SubsonicPlaylist.self) { SubsonicPlaylistDetail(playlist: $0) }
             .navigationDestination(for: FolderAlbum.self) { FolderAlbumDetail(album: $0) }
             .navigationDestination(for: FolderPath.self) { FolderBrowserView(path: $0) }
         }
