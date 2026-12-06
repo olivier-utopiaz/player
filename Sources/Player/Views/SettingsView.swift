@@ -50,7 +50,7 @@ struct AppearanceSettings: View {
                     .font(.caption).foregroundStyle(.secondary)
             }
             Section("Raccourcis") {
-                LabeledContent("Lecture, pause", value: "Espace")
+                LabeledContent("Lecture, pause", value: "Espace".loc)
                 LabeledContent("Suivant, précédent", value: "⌘→  ⌘←")
                 LabeledContent("Mini lecteur", value: "⌘⇧M")
                 LabeledContent("Mode soirée", value: "⌘⇧F")

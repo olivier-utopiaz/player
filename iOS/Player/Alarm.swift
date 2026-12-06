@@ -189,7 +189,13 @@ struct AlarmView: View {
     @EnvironmentObject private var store: StationStore
     @Environment(\.dismiss) private var dismiss
 
-    private static let weekdays: [(Int, String)] = [(2, "L"), (3, "M"), (4, "M"), (5, "J"), (6, "V"), (7, "S"), (1, "D")]
+    /// Initiales des jours, du lundi au dimanche (1 = dimanche), dans la langue de l'app.
+    private static let weekdays: [(Int, String)] = {
+        var cal = Calendar(identifier: .gregorian)
+        cal.locale = Locale.app
+        let s = cal.veryShortStandaloneWeekdaySymbols
+        return [2, 3, 4, 5, 6, 7, 1].map { ($0, s[$0 - 1]) }
+    }()
 
     private var time: Binding<Date> {
         Binding(get: {

@@ -117,7 +117,7 @@ struct ChapterLine: View {
             Button(action: action) {
                 HStack(spacing: 6) {
                     Image(systemName: "list.bullet.rectangle.portrait").font(.caption)
-                    Text(c.title.isEmpty ? "Chapitre" : c.title).font(.footnote.weight(.semibold)).lineLimit(1)
+                    Text(c.title.isEmpty ? "Chapitre".loc : c.title).font(.footnote.weight(.semibold)).lineLimit(1)
                     Image(systemName: "chevron.right").font(.caption2.weight(.bold))
                 }
                 .foregroundStyle(.white.opacity(0.8))

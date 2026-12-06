@@ -56,8 +56,9 @@ struct AlarmView: View {
     @EnvironmentObject private var settings: AppSettings
     @Environment(\.dismiss) private var dismiss
     private let dayOrder = [2, 3, 4, 5, 6, 7, 1]
-    private let dayNames = [1: "D", 2: "L", 3: "M", 4: "M", 5: "J", 6: "V", 7: "S"]
-    private let dayFull = [1: "dimanche", 2: "lundi", 3: "mardi", 4: "mercredi", 5: "jeudi", 6: "vendredi", 7: "samedi"]
+    // Initiales et noms des jours (1 = dimanche), dans la langue de l'app.
+    private let dayNames: [Int: String] = Dictionary(uniqueKeysWithValues: weekdaySymbols(\.veryShortStandaloneWeekdaySymbols))
+    private let dayFull: [Int: String] = Dictionary(uniqueKeysWithValues: weekdaySymbols(\.standaloneWeekdaySymbols))
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -137,4 +138,11 @@ struct AlarmView: View {
                 alarm.config.minute = c.minute ?? 30
             })
     }
+}
+
+/// Jours de la semaine (1 = dimanche … 7 = samedi), dans la langue de l'app.
+private func weekdaySymbols(_ list: KeyPath<Calendar, [String]>) -> [(Int, String)] {
+    var cal = Calendar(identifier: .gregorian)
+    cal.locale = Locale.app
+    return cal[keyPath: list].enumerated().map { ($0.offset + 1, $0.element) }
 }

@@ -73,7 +73,7 @@ struct SettingsView: View {
                 Section {
                     Toggle(isOn: $episodeAlerts) { Label("Nouveaux épisodes", systemImage: "bell.badge") }
                     Stepper(value: $podcasts.keepCount, in: 1...10) {
-                        Label("\(podcasts.keepCount) épisode\(podcasts.keepCount > 1 ? "s" : "") gardé\(podcasts.keepCount > 1 ? "s" : "") par podcast", systemImage: "arrow.down.circle")
+                        Label(podcasts.keepCount > 1 ? "\(podcasts.keepCount) épisodes gardés par podcast" : "1 épisode gardé par podcast", systemImage: "arrow.down.circle")
                     }
                 } header: {
                     Text("Podcasts")
