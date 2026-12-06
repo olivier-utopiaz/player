@@ -5,6 +5,7 @@ struct SettingsView: View {
         TabView {
             AppearanceSettings().tabItem { Label("Général", systemImage: "slider.horizontal.3") }
             LibrarySettings().tabItem { Label("Bibliothèque", systemImage: "music.note.house") }
+            SoundSettings().tabItem { Label("Son", systemImage: "slider.vertical.3") }
         }
         .frame(width: 600, height: 560)
     }
@@ -60,6 +61,22 @@ struct AppearanceSettings: View {
         .confirmationDialog("Remettre ton temps d'écoute à zéro ?", isPresented: $confirmReset) {
             Button("Remettre à zéro", role: .destructive) { ListeningStats.shared.reset() }
         }
+    }
+}
+
+struct SoundSettings: View {
+    var body: some View {
+        Form {
+            Section {
+                EqualizerView()
+            } header: {
+                Text("Égaliseur")
+            } footer: {
+                Text("S'applique aux albums, aux podcasts et à la plupart des radios. Certaines radios (flux HLS) ne laissent pas modifier leur son. Le mode simple règle graves, médiums et aigus ; le mode 10 bandes, chaque fréquence.")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+        }
+        .formStyle(.grouped)
     }
 }
 
