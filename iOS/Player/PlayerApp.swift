@@ -384,6 +384,7 @@ private struct WelcomePrivacyPage: View {
                 VStack(alignment: .leading, spacing: 10) {
                     Text("Ta vie privée")
                         .font(.largeTitle.bold())
+                        .fixedSize(horizontal: false, vertical: true)
                         .foregroundStyle(Color(.label))
                         .accessibilityAddTraits(.isHeader)
                     Label {
@@ -480,6 +481,7 @@ private struct WelcomeStartPage: View {
                 VStack(alignment: .leading, spacing: 8) {
                     Text("Par où commencer ?")
                         .font(.largeTitle.bold())
+                        .fixedSize(horizontal: false, vertical: true)
                         .foregroundStyle(Color(.label))
                         .accessibilityAddTraits(.isHeader)
                     Text("Choisis une première étape. Tout reste possible plus tard, depuis chaque onglet.")
