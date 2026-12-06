@@ -5,6 +5,8 @@ import 'dart:io';
 
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 
+import 'l10n/l10n.dart';
+
 final notifier = Notifier();
 
 class Notifier {
@@ -19,14 +21,14 @@ class Notifier {
     if (_ready || !(Platform.isAndroid || Platform.isWindows || Platform.isLinux)) return;
     try {
       await _n.initialize(
-        const InitializationSettings(
-          android: AndroidInitializationSettings('@mipmap/ic_launcher'),
-          windows: WindowsInitializationSettings(
+        InitializationSettings(
+          android: const AndroidInitializationSettings('@mipmap/ic_launcher'),
+          windows: const WindowsInitializationSettings(
             appName: 'Player',
             appUserModelId: 'Utopiaz.Player',
             guid: '7d3a0a8e-5c55-4b8e-9a51-3e2f0d6b9c41',
           ),
-          linux: LinuxInitializationSettings(defaultActionName: 'Ouvrir'),
+          linux: LinuxInitializationSettings(defaultActionName: tr.open),
         ),
         onDidReceiveNotificationResponse: (r) {
           final p = r.payload;
@@ -53,11 +55,11 @@ class Notifier {
         _id++,
         title,
         body,
-        const NotificationDetails(
-          android: AndroidNotificationDetails('player-alertes', 'Alertes',
-              channelDescription: 'Artistes suivis, nouveaux épisodes, enregistrements', importance: Importance.high, priority: Priority.high),
-          windows: WindowsNotificationDetails(),
-          linux: LinuxNotificationDetails(),
+        NotificationDetails(
+          android: AndroidNotificationDetails('player-alertes', tr.alertsChannel,
+              channelDescription: tr.alertsChannelHelp, importance: Importance.high, priority: Priority.high),
+          windows: const WindowsNotificationDetails(),
+          linux: const LinuxNotificationDetails(),
         ),
         payload: payload,
       );

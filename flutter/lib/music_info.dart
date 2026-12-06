@@ -10,6 +10,7 @@ import 'package:http/http.dart' as http;
 
 import 'folders.dart';
 import 'history.dart';
+import 'l10n/l10n.dart';
 import 'models.dart';
 import 'nextcloud.dart';
 import 'stores.dart';
@@ -167,11 +168,53 @@ class Credit {
 
   int get order => const {'Production': 0, 'Écriture': 1, 'Musiciens': 2, 'Son': 3, 'Pochette': 4}[group] ?? 5;
 
+  /// Groupe et rôle sont enregistrés en français (cache .albums-infos.json) : traduits ici pour l'affichage.
+  String get groupLabel => switch (group) {
+        'Production' => tr.creditGroupProduction,
+        'Écriture' => tr.creditGroupWriting,
+        'Musiciens' => tr.creditGroupMusicians,
+        'Son' => tr.creditGroupSound,
+        'Pochette' => tr.creditGroupArtwork,
+        _ => group,
+      };
+
+  String get roleLabel => role.split(', ').map(_roleLabel).join(', ');
+
+  static String _roleLabel(String r) {
+    if (r.startsWith('Assistant ')) return tr.creditAssistant(_roleLabel(r.substring(10)));
+    if (r.startsWith('Co‑')) return tr.creditCo(_roleLabel(r.substring(3)));
+    return switch (r) {
+      'Production' => tr.creditProduction,
+      'Production exécutive' => tr.creditExecutiveProduction,
+      'Ingénieur du son' => tr.creditEngineer,
+      'Enregistrement' => tr.creditRecording,
+      'Mixage' => tr.creditMix,
+      'Mastering' => tr.creditMastering,
+      'Ingénieur audio' => tr.creditAudio,
+      'Programmation' => tr.creditProgramming,
+      'Instruments' => tr.creditInstruments,
+      'Voix' => tr.creditVocals,
+      'Interprète' => tr.creditPerformer,
+      'Orchestre' => tr.creditOrchestra,
+      'Direction' => tr.creditConductor,
+      'Composition' => tr.creditComposer,
+      'Paroles' => tr.creditLyricist,
+      'Écriture' => tr.creditWriter,
+      'Arrangements' => tr.creditArranger,
+      'Orchestration' => tr.creditOrchestrator,
+      'Direction artistique' => tr.creditArtDirection,
+      'Design' => tr.creditDesign,
+      'Photographie' => tr.creditPhotography,
+      'Illustration' => tr.creditIllustration,
+      _ => appLocale.languageCode == 'fr' ? r : AlbumFactsStore.instrumentInEnglish(r),
+    };
+  }
+
   String? get tracksText {
     if (tracks.isEmpty) return null;
-    if (tracks.length == 1) return 'Titre ${tracks.first}';
-    if (tracks.length > 6) return '${tracks.length} titres';
-    return 'Titres ${tracks.sublist(0, tracks.length - 1).join(', ')} et ${tracks.last}';
+    if (tracks.length == 1) return tr.creditTrack(tracks.first);
+    if (tracks.length > 6) return tr.creditTrackCount(tracks.length);
+    return tr.creditTracks(tracks.sublist(0, tracks.length - 1).join(', '), tracks.last);
   }
 }
 
@@ -197,8 +240,7 @@ class AlbumFacts {
     if (d == null || d.isEmpty) return null;
     final date = DateTime.tryParse(d.length >= 10 ? d.substring(0, 10) : '');
     if (date == null) return year;
-    const months = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
-    return '${date.day} ${months[date.month - 1]} ${date.year}';
+    return DateFormat.yMMMMd().format(date);
   }
 }
 
@@ -278,9 +320,9 @@ class AlbumFactsStore extends ChangeNotifier {
       final type = rel['type'] as String?;
       final name = rel['artist'] is Map ? rel['artist']['name'] as String? : null;
       if (type == null || name == null) return;
-      final tr = _translate(type, (rel['attributes'] as List? ?? []).cast<String>());
-      if (tr == null) return;
-      final c = map.putIfAbsent('${tr.$1}${tr.$2}$name', () => Credit(tr.$1, tr.$2, name, []));
+      final role = _translate(type, (rel['attributes'] as List? ?? []).cast<String>());
+      if (role == null) return;
+      final c = map.putIfAbsent('${role.$1}${role.$2}$name', () => Credit(role.$1, role.$2, name, []));
       if (track == null) {
         c.tracks = [-1];
       } else if (!c.tracks.contains(track)) {
@@ -292,9 +334,9 @@ class AlbumFactsStore extends ChangeNotifier {
       add(rel, null);
     }
     for (final medium in (json['media'] as List? ?? []).whereType<Map>()) {
-      for (final tr in (medium['tracks'] as List? ?? []).whereType<Map>()) {
+      for (final track in (medium['tracks'] as List? ?? []).whereType<Map>()) {
         count++;
-        final rec = tr['recording'];
+        final rec = track['recording'];
         if (rec is! Map) continue;
         for (final rel in (rec['relations'] as List? ?? []).whereType<Map>()) {
           if (rel['target-type'] == 'work' && rel['work'] is Map) {
@@ -380,15 +422,20 @@ class AlbumFactsStore extends ChangeNotifier {
     return null;
   }
 
-  static String _instrument(String s) => const {
+  /// Nom anglais (celui de MusicBrainz) d'un instrument enregistré en français.
+  static String instrumentInEnglish(String french) => _english[french] ?? french;
+  static final _english = {for (final e in _french.entries) e.value: e.key};
+
+  static String _instrument(String s) => _french[s] ?? s;
+
+  static const _french = {
         'guitar': 'guitare', 'electric guitar': 'guitare électrique', 'acoustic guitar': 'guitare acoustique', 'bass guitar': 'basse',
         'electric bass guitar': 'basse électrique', 'double bass': 'contrebasse', 'bass': 'basse', 'drums (drum set)': 'batterie', 'drums': 'batterie',
         'percussion': 'percussions', 'keyboard': 'claviers', 'synthesizer': 'synthétiseur', 'organ': 'orgue', 'trumpet': 'trompette', 'flute': 'flûte',
         'clarinet': 'clarinette', 'violin': 'violon', 'viola': 'alto', 'cello': 'violoncelle', 'strings': 'cordes', 'horn': 'cor', 'harp': 'harpe',
         'lead vocals': 'chant principal', 'background vocals': 'chœurs', 'choir vocals': 'chœur', 'vocals': 'voix', 'turntable(s)': 'platines',
         'drum machine': 'boîte à rythmes', 'accordion': 'accordéon', 'tenor saxophone': 'saxophone ténor', 'alto saxophone': 'saxophone alto',
-      }[s] ??
-      s;
+      };
 }
 
 // MARK: Enregistrer une pochette dans le dossier de l'album
@@ -446,23 +493,23 @@ class _CreditsSectionState extends State<CreditsSection> {
         final children = <Widget>[
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 24, 16, 8),
-            child: Text('Crédits', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold)),
+            child: Text(tr.credits, style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold)),
           ),
         ];
         if (f == null) {
-          children.add(const ListTile(
-              leading: SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2)),
-              title: Text('Recherche de la date de sortie et des crédits…')));
+          children.add(ListTile(
+              leading: const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2)),
+              title: Text(tr.searchingCredits)));
         } else {
-          if (f.releaseText != null) children.add(ListTile(leading: const Icon(Icons.event), title: const Text('Sortie'), trailing: Text(f.releaseText!)));
-          if (f.label != null) children.add(ListTile(leading: const Icon(Icons.account_balance_outlined), title: const Text('Label'), trailing: Text(f.label!)));
+          if (f.releaseText != null) children.add(ListTile(leading: const Icon(Icons.event), title: Text(tr.release), trailing: Text(f.releaseText!)));
+          if (f.label != null) children.add(ListTile(leading: const Icon(Icons.account_balance_outlined), title: Text(tr.label), trailing: Text(f.label!)));
           if (f.credits.isEmpty) {
             children.add(Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
               child: Text(
                   f.mbid == null
-                      ? 'Album introuvable dans MusicBrainz. Vérifie le nom du dossier (Artiste › Album).'
-                      : 'Pas encore de crédits détaillés pour cet album dans MusicBrainz. La base est collaborative : tu peux les y ajouter.',
+                      ? tr.albumNotFoundMb
+                      : tr.noCreditsYet,
                   style: TextStyle(color: scheme.onSurfaceVariant)),
             ));
           } else {
@@ -473,10 +520,10 @@ class _CreditsSectionState extends State<CreditsSection> {
                 group = c.group;
                 children.add(Padding(
                   padding: const EdgeInsets.fromLTRB(16, 14, 16, 2),
-                  child: Text(c.group.toUpperCase(), style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, letterSpacing: 0.8, color: scheme.onSurfaceVariant)),
+                  child: Text(c.groupLabel.toUpperCase(), style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, letterSpacing: 0.8, color: scheme.onSurfaceVariant)),
                 ));
               }
-              final role = c.role[0].toUpperCase() + c.role.substring(1);
+              final label = c.roleLabel, role = label[0].toUpperCase() + label.substring(1);
               children.add(ListTile(
                 leading: CircleAvatar(
                   backgroundColor: tintFor(c.name),
@@ -487,14 +534,14 @@ class _CreditsSectionState extends State<CreditsSection> {
               ));
             }
             if (!_all && f.credits.length > 12) {
-              children.add(TextButton(onPressed: () => setState(() => _all = true), child: Text('Voir les ${f.credits.length} crédits')));
+              children.add(TextButton(onPressed: () => setState(() => _all = true), child: Text(tr.seeAllCredits(f.credits.length))));
             }
           }
           if (f.mbid != null) {
             children.add(TextButton.icon(
               onPressed: () => openLink(Uri.parse('https://musicbrainz.org/release/${f.mbid}')),
               icon: const Icon(Icons.open_in_new, size: 16),
-              label: const Text('Voir sur MusicBrainz'),
+              label: Text(tr.seeOnMusicBrainz),
             ));
           }
         }
@@ -543,7 +590,7 @@ class _CoverPickerPageState extends State<CoverPickerPage> {
     } else {
       setState(() {
         _saving = null;
-        _error = 'Impossible d\'enregistrer cette pochette. Vérifie ta connexion.';
+        _error = tr.coverSaveFailed;
       });
     }
   }
@@ -552,9 +599,9 @@ class _CoverPickerPageState extends State<CoverPickerPage> {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     return Scaffold(
-      appBar: AppBar(title: const Text('Choisir la pochette')),
+      appBar: AppBar(title: Text(tr.chooseCover)),
       body: ListView(padding: const EdgeInsets.all(16), children: [
-        SearchBar(hintText: 'Artiste et album', leading: const Icon(Icons.search), onSubmitted: _search),
+        SearchBar(hintText: tr.artistAndAlbum, leading: const Icon(Icons.search), onSubmitted: _search),
         const SizedBox(height: 12),
         SwitchListTile(
           value: _save,
@@ -562,14 +609,14 @@ class _CoverPickerPageState extends State<CoverPickerPage> {
             prefs.setBool('cover-save-to-folder', v);
             setState(() => _save = v);
           },
-          title: const Text("Enregistrer dans le dossier de l'album"),
-          subtitle: const Text('Ajoute cover.jpg : tes autres lecteurs en profitent.'),
+          title: Text(tr.saveInAlbumFolder),
+          subtitle: Text(tr.saveInAlbumFolderHelp),
         ),
         if (_error != null) Padding(padding: const EdgeInsets.all(8), child: Text(_error!, style: TextStyle(color: scheme.error))),
         if (_list == null)
           const Padding(padding: EdgeInsets.all(40), child: Center(child: CircularProgressIndicator()))
         else if (_list!.isEmpty)
-          const Padding(padding: EdgeInsets.all(40), child: Center(child: Text('Aucune pochette trouvée. Essaie une autre recherche.')))
+          Padding(padding: const EdgeInsets.all(40), child: Center(child: Text(tr.noCoverFound)))
         else
           GridView.extent(
             shrinkWrap: true,
@@ -708,7 +755,7 @@ class _PodcastCoverPageState extends State<PodcastCoverPage> {
     final stored = await PodcastArt.store(files.first);
     if (!mounted) return;
     if (stored == null) {
-      setState(() => _error = "Cette image n'a pas pu être utilisée. Choisis un JPEG ou un PNG.");
+      setState(() => _error = tr.imageUnusable);
     } else {
       _use(stored);
     }
@@ -720,7 +767,7 @@ class _PodcastCoverPageState extends State<PodcastCoverPage> {
     final p = podcasts.find(widget.podcast.feedUrl) ?? widget.podcast;
     final own = podcasts.hasOwnArtwork(p);
     return Scaffold(
-      appBar: AppBar(title: const Text('Changer la pochette')),
+      appBar: AppBar(title: Text(tr.changeCover)),
       body: ListView(padding: const EdgeInsets.all(16), children: [
         Row(children: [
           Art(url: p.artwork, label: p.title, size: 64, radius: 10, icon: Icons.mic),
@@ -728,23 +775,23 @@ class _PodcastCoverPageState extends State<PodcastCoverPage> {
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(p.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
-              Text(own ? 'Pochette choisie pour Player' : 'Pochette du flux RSS', style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant)),
+              Text(own ? tr.coverChosenForPlayer : tr.coverFromFeed, style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant)),
             ]),
           ),
         ]),
         const SizedBox(height: 14),
-        SearchBar(hintText: 'Nom du podcast', leading: const Icon(Icons.search), onSubmitted: _search),
+        SearchBar(hintText: tr.podcastName, leading: const Icon(Icons.search), onSubmitted: _search),
         const SizedBox(height: 12),
         Wrap(spacing: 10, runSpacing: 8, children: [
-          OutlinedButton.icon(onPressed: _fromDevice, icon: const Icon(Icons.image_outlined), label: const Text("Image de l'appareil")),
-          if (own) OutlinedButton.icon(onPressed: () => _use(null), icon: const Icon(Icons.undo), label: const Text('Image du flux')),
+          OutlinedButton.icon(onPressed: _fromDevice, icon: const Icon(Icons.image_outlined), label: Text(tr.imageFromDevice)),
+          if (own) OutlinedButton.icon(onPressed: () => _use(null), icon: const Icon(Icons.undo), label: Text(tr.imageFromFeed)),
         ]),
         if (_error != null) Padding(padding: const EdgeInsets.all(8), child: Text(_error!, style: TextStyle(color: scheme.error))),
         const SizedBox(height: 8),
         if (_list == null)
           const Padding(padding: EdgeInsets.all(40), child: Center(child: CircularProgressIndicator()))
         else if (_list!.isEmpty)
-          const Padding(padding: EdgeInsets.all(40), child: Center(child: Text('Aucune image trouvée. Essaie une autre recherche.')))
+          Padding(padding: const EdgeInsets.all(40), child: Center(child: Text(tr.noImageFound)))
         else
           GridView.extent(
             shrinkWrap: true,

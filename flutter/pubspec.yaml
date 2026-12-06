@@ -11,6 +11,8 @@ dependencies:
     sdk: flutter
   flutter_localizations:
     sdk: flutter
+  # Traduction (gen-l10n) : même version que celle imposée par flutter_localizations.
+  intl: 0.20.3
   just_audio: ^0.10.0
   just_audio_background: ^0.0.1-beta.15
   just_audio_windows: any
@@ -36,6 +38,8 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  # Textes de l'interface : lib/l10n/app_fr.arb (modèle) et app_en.arb, voir l10n.yaml.
+  generate: true
 
 flutter_launcher_icons:
   android: true

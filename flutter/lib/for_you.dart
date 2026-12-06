@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'history.dart';
+import 'l10n/l10n.dart';
 import 'models.dart';
 import 'player.dart';
 import 'recorder.dart';
@@ -24,7 +25,7 @@ Color kindColor(MediaKind k) => switch (k) {
       MediaKind.episode => const Color(0xFFFA9E2E),
     };
 
-String kindLabel(MediaKind k) => switch (k) { MediaKind.radio => 'Radios', MediaKind.track => 'Albums', MediaKind.episode => 'Podcasts' };
+String kindLabel(MediaKind k) => switch (k) { MediaKind.radio => tr.radios, MediaKind.track => tr.albums, MediaKind.episode => tr.podcasts };
 
 class ForYouPage extends StatelessWidget {
   const ForYouPage({super.key});
@@ -32,9 +33,9 @@ class ForYouPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Pour toi'), actions: [
+      appBar: AppBar(title: Text(tr.forYou), actions: [
         IconButton(
-          tooltip: 'Réglages',
+          tooltip: tr.settings,
           icon: const Icon(Icons.settings_outlined),
           onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SettingsPage())),
         ),
@@ -63,12 +64,12 @@ class ForYouPage extends StatelessWidget {
                   decoration: BoxDecoration(color: Colors.red, borderRadius: BorderRadius.circular(12)),
                   child: Icon(recorder.isRecording ? Icons.fiber_manual_record : Icons.radio_button_checked, color: Colors.white),
                 ),
-                title: 'Enregistrements',
+                title: tr.recordings,
                 subtitle: recorder.isRecording
-                    ? 'Enregistrement en cours'
+                    ? tr.recordingInProgress
                     : recorder.recordings.isEmpty
-                        ? 'Enregistre ou programme une émission'
-                        : '${recorder.recordings.length} émission${recorder.recordings.length > 1 ? 's' : ''}',
+                        ? tr.recordOrSchedule
+                        : tr.showCount(recorder.recordings.length),
                 onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const RecordingsPage())),
               ),
             ]),
@@ -80,11 +81,11 @@ class ForYouPage extends StatelessWidget {
 
   Widget _heard(BuildContext context) {
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      _title(context, 'Entendu à la radio',
+      _title(context, tr.heardOnRadio,
           history.heard.isEmpty ? null : () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const JournalPage()))),
       if (history.heard.isEmpty)
         _empty(context, Icons.queue_music,
-            'Les morceaux qui passent sur tes radios s\'inscrivent ici, avec l\'heure et la station. Un geste suffit pour les retrouver dans Spotify ou Apple Music.')
+            tr.heardOnRadioHelp)
       else
         for (final h in history.heard.take(6)) HeardTile(track: h, dense: true),
     ]);
@@ -92,12 +93,12 @@ class ForYouPage extends StatelessWidget {
 
   Widget _followed(BuildContext context) {
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      _title(context, 'Artistes suivis',
+      _title(context, tr.followedArtists,
           history.followed.isEmpty ? null : () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const FollowedPage())),
-          action: 'Gérer'),
+          action: tr.manage),
       if (history.followed.isEmpty)
         _empty(context, Icons.notifications_active_outlined,
-            'Touche un titre du journal puis « Suivre l\'artiste » : Player te prévient quand il passe sur une de tes radios favorites de Radio France (FIP, Inter, Mouv\'…), tant que l\'app est ouverte.')
+            tr.followedArtistsHelp)
       else
         SizedBox(
           height: 110,
@@ -108,11 +109,11 @@ class ForYouPage extends StatelessWidget {
     ]);
   }
 
-  static Widget _title(BuildContext context, String text, VoidCallback? onMore, {String action = 'Tout voir'}) => Padding(
+  static Widget _title(BuildContext context, String text, VoidCallback? onMore, {String? action}) => Padding(
         padding: const EdgeInsets.only(top: 22, bottom: 8),
         child: Row(children: [
           Expanded(child: Text(text, style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold))),
-          if (onMore != null) TextButton(onPressed: onMore, child: Text(action)),
+          if (onMore != null) TextButton(onPressed: onMore, child: Text(action ?? tr.seeAll)),
         ]),
       );
 
@@ -171,14 +172,14 @@ class YearCard extends StatelessWidget {
         style: const TextStyle(color: Colors.white),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
-            Text('TON ANNÉE ${DateTime.now().year}',
+            Text(tr.yourYear('${DateTime.now().year}'),
                 style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, letterSpacing: 1.4, color: Colors.white.withValues(alpha: 0.75))),
             const Spacer(),
             Icon(Icons.chevron_right, color: Colors.white.withValues(alpha: 0.7)),
           ]),
           const SizedBox(height: 10),
-          Text(total < 60 ? 'À toi de jouer' : ListeningStats.hours(total), style: const TextStyle(fontSize: 44, fontWeight: FontWeight.w900, height: 1.05)),
-          Text(total < 60 ? 'Ton temps d\'écoute s\'affichera ici.' : 'd\'écoute, sur ${listening.activeDays(Period.year)} jours',
+          Text(total < 60 ? tr.yourTurn : ListeningStats.hours(total), style: const TextStyle(fontSize: 44, fontWeight: FontWeight.w900, height: 1.05)),
+          Text(total < 60 ? tr.listeningTimeHere : tr.listeningOverDays(listening.activeDays(Period.year)),
               style: TextStyle(fontWeight: FontWeight.w600, color: Colors.white.withValues(alpha: 0.85))),
           if (total >= 60) ...[
             const SizedBox(height: 14),
@@ -280,11 +281,11 @@ class HeardTile extends StatelessWidget {
             subtitle: Text('${track.artist} · ${track.station}, $_time'),
           ),
           const Divider(),
-          ListTile(leading: const Icon(Icons.music_note), title: const Text('Ouvrir dans Spotify'), onTap: () => openLink(track.info.spotify)),
-          ListTile(leading: const Icon(Icons.library_music), title: const Text('Ouvrir dans Apple Music'), onTap: () => openLink(track.info.appleMusic)),
+          ListTile(leading: const Icon(Icons.music_note), title: Text(tr.openInSpotify), onTap: () => openLink(track.info.spotify)),
+          ListTile(leading: const Icon(Icons.library_music), title: Text(tr.openInAppleMusic), onTap: () => openLink(track.info.appleMusic)),
           ListTile(
             leading: Icon(history.isFollowed(track.artist) ? Icons.notifications_off_outlined : Icons.notifications_outlined),
-            title: Text(history.isFollowed(track.artist) ? 'Ne plus suivre ${track.artist}' : 'Suivre ${track.artist}'),
+            title: Text(history.isFollowed(track.artist) ? tr.unfollowArtist(track.artist) : tr.followArtist(track.artist)),
             onTap: () {
               history.toggleFollow(track.artist);
               Navigator.pop(context);
@@ -293,7 +294,7 @@ class HeardTile extends StatelessWidget {
           if (stations.list.any((s) => s.url == track.stationUrl))
             ListTile(
               leading: const Icon(Icons.radio),
-              title: Text('Écouter ${track.station}'),
+              title: Text(tr.listenTo(track.station)),
               onTap: () {
                 player.playStation(stations.list.firstWhere((s) => s.url == track.stationUrl));
                 Navigator.pop(context);
@@ -301,15 +302,15 @@ class HeardTile extends StatelessWidget {
             ),
           ListTile(
             leading: const Icon(Icons.copy),
-            title: const Text('Copier'),
+            title: Text(tr.copy),
             onTap: () {
-              Clipboard.setData(ClipboardData(text: '« ${track.title} » de ${track.artist}, entendu sur ${track.station}'));
+              Clipboard.setData(ClipboardData(text: tr.heardOnShare(track.title, track.artist, track.station)));
               Navigator.pop(context);
             },
           ),
           ListTile(
             leading: const Icon(Icons.delete_outline),
-            title: const Text('Retirer du journal'),
+            title: Text(tr.removeFromLog),
             onTap: () {
               history.remove(track.id);
               Navigator.pop(context);
@@ -331,37 +332,34 @@ class JournalPage extends StatefulWidget {
 class _JournalPageState extends State<JournalPage> {
   String _query = '';
 
-  static const _days = ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'];
-  static const _months = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
-
   String _title(DateTime d) {
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
-    if (d == today) return 'Aujourd\'hui';
-    if (d == today.subtract(const Duration(days: 1))) return 'Hier';
-    final s = '${_days[d.weekday - 1]} ${d.day} ${_months[d.month - 1]}';
+    if (d == today) return tr.today;
+    if (d == today.subtract(const Duration(days: 1))) return tr.yesterday;
+    final s = DateFormat.MMMMEEEEd().format(d);
     return s[0].toUpperCase() + s.substring(1);
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Journal'), actions: [
+      appBar: AppBar(title: Text(tr.log), actions: [
         PopupMenuButton<String>(
           onSelected: (_) async {
             final ok = await showDialog<bool>(
               context: context,
               builder: (c) => AlertDialog(
-                title: const Text('Effacer tout le journal ?'),
+                title: Text(tr.clearLogQuestion),
                 actions: [
-                  TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Annuler')),
-                  FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('Effacer')),
+                  TextButton(onPressed: () => Navigator.pop(c, false), child: Text(tr.cancel)),
+                  FilledButton(onPressed: () => Navigator.pop(c, true), child: Text(tr.clear)),
                 ],
               ),
             );
             if (ok == true) history.clear();
           },
-          itemBuilder: (_) => const [PopupMenuItem(value: 'clear', child: Text('Effacer le journal'))],
+          itemBuilder: (_) => [PopupMenuItem(value: 'clear', child: Text(tr.clearLog))],
         ),
       ]),
       body: ListenableBuilder(
@@ -371,11 +369,11 @@ class _JournalPageState extends State<JournalPage> {
           return Column(children: [
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-              child: SearchBar(hintText: 'Artiste, titre ou radio', leading: const Icon(Icons.search), onChanged: (v) => setState(() => _query = v)),
+              child: SearchBar(hintText: tr.searchLogHint, leading: const Icon(Icons.search), onChanged: (v) => setState(() => _query = v)),
             ),
             Expanded(
               child: days.isEmpty
-                  ? const EmptyState(icon: Icons.queue_music, title: 'Journal vide', text: 'Écoute une radio : ses morceaux s\'inscriront ici.')
+                  ? EmptyState(icon: Icons.queue_music, title: tr.emptyLog, text: tr.emptyLogHelp)
                   : ListView(children: [
                       for (final (day, tracks) in days) ...[
                         Padding(
@@ -399,7 +397,7 @@ class FollowedPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Artistes suivis')),
+      appBar: AppBar(title: Text(tr.followedArtists)),
       body: ListenableBuilder(
         listenable: history,
         builder: (context, _) => ListView(children: [
@@ -409,14 +407,14 @@ class FollowedPage extends StatelessWidget {
               title: Text(a),
               subtitle: Builder(builder: (_) {
                 final n = history.heard.where((h) => normalize(h.artist).contains(normalize(a))).length;
-                return Text(n == 0 ? 'Pas encore entendu' : '$n passage${n > 1 ? 's' : ''}');
+                return Text(n == 0 ? tr.notHeardYet : tr.playCount(n));
               }),
-              trailing: IconButton(tooltip: 'Ne plus suivre', icon: const Icon(Icons.notifications_off_outlined), onPressed: () => history.unfollow(a)),
+              trailing: IconButton(tooltip: tr.unfollow, icon: const Icon(Icons.notifications_off_outlined), onPressed: () => history.unfollow(a)),
             ),
           Padding(
             padding: const EdgeInsets.all(16),
             child: Text(
-                'Player surveille tes radios favorites de Radio France toutes les 90 secondes, tant qu\'il est ouvert. Pour les autres radios, l\'artiste est repéré quand tu les écoutes.',
+                tr.followWatchHelp,
                 style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant)),
           ),
         ]),
@@ -445,7 +443,7 @@ class _StatsPageState extends State<StatsPage> {
     final maxH = buckets.fold<double>(0.01, (a, b) => math.max(a, b.total));
     final muted = Theme.of(context).colorScheme.onSurfaceVariant;
     return Scaffold(
-      appBar: AppBar(title: const Text('Ton écoute')),
+      appBar: AppBar(title: Text(tr.yourListening)),
       body: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 760),
@@ -457,7 +455,7 @@ class _StatsPageState extends State<StatsPage> {
             ),
             const SizedBox(height: 24),
             Text(ListeningStats.hours(total), style: const TextStyle(fontSize: 56, fontWeight: FontWeight.w900, height: 1)),
-            Text('d\'écoute, sur $days jour${days > 1 ? 's' : ''}', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: muted)),
+            Text(tr.listeningOverDays(days), style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: muted)),
             const SizedBox(height: 16),
             Row(children: [
               for (final k in MediaKind.values)
@@ -508,12 +506,12 @@ class _StatsPageState extends State<StatsPage> {
                   ),
               ]),
             ),
-            _ranks(context, 'Artistes', listening.topArtists(_period), round: true),
-            _ranks(context, 'Albums', listening.top(MediaKind.track, _period)),
-            _ranks(context, 'Radios', listening.top(MediaKind.radio, _period)),
-            _ranks(context, 'Podcasts', listening.top(MediaKind.episode, _period)),
+            _ranks(context, tr.artists, listening.topArtists(_period), round: true),
+            _ranks(context, tr.albums, listening.top(MediaKind.track, _period)),
+            _ranks(context, tr.radios, listening.top(MediaKind.radio, _period)),
+            _ranks(context, tr.podcasts, listening.top(MediaKind.episode, _period)),
             const SizedBox(height: 20),
-            Text('Ces chiffres restent sur ton appareil : Player ne les envoie nulle part.', textAlign: TextAlign.center, style: TextStyle(color: muted)),
+            Text(tr.statsPrivate, textAlign: TextAlign.center, style: TextStyle(color: muted)),
           ]),
         ),
       ),
@@ -581,7 +579,7 @@ class MorningCard extends StatelessWidget {
         context,
         leading: Art(url: source.artwork, label: source.artist, size: 64, radius: 10),
         title: source.album ?? source.song ?? '',
-        subtitle: '☀️ Album du matin · prépare ton post Threads',
+        subtitle: tr.morningAlbumCard,
         onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => MorningAlbumPage(source: source))),
       );
 }
@@ -623,7 +621,7 @@ class _MorningAlbumPageState extends State<MorningAlbumPage> {
   bool _loading = true;
   final _text = TextEditingController();
 
-  String get _intro => prefs.getString('morning-intro') ?? 'Bonjour, bonjour les amis Threads ☀️';
+  String get _intro => prefs.getString('morning-intro') ?? tr.morningIntroDefault;
 
   @override
   void initState() {
@@ -646,7 +644,7 @@ class _MorningAlbumPageState extends State<MorningAlbumPage> {
     final lines = [
       _intro,
       '',
-      'L\'album de ce matin : « $title » de $who${year.isEmpty ? '' : ' ($year)'}.',
+      tr.morningAlbumLine(title, who, year.isEmpty ? '' : ' ($year)'),
       '',
       '🎧 Spotify : ${(_card?.spotify ?? Uri.parse('https://open.spotify.com/search/${Uri.encodeComponent('$who $title')}'))}',
       if (_card?.appleMusic != null) '🍎 Apple Music : ${_card!.appleMusic}',
@@ -660,11 +658,11 @@ class _MorningAlbumPageState extends State<MorningAlbumPage> {
     final v = await showDialog<String>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Ta formule du matin'),
+        title: Text(tr.yourMorningGreeting),
         content: TextField(controller: c, autofocus: true),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Annuler')),
-          FilledButton(onPressed: () => Navigator.pop(context, c.text), child: const Text('Enregistrer')),
+          TextButton(onPressed: () => Navigator.pop(context), child: Text(tr.cancel)),
+          FilledButton(onPressed: () => Navigator.pop(context, c.text), child: Text(tr.save)),
         ],
       ),
     );
@@ -680,8 +678,8 @@ class _MorningAlbumPageState extends State<MorningAlbumPage> {
     final cover = _card?.artwork ?? s.artwork;
     final count = _text.text.characters.length;
     return Scaffold(
-      appBar: AppBar(title: const Text('Album du matin'), actions: [
-        IconButton(tooltip: 'Modifier la formule d\'accueil', icon: const Icon(Icons.format_quote), onPressed: _editIntro),
+      appBar: AppBar(title: Text(tr.morningAlbum), actions: [
+        IconButton(tooltip: tr.editGreeting, icon: const Icon(Icons.format_quote), onPressed: _editIntro),
       ]),
       body: Center(
         child: ConstrainedBox(
@@ -704,7 +702,7 @@ class _MorningAlbumPageState extends State<MorningAlbumPage> {
                   Padding(
                     padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text('☀️  ALBUM DU MATIN',
+                      Text(tr.morningAlbumPoster,
                           style: TextStyle(color: Colors.white.withValues(alpha: 0.7), fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 1.2)),
                       const SizedBox(height: 6),
                       Text(_card?.title ?? s.album ?? s.song ?? '',
@@ -720,7 +718,7 @@ class _MorningAlbumPageState extends State<MorningAlbumPage> {
             if (_loading)
               const Center(child: Padding(padding: EdgeInsets.all(24), child: CircularProgressIndicator()))
             else ...[
-              const Text('Ton post', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 17)),
+              Text(tr.yourPost, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 17)),
               const SizedBox(height: 8),
               TextField(
                 controller: _text,
@@ -731,7 +729,7 @@ class _MorningAlbumPageState extends State<MorningAlbumPage> {
               ),
               Align(
                 alignment: Alignment.centerRight,
-                child: Text('$count / 500 caractères', style: TextStyle(fontSize: 12, color: count > 500 ? Colors.red : Theme.of(context).colorScheme.outline)),
+                child: Text(tr.characterCount(count), style: TextStyle(fontSize: 12, color: count > 500 ? Colors.red : Theme.of(context).colorScheme.outline)),
               ),
               const SizedBox(height: 14),
               SizedBox(
@@ -741,20 +739,20 @@ class _MorningAlbumPageState extends State<MorningAlbumPage> {
                       ? null
                       : () => openLink(Uri.https('www.threads.net', '/intent/post', {'text': _text.text})),
                   icon: const Icon(Icons.alternate_email),
-                  label: const Text('Publier sur Threads'),
+                  label: Text(tr.postOnThreads),
                 ),
               ),
               const SizedBox(height: 10),
               OutlinedButton.icon(
                 onPressed: () {
                   Clipboard.setData(ClipboardData(text: _text.text));
-                  snack(context, 'Texte copié.');
+                  snack(context, tr.textCopied);
                 },
                 icon: const Icon(Icons.copy),
-                label: const Text('Copier le texte'),
+                label: Text(tr.copyText),
               ),
               const SizedBox(height: 10),
-              Text('« Publier » ouvre Threads avec le texte prêt.', textAlign: TextAlign.center, style: TextStyle(color: Theme.of(context).colorScheme.outline)),
+              Text(tr.postHelp, textAlign: TextAlign.center, style: TextStyle(color: Theme.of(context).colorScheme.outline)),
             ],
           ]),
         ),

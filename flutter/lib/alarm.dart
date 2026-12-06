@@ -6,6 +6,7 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 
+import 'l10n/l10n.dart';
 import 'models.dart';
 import 'player.dart';
 import 'stores.dart';
@@ -84,33 +85,33 @@ class AlarmClock extends ChangeNotifier {
   String? get nextText {
     final d = nextFire;
     if (d == null) return null;
-    const names = ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'];
     final now = DateTime.now();
     final time = '${d.hour}:${d.minute.toString().padLeft(2, '0')}';
     final today = DateTime(now.year, now.month, now.day);
     final day = DateTime(d.year, d.month, d.day).difference(today).inDays;
-    if (day == 0) return "aujourd'hui à $time";
-    if (day == 1) return 'demain à $time';
-    return '${names[d.weekday - 1]} à $time';
+    if (day == 0) return tr.alarmToday(time);
+    if (day == 1) return tr.alarmTomorrow(time);
+    return tr.alarmWeekday(DateFormat.EEEE().format(d), time);
   }
 }
 
 class AlarmPage extends StatelessWidget {
   const AlarmPage({super.key});
 
-  static const _days = [(1, 'L'), (2, 'M'), (3, 'M'), (4, 'J'), (5, 'V'), (6, 'S'), (7, 'D')];
+  /// Jours de la semaine, du lundi au dimanche, en une lettre (le 1er janvier 2024 était un lundi).
+  static List<(int, String)> get _days => [for (var d = 1; d <= 7; d++) (d, DateFormat.EEEEE().format(DateTime(2024, 1, d)))];
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     return Scaffold(
-      appBar: AppBar(title: const Text('Réveil')),
+      appBar: AppBar(title: Text(tr.alarm)),
       body: ListenableBuilder(
         listenable: Listenable.merge([alarm, stations]),
         builder: (context, _) => ListView(padding: const EdgeInsets.symmetric(vertical: 8), children: [
           SwitchListTile(
-            title: const Text('Réveil en musique', style: TextStyle(fontWeight: FontWeight.w600)),
-            subtitle: alarm.nextText == null ? null : Text('Prochain réveil ${alarm.nextText}'),
+            title: Text(tr.musicAlarm, style: const TextStyle(fontWeight: FontWeight.w600)),
+            subtitle: alarm.nextText == null ? null : Text(tr.nextAlarm(alarm.nextText!)),
             value: alarm.enabled,
             onChanged: (v) => alarm.update((a) => a.enabled = v),
           ),
@@ -129,7 +130,7 @@ class AlarmPage extends StatelessWidget {
                   style: const TextStyle(fontSize: 56, fontWeight: FontWeight.w300)),
             ),
           ),
-          const Padding(padding: EdgeInsets.fromLTRB(16, 8, 16, 8), child: Text('Répéter')),
+          Padding(padding: const EdgeInsets.fromLTRB(16, 8, 16, 8), child: Text(tr.repeat)),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 12),
             child: Row(children: [
@@ -156,10 +157,10 @@ class AlarmPage extends StatelessWidget {
             ]),
           ),
           if (alarm.days.isEmpty)
-            const Padding(padding: EdgeInsets.fromLTRB(16, 4, 16, 0), child: Text('Aucun jour choisi : le réveil sonnera une seule fois.')),
+            Padding(padding: const EdgeInsets.fromLTRB(16, 4, 16, 0), child: Text(tr.alarmNoDay)),
           const SizedBox(height: 12),
           ListTile(
-            title: const Text('Radio'),
+            title: Text(tr.radio),
             trailing: DropdownButton<String>(
               value: alarm.station?.url,
               items: [
@@ -170,15 +171,14 @@ class AlarmPage extends StatelessWidget {
             ),
           ),
           SwitchListTile(
-            title: const Text('Volume progressif'),
+            title: Text(tr.gradualVolume),
             value: alarm.gradual,
             onChanged: (v) => alarm.update((a) => a.gradual = v),
           ),
           Padding(
             padding: const EdgeInsets.all(16),
             child: Text(
-              "Laisse Player ouvert (ou en arrière‑plan) pour qu'il puisse sonner, et branche ton appareil la nuit. "
-              'Le volume du réveil suit celui de ton appareil : vérifie‑le avant de dormir.',
+              tr.alarmHelp,
               style: TextStyle(color: scheme.onSurfaceVariant),
             ),
           ),

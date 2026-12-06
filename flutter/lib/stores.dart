@@ -8,6 +8,7 @@ import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'l10n/l10n.dart';
 import 'models.dart';
 import 'music_info.dart' show PodcastArt;
 import 'notify.dart';
@@ -317,7 +318,7 @@ class PodcastStore extends ChangeNotifier {
       final fresh = p.episodes.take(5).where((e) => !old.contains(e.id)).take(2);
       if (!alerts || muted.contains(p.feedUrl)) continue;
       for (final e in fresh) {
-        notifier.show(p.title, 'Nouvel épisode : ${e.title}', payload: 'episode|${p.feedUrl}|${e.id}');
+        notifier.show(p.title, tr.newEpisode(e.title), payload: 'episode|${p.feedUrl}|${e.id}');
       }
     }
     known.removeWhere((k, _) => !isSubscribed(k));

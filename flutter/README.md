@@ -30,6 +30,10 @@ que Player Mac et iPhone : `radios.xspf` (format de VLC) et `podcasts.opml`.
 * **Minuteur** (jusqu'à 90 minutes ou fin de l'épisode, avec fondu) et **réveil en musique**
 * Sur Android : lecture en arrière‑plan, notification et écran verrouillé. Sur Windows et Linux : volume de Player
 
+**Langue**
+* Interface en **français ou en anglais** : Player suit la langue du système (français si le système est en français, anglais sinon)
+* Choix dans *Réglages › Langue* : langue du système, Français ou English. Le changement s'applique tout de suite, sans relancer
+
 ## Télécharger
 
 Les versions compilées sont publiées automatiquement dans la version
@@ -65,3 +69,11 @@ Sous Linux, il faut d'abord `sudo apt install clang cmake ninja-build pkg-config
 Les paquets .deb et AppImage sont fabriqués par `packaging/linux/package.sh`.
 
 La compilation automatique est décrite dans `.github/workflows/flutter.yml`.
+
+### Traduction
+
+Les textes de l'interface sont dans `lib/l10n/app_fr.arb` (le modèle) et `lib/l10n/app_en.arb`.
+Pour ajouter un texte : une clé en anglais (ex. `nextAlarm`) dans les deux fichiers, puis `flutter gen-l10n`
+(fait aussi automatiquement à la compilation). Dans le code : `import 'l10n/l10n.dart';` puis `tr.nextAlarm(...)`,
+qui marche partout, même hors des écrans. Les valeurs enregistrées (groupes « Mes ajouts », thématiques…) restent
+en français et se traduisent à l'affichage avec `trData(valeur)`.

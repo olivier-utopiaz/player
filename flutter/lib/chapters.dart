@@ -2,6 +2,7 @@
 
 import 'package:flutter/material.dart';
 
+import 'l10n/l10n.dart';
 import 'models.dart';
 import 'player.dart';
 import 'ui.dart';
@@ -73,8 +74,8 @@ Future<void> showChapters(BuildContext context) => showModalBottomSheet<void>(
               itemCount: list.length + 1,
               itemBuilder: (context, i) {
                 if (i == 0) {
-                  return const Padding(
-                      padding: EdgeInsets.fromLTRB(20, 0, 20, 8), child: Text('Chapitres', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)));
+                  return Padding(
+                      padding: EdgeInsets.fromLTRB(20, 0, 20, 8), child: Text(tr.chapters, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold)));
                 }
                 final c = list[i - 1];
                 final on = identical(c, current);
@@ -83,7 +84,7 @@ Future<void> showChapters(BuildContext context) => showModalBottomSheet<void>(
                   leading: c.image != null
                       ? Art(url: c.image, label: c.title, size: 44, radius: 6)
                       : SizedBox(width: 44, child: Center(child: Text('$i', style: TextStyle(fontWeight: FontWeight.w600, color: on ? Theme.of(context).colorScheme.primary : null)))),
-                  title: Text(c.title.isEmpty ? 'Chapitre $i' : c.title, style: TextStyle(fontWeight: on ? FontWeight.w700 : FontWeight.normal)),
+                  title: Text(c.title.isEmpty ? tr.chapterN(i) : c.title, style: TextStyle(fontWeight: on ? FontWeight.w700 : FontWeight.normal)),
                   subtitle: Text(formatDuration(c.start) + (end != null && end > c.start ? ' · ${shortDuration(end - c.start)}' : '')),
                   trailing: on ? Icon(Icons.graphic_eq, color: Theme.of(context).colorScheme.primary) : null,
                   onTap: () {

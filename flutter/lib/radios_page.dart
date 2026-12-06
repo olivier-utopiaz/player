@@ -2,6 +2,7 @@
 
 import 'package:flutter/material.dart';
 
+import 'l10n/l10n.dart';
 import 'models.dart';
 import 'player.dart';
 import 'stores.dart';
@@ -22,7 +23,7 @@ class _RadiosPageState extends State<RadiosPage> {
     final paths = await pickFiles();
     if (paths.isEmpty) return;
     final n = await stations.importFiles(paths);
-    if (mounted) snack(context, n == 0 ? 'Aucune nouvelle radio dans ce fichier.' : n == 1 ? '1 radio importée.' : '$n radios importées.');
+    if (mounted) snack(context, tr.importedRadios(n));
   }
 
   void _add() => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const StationEditor()));
@@ -32,14 +33,14 @@ class _RadiosPageState extends State<RadiosPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Radios'), actions: [
+      appBar: AppBar(title: Text(tr.radios), actions: [
         IconButton(
-          tooltip: _grid ? 'Afficher en liste' : 'Afficher en grille',
+          tooltip: _grid ? tr.showAsList : tr.showAsGrid,
           icon: Icon(_grid ? Icons.view_list : Icons.grid_view),
           onPressed: () => setState(() => prefs.setString('radios-layout', _grid ? 'liste' : 'grille')),
         ),
-        IconButton(tooltip: 'Importer une playlist', icon: const Icon(Icons.file_download_outlined), onPressed: _import),
-        IconButton(tooltip: 'Ajouter une radio', icon: const Icon(Icons.add), onPressed: _add),
+        IconButton(tooltip: tr.importPlaylist, icon: const Icon(Icons.file_download_outlined), onPressed: _import),
+        IconButton(tooltip: tr.addRadio, icon: const Icon(Icons.add), onPressed: _add),
       ]),
       body: ListenableBuilder(
         listenable: Listenable.merge([stations, player]),
@@ -47,21 +48,21 @@ class _RadiosPageState extends State<RadiosPage> {
           if (stations.list.isEmpty) {
             return EmptyState(
               icon: Icons.radio,
-              title: "Aucune radio pour l'instant",
-              text: "Cherche parmi plus de 50 000 radios dans l'onglet Rechercher, importe la playlist de Player Mac ou de VLC (.xspf, .m3u), ou ajoute une webradio avec son adresse.",
+              title: tr.noRadiosYet,
+              text: tr.noRadiosHelp,
               actions: [
-                FilledButton.icon(onPressed: _import, icon: const Icon(Icons.file_download_outlined), label: const Text('Importer une playlist')),
-                OutlinedButton.icon(onPressed: _add, icon: const Icon(Icons.add), label: const Text('Ajouter une radio')),
+                FilledButton.icon(onPressed: _import, icon: const Icon(Icons.file_download_outlined), label: Text(tr.importPlaylist)),
+                OutlinedButton.icon(onPressed: _add, icon: const Icon(Icons.add), label: Text(tr.addRadio)),
               ],
             );
           }
           final q = _filter.toLowerCase();
-          final filtered = stations.list.where((s) => q.isEmpty || '${s.title} ${s.group} ${s.style}'.toLowerCase().contains(q)).toList();
+          final filtered = stations.list.where((s) => q.isEmpty || '${s.title} ${s.group} ${trData(s.group)} ${s.style}'.toLowerCase().contains(q)).toList();
           final children = <Widget>[
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
               child: SearchBar(
-                hintText: 'Filtrer mes radios',
+                hintText: tr.filterRadios,
                 leading: const Icon(Icons.filter_list),
                 elevation: const WidgetStatePropertyAll(0),
                 onChanged: (v) => setState(() => _filter = v),
@@ -69,7 +70,7 @@ class _RadiosPageState extends State<RadiosPage> {
             ),
           ];
           if (q.isEmpty && stations.favoriteStations.isNotEmpty) {
-            children.add(SectionHeader('Favoris', trailing: TextButton(onPressed: _organize, child: const Text('Organiser'))));
+            children.add(SectionHeader(tr.favorites, trailing: TextButton(onPressed: _organize, child: Text(tr.organize))));
             children.add(SizedBox(
               height: 150,
               child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: 16), children: [
@@ -80,7 +81,7 @@ class _RadiosPageState extends State<RadiosPage> {
           for (final g in stations.groups) {
             final items = filtered.where((s) => s.group == g).toList();
             if (items.isEmpty) continue;
-            if (stations.groups.length > 1 || stations.favoriteStations.isNotEmpty) children.add(SectionHeader(g));
+            if (stations.groups.length > 1 || stations.favoriteStations.isNotEmpty) children.add(SectionHeader(trData(g)));
             if (_grid) {
               children.add(Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -138,19 +139,19 @@ class FavoritesPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Mes favoris')),
+      appBar: AppBar(title: Text(tr.myFavorites)),
       body: ListenableBuilder(
         listenable: stations,
         builder: (context, _) {
           final favs = stations.favoriteStations;
           if (favs.isEmpty) {
-            return const EmptyState(icon: Icons.star_outline, title: 'Aucun favori', text: "Touche l'étoile dans le grand lecteur, ou garde le doigt sur une radio.");
+            return EmptyState(icon: Icons.star_outline, title: tr.noFavorites, text: tr.noFavoritesHelp);
           }
           return ReorderableListView(
             onReorder: stations.moveFavorite,
-            header: const Padding(
+            header: Padding(
               padding: EdgeInsets.all(16),
-              child: Text("Glisse une radio pour changer l'ordre. La première est celle proposée par défaut au réveil."),
+              child: Text(tr.favoritesOrderHelp),
             ),
             children: [
               for (final s in favs)
@@ -158,7 +159,7 @@ class FavoritesPage extends StatelessWidget {
                   key: ValueKey(s.url),
                   leading: Art(url: s.image, label: s.title, size: 40),
                   title: Text(s.cleanTitle),
-                  trailing: IconButton(tooltip: 'Retirer', icon: const Icon(Icons.star), onPressed: () => stations.toggleFavorite(s)),
+                  trailing: IconButton(tooltip: tr.remove, icon: const Icon(Icons.star), onPressed: () => stations.toggleFavorite(s)),
                 ),
             ],
           );
@@ -179,7 +180,7 @@ class StationTile extends StatelessWidget {
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           ListTile(
             leading: Icon(stations.isFavorite(station) ? Icons.star : Icons.star_border),
-            title: Text(stations.isFavorite(station) ? 'Retirer des favoris' : 'Ajouter aux favoris'),
+            title: Text(stations.isFavorite(station) ? tr.removeFromFavorites : tr.addToFavorites),
             onTap: () {
               stations.toggleFavorite(station);
               Navigator.pop(context);
@@ -187,7 +188,7 @@ class StationTile extends StatelessWidget {
           ),
           ListTile(
             leading: const Icon(Icons.edit),
-            title: const Text('Modifier'),
+            title: Text(tr.edit),
             onTap: () {
               Navigator.pop(context);
               Navigator.of(context).push(MaterialPageRoute(builder: (_) => StationEditor(original: station)));
@@ -195,7 +196,7 @@ class StationTile extends StatelessWidget {
           ),
           ListTile(
             leading: const Icon(Icons.delete_outline),
-            title: const Text('Supprimer'),
+            title: Text(tr.delete),
             onTap: () {
               stations.delete(station);
               Navigator.pop(context);
@@ -223,7 +224,7 @@ class StationTile extends StatelessWidget {
           const Padding(padding: EdgeInsets.all(4), child: SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)))
         else if (playing)
           Icon(Icons.graphic_eq, color: scheme.primary),
-        IconButton(tooltip: 'Options', icon: const Icon(Icons.more_vert), onPressed: () => openMenu(context, station)),
+        IconButton(tooltip: tr.options, icon: const Icon(Icons.more_vert), onPressed: () => openMenu(context, station)),
       ]),
       onTap: () => player.playStation(station),
       onLongPress: () => openMenu(context, station),
@@ -270,34 +271,34 @@ class _StationEditorState extends State<StationEditor> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Text(widget.original == null ? 'Nouvelle radio' : 'Modifier'),
-        actions: [TextButton(onPressed: _valid ? _save : null, child: const Text('Enregistrer'))],
+        title: Text(widget.original == null ? tr.newRadio : tr.edit),
+        actions: [TextButton(onPressed: _valid ? _save : null, child: Text(tr.save))],
       ),
       body: ListView(padding: const EdgeInsets.all(16), children: [
-        TextField(controller: _title, decoration: const InputDecoration(labelText: 'Nom'), onChanged: (_) => setState(() {})),
+        TextField(controller: _title, decoration: InputDecoration(labelText: tr.name), onChanged: (_) => setState(() {})),
         const SizedBox(height: 12),
         TextField(
             controller: _url,
             keyboardType: TextInputType.url,
-            decoration: const InputDecoration(labelText: 'Adresse du flux (https://…)'),
+            decoration: InputDecoration(labelText: tr.streamAddress),
             onChanged: (_) => setState(() {})),
         const SizedBox(height: 12),
-        TextField(controller: _group, decoration: const InputDecoration(labelText: 'Catégorie (ex. FIP, Hip-Hop, Angleterre)')),
+        TextField(controller: _group, decoration: InputDecoration(labelText: tr.categoryHint)),
         if (stations.groups.isNotEmpty)
           Padding(
             padding: const EdgeInsets.only(top: 8),
             child: Wrap(spacing: 8, runSpacing: 4, children: [
-              for (final g in stations.groups) ActionChip(label: Text(g), onPressed: () => setState(() => _group.text = g)),
+              for (final g in stations.groups) ActionChip(label: Text(trData(g)), onPressed: () => setState(() => _group.text = g)),
             ]),
           ),
         const SizedBox(height: 12),
-        TextField(controller: _style, decoration: const InputDecoration(labelText: 'Style (facultatif)')),
+        TextField(controller: _style, decoration: InputDecoration(labelText: tr.styleOptional)),
         const SizedBox(height: 12),
         TextField(
             controller: _image,
             keyboardType: TextInputType.url,
-            decoration: const InputDecoration(
-                labelText: 'Adresse du logo (facultatif)', helperText: 'Sans logo, Player affiche les initiales de la radio.')),
+            decoration: InputDecoration(
+                labelText: tr.logoOptional, helperText: tr.logoHelp)),
       ]),
     );
   }
@@ -318,7 +319,7 @@ class _SearchPageState extends State<SearchPage> {
   bool _searching = false;
   bool _searched = false;
 
-  static const _ideas = ['FIP', 'Jazz', 'Hip-Hop', 'Reggae', 'Soul', 'Rock', 'Classique', 'Electro', 'Lo-fi', 'France Inter'];
+  static List<String> get _ideas => ['FIP', 'Jazz', 'Hip-Hop', 'Reggae', 'Soul', 'Rock', tr.ideaClassical, 'Electro', 'Lo-fi', 'France Inter'];
 
   Future<void> _run([String? q]) async {
     if (q != null) _query.text = q;
@@ -337,13 +338,13 @@ class _SearchPageState extends State<SearchPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Rechercher')),
+      appBar: AppBar(title: Text(tr.search)),
       body: Column(children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
           child: SearchBar(
             controller: _query,
-            hintText: 'Nom, ville ou style',
+            hintText: tr.radioSearchHint,
             leading: const Icon(Icons.search),
             elevation: const WidgetStatePropertyAll(0),
             onSubmitted: (_) => _run(),
@@ -354,9 +355,9 @@ class _SearchPageState extends State<SearchPage> {
               ? const Center(child: CircularProgressIndicator())
               : _results.isEmpty
                   ? (_searched
-                      ? const Center(child: Text('Aucune radio trouvée.'))
+                      ? Center(child: Text(tr.noRadioFound))
                       : ListView(padding: const EdgeInsets.all(16), children: [
-                          const Text("Plus de 50 000 radios du monde entier, grâce à l'annuaire libre radio-browser.info."),
+                          Text(tr.radioBrowserHelp),
                           const SizedBox(height: 16),
                           Wrap(spacing: 8, runSpacing: 8, children: [
                             for (final i in _ideas) ActionChip(label: Text(i), onPressed: () => _run(i)),
@@ -378,7 +379,7 @@ class _SearchPageState extends State<SearchPage> {
                             trailing: Row(mainAxisSize: MainAxisSize.min, children: [
                               if (playing) Icon(Icons.graphic_eq, color: Theme.of(context).colorScheme.primary),
                               IconButton(
-                                tooltip: added ? 'Déjà dans mes radios' : 'Ajouter à mes radios',
+                                tooltip: added ? tr.alreadyInMyRadios : tr.addToMyRadios,
                                 icon: Icon(added ? Icons.check_circle : Icons.add_circle_outline,
                                     color: added ? Colors.green : null),
                                 onPressed: added ? null : () => stations.add(s),

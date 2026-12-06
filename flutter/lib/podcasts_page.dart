@@ -3,6 +3,7 @@
 
 import 'package:flutter/material.dart';
 
+import 'l10n/l10n.dart';
 import 'models.dart';
 import 'music_info.dart' show PodcastCoverPage;
 import 'offline.dart';
@@ -24,7 +25,7 @@ class _PodcastsPageState extends State<PodcastsPage> {
     final paths = await pickFiles();
     if (paths.isEmpty) return;
     final n = await podcasts.importOpml(paths);
-    if (mounted) snack(context, n == 0 ? 'Aucun nouveau podcast dans ce fichier.' : n == 1 ? '1 podcast importé.' : '$n podcasts importés.');
+    if (mounted) snack(context, tr.importedPodcasts(n));
   }
 
   void _search() => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const PodcastSearchPage()));
@@ -32,9 +33,9 @@ class _PodcastsPageState extends State<PodcastsPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Podcasts'), actions: [
-        IconButton(tooltip: 'Importer un fichier OPML', icon: const Icon(Icons.file_download_outlined), onPressed: _import),
-        IconButton(tooltip: 'Chercher un podcast', icon: const Icon(Icons.add), onPressed: _search),
+      appBar: AppBar(title: Text(tr.podcasts), actions: [
+        IconButton(tooltip: tr.importOpml, icon: const Icon(Icons.file_download_outlined), onPressed: _import),
+        IconButton(tooltip: tr.searchPodcast, icon: const Icon(Icons.add), onPressed: _search),
       ]),
       body: ListenableBuilder(
         listenable: Listenable.merge([podcasts, player, progressSignal]),
@@ -42,11 +43,11 @@ class _PodcastsPageState extends State<PodcastsPage> {
           if (podcasts.list.isEmpty) {
             return EmptyState(
               icon: Icons.mic,
-              title: "Aucun podcast pour l'instant",
-              text: "Cherche un podcast dans l'annuaire d'Apple Podcasts, ou importe tes abonnements depuis Player Mac ou une autre app (fichier .opml).",
+              title: tr.noPodcastsYet,
+              text: tr.noPodcastsHelp,
               actions: [
-                FilledButton.icon(onPressed: _search, icon: const Icon(Icons.search), label: const Text('Chercher un podcast')),
-                OutlinedButton.icon(onPressed: _import, icon: const Icon(Icons.file_download_outlined), label: const Text('Importer un fichier OPML')),
+                FilledButton.icon(onPressed: _search, icon: const Icon(Icons.search), label: Text(tr.searchPodcast)),
+                OutlinedButton.icon(onPressed: _import, icon: const Icon(Icons.file_download_outlined), label: Text(tr.importOpml)),
               ],
             );
           }
@@ -62,7 +63,7 @@ class _PodcastsPageState extends State<PodcastsPage> {
             child: ListView(children: [
               if (themes.length > 1) Padding(padding: const EdgeInsets.only(top: 4), child: FilterChips(values: themes, selected: _theme, onSelected: (t) => setState(() => _theme = t))),
               if (resume.isNotEmpty) ...[
-                const SectionHeader('Reprendre'),
+                SectionHeader(tr.resume),
                 SizedBox(
                   height: 250,
                   child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: 16), children: [
@@ -70,15 +71,15 @@ class _PodcastsPageState extends State<PodcastsPage> {
                   ]),
                 ),
               ],
-              const SectionHeader('Mes podcasts'),
+              SectionHeader(tr.myPodcasts),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 child: Wrap(spacing: 14, runSpacing: 14, children: [for (final p in shown) ShowTile(p)]),
               ),
-              const SectionHeader('Nouveaux épisodes'),
+              SectionHeader(tr.newEpisodes),
               if (podcasts.loading && unplayed.isEmpty) const Padding(padding: EdgeInsets.all(24), child: Center(child: CircularProgressIndicator())),
               if (!podcasts.loading && unplayed.isEmpty)
-                const Padding(padding: EdgeInsets.symmetric(horizontal: 16), child: Text('Tu es à jour : aucun nouvel épisode à écouter.')),
+                Padding(padding: EdgeInsets.symmetric(horizontal: 16), child: Text(tr.upToDate)),
               for (final e in unplayed) EpisodeTile(e, showPodcast: true),
               const SizedBox(height: 24),
             ]),
@@ -153,7 +154,7 @@ class ResumeCard extends StatelessWidget {
               style: Theme.of(context).textTheme.labelSmall?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant)),
           Text(episode.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600)),
           if (remaining != null)
-            Text('▶ ${shortDuration(remaining)} restantes',
+            Text('▶ ${tr.timeLeft(shortDuration(remaining))}',
                 style: TextStyle(color: Theme.of(context).colorScheme.primary, fontSize: 12, fontWeight: FontWeight.w600)),
         ]),
       ),
@@ -179,16 +180,16 @@ class EpisodeTile extends StatelessWidget {
     final String pillText;
     final Widget pillIcon;
     if (playing) {
-      pillText = 'En cours';
+      pillText = tr.nowPlaying;
       pillIcon = const Icon(Icons.pause, size: 16);
     } else if (remaining != null && !played) {
-      pillText = '${shortDuration(remaining)} restantes';
+      pillText = tr.timeLeft(shortDuration(remaining));
       pillIcon = SizedBox(width: 12, height: 12, child: CircularProgressIndicator(value: EpisodeProgress.fraction(id) ?? 0, strokeWidth: 2.5));
     } else if (played) {
-      pillText = 'Écouté';
+      pillText = tr.played;
       pillIcon = const Icon(Icons.check, size: 16);
     } else {
-      pillText = episode.duration == null ? 'Écouter' : shortDuration(episode.duration!);
+      pillText = episode.duration == null ? tr.listen : shortDuration(episode.duration!);
       pillIcon = const Icon(Icons.play_arrow, size: 16);
     }
     return Padding(
@@ -227,7 +228,7 @@ class EpisodeTile extends StatelessWidget {
               ),
               const Spacer(),
               PopupMenuButton<String>(
-                tooltip: 'Options',
+                tooltip: tr.options,
                 icon: const Icon(Icons.more_horiz),
                 onSelected: (v) {
                   if (v == 'played') {
@@ -242,10 +243,10 @@ class EpisodeTile extends StatelessWidget {
                 },
                 itemBuilder: (_) => [
                   if (!downloads.isDownloaded(id) && !downloads.isDownloading(id))
-                    const PopupMenuItem(value: 'download', child: Text('Télécharger pour écouter hors ligne')),
-                  if (downloads.isDownloaded(id)) const PopupMenuItem(value: 'remove', child: Text("Retirer de l'appareil")),
-                  if (!played) const PopupMenuItem(value: 'played', child: Text('Marquer comme écouté')),
-                  if (played || remaining != null) const PopupMenuItem(value: 'unplayed', child: Text('Marquer comme non écouté')),
+                    PopupMenuItem(value: 'download', child: Text(tr.downloadOffline)),
+                  if (downloads.isDownloaded(id)) PopupMenuItem(value: 'remove', child: Text(tr.removeFromDevice)),
+                  if (!played) PopupMenuItem(value: 'played', child: Text(tr.markAsPlayed)),
+                  if (played || remaining != null) PopupMenuItem(value: 'unplayed', child: Text(tr.markAsUnplayed)),
                 ],
               ),
             ]),
@@ -275,22 +276,22 @@ class _PodcastPageState extends State<PodcastPage> {
     final custom = TextEditingController();
     final picked = await showDialog<String>(
       context: context,
-      builder: (context) => SimpleDialog(title: const Text('Thématique'), children: [
+      builder: (context) => SimpleDialog(title: Text(tr.theme), children: [
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 20),
           child: TextField(
             controller: custom,
-            decoration: const InputDecoration(hintText: 'Nouvelle thématique'),
+            decoration: InputDecoration(hintText: tr.newTheme),
             onSubmitted: (v) => Navigator.pop(context, v),
           ),
         ),
         for (final t in choices)
           SimpleDialogOption(
             onPressed: () => Navigator.pop(context, t),
-            child: Row(children: [Expanded(child: Text(t)), if (podcasts.theme(p) == t) const Icon(Icons.check, size: 18)]),
+            child: Row(children: [Expanded(child: Text(trData(t))), if (podcasts.theme(p) == t) const Icon(Icons.check, size: 18)]),
           ),
         if (podcasts.themeOverrides.containsKey(p.feedUrl))
-          SimpleDialogOption(onPressed: () => Navigator.pop(context, ''), child: const Text('Revenir à la thématique du flux')),
+          SimpleDialogOption(onPressed: () => Navigator.pop(context, ''), child: Text(tr.feedTheme)),
       ]),
     );
     if (picked != null) podcasts.setTheme(p, picked);
@@ -302,7 +303,7 @@ class _PodcastPageState extends State<PodcastPage> {
       listenable: Listenable.merge([podcasts, player, progressSignal]),
       builder: (context, _) {
         final p = podcasts.find(widget.feedUrl);
-        if (p == null) return Scaffold(appBar: AppBar(), body: const Center(child: Text('Podcast introuvable.')));
+        if (p == null) return Scaffold(appBar: AppBar(), body: Center(child: Text(tr.podcastNotFound)));
         final episodes = _onlyUnplayed ? p.episodes.where((e) => !EpisodeProgress.isPlayed(e.audioUrl)).toList() : p.episodes;
         final next = p.episodes.where((e) => EpisodeProgress.isInProgress(e.audioUrl)).firstOrNull ??
             p.episodes.where((e) => !EpisodeProgress.isPlayed(e.audioUrl)).firstOrNull;
@@ -321,10 +322,10 @@ class _PodcastPageState extends State<PodcastPage> {
                 final ok = await showDialog<bool>(
                   context: context,
                   builder: (_) => AlertDialog(
-                    title: Text('Se désabonner de ${p.title} ?'),
+                    title: Text(tr.unsubscribeQuestion(p.title)),
                     actions: [
-                      TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Annuler')),
-                      FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Se désabonner')),
+                      TextButton(onPressed: () => Navigator.pop(context, false), child: Text(tr.cancel)),
+                      FilledButton(onPressed: () => Navigator.pop(context, true), child: Text(tr.unsubscribe)),
                     ],
                   ),
                 );
@@ -334,13 +335,13 @@ class _PodcastPageState extends State<PodcastPage> {
                 }
               },
               itemBuilder: (_) => [
-                CheckedPopupMenuItem(value: 'auto', checked: podcasts.autoDownload.contains(p.feedUrl), child: const Text('Télécharger les nouveaux épisodes')),
-                CheckedPopupMenuItem(value: 'alerts', checked: !podcasts.muted.contains(p.feedUrl), child: const Text("M'avertir des nouveaux épisodes")),
+                CheckedPopupMenuItem(value: 'auto', checked: podcasts.autoDownload.contains(p.feedUrl), child: Text(tr.autoDownloadNew)),
+                CheckedPopupMenuItem(value: 'alerts', checked: !podcasts.muted.contains(p.feedUrl), child: Text(tr.alertNewEpisodes)),
                 const PopupMenuDivider(),
-                const PopupMenuItem(value: 'theme', child: Text('Changer de thématique')),
-                const PopupMenuItem(value: 'cover', child: Text('Changer la pochette')),
-                const PopupMenuItem(value: 'all', child: Text('Tout marquer comme écouté')),
-                const PopupMenuItem(value: 'unsubscribe', child: Text('Se désabonner')),
+                PopupMenuItem(value: 'theme', child: Text(tr.changeTheme)),
+                PopupMenuItem(value: 'cover', child: Text(tr.changeCover)),
+                PopupMenuItem(value: 'all', child: Text(tr.markAllPlayed)),
+                PopupMenuItem(value: 'unsubscribe', child: Text(tr.unsubscribe)),
               ],
             ),
           ]),
@@ -358,23 +359,23 @@ class _PodcastPageState extends State<PodcastPage> {
               ),
               if (p.author.isNotEmpty) Text(p.author, style: Theme.of(context).textTheme.bodyMedium),
               const SizedBox(height: 8),
-              ActionChip(avatar: const Icon(Icons.sell_outlined, size: 16), label: Text(podcasts.theme(p)), onPressed: () => _chooseTheme(p)),
+              ActionChip(avatar: const Icon(Icons.sell_outlined, size: 16), label: Text(trData(podcasts.theme(p))), onPressed: () => _chooseTheme(p)),
               const SizedBox(height: 8),
               if (next != null)
                 FilledButton.icon(
                   onPressed: () => player.playEpisode(next),
                   icon: const Icon(Icons.play_arrow),
-                  label: Text(EpisodeProgress.isInProgress(next.audioUrl) ? 'Reprendre' : 'Écouter le dernier épisode'),
+                  label: Text(EpisodeProgress.isInProgress(next.audioUrl) ? tr.resume : tr.playLatest),
                 ),
               const SizedBox(height: 12),
               SegmentedButton<bool>(
-                segments: const [ButtonSegment(value: false, label: Text('Tous')), ButtonSegment(value: true, label: Text('Non écoutés'))],
+                segments: [ButtonSegment(value: false, label: Text(tr.all)), ButtonSegment(value: true, label: Text(tr.unplayed))],
                 selected: {_onlyUnplayed},
                 onSelectionChanged: (s) => setState(() => _onlyUnplayed = s.first),
               ),
             ]),
             if (!p.loaded) const Padding(padding: EdgeInsets.all(24), child: Center(child: CircularProgressIndicator())),
-            if (p.loaded && episodes.isEmpty) const Padding(padding: EdgeInsets.all(24), child: Center(child: Text('Tous les épisodes sont écoutés.'))),
+            if (p.loaded && episodes.isEmpty) Padding(padding: EdgeInsets.all(24), child: Center(child: Text(tr.allPlayed))),
             for (final e in episodes) EpisodeTile(e),
           ]),
         );
@@ -410,13 +411,13 @@ class _PodcastSearchPageState extends State<PodcastSearchPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Chercher un podcast')),
+      appBar: AppBar(title: Text(tr.searchPodcast)),
       body: Column(children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
           child: SearchBar(
             controller: _query,
-            hintText: 'Podcast, émission, auteur',
+            hintText: tr.podcastSearchHint,
             leading: const Icon(Icons.search),
             elevation: const WidgetStatePropertyAll(0),
             onSubmitted: (_) => _run(),
@@ -437,10 +438,10 @@ class _PodcastSearchPageState extends State<PodcastSearchPage> {
                         title: Text(r.title, maxLines: 2, overflow: TextOverflow.ellipsis),
                         subtitle: Text(r.author, maxLines: 1, overflow: TextOverflow.ellipsis),
                         trailing: subscribed
-                            ? const OutlinedButton(onPressed: null, child: Text('Abonné'))
+                            ? OutlinedButton(onPressed: null, child: Text(tr.subscribed))
                             : FilledButton.tonal(
                                 onPressed: () => podcasts.subscribe(r.title, r.feedUrl, r.artwork),
-                                child: const Text("S'abonner")),
+                                child: Text(tr.subscribe)),
                       );
                     },
                   ),
