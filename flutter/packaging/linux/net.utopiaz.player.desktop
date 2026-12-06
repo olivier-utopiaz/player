@@ -1,0 +1,15 @@
+[Desktop Entry]
+Type=Application
+Name=Player
+GenericName=Radio, Album and Podcast Player
+GenericName[fr]=Lecteur radio, albums et podcasts
+Comment=Listen to radio stations, your albums and podcasts
+Comment[fr]=Écouter des radios, ses albums et des podcasts
+Exec=player %U
+Icon=net.utopiaz.player
+Terminal=false
+Categories=AudioVideo;Audio;Player;
+Keywords=radio;webradio;podcast;music;album;lyrics;
+Keywords[fr]=radio;webradio;podcast;musique;album;paroles;
+StartupNotify=true
+StartupWMClass=net.utopiaz.player

@@ -21,6 +21,39 @@ defaults:
     working-directory: flutter
 
 jobs:
+  # Numéro de version : celui de pubspec.yaml. La fiche des boutiques Linux (metainfo) doit avoir la même
+  # version en tête de ses <releases>. Une version qui n'a pas encore son tag flutter-vX.Y.Z est « nouvelle » :
+  # elle est publiée comme version à part sur GitHub et envoyée en stable sur le Snap Store.
+  version:
+    runs-on: ubuntu-24.04
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+      new: ${{ steps.v.outputs.new }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - name: Outils de vérification
+        working-directory: .
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y appstream desktop-file-utils
+      - name: Version, fiche et fichier .desktop
+        id: v
+        run: |
+          VERSION=$(grep '^version:' pubspec.yaml | sed 's/version: *//; s/+.*//')
+          META=packaging/linux/net.utopiaz.player.metainfo.xml
+          FICHE=$(python3 -c "import sys, xml.etree.ElementTree as E; print(E.parse(sys.argv[1]).find('releases/release').get('version'))" "$META")
+          echo "pubspec.yaml : $VERSION, fiche (metainfo) : $FICHE"
+          if [ "$VERSION" != "$FICHE" ]; then
+            echo "::error file=flutter/$META::Ajoute un <release version=\"$VERSION\"> en tête de <releases> (pubspec.yaml est en $VERSION)."
+            exit 1
+          fi
+          appstreamcli validate --no-net --pedantic "$META"
+          desktop-file-validate packaging/linux/net.utopiaz.player.desktop
+          if git ls-remote --exit-code --tags origin "refs/tags/flutter-v$VERSION" > /dev/null; then NEW=false; else NEW=true; fi
+          echo "Nouvelle version : $NEW"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "new=$NEW" >> "$GITHUB_OUTPUT"
+
   android:
     runs-on: ubuntu-latest
     steps:
@@ -147,8 +180,75 @@ jobs:
             flutter/Player-Linux-x86_64.AppImage
             flutter/Player-Linux-x86_64.tar.gz
 
+  # Snap Store : le snap est compilé à chaque fois, puis essayé (installé et lancé, avec une capture d'écran
+  # en anglais et en français). Il n'est envoyé au Snap Store que depuis main, si le secret
+  # SNAPCRAFT_STORE_CREDENTIALS existe : canal edge à chaque fois, et stable pour une nouvelle version.
+  snap:
+    needs: version
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - name: Snapcraft
+        working-directory: .
+        run: sudo snap install snapcraft --classic
+      - name: Compiler le snap
+        run: |
+          sudo snapcraft pack --destructive-mode --verbosity=brief
+          sudo chown "$USER" *.snap
+          mv utopiaz-player_*_amd64.snap Player-Linux-amd64.snap
+          ls -la Player-Linux-amd64.snap
+      - name: Essayer le snap (installation, lancement, captures d'écran)
+        run: |
+          sudo apt-get install -y xvfb imagemagick xdotool pulseaudio
+          # Une sortie son factice, pour vérifier que la lecture démarre vraiment
+          export XDG_RUNTIME_DIR=/run/user/$(id -u)
+          sudo mkdir -p "$XDG_RUNTIME_DIR" && sudo chown "$(id -u)" "$XDG_RUNTIME_DIR" && chmod 700 "$XDG_RUNTIME_DIR"
+          pulseaudio --start --exit-idle-time=-1
+          pactl load-module module-null-sink sink_name=essai
+          pactl set-default-sink essai
+          sudo snap install --dangerous Player-Linux-amd64.snap
+          snap connections utopiaz-player
+          mkdir -p captures
+          clic() { DISPLAY=:99 xdotool mousemove "$1" "$2" click 1; sleep "$3"; }
+          capture() { DISPLAY=:99 import -window root "captures/$1-$L.png"; }
+          for L in en_US fr_FR; do
+            Xvfb :99 -screen 0 1180x800x24 & XVFB=$!
+            sleep 2
+            DISPLAY=:99 LANG=$L.UTF-8 LANGUAGE=${L%_*} timeout 120 utopiaz-player > captures/journal-$L.txt 2>&1 & APP=$!
+            sleep 30
+            if ! kill -0 $APP 2>/dev/null; then echo "::error::Player s'est arrêté au lancement ($L)"; cat captures/journal-$L.txt; exit 1; fi
+            capture radios
+            clic 43 195 10; capture podcasts
+            clic 43 135 3; clic 400 536 12; capture mini-lecteur; clic 1140 760 6; capture now-playing
+            kill -0 $APP 2>/dev/null || { echo "::error::Player s'est arrêté pendant l'essai ($L)"; cat captures/journal-$L.txt; exit 1; }
+            kill $APP || true; kill $XVFB || true; sleep 2
+          done
+          grep -i "libmpv\|error" captures/journal-*.txt || true
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: Player-Snap
+          path: flutter/Player-Linux-amd64.snap
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: Player-Snap-essai
+          path: flutter/captures
+      - name: Envoyer au Snap Store
+        if: github.ref == 'refs/heads/main'
+        env:
+          SNAPCRAFT_STORE_CREDENTIALS: ${{ secrets.SNAPCRAFT_STORE_CREDENTIALS }}
+          NEW: ${{ needs.version.outputs.new }}
+        run: |
+          if [ -z "$SNAPCRAFT_STORE_CREDENTIALS" ]; then
+            echo "::notice::Secret SNAPCRAFT_STORE_CREDENTIALS absent : snap compilé mais pas envoyé au Snap Store."
+            exit 0
+          fi
+          CANAUX=edge
+          [ "$NEW" = true ] && CANAUX=edge,stable
+          snapcraft upload --release="$CANAUX" Player-Linux-amd64.snap
+
   release:
-    needs: [android, windows, linux]
+    needs: [version, android, windows, linux]
     # On ne publie que depuis main (les essais sur une autre branche s'arrêtent à la compilation).
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
@@ -188,3 +288,44 @@ jobs:
             **Linux, autres distributions (Fedora, Arch, openSUSE…)** : télécharge `Player-Linux-x86_64.AppImage`, rends‑le exécutable (clic droit > Propriétés > Autoriser l'exécution, ou `chmod +x Player-Linux-x86_64.AppImage`) puis lance‑le. `Player-Linux-x86_64.tar.gz` est le dossier brut de l'app (il faut alors installer mpv soi‑même).
 
             Un bug, une idée ? Raconte‑le dans les [issues](https://github.com/olivier-utopiaz/player/issues).
+
+      # Nouvelle version (pubspec.yaml) : tag flutter-vX.Y.Z et version publiée à part, avec ses nouveautés
+      # tirées de la fiche (metainfo). C'est ce tag que suivent les boutiques.
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        if: needs.version.outputs.new == 'true'
+        with:
+          path: src
+      - name: Notes de version
+        if: needs.version.outputs.new == 'true'
+        run: |
+          python3 - src/flutter/packaging/linux/net.utopiaz.player.metainfo.xml > notes.md <<'PY'
+          import sys, xml.etree.ElementTree as E
+          L = '{http://www.w3.org/XML/1998/namespace}lang'
+          d = E.parse(sys.argv[1]).find('releases/release/description')
+          def texte(lang):
+              out = []
+              for el in d:
+                  if el.tag == 'p' and el.get(L) == lang:
+                      out.append(el.text.strip())
+                  elif el.tag in ('ul', 'ol'):
+                      out += ['* ' + li.text.strip() for li in el if li.get(L) == lang]
+              return '\n'.join(out)
+          print(texte('fr') + '\n\n**English**\n\n' + texte(None))
+          print('\nTélécharger : Android (`Player-Android.apk`), Windows (`Player-Windows.zip`), Linux (`.deb`, `AppImage`). Mode d\'emploi dans la [version bêta](https://github.com/olivier-utopiaz/player/releases/tag/android-windows-beta).')
+          PY
+          cat notes.md
+      - uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2.6.2
+        if: needs.version.outputs.new == 'true'
+        with:
+          tag_name: flutter-v${{ needs.version.outputs.version }}
+          target_commitish: ${{ github.sha }}
+          name: Player ${{ needs.version.outputs.version }} pour Android, Windows et Linux
+          prerelease: false
+          make_latest: false
+          body_path: notes.md
+          files: |
+            dist/Player-Android.apk
+            dist/Player-Windows.zip
+            dist/Player-Linux-amd64.deb
+            dist/Player-Linux-x86_64.AppImage
+            dist/Player-Linux-x86_64.tar.gz

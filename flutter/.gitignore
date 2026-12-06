@@ -21,3 +21,9 @@ linux/*
 !linux/runner/
 linux/runner/*
 !linux/runner/my_application.cc
+
+# Compilation du snap (snapcraft pack --destructive-mode)
+parts/
+stage/
+prime/
+*.snap

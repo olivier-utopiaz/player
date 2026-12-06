@@ -6,7 +6,6 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
-import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
 import 'package:xml/xml.dart';
 
@@ -14,6 +13,7 @@ import 'folders.dart';
 import 'l10n/l10n.dart';
 import 'stores.dart';
 import 'ui.dart';
+import 'vault.dart';
 
 class NextcloudAccount {
   NextcloudAccount(this.server, this.login, this.userId);
@@ -26,12 +26,15 @@ class NextcloudAccount {
   String get id => '$login@$server';
   String get davRoot => '$server/remote.php/dav/files/${Uri.encodeComponent(userId)}';
   Map<String, dynamic> toJson() => {'server': server, 'login': login, 'userId': userId};
+
+  /// L'adresse est-elle sur ce serveur ? (pas seulement « commence par » : https://cloud.exemple.fr
+  /// ne doit pas couvrir https://cloud.exemple.fr.autre-site.net, sinon le mot de passe y partirait)
+  bool covers(String url) => url == server || url.startsWith('$server/') || url.startsWith('$server?');
 }
 
 final nextcloud = Nextcloud();
 
 class Nextcloud {
-  final _vault = const FlutterSecureStorage();
   List<NextcloudAccount> accounts = [];
   final Map<String, String> _passwords = {};
 
@@ -41,7 +44,7 @@ class Nextcloud {
           .map((e) => NextcloudAccount.fromJson(Map<String, dynamic>.from(e as Map)))
           .toList();
       for (final a in accounts) {
-        final p = await _vault.read(key: 'nextcloud-${a.id}');
+        final p = await vault.read('nextcloud-${a.id}');
         if (p != null) _passwords[a.id] = p;
       }
     } catch (_) {}
@@ -51,21 +54,21 @@ class Nextcloud {
     accounts.removeWhere((x) => x.id == a.id);
     accounts.add(a);
     _passwords[a.id] = password;
-    await _vault.write(key: 'nextcloud-${a.id}', value: password);
+    await vault.write('nextcloud-${a.id}', password);
     await prefs.setString('nextcloud-accounts', jsonEncode(accounts.map((x) => x.toJson()).toList()));
   }
 
   Future<void> forget(String accountId) async {
     accounts.removeWhere((x) => x.id == accountId);
     _passwords.remove(accountId);
-    await _vault.delete(key: 'nextcloud-$accountId');
+    await vault.delete('nextcloud-$accountId');
     await prefs.setString('nextcloud-accounts', jsonEncode(accounts.map((x) => x.toJson()).toList()));
   }
 
   /// En-têtes d'authentification pour une adresse d'un serveur connu, sinon null.
   Map<String, String>? headersFor(String url) {
     for (final a in accounts) {
-      if (!url.startsWith(a.server)) continue;
+      if (!a.covers(url)) continue;
       final p = _passwords[a.id];
       if (p == null) continue;
       return {'Authorization': 'Basic ${base64Encode(utf8.encode('${a.login}:$p'))}', 'OCS-APIRequest': 'true'};
@@ -75,7 +78,7 @@ class Nextcloud {
 
   bool owns(String url) => headersFor(url) != null;
 
-  NextcloudAccount? accountFor(String url) => accounts.where((a) => url.startsWith(a.server)).firstOrNull;
+  NextcloudAccount? accountFor(String url) => accounts.where((a) => a.covers(url)).firstOrNull;
 
   /// Contenu d'un dossier (requête PROPFIND, un seul niveau). Null si le serveur ne répond pas.
   Future<List<FolderEntry>?> list(String dirUrl) async {

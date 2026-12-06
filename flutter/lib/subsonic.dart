@@ -15,12 +15,12 @@ import 'dart:math';
 
 import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
 
 import 'l10n/l10n.dart';
 import 'player.dart';
 import 'stores.dart';
+import 'vault.dart';
 
 class SubsonicAlbum {
   const SubsonicAlbum({required this.id, required this.title, required this.artist, this.year, this.coverArt, this.genre, this.songCount});
@@ -73,7 +73,6 @@ class SubsonicLibrary extends ChangeNotifier {
   /// Page des réglages fan de Bandcamp, où l'on crée l'identifiant Subsonic.
   static final bandcampSettings = Uri.parse('https://bandcamp.com/settings?pane=fan');
 
-  final _vault = const FlutterSecureStorage();
 
   SubsonicState state = SubsonicState.signedOut;
   String? error;
@@ -104,8 +103,9 @@ class SubsonicLibrary extends ChangeNotifier {
 
   /// Au lancement : relit le mot de passe du coffre, puis se connecte en arrière-plan.
   Future<void> load() async {
+    if (server.isEmpty || username.isEmpty) return;
     try {
-      _password = await _vault.read(key: 'subsonic-password');
+      _password = await vault.read('subsonic-password');
     } catch (_) {}
     if (isConfigured) start();
   }
@@ -125,7 +125,7 @@ class SubsonicLibrary extends ChangeNotifier {
     await prefs.setString('subsonic-user', username.trim());
     await prefs.setBool('subsonic-plain-auth', false);
     _password = password;
-    await _vault.write(key: 'subsonic-password', value: password);
+    await vault.write('subsonic-password', password);
     _salt = _newSalt();
     await start();
     return state == SubsonicState.failed ? error : null;
@@ -149,7 +149,7 @@ class SubsonicLibrary extends ChangeNotifier {
 
   Future<void> signOut() async {
     _password = null;
-    await _vault.delete(key: 'subsonic-password');
+    await vault.delete('subsonic-password');
     await prefs.remove('subsonic-user');
     albums = [];
     playlists = [];
