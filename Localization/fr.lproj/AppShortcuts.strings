@@ -1,0 +1,11 @@
+/* Phrases Siri des raccourcis de Player (iPhone, iPad). */
+
+"Écoute ${station} dans ${applicationName}" = "Écoute ${station} dans ${applicationName}";
+"Mets ${station} sur ${applicationName}" = "Mets ${station} sur ${applicationName}";
+"Lance ${station} dans ${applicationName}" = "Lance ${station} dans ${applicationName}";
+"Reprends ${applicationName}" = "Reprends ${applicationName}";
+"Remets la radio dans ${applicationName}" = "Remets la radio dans ${applicationName}";
+"Arrête ${applicationName}" = "Arrête ${applicationName}";
+"Coupe ${applicationName}" = "Coupe ${applicationName}";
+"Radio suivante dans ${applicationName}" = "Radio suivante dans ${applicationName}";
+"Change de radio dans ${applicationName}" = "Change de radio dans ${applicationName}";

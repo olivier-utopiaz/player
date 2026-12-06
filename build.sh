@@ -49,6 +49,12 @@ else
   echo "  app Apple silicon : $(lipo -archs "$APP/Contents/MacOS/Player")"
 fi
 cp Resources/Info.plist "$APP/Contents/Info.plist"
+# Traductions (français, anglais) : textes communs avec l'iPhone dans Localization/<langue>.lproj,
+# textes d'Info.plist propres au Mac dans Resources/<langue>.lproj.
+for LPROJ in Localization/*.lproj; do
+  mkdir -p "$APP/Contents/Resources/${LPROJ:t}"
+  cp "$LPROJ/Localizable.strings" "Resources/${LPROJ:t}/InfoPlist.strings" "$APP/Contents/Resources/${LPROJ:t}/"
+done
 # Retire les symboles de débogage, qui contiennent les chemins des fichiers de compilation.
 strip -S "$APP/Contents/MacOS/Player" 2>/dev/null || true
 

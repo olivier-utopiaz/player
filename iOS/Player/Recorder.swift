@@ -16,11 +16,11 @@ struct Recording: Identifiable, Codable, Hashable {
 
     var title: String {
         "\(station), " + start.formatted(.dateTime.weekday(.wide).day().month(.wide).hour().minute()
-            .locale(Locale(identifier: "fr_FR")))
+            .locale(Locale.app))
     }
 
     var item: MediaItem {
-        MediaItem(id: "enregistrement-" + file, kind: .episode, title: title, subtitle: "Enregistrement",
+        MediaItem(id: "enregistrement-" + file, kind: .episode, title: title, subtitle: "Enregistrement".loc,
                   streamURL: url.absoluteString, artworkURL: image, duration: duration)
     }
 }
@@ -76,10 +76,10 @@ final class Recorder: ObservableObject {
     // MARK: Enregistrer
 
     func start(_ s: Station, minutes: Int? = nil) async {
-        guard active == nil else { message = "Un enregistrement est déjà en cours."; return }
-        guard let url = await StreamResolver.resolve(s.url) else { message = "Lien invalide pour \(s.cleanTitle)."; return }
+        guard active == nil else { message = "Un enregistrement est déjà en cours.".loc; return }
+        guard let url = await StreamResolver.resolve(s.url) else { message = String(localized: "Lien invalide pour \(s.cleanTitle)."); return }
         if url.pathExtension.lowercased() == "m3u8" {
-            message = "\(s.cleanTitle) diffuse par petits morceaux (HLS) : Player ne sait pas encore l'enregistrer."
+            message = String(localized: "\(s.cleanTitle) diffuse par petits morceaux (HLS) : Player ne sait pas encore l'enregistrer.")
             return
         }
         let base = Naming.slug(s.cleanTitle) + "-" + Self.stamp.string(from: Date())
@@ -141,8 +141,8 @@ final class Recorder: ObservableObject {
         saveScheduled()
         UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) { _, _ in }
         let content = UNMutableNotificationContent()
-        content.title = "Enregistrement de \(s.cleanTitle)"
-        content.body = "Il commence maintenant. Si Player était fermé, touche cette alerte pour le lancer."
+        content.title = String(localized: "Enregistrement de \(s.cleanTitle)")
+        content.body = "Il commence maintenant. Si Player était fermé, touche cette alerte pour le lancer.".loc
         content.sound = .default
         content.categoryIdentifier = NotificationRouter.artistCategory
         content.userInfo = ["record": s.url, "minutes": minutes]
@@ -260,7 +260,7 @@ final class StreamCapture: NSObject, URLSessionDataDelegate {
         try? handle?.close()
         handle = nil
         onBytes?(bytes)
-        let message = stopped || error == nil ? nil : "L'enregistrement s'est arrêté : la radio ne répond plus."
+        let message = stopped || error == nil ? nil : "L'enregistrement s'est arrêté : la radio ne répond plus.".loc
         onEnd?(message)
     }
 }
@@ -316,7 +316,7 @@ struct RecordingsView: View {
                     ForEach(recorder.scheduled) { r in
                         VStack(alignment: .leading, spacing: 2) {
                             Text(r.station).font(.body.weight(.medium))
-                            Text(r.start.formatted(.dateTime.weekday(.wide).day().month().hour().minute().locale(Locale(identifier: "fr_FR")))
+                            Text(r.start.formatted(.dateTime.weekday(.wide).day().month().hour().minute().locale(Locale.app))
                                  + " · \(r.minutes) min").font(.subheadline).foregroundStyle(.secondary)
                         }
                         .swipeActions { Button(role: .destructive) { recorder.unschedule(r) } label: { Label("Annuler", systemImage: "xmark") } }

@@ -86,7 +86,7 @@ struct NextcloudMountView: View {
             let point = await NextcloudMount.mount(url)
             working = false
             guard let point else {
-                error = "Connexion impossible. Vérifie l'adresse, l'identifiant et le mot de passe."
+                error = "Connexion impossible. Vérifie l'adresse, l'identifiant et le mot de passe.".loc
                 return
             }
             dismiss()

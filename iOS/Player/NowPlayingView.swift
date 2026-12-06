@@ -11,6 +11,7 @@ struct NowPlayingView: View {
     @State private var showAlarm = false
     @State private var morning: MorningSource?
     @State private var showChapters = false
+    @AppStorage("show-lyrics") private var showLyrics = false
     @ObservedObject private var recorder = Recorder.shared
 
     @Environment(\.dismiss) private var dismiss
@@ -27,7 +28,7 @@ struct NowPlayingView: View {
                         VStack(spacing: 0) {
                             closeBar
                             HStack(spacing: 56) {
-                                artwork(width: min(geo.size.height - 140, geo.size.width * 0.46))
+                                artwork(width: min(geo.size.height - 140, geo.size.width * 0.46), item: c)
                                 panel(c).frame(width: min(440, geo.size.width * 0.4))
                             }
                             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -38,7 +39,7 @@ struct NowPlayingView: View {
                             if UIDevice.current.userInterfaceIdiom == .pad { closeBar }
                             else { Capsule().fill(.white.opacity(0.3)).frame(width: 36, height: 5).padding(.top, 8) }
                             Spacer(minLength: 16)
-                            artwork(width: min(width, geo.size.height * 0.5))
+                            artwork(width: min(width, geo.size.height * 0.5), item: c)
                             Spacer(minLength: 16)
                             panel(c)
                         }
@@ -118,12 +119,23 @@ struct NowPlayingView: View {
     // MARK: Pochette
 
     /// Grande quand ça joue, plus petite en pause, comme dans Musique.
-    private func artwork(width: CGFloat) -> some View {
-        let side = engine.isPlaying ? width : width * 0.78
-        return NowPlayingArt(size: side, corner: 12)
-            .shadow(color: .black.opacity(engine.isPlaying ? 0.4 : 0.2), radius: engine.isPlaying ? 28 : 12, y: engine.isPlaying ? 14 : 6)
-            .frame(width: width, height: width)
-            .animation(.spring(response: 0.5, dampingFraction: 0.75), value: engine.isPlaying)
+    /// Avec les paroles affichées, elles prennent la place de la pochette.
+    @ViewBuilder private func artwork(width: CGFloat, item: MediaItem) -> some View {
+        if showLyrics && item.kind == .track {
+            LyricsView(clock: engine.clock, fontSize: 26)
+                .frame(width: width, height: width)
+                .mask(LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .black, location: 0.1),
+                                             .init(color: .black, location: 0.9), .init(color: .clear, location: 1)],
+                                     startPoint: .top, endPoint: .bottom))
+                .transition(.opacity)
+        } else {
+            let side = engine.isPlaying ? width : width * 0.78
+            NowPlayingArt(size: side, corner: 12)
+                .shadow(color: .black.opacity(engine.isPlaying ? 0.4 : 0.2), radius: engine.isPlaying ? 28 : 12, y: engine.isPlaying ? 14 : 6)
+                .frame(width: width, height: width)
+                .animation(.spring(response: 0.5, dampingFraction: 0.75), value: engine.isPlaying)
+                .transition(.opacity)
+        }
     }
 
     // MARK: Titre, favori et menu •••
@@ -245,6 +257,13 @@ struct NowPlayingView: View {
                     .accessibilityLabel("Réveil")
                     .frame(maxWidth: .infinity)
             }
+            if c.kind == .track {
+                Button { withAnimation(.easeInOut(duration: 0.3)) { showLyrics.toggle() } } label: {
+                    Image(systemName: showLyrics ? "quote.bubble.fill" : "quote.bubble").font(.system(size: 21)).frame(width: 44, height: 44)
+                }
+                .accessibilityLabel(showLyrics ? "Masquer les paroles" : "Afficher les paroles")
+                .frame(maxWidth: .infinity)
+            }
             AirPlayButton(tint: UIColor.white.withAlphaComponent(0.8)).frame(width: 44, height: 44).frame(maxWidth: .infinity)
             if c.kind == .episode, !engine.chapters.isEmpty {
                 Button { showChapters = true } label: {
@@ -293,7 +312,7 @@ struct NowPlayingView: View {
 
     static func speed(_ r: Float) -> String {
         let f = NumberFormatter()
-        f.locale = Locale(identifier: "fr_FR")
+        f.locale = Locale.app
         f.minimumFractionDigits = 0
         f.maximumFractionDigits = 2
         return (f.string(from: NSNumber(value: r)) ?? "1") + "×"
@@ -328,7 +347,7 @@ struct NowPlayingView: View {
     }
 
     private func shareText(_ t: TrackInfo, _ c: MediaItem) -> String {
-        var text = "🎶 \(t.title) de \(t.artist), entendu sur \(c.title)"
+        var text = String(localized: "🎶 \(t.title) de \(t.artist), entendu sur \(c.title)")
         if let u = t.spotifyURL { text += "\nSpotify : \(u.absoluteString)" }
         if let u = t.appleMusicURL { text += "\nApple Music : \(u.absoluteString)" }
         return text

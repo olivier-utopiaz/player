@@ -80,6 +80,8 @@ final class UIState: ObservableObject {
         case podcast(String)
         case localAlbum(String)
         case plexAlbum(PlexAlbum)
+        case subsonicAlbum(SubsonicAlbum)
+        case subsonicPlaylist(SubsonicPlaylist)
         case alarm
         case morning(MorningSource)
         case nextcloud
@@ -93,6 +95,8 @@ final class UIState: ObservableObject {
             case .podcast(let id): return "podcast-\(id)"
             case .localAlbum(let id): return "local-\(id)"
             case .plexAlbum(let a): return "plex-\(a.id)"
+            case .subsonicAlbum(let a): return "subsonic-\(a.id)"
+            case .subsonicPlaylist(let p): return "subsonic-pl-\(p.id)"
             case .alarm: return "alarm"
             case .morning(let m): return "morning-\(m.id)"
             case .nextcloud: return "nextcloud"

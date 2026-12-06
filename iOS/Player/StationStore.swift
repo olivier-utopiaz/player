@@ -131,8 +131,8 @@ final class StationStore: ObservableObject {
             }
         }
         if added > 0 { save() }
-        message = added == 0 ? "Aucune nouvelle radio dans ce fichier."
-            : added == 1 ? "1 radio importée." : "\(added) radios importées."
+        message = added == 0 ? "Aucune nouvelle radio dans ce fichier.".loc
+            : added == 1 ? "1 radio importée.".loc : String(localized: "\(added) radios importées.")
         return added
     }
 
@@ -150,7 +150,7 @@ final class StationStore: ObservableObject {
             try FileManager.default.createDirectory(at: Self.folder, withIntermediateDirectories: true)
             try PlaylistWriter.xspf(ordered, title: playlistTitle).write(to: Self.file, atomically: true, encoding: .utf8)
         } catch {
-            message = "Impossible d'enregistrer tes radios : \(error.localizedDescription)"
+            message = String(localized: "Impossible d'enregistrer tes radios : \(error.localizedDescription)")
         }
     }
 }

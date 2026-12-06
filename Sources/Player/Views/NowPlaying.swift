@@ -76,16 +76,16 @@ struct WindowDragBackground: View {
 struct NowLines {
     static func primary(_ e: AudioEngine) -> String {
         if let t = e.track { return t.title }
-        return e.current?.title ?? "Rien en lecture"
+        return e.current?.title ?? "Rien en lecture".loc
     }
 
     static func secondary(_ e: AudioEngine) -> String {
         if let m = e.errorMessage { return m }
-        guard let c = e.current else { return "Choisis une radio, un album ou un podcast" }
+        guard let c = e.current else { return "Choisis une radio, un album ou un podcast".loc }
         if let t = e.track { return c.kind == .radio ? "\(t.artist) · \(c.title)" : t.artist }
         if let p = e.program { return "\(p) · \(c.title)" }
-        if e.isLoading && e.isPlaying { return "Connexion…" }
-        if c.kind == .radio { return e.isPlaying ? c.subtitle : "Arrêtée · \(c.subtitle)" }
+        if e.isLoading && e.isPlaying { return "Connexion…".loc }
+        if c.kind == .radio { return e.isPlaying ? c.subtitle : String(localized: "Arrêtée · \(c.subtitle)") }
         return c.subtitle
     }
 
@@ -108,7 +108,7 @@ struct AirPlayButton: NSViewRepresentable {
         let v = AVRoutePickerView()
         v.player = player
         v.isRoutePickerButtonBordered = false
-        v.toolTip = "AirPlay : enceintes, Apple TV, HomePod"
+        v.toolTip = "AirPlay : enceintes, Apple TV, HomePod".loc
         return v
     }
 
@@ -141,7 +141,7 @@ struct CastButton: View {
         .menuIndicator(.hidden)
         .fixedSize()
         .tint(cast.active == nil ? .secondary : Theme.accent)
-        .help(cast.active.map { "Diffusion sur \($0.name)" } ?? "Diffuser sur un Chromecast")
+        .help(cast.active.map { String(localized: "Diffusion sur \($0.name)") } ?? "Diffuser sur un Chromecast".loc)
         .onAppear { cast.startDiscovery() }
     }
 }
@@ -275,7 +275,11 @@ struct PlayerWindowView: View {
     @EnvironmentObject private var store: StationStore
     @Environment(\.openWindow) private var openWindow
 
+    @AppStorage("show-lyrics") private var showLyrics = false
+
     private var showsQueue: Bool { engine.context != nil || engine.queue.count > 1 }
+    /// Paroles affichées : seulement pour un morceau d'album.
+    private var lyricsOn: Bool { showLyrics && engine.current?.kind == .track }
 
     var body: some View {
         Group {
@@ -317,6 +321,12 @@ struct PlayerWindowView: View {
                     CastBanner()
                     HStack(spacing: 2) {
                         Spacer()
+                        if engine.current?.kind == .track {
+                            IconButton(symbol: showLyrics ? "quote.bubble.fill" : "quote.bubble", size: 13,
+                                       help: showLyrics ? "Masquer les paroles" : "Afficher les paroles", active: showLyrics) {
+                                showLyrics.toggle()
+                            }
+                        }
                         SkinMenu()
                         IconButton(symbol: "party.popper", size: 13, help: "Mode soirée") { openWindow(id: "party") }
                         WindowButtons(id: "player")
@@ -327,8 +337,11 @@ struct PlayerWindowView: View {
 
                 Spacer(minLength: 0)
                 HStack(alignment: .center, spacing: 44) {
-                    controls(art: art)
-                    if showsQueue && geo.size.width > 900 {
+                    let wide = geo.size.width > 900
+                    controls(art: art, lyricsInPlace: lyricsOn && !wide)
+                    if wide && lyricsOn {
+                        LyricsPanel().frame(width: min(440, geo.size.width * 0.38), height: min(art + 200, geo.size.height - reserved + 180))
+                    } else if showsQueue && wide {
                         QueuePanel().frame(width: min(440, geo.size.width * 0.38), height: min(art + 200, geo.size.height - reserved + 180))
                     }
                 }
@@ -350,14 +363,23 @@ struct PlayerWindowView: View {
         }
     }
 
-    private func controls(art: CGFloat) -> some View {
+    private func controls(art: CGFloat, lyricsInPlace: Bool = false) -> some View {
         VStack(spacing: 0) {
-            NowArtwork()
-                .frame(width: art, height: art)
-                .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-                .shadow(color: .black.opacity(0.45), radius: 30, y: 16)
-                .scaleEffect(engine.isPlaying ? 1 : 0.95)
-                .animation(.spring(duration: 0.45, bounce: 0.25), value: engine.isPlaying)
+            if lyricsInPlace {
+                // Fenêtre étroite : les paroles prennent la place de la pochette.
+                LyricsView(clock: engine.clock, fontSize: 20, alignment: .center)
+                    .frame(width: 400, height: art)
+                    .mask(LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .black, location: 0.12),
+                                                 .init(color: .black, location: 0.88), .init(color: .clear, location: 1)],
+                                         startPoint: .top, endPoint: .bottom))
+            } else {
+                NowArtwork()
+                    .frame(width: art, height: art)
+                    .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    .shadow(color: .black.opacity(0.45), radius: 30, y: 16)
+                    .scaleEffect(engine.isPlaying ? 1 : 0.95)
+                    .animation(.spring(duration: 0.45, bounce: 0.25), value: engine.isPlaying)
+            }
             VStack(spacing: 5) {
                 HStack(spacing: 6) {
                     if engine.isLive && engine.isPlaying && !engine.isLoading { LiveBadge() }
@@ -390,6 +412,23 @@ struct PlayerWindowView: View {
             .padding(.top, 8)
         }
         .frame(width: 400)
+    }
+}
+
+/// Paroles du morceau, à la place de la liste des morceaux.
+struct LyricsPanel: View {
+    @EnvironmentObject private var engine: AudioEngine
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text("Paroles").font(.headline)
+            LyricsView(clock: engine.clock, fontSize: 22)
+                .mask(LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .black, location: 0.08),
+                                             .init(color: .black, location: 0.92), .init(color: .clear, location: 1)],
+                                     startPoint: .top, endPoint: .bottom))
+        }
+        .padding(16)
+        .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(.black.opacity(0.28)))
     }
 }
 
@@ -532,7 +571,7 @@ enum Recommender {
             let items = same.prefix(limit).map {
                 Suggestion(id: "s-" + $0.url, title: $0.cleanTitle, artist: $0.group, cover: nil, local: nil, plex: nil, station: $0)
             }
-            return (s.style.isEmpty ? "Autres radios · \(s.group)" : "Radios du même style · \(s.style)", Array(items))
+            return (s.style.isEmpty ? String(localized: "Autres radios · \(s.group.loc)") : String(localized: "Radios du même style · \(s.style)"), Array(items))
         }
     }
 
@@ -560,7 +599,7 @@ enum Recommender {
         scored.sort { $0.0 != $1.0 ? $0.0 > $1.0 : $0.1 < $1.1 }
         var seen = Set<String>()
         scored = scored.filter { seen.insert($0.2.id).inserted }
-        let title = genres.first.map { "Dans le même style · \($0)" } ?? "Tu pourrais aimer"
+        let title = genres.first.map { String(localized: "Dans le même style · \($0)") } ?? "Tu pourrais aimer".loc
         return (title, scored.prefix(limit).map { $0.2 })
     }
 }
@@ -739,7 +778,7 @@ struct MiniPlayerView: View {
 
     private var miniSubtitle: String {
         if let m = engine.errorMessage { return m }
-        guard let c = engine.current else { return "Choisis une radio, un album ou un podcast" }
+        guard let c = engine.current else { return "Choisis une radio, un album ou un podcast".loc }
         if let t = engine.track { return c.kind == .radio ? "\(t.artist) — \(c.title)" : t.artist }
         if c.kind == .radio { return engine.program ?? c.subtitle }
         return c.subtitle.replacingOccurrences(of: " · ", with: " — ")

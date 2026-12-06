@@ -27,7 +27,7 @@ struct TrackTech: Equatable {
 
     static func khz(_ rate: Double) -> String {
         let k = rate / 1000
-        return (k == k.rounded() ? String(Int(k)) : String(format: "%.1f", k).replacingOccurrences(of: ".", with: ",")) + " kHz"
+        return (k == k.rounded() ? String(Int(k)) : String(format: "%.1f", k).replacingOccurrences(of: ".", with: Locale.app.decimalSeparator ?? ",")) + " kHz"
     }
 }
 
@@ -181,12 +181,12 @@ struct AlbumHeader: View {
         let count = items.count
         return VStack(spacing: 8) {
             HStack(spacing: 8) {
-                StatChip(icon: "music.note.list", text: "\(count) titre\(count > 1 ? "s" : "")")
+                StatChip(icon: "music.note.list", text: String(localized: "\(count) titre\(count > 1 ? "s" : "")"))
                 if totalDuration > 0 {
                     StatChip(icon: "clock", text: shortDuration(totalDuration) + (known.count < count ? "+" : ""))
                 }
                 if listened >= 60 {
-                    StatChip(icon: "headphones", text: "Écouté " + ListeningStats.hours(listened))
+                    StatChip(icon: "headphones", text: String(localized: "Écouté \(ListeningStats.hours(listened))"))
                 }
             }
             if let f = mainFormat {
@@ -212,7 +212,7 @@ struct StatChip: View {
     let text: String
 
     var body: some View {
-        Label(text, systemImage: icon)
+        Label(text.loc, systemImage: icon)
             .font(.caption.weight(.medium).monospacedDigit())
             .foregroundStyle(.secondary)
             .padding(.horizontal, 10).padding(.vertical, 5)

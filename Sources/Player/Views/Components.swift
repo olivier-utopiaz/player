@@ -75,7 +75,7 @@ struct IconButton: View {
         }
         .buttonStyle(.plain)
         .onHover { h in withAnimation(.easeOut(duration: 0.12)) { hover = h } }
-        .help(help)
+        .help(help.loc)
     }
 
     private var style: AnyShapeStyle {
@@ -438,7 +438,7 @@ struct Notice: View {
     var body: some View {
         VStack(spacing: 10) {
             if let symbol { Image(systemName: symbol).font(.system(size: 34, weight: .light)).foregroundStyle(.tertiary) }
-            Text(text).foregroundStyle(.secondary).multilineTextAlignment(.center)
+            Text(text.loc).foregroundStyle(.secondary).multilineTextAlignment(.center)
         }
         .frame(maxWidth: .infinity).padding(.top, 60).padding(.horizontal, 40)
     }
@@ -448,7 +448,7 @@ struct SectionTitle: View {
     let text: String
     var big = false
     var body: some View {
-        Text(text)
+        Text(text.loc)
             .font(big ? .system(size: 22, weight: .bold) : .system(size: 15, weight: .semibold))
             .foregroundStyle(big ? AnyShapeStyle(.primary) : AnyShapeStyle(.secondary))
             .padding(.top, big ? 22 : 10)
@@ -461,18 +461,18 @@ enum Sharing {
     static func text(_ e: AudioEngine) -> String? {
         guard let c = e.current else { return nil }
         if let t = e.track {
-            var s = "🎧 J'écoute « \(t.title) » de \(t.artist)"
-            if c.kind == .radio { s += " sur \(c.title)" }
+            var s = c.kind == .radio ? String(localized: "🎧 J'écoute « \(t.title) » de \(t.artist) sur \(c.title)")
+                : String(localized: "🎧 J'écoute « \(t.title) » de \(t.artist)")
             if let u = t.spotifyURL { s += "\nSpotify : \(u.absoluteString)" }
             if let u = t.appleMusicURL { s += "\nApple Music : \(u.absoluteString)" }
             return s
         }
         switch c.kind {
-        case .radio: return "📻 J'écoute \(c.title) en direct : \(c.streamURL)"
-        case .episode: return "🎙️ J'écoute « \(c.title) » (\(c.subtitle)) : \(c.streamURL)"
+        case .radio: return String(localized: "📻 J'écoute \(c.title) en direct : \(c.streamURL)")
+        case .episode: return String(localized: "🎙️ J'écoute « \(c.title) » (\(c.subtitle)) : \(c.streamURL)")
         case .track:
             let q = "\(c.subtitle.components(separatedBy: " · ").first ?? "") \(c.title)"
-            return "🎧 J'écoute « \(c.title) » de \(c.subtitle)" + (Links.spotify(q).map { "\nSpotify : \($0.absoluteString)" } ?? "")
+            return String(localized: "🎧 J'écoute « \(c.title) » de \(c.subtitle)") + (Links.spotify(q).map { "\nSpotify : \($0.absoluteString)" } ?? "")
         }
     }
 }

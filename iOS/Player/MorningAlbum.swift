@@ -77,7 +77,7 @@ struct MorningAlbumView: View {
                 .padding(.bottom, 30)
             }
             .background(background)
-            .navigationTitle("Album du matin")
+            .navigationTitle("Album du matin".loc)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Fermer") { dismiss() } }
@@ -146,7 +146,7 @@ struct MorningAlbumView: View {
 
             HStack(spacing: 12) {
                 if let shareImage {
-                    ShareLink(item: shareImage, message: Text(text), preview: SharePreview(card?.title ?? "Album du matin", image: shareImage)) {
+                    ShareLink(item: shareImage, message: Text(text), preview: SharePreview(card?.title ?? "Album du matin".loc, image: shareImage)) {
                         Label("Avec l'image", systemImage: "photo").frame(maxWidth: .infinity, minHeight: 44)
                     }
                     .buttonStyle(.bordered).clipShape(Capsule())
@@ -177,7 +177,7 @@ struct MorningAlbumView: View {
         let title = card?.title ?? album ?? song ?? ""
         let who = card?.artist ?? artist
         var lines = [intro, ""]
-        var line = "L'album de ce matin : « \(title) » de \(who)"
+        var line = String(localized: "L'album de ce matin : « \(title) » de \(who)")
         if let y = card?.year, !y.isEmpty { line += " (\(y))" }
         lines.append(line + ".")
         lines.append("")
@@ -208,8 +208,8 @@ struct MorningPoster: View {
     let fallbackTitle: String
 
     private var today: String {
-        let f = DateFormatter(); f.locale = Locale(identifier: "fr_FR"); f.dateFormat = "EEEE d MMMM"
-        return f.string(from: Date()).capitalized(with: Locale(identifier: "fr_FR"))
+        let f = DateFormatter(); f.locale = Locale.app; f.setLocalizedDateFormatFromTemplate("EEEEdMMMM")
+        return f.string(from: Date()).capitalized(with: Locale.app)
     }
 
     var body: some View {

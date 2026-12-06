@@ -8,6 +8,7 @@ enum SidebarItem: Hashable {
     case albumsSaved
     case albumsLocal
     case albumsPlex
+    case albumsSubsonic
     case podcastsLatest
     case podcastsAll
     case listening
@@ -43,6 +44,7 @@ struct ContentView: View {
                         case .albumsSaved: SavedAlbumsView()
                         case .albumsLocal: LocalAlbumsView()
                         case .albumsPlex: PlexAlbumsView()
+                        case .albumsSubsonic: SubsonicAlbumsView()
                         case .podcastsLatest: LatestEpisodesView()
                         case .podcastsAll: PodcastsView()
                         case .listening: ListeningView()
@@ -64,7 +66,7 @@ struct ContentView: View {
                     .interactiveDismissDisabled()
             }
             .background(TranslucentBackground())
-            .navigationTitle(title)
+            .navigationTitle(title.loc)
             .searchable(text: $query, placement: .toolbar, prompt: "Radios, albums, podcasts…")
             .toolbar { toolbar }
         }
@@ -92,14 +94,14 @@ struct ContentView: View {
                 Label("Favoris", systemImage: "star.fill").badge(settings.favorites.count).tag(SidebarItem.favorites)
                 Label("Toutes les radios", systemImage: "radio").badge(store.stations.count).tag(SidebarItem.allRadios)
                 ForEach(store.groups.filter { !store.isCountry($0) }, id: \.self) { g in
-                    Label(g, systemImage: "dot.radiowaves.left.and.right").badge(count(g)).tag(SidebarItem.radioGroup(g))
+                    Label(g.loc, systemImage: "dot.radiowaves.left.and.right").badge(count(g)).tag(SidebarItem.radioGroup(g))
                 }
             }
             let countries = store.groups.filter { store.isCountry($0) }
             if !countries.isEmpty {
                 Section("Radios du monde") {
                     ForEach(countries, id: \.self) { g in
-                        Label(g, systemImage: "globe.europe.africa").badge(count(g)).tag(SidebarItem.radioGroup(g))
+                        Label(g.loc, systemImage: "globe.europe.africa").badge(count(g)).tag(SidebarItem.radioGroup(g))
                     }
                 }
             }
@@ -109,6 +111,7 @@ struct ContentView: View {
                 Label("Serveur de musique", systemImage: "externaldrive.connected.to.line.below")
                     .badge(local.albums.count).tag(SidebarItem.albumsLocal)
                 Label("Plex", systemImage: "play.square.stack").badge(plex.albums.count).tag(SidebarItem.albumsPlex)
+                SubsonicSidebarLabel().tag(SidebarItem.albumsSubsonic)
             }
             Section("Podcasts") {
                 Label("Nouveaux épisodes", systemImage: "sparkles").tag(SidebarItem.podcastsLatest)
@@ -171,6 +174,10 @@ struct ContentView: View {
             LocalAlbumDetail(albumID: id).frame(minWidth: 600, minHeight: 600)
         case .plexAlbum(let a):
             PlexAlbumDetail(album: a).frame(minWidth: 600, minHeight: 600)
+        case .subsonicAlbum(let a):
+            SubsonicAlbumDetail(album: a).frame(minWidth: 600, minHeight: 600)
+        case .subsonicPlaylist(let p):
+            SubsonicPlaylistDetail(playlist: p).frame(minWidth: 600, minHeight: 600)
         case .alarm:
             AlarmView()
         case .morning(let m):
@@ -194,6 +201,7 @@ struct ContentView: View {
         case .albumsSaved: return "Ma bibliothèque"
         case .albumsLocal: return "Serveur de musique"
         case .albumsPlex: return "Plex"
+        case .albumsSubsonic: return SubsonicLibrary.shared.displayName
         case .podcastsLatest: return "Nouveaux épisodes"
         case .podcastsAll: return "Mes podcasts"
         case .listening: return "Ton écoute"
@@ -214,6 +222,7 @@ extension SidebarItem {
         case .albumsSaved: return "albumsSaved"
         case .albumsLocal: return "albumsLocal"
         case .albumsPlex: return "albumsAll"
+        case .albumsSubsonic: return "albumsSubsonic"
         case .podcastsLatest: return "podcastsLatest"
         case .podcastsAll: return "podcastsAll"
         case .listening: return "listening"
@@ -228,7 +237,7 @@ extension SidebarItem {
         let k = UserDefaults.standard.string(forKey: "sidebar") ?? ""
         if k.hasPrefix("group:") { return .radioGroup(String(k.dropFirst(6))) }
         let map: [String: SidebarItem] = [
-            "favorites": .favorites, "albumsSaved": .albumsSaved, "albumsLocal": .albumsLocal, "albumsAll": .albumsPlex,
+            "favorites": .favorites, "albumsSaved": .albumsSaved, "albumsLocal": .albumsLocal, "albumsAll": .albumsPlex, "albumsSubsonic": .albumsSubsonic,
             "podcastsLatest": .podcastsLatest, "podcastsAll": .podcastsAll,
             "listening": .listening, "journal": .journal, "recordings": .recordings
         ]

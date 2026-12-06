@@ -88,7 +88,7 @@ final class PodcastStore: ObservableObject {
             for e in p.episodes.prefix(5).filter({ !old.contains($0.id) }).prefix(2) {
                 let c = UNMutableNotificationContent()
                 c.title = p.title
-                c.body = "Nouvel épisode : \(e.title)"
+                c.body = String(localized: "Nouvel épisode : \(e.title)")
                 c.sound = .default
                 c.threadIdentifier = p.feedURL
                 c.userInfo = ["episode": e.id, "podcast": p.feedURL]
@@ -142,8 +142,8 @@ final class PodcastStore: ObservableObject {
     func importOPML() async {
         let panel = NSOpenPanel()
         panel.allowedContentTypes = ["opml", "xml"].compactMap { UTType(filenameExtension: $0) }
-        panel.prompt = "Importer"
-        panel.message = "Choisis une liste de podcasts au format OPML."
+        panel.prompt = "Importer".loc
+        panel.message = "Choisis une liste de podcasts au format OPML.".loc
         guard panel.runModal() == .OK, let url = panel.url, let data = try? Data(contentsOf: url) else { return }
         let fresh = OPMLParser.parse(data).filter { p in !podcasts.contains { $0.feedURL == p.feedURL } }
         guard !fresh.isEmpty else { return }
