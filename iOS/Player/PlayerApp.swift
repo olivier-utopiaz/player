@@ -120,7 +120,7 @@ struct ContentView: View {
         }
         .modifier(SidebarTabs())
         .modifier(PlayerPresentation(isPresented: $showPlayer))
-        .fullScreenCover(isPresented: $router.showWelcome) { WelcomeView() }
+        .fullScreenCover(isPresented: $router.showWelcome, onDismiss: router.welcomeClosed) { WelcomeView() }
         .task { showWelcomeIfNeeded() }
         .alert(store.message ?? podcasts.message ?? downloads.lastError ?? recorder.message ?? "",
                isPresented: Binding(get: { store.message != nil || podcasts.message != nil || downloads.lastError != nil || recorder.message != nil },
@@ -156,26 +156,37 @@ enum StartAction: Hashable { case importRadios, addFolder, connectNextcloud, con
     @Published var tab: AppTab = .radios
     @Published var showWelcome = false
     @Published private(set) var pending: StartAction?
+    private var queued: StartAction?
+    private var replayAfterSettings = false
 
-    /// Ferme l'accueil sur un onglet, puis lance l'action une fois l'accueil refermé
+    /// Ferme l'accueil sur un onglet. L'action part une fois l'accueil refermé
     /// (une présentation ne peut pas en ouvrir une autre tant qu'elle se ferme).
     func finishWelcome(on tab: AppTab = .radios, then action: StartAction? = nil) {
         UserDefaults.standard.set(true, forKey: Self.welcomeKey)
         self.tab = tab
+        queued = action
         showWelcome = false
-        guard let action else { return }
+    }
+
+    /// Appelé quand l'accueil a fini de se fermer.
+    func welcomeClosed() {
+        guard let action = queued else { return }
+        queued = nil
+        // iOS appelle onDismiss avant la toute fin de l'animation : on laisse un court instant
+        // pour que le sélecteur de fichiers ou la feuille puisse s'ouvrir.
         Task {
-            try? await Task.sleep(for: .milliseconds(650))
+            try? await Task.sleep(for: .milliseconds(400))
             pending = action
         }
     }
 
-    /// Rouvre l'accueil depuis Réglages, une fois la feuille des Réglages refermée.
-    func replayWelcome() {
-        Task {
-            try? await Task.sleep(for: .milliseconds(650))
-            showWelcome = true
-        }
+    /// « Revoir l'accueil » : il s'ouvre quand la feuille des Réglages a fini de se fermer.
+    func replayWelcome() { replayAfterSettings = true }
+
+    func settingsClosed() {
+        guard replayAfterSettings else { return }
+        replayAfterSettings = false
+        showWelcome = true
     }
 
     /// Prend l'action si c'est celle attendue : la vue qui la reçoit l'exécute avec son propre état.
@@ -290,7 +301,7 @@ private struct WelcomeIntroPage: View {
 
                 VStack(alignment: .leading, spacing: 24) {
                     WelcomeFeature(symbol: "dot.radiowaves.left.and.right", title: "Des radios du monde entier",
-                                   text: "Plus de 50 000 stations, avec le titre en cours et sa pochette.")
+                                   text: "Plus de 50 000 stations, avec le titre en cours et sa pochette.")
                     WelcomeFeature(symbol: "square.stack", title: "Tes albums, où qu'ils soient",
                                    text: "Dans iCloud Drive, Nextcloud, kDrive, Google Drive, OneDrive ou sur ton serveur Plex.")
                     WelcomeFeature(symbol: "mic", title: "Tes podcasts",
@@ -369,18 +380,20 @@ private struct WelcomePrivacyPage: View {
     var body: some View {
         List {
             Section {
+            } header: {
                 VStack(alignment: .leading, spacing: 10) {
                     Text("Ta vie privée")
                         .font(.largeTitle.bold())
+                        .foregroundStyle(Color(.label))
                         .accessibilityAddTraits(.isHeader)
                     Label {
-                        Text("Ni compte, ni publicité, ni pistage.").font(.title3.weight(.semibold))
+                        Text("Ni compte, ni publicité, ni pistage.").font(.title3.weight(.semibold)).foregroundStyle(Color(.label))
                     } icon: {
                         Image(systemName: "hand.raised.fill").foregroundStyle(.green)
                     }
                 }
-                .listRowBackground(Color.clear)
-                .listRowInsets(EdgeInsets(top: 8, leading: 4, bottom: 4, trailing: 4))
+                .textCase(nil)
+                .padding(.top, 8)
             }
 
             Section("Ce qui reste dans ton iPhone") {
@@ -420,16 +433,39 @@ private struct WelcomeRow: View {
     let text: String
 
     var body: some View {
-        Label {
-            VStack(alignment: .leading, spacing: 3) {
-                Text(title).font(.headline)
-                Text(text).font(.subheadline).foregroundStyle(.secondary)
-            }
-        } icon: {
-            Image(systemName: symbol).foregroundStyle(.tint)
-        }
-        .padding(.vertical, 2)
+        WelcomeRowLabel(symbol: symbol, title: title, text: text)
+            .padding(.vertical, 2)
         .accessibilityElement(children: .combine)
+    }
+}
+
+/// Icône et deux lignes de texte d'une rangée de l'accueil. Aux très grandes tailles de texte,
+/// l'icône passe au‑dessus du texte pour qu'il garde toute la largeur (un Label la mettait en ligne avec le titre).
+private struct WelcomeRowLabel: View {
+    let symbol: String
+    let title: String
+    let text: String
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @ScaledMetric(relativeTo: .body) private var iconWidth: CGFloat = 28
+
+    var body: some View {
+        let layout = typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 6))
+            : AnyLayout(HStackLayout(alignment: .center, spacing: 14))
+        layout {
+            Image(systemName: symbol)
+                .font(.body)
+                .foregroundStyle(.tint)
+                .frame(width: iconWidth, alignment: typeSize.isAccessibilitySize ? .leading : .center)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 3) {
+                Text(title).font(.body.weight(.semibold)).foregroundStyle(Color(.label))
+                Text(text).font(.subheadline).foregroundStyle(Color(.secondaryLabel))
+            }
+            .multilineTextAlignment(.leading)
+            .fixedSize(horizontal: false, vertical: true)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 
@@ -440,20 +476,23 @@ private struct WelcomeStartPage: View {
     var body: some View {
         List {
             Section {
+            } header: {
                 VStack(alignment: .leading, spacing: 8) {
-                    Text("Par où commencer ?")
+                    Text("Par où commencer ?")
                         .font(.largeTitle.bold())
+                        .foregroundStyle(Color(.label))
                         .accessibilityAddTraits(.isHeader)
                     Text("Choisis une première étape. Tout reste possible plus tard, depuis chaque onglet.")
-                        .foregroundStyle(.secondary)
+                        .font(.body)
+                        .foregroundStyle(Color(.secondaryLabel))
                 }
-                .listRowBackground(Color.clear)
-                .listRowInsets(EdgeInsets(top: 8, leading: 4, bottom: 4, trailing: 4))
+                .textCase(nil)
+                .padding(.top, 8)
             }
 
             Section("Radios") {
                 StartRow(symbol: "magnifyingglass", title: "Écouter une radio",
-                         text: "FIP, jazz, rock… parmi plus de 50 000 stations") { router.finishWelcome(on: .search) }
+                         text: "FIP, jazz, rock… parmi plus de 50 000 stations") { router.finishWelcome(on: .search) }
                 StartRow(symbol: "square.and.arrow.down", title: "Importer mes radios",
                          text: "Depuis Player Mac ou VLC (.xspf, .m3u)") { router.finishWelcome(on: .radios, then: .importRadios) }
             }
@@ -488,18 +527,11 @@ private struct StartRow: View {
     var body: some View {
         Button(action: action) {
             HStack(spacing: 12) {
-                Label {
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text(title).font(.body.weight(.semibold)).foregroundStyle(.primary)
-                        Text(text).font(.subheadline).foregroundStyle(.secondary)
-                    }
-                } icon: {
-                    Image(systemName: symbol).foregroundStyle(.tint)
-                }
+                WelcomeRowLabel(symbol: symbol, title: title, text: text)
                 Spacer(minLength: 0)
                 Image(systemName: "chevron.forward")
                     .font(.footnote.weight(.semibold))
-                    .foregroundStyle(.tertiary)
+                    .foregroundStyle(Color(.tertiaryLabel))
                     .accessibilityHidden(true)
             }
             .frame(minHeight: 44)

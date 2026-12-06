@@ -230,7 +230,7 @@ struct EmptyRadios: View {
         ContentUnavailableView {
             Label("Aucune radio pour l'instant", systemImage: "dot.radiowaves.left.and.right")
         } description: {
-            Text("Cherche parmi plus de 50 000 radios dans l'onglet Rechercher, importe la playlist de Player Mac ou de VLC (.xspf, .m3u), ou ajoute une webradio avec son adresse.")
+            Text("Cherche parmi plus de 50 000 radios dans l'onglet Rechercher, importe la playlist de Player Mac ou de VLC (.xspf, .m3u), ou ajoute une webradio avec son adresse.")
         } actions: {
             Button { importing = true } label: { Label("Importer une playlist", systemImage: "square.and.arrow.down") }
                 .buttonStyle(.borderedProminent)

@@ -173,7 +173,7 @@ struct SettingsButton: View {
     var body: some View {
         Button { showSettings = true } label: { Image(systemName: "gearshape") }
             .accessibilityLabel("Réglages")
-            .sheet(isPresented: $showSettings) { SettingsView() }
+            .sheet(isPresented: $showSettings, onDismiss: AppRouter.shared.settingsClosed) { SettingsView() }
     }
 }
 
