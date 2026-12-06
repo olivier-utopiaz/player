@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import 'folders.dart';
 import 'genre_art.dart';
+import 'l10n/l10n.dart';
 import 'music_info.dart';
 import 'nextcloud.dart';
 import 'player.dart';
@@ -27,29 +28,28 @@ class AlbumsPage extends StatelessWidget {
       builder: (context, _) {
         if (folders.roots.isEmpty) {
           return Scaffold(
-            appBar: AppBar(title: const Text('Albums')),
+            appBar: AppBar(title: Text(tr.albums)),
             body: EmptyState(
               icon: Icons.create_new_folder_outlined,
-              title: 'Ajoute ton dossier de musique',
-              text: 'Choisis le dossier où sont rangés tes albums, par style, artiste puis album. Sur Windows, ça peut être un dossier '
-                  'synchronisé par iCloud, OneDrive ou Google Drive. Avec Nextcloud, Player lit tes morceaux en direct, sans les télécharger.',
+              title: tr.addMusicFolder,
+              text: tr.addMusicFolderHelp,
               actions: [
-                FilledButton.icon(onPressed: () => _pick(context), icon: const Icon(Icons.folder_open), label: const Text('Choisir un dossier')),
+                FilledButton.icon(onPressed: () => _pick(context), icon: const Icon(Icons.folder_open), label: Text(tr.chooseFolder)),
                 OutlinedButton.icon(
                     onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const NextcloudConnectPage())),
                     icon: const Icon(Icons.cloud_outlined),
-                    label: const Text('Connecter Nextcloud')),
+                    label: Text(tr.connectNextcloud)),
                 OutlinedButton.icon(
                     onPressed: () => openSubsonic(context),
                     icon: const Icon(Icons.library_music_outlined),
-                    label: Text(subsonic.isConfigured ? subsonic.displayName : 'Bandcamp ou Subsonic')),
+                    label: Text(subsonic.isConfigured ? subsonic.displayName : tr.bandcampOrSubsonic)),
               ],
             ),
           );
         }
         if (folders.roots.length == 1) return FolderPage(path: folders.roots.first, isRoot: true);
         return Scaffold(
-          appBar: AppBar(title: const Text('Albums'), actions: actions(context)),
+          appBar: AppBar(title: Text(tr.albums), actions: actions(context)),
           body: GridView.extent(
             maxCrossAxisExtent: 130,
             padding: const EdgeInsets.all(16),
@@ -91,11 +91,11 @@ class AlbumsPage extends StatelessWidget {
             if (context.mounted) Navigator.of(context).push(MaterialPageRoute(builder: (_) => const FoldersManagePage()));
           }
         },
-        itemBuilder: (_) => const [
-          PopupMenuItem(value: 'add', child: Text('Ajouter un dossier')),
-          PopupMenuItem(value: 'nextcloud', child: Text('Ajouter Nextcloud')),
-          PopupMenuItem(value: 'subsonic', child: Text('Bandcamp ou Subsonic')),
-          PopupMenuItem(value: 'manage', child: Text('Gérer mes dossiers')),
+        itemBuilder: (_) => [
+          PopupMenuItem(value: 'add', child: Text(tr.addFolder)),
+          PopupMenuItem(value: 'nextcloud', child: Text(tr.addNextcloud)),
+          PopupMenuItem(value: 'subsonic', child: Text(tr.bandcampOrSubsonic)),
+          PopupMenuItem(value: 'manage', child: Text(tr.manageFolders)),
         ],
       );
 }
@@ -123,7 +123,7 @@ class _FolderPageState extends State<FolderPage> {
       listenable: Listenable.merge([folders, player, subsonic]),
       builder: (context, _) {
         final entries = folders.cached(widget.path);
-        final title = widget.isRoot ? 'Albums' : FolderLibrary.nameOf(widget.path);
+        final title = widget.isRoot ? tr.albums : FolderLibrary.nameOf(widget.path);
         if (entries == null) {
           return Scaffold(appBar: AppBar(title: Text(title)), body: const Center(child: CircularProgressIndicator()));
         }
@@ -134,7 +134,7 @@ class _FolderPageState extends State<FolderPage> {
           body: RefreshIndicator(
             onRefresh: () => folders.list(widget.path, refresh: true),
             child: dirs.isEmpty
-                ? ListView(children: const [Padding(padding: EdgeInsets.all(32), child: Center(child: Text('Ce dossier ne contient ni morceaux ni sous-dossiers.')))])
+                ? ListView(children: [Padding(padding: const EdgeInsets.all(32), child: Center(child: Text(tr.emptyFolder)))])
                 : GridView.extent(
                     maxCrossAxisExtent: 130,
                     padding: const EdgeInsets.all(16),
@@ -156,7 +156,7 @@ class _FolderPageState extends State<FolderPage> {
     return Scaffold(
       appBar: AppBar(actions: [
         IconButton(
-          tooltip: 'Changer la pochette',
+          tooltip: tr.changeCover,
           icon: const Icon(Icons.image_search),
           onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => CoverPickerPage(album: a))),
         ),
@@ -195,9 +195,9 @@ class _FolderPageState extends State<FolderPage> {
                   ),
                 const SizedBox(height: 12),
                 Wrap(alignment: WrapAlignment.center, spacing: 8, runSpacing: 6, children: [
-                  _chip(context, Icons.queue_music, '${items.length} titre${items.length > 1 ? 's' : ''}'),
+                  _chip(context, Icons.queue_music, tr.trackCount(items.length)),
                   _chip(context, Icons.graphic_eq, _formats(a)),
-                  if (listened >= 60) _chip(context, Icons.headphones, 'Écouté ${ListeningStats.hours(listened)}'),
+                  if (listened >= 60) _chip(context, Icons.headphones, tr.listenedFor(ListeningStats.hours(listened))),
                 ]),
                 const SizedBox(height: 16),
                 Padding(
@@ -210,7 +210,7 @@ class _FolderPageState extends State<FolderPage> {
                           style: FilledButton.styleFrom(shape: const StadiumBorder(), textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
                           onPressed: () => player.playQueue(items),
                           icon: Icon(current ? Icons.graphic_eq : Icons.play_arrow_rounded),
-                          label: Text(current ? 'En cours' : 'Lecture'),
+                          label: Text(current ? tr.nowPlaying : tr.play),
                         ),
                       ),
                     ),
@@ -222,7 +222,7 @@ class _FolderPageState extends State<FolderPage> {
                           style: FilledButton.styleFrom(shape: const StadiumBorder(), textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
                           onPressed: () => player.playQueue([...items]..shuffle()),
                           icon: const Icon(Icons.shuffle),
-                          label: const Text('Aléatoire'),
+                          label: Text(tr.shuffle),
                         ),
                       ),
                     ),
@@ -256,7 +256,8 @@ class _FolderPageState extends State<FolderPage> {
     }
     final l = set.toList()..sort();
     final lossless = l.every((e) => const ['FLAC', 'WAV', 'AIFF', 'AIF', 'ALAC'].contains(e));
-    return '${l.join(' et ')}${lossless ? ' · sans perte' : ''}';
+    final formats = l.length < 2 ? l.join() : tr.listAnd(l.sublist(0, l.length - 1).join(', '), l.last);
+    return '$formats${lossless ? tr.lossless : ''}';
   }
 
   Widget _chip(BuildContext context, IconData icon, String text) => Container(
@@ -300,7 +301,7 @@ class FoldersManagePage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Mes dossiers')),
+      appBar: AppBar(title: Text(tr.myFolders)),
       body: ListenableBuilder(
         listenable: folders,
         builder: (context, _) => ListView(children: [
@@ -309,11 +310,11 @@ class FoldersManagePage extends StatelessWidget {
               leading: Icon(FolderLibrary.isRemote(r) ? Icons.cloud_outlined : Icons.folder),
               title: Text(FolderLibrary.nameOf(r)),
               subtitle: Text(r, maxLines: 1, overflow: TextOverflow.ellipsis),
-              trailing: IconButton(tooltip: 'Retirer', icon: const Icon(Icons.delete_outline), onPressed: () => folders.remove(r)),
+              trailing: IconButton(tooltip: tr.remove, icon: const Icon(Icons.delete_outline), onPressed: () => folders.remove(r)),
             ),
-          const Padding(
-            padding: EdgeInsets.all(16),
-            child: Text('Retirer un dossier ne supprime aucun fichier : Player arrête simplement de le lire.'),
+          Padding(
+            padding: const EdgeInsets.all(16),
+            child: Text(tr.removeFolderHelp),
           ),
         ]),
       ),

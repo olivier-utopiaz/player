@@ -10,6 +10,7 @@ import 'albums_page.dart';
 import 'alarm.dart';
 import 'equalizer.dart';
 import 'for_you.dart';
+import 'l10n/l10n.dart';
 import 'lyrics.dart';
 import 'now_playing.dart';
 import 'offline.dart';
@@ -140,12 +141,12 @@ class FilterChips extends StatelessWidget {
         child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: 16), children: [
           Padding(
             padding: const EdgeInsets.only(right: 8),
-            child: ChoiceChip(label: const Text('Tous'), selected: selected == null, onSelected: (_) => onSelected(null)),
+            child: ChoiceChip(label: Text(tr.all), selected: selected == null, onSelected: (_) => onSelected(null)),
           ),
           for (final v in values)
             Padding(
               padding: const EdgeInsets.only(right: 8),
-              child: ChoiceChip(label: Text(v), selected: selected == v, onSelected: (_) => onSelected(selected == v ? null : v)),
+              child: ChoiceChip(label: Text(trData(v)), selected: selected == v, onSelected: (_) => onSelected(selected == v ? null : v)),
             ),
         ]),
       );
@@ -163,13 +164,13 @@ class Home extends StatefulWidget {
 class _HomeState extends State<Home> {
   int _tab = 0;
 
-  static const _destinations = [
-    (Icons.radio_outlined, Icons.radio, 'Radios'),
-    (Icons.mic_none, Icons.mic, 'Podcasts'),
-    (Icons.album_outlined, Icons.album, 'Albums'),
-    (Icons.search, Icons.search, 'Rechercher'),
-    (Icons.favorite_border, Icons.favorite, 'Pour toi'),
-  ];
+  static List<(IconData, IconData, String)> get _destinations => [
+        (Icons.radio_outlined, Icons.radio, tr.radios),
+        (Icons.mic_none, Icons.mic, tr.podcasts),
+        (Icons.album_outlined, Icons.album, tr.albums),
+        (Icons.search, Icons.search, tr.search),
+        (Icons.favorite_border, Icons.favorite, tr.forYou),
+      ];
 
   @override
   Widget build(BuildContext context) {
@@ -299,7 +300,7 @@ class MiniPlayer extends StatelessWidget {
                         Text(player.error!, maxLines: 1, overflow: TextOverflow.ellipsis,
                             style: Theme.of(context).textTheme.bodySmall?.copyWith(color: scheme.error, fontWeight: FontWeight.w600))
                       else
-                        Text(player.isLoading ? 'Connexion…' : (t != null ? '${t.artist} · ${c.title}' : (player.program ?? c.subtitle)),
+                        Text(player.isLoading ? tr.connecting : (t != null ? '${t.artist} · ${c.title}' : (player.program ?? c.subtitle)),
                             maxLines: 1, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.bodySmall),
                     ]),
                   ),
@@ -307,19 +308,19 @@ class MiniPlayer extends StatelessWidget {
                     TextButton.icon(
                       onPressed: player.toggle,
                       icon: const Icon(Icons.refresh_rounded, size: 18),
-                      label: const Text('Réessayer'),
+                      label: Text(tr.retry),
                     )
                   else if (player.isLoading)
                     const Padding(padding: EdgeInsets.all(12), child: SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2)))
                   else
                     IconButton(
                       iconSize: 32,
-                      tooltip: player.isPlaying ? 'Pause' : 'Écouter',
+                      tooltip: player.isPlaying ? tr.pause : tr.listen,
                       icon: Icon(player.isPlaying ? (player.isLive ? Icons.stop_rounded : Icons.pause_rounded) : Icons.play_arrow_rounded),
                       onPressed: player.toggle,
                     ),
                   IconButton(
-                    tooltip: episode ? 'Avancer de 30 secondes' : 'Suivant',
+                    tooltip: episode ? tr.forward30 : tr.next,
                     icon: Icon(episode ? Icons.forward_30 : Icons.skip_next_rounded),
                     onPressed: () => episode ? player.skip(30) : player.next(),
                   ),
@@ -333,7 +334,7 @@ class MiniPlayer extends StatelessWidget {
                   ],
                   if (floating)
                     IconButton(
-                      tooltip: 'Grand lecteur',
+                      tooltip: tr.fullPlayer,
                       icon: const Icon(Icons.open_in_full_rounded, size: 20),
                       onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const NowPlayingPage(), fullscreenDialog: true)),
                     ),
@@ -362,39 +363,55 @@ class SettingsPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final muted = TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant);
     return Scaffold(
-      appBar: AppBar(title: const Text('Réglages')),
+      appBar: AppBar(title: Text(tr.settings)),
       body: ListenableBuilder(
         listenable: Listenable.merge([alarm, podcasts, downloads, equalizer, subsonic]),
         builder: (context, _) => ListView(children: [
-          const SectionHeader('Réveil et minuteur'),
+          SectionHeader(tr.language),
+          ListTile(
+            leading: const Icon(Icons.translate),
+            title: Text(tr.playerLanguage),
+            trailing: DropdownButton<AppLanguage>(
+              value: appLanguage.value,
+              underline: const SizedBox(),
+              items: [
+                DropdownMenuItem(value: AppLanguage.system, child: Text(tr.systemLanguage)),
+                // Chaque langue s'écrit dans sa propre langue, pour qu'on la reconnaisse toujours.
+                const DropdownMenuItem(value: AppLanguage.fr, child: Text('Français')),
+                const DropdownMenuItem(value: AppLanguage.en, child: Text('English')),
+              ],
+              onChanged: (l) => l == null ? null : setLanguage(l),
+            ),
+          ),
+          SectionHeader(tr.alarmAndTimer),
           ListTile(
             leading: const Icon(Icons.alarm),
-            title: const Text('Réveil en musique'),
-            subtitle: Text(alarm.enabled ? 'Prochain réveil ${alarm.nextText ?? ''}' : 'Désactivé'),
+            title: Text(tr.musicAlarm),
+            subtitle: Text(alarm.enabled ? tr.nextAlarm(alarm.nextText ?? '') : tr.off),
             onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AlarmPage())),
           ),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Text("Le minuteur (lune) se règle depuis le grand lecteur : il arrête la lecture au bout de quelques minutes ou à la fin de l'épisode, avec un fondu.",
+            child: Text(tr.sleepTimerHelp,
                 style: muted),
           ),
-          const SectionHeader('Son et paroles'),
+          SectionHeader(tr.soundAndLyrics),
           ListTile(
             leading: const Icon(Icons.equalizer),
-            title: const Text('Égaliseur'),
+            title: Text(tr.equalizer),
             subtitle: Text(!Equalizer.supported
-                ? 'Pas encore disponible sous Windows'
+                ? tr.notOnWindowsYet
                 : !equalizer.enabled
-                    ? 'Désactivé'
-                    : (Equalizer.presets.where((p) => p.id == equalizer.presetId).firstOrNull?.name ?? 'Personnalisé')),
+                    ? tr.off
+                    : (Equalizer.presets.where((p) => p.id == equalizer.presetId).firstOrNull?.label ?? tr.eqCustom)),
             trailing: const Icon(Icons.chevron_right),
             onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const EqualizerPage())),
           ),
           StatefulBuilder(
             builder: (context, setState) => SwitchListTile(
               secondary: const Icon(Icons.lyrics_outlined),
-              title: const Text('Chercher les paroles sur internet (LRCLIB)'),
-              subtitle: const Text("Seuls l'artiste, l'album, le titre et la durée du morceau sont envoyés"),
+              title: Text(tr.lyricsOnline),
+              subtitle: Text(tr.lyricsOnlineHelp),
               value: LyricsFinder.onlineEnabled,
               onChanged: (on) async {
                 await LyricsFinder.setOnlineEnabled(on);
@@ -404,29 +421,29 @@ class SettingsPage extends StatelessWidget {
           ),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Text("Les paroles s'affichent dans le grand lecteur, bouton Paroles. Un fichier .lrc du même nom posé à côté du morceau passe toujours en premier.",
+            child: Text(tr.lyricsHelp,
                 style: muted),
           ),
-          const SectionHeader('Albums'),
+          SectionHeader(tr.albums),
           ListTile(
             leading: const Icon(Icons.library_music_outlined),
-            title: const Text('Bandcamp et Subsonic'),
-            subtitle: Text(subsonic.isConfigured ? '${subsonic.displayName} · ${subsonic.username}' : 'Non connecté'),
+            title: Text(tr.bandcampAndSubsonic),
+            subtitle: Text(subsonic.isConfigured ? '${subsonic.displayName} · ${subsonic.username}' : tr.notConnected),
             trailing: const Icon(Icons.chevron_right),
             onTap: () => AlbumsPage.openSubsonic(context),
           ),
-          const SectionHeader('Podcasts'),
+          SectionHeader(tr.podcasts),
           SwitchListTile(
             secondary: const Icon(Icons.notifications_active_outlined),
-            title: const Text('Nouveaux épisodes'),
-            subtitle: const Text('Une alerte quand un podcast suivi publie un épisode'),
+            title: Text(tr.newEpisodes),
+            subtitle: Text(tr.newEpisodesHelp),
             value: podcasts.alerts,
             onChanged: podcasts.setGlobalAlerts,
           ),
           ListTile(
             leading: const Icon(Icons.download_outlined),
-            title: Text('${podcasts.keepCount} épisode${podcasts.keepCount > 1 ? 's' : ''} gardé${podcasts.keepCount > 1 ? 's' : ''} par podcast'),
-            subtitle: const Text('Pour le téléchargement automatique'),
+            title: Text(tr.keptPerPodcast(podcasts.keepCount)),
+            subtitle: Text(tr.forAutoDownload),
             trailing: Row(mainAxisSize: MainAxisSize.min, children: [
               IconButton(icon: const Icon(Icons.remove), onPressed: podcasts.keepCount > 1 ? () => podcasts.setKeepCount(podcasts.keepCount - 1) : null),
               IconButton(icon: const Icon(Icons.add), onPressed: podcasts.keepCount < 10 ? () => podcasts.setKeepCount(podcasts.keepCount + 1) : null),
@@ -434,59 +451,59 @@ class SettingsPage extends StatelessWidget {
           ),
           ListTile(
             leading: const Icon(Icons.sd_storage_outlined),
-            title: const Text('Écoute hors ligne'),
-            subtitle: Text('${(downloads.totalSize / 1e6).toStringAsFixed(0)} Mo utilisés'),
-            trailing: downloads.files.isEmpty ? null : TextButton(onPressed: downloads.removeAll, child: const Text('Tout supprimer')),
+            title: Text(tr.offlineListening),
+            subtitle: Text(tr.megabytesUsed((downloads.totalSize / 1e6).toStringAsFixed(0))),
+            trailing: downloads.files.isEmpty ? null : TextButton(onPressed: downloads.removeAll, child: Text(tr.deleteAll)),
           ),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Text("Le téléchargement automatique s'active podcast par podcast, depuis son menu. Les épisodes écoutés sont retirés de l'appareil. Les nouveautés sont vérifiées quand Player est ouvert.",
+            child: Text(tr.autoDownloadHelp,
                 style: muted),
           ),
-          const SectionHeader('Ton écoute'),
+          SectionHeader(tr.yourListening),
           ListTile(
             leading: const Icon(Icons.bar_chart),
-            title: const Text("Remettre à zéro mon temps d'écoute"),
+            title: Text(tr.resetListening),
             onTap: () async {
               final ok = await showDialog<bool>(
                 context: context,
                 builder: (c) => AlertDialog(
-                  title: const Text("Remettre ton temps d'écoute à zéro ?"),
+                  title: Text(tr.resetListeningQuestion),
                   actions: [
-                    TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Annuler')),
-                    FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('Remettre à zéro')),
+                    TextButton(onPressed: () => Navigator.pop(c, false), child: Text(tr.cancel)),
+                    FilledButton(onPressed: () => Navigator.pop(c, true), child: Text(tr.reset)),
                   ],
                 ),
               );
               if (ok == true) listening.reset();
             },
           ),
-          const SectionHeader('Mes radios et mes podcasts'),
+          SectionHeader(tr.myRadiosAndPodcasts),
           ListTile(
             leading: const Icon(Icons.file_download_outlined),
-            title: const Text('Importer une playlist de radios'),
-            subtitle: const Text('.xspf (Player Mac, VLC), .m3u'),
+            title: Text(tr.importRadioPlaylist),
+            subtitle: Text(tr.playlistFormats),
             onTap: () async {
               final paths = await pickFiles();
               if (paths.isEmpty) return;
               final n = await stations.importFiles(paths);
-              if (context.mounted) snack(context, '$n radio(s) importée(s).');
+              if (context.mounted) snack(context, tr.radiosImportedCount(n));
             },
           ),
-          ListTile(leading: const Icon(Icons.folder_outlined), title: const Text('Dossier de Player'), subtitle: Text(dataFolder.path)),
+          ListTile(leading: const Icon(Icons.folder_outlined), title: Text(tr.playerFolder), subtitle: Text(dataFolder.path)),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Text('Tes radios (radios.xspf) et tes podcasts (podcasts.opml) sont enregistrés dans ce dossier, au même format que Player Mac et VLC.',
+            child: Text(tr.playerFolderHelp,
                 style: muted),
           ),
           const SectionHeader('Player'),
-          ListTile(leading: const Icon(Icons.code), title: const Text('Le projet sur GitHub'), onTap: () => openLink(githubUrl)),
-          ListTile(leading: const Icon(Icons.bug_report_outlined), title: const Text('Signaler un bug'), onTap: () => openLink(issuesUrl)),
-          ListTile(leading: const Icon(Icons.forum_outlined), title: const Text('Partager une idée sur Discord'), onTap: () => openLink(discordUrl)),
-          ListTile(leading: const Icon(Icons.info_outline), title: const Text('Version'), subtitle: Text('0.3 bêta · ${Platform.operatingSystem}')),
+          ListTile(leading: const Icon(Icons.code), title: Text(tr.githubProject), onTap: () => openLink(githubUrl)),
+          ListTile(leading: const Icon(Icons.bug_report_outlined), title: Text(tr.reportBug), onTap: () => openLink(issuesUrl)),
+          ListTile(leading: const Icon(Icons.forum_outlined), title: Text(tr.shareIdea), onTap: () => openLink(discordUrl)),
+          ListTile(leading: const Icon(Icons.info_outline), title: Text(tr.version), subtitle: Text(tr.versionBeta(Platform.operatingSystem))),
           Padding(
             padding: const EdgeInsets.all(16),
-            child: Text("Player est un logiciel libre sous licence GNU GPL v3, créé par Olivier avec Claude (Anthropic). Ni compte, ni publicité, ni pistage : ton journal et ton temps d'écoute restent sur ton appareil.",
+            child: Text(tr.aboutPlayer,
                 style: muted),
           ),
         ]),

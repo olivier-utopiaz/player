@@ -6,13 +6,13 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:just_audio_background/just_audio_background.dart';
 
 import 'alarm.dart';
 import 'equalizer.dart';
 import 'folders.dart';
 import 'history.dart';
+import 'l10n/l10n.dart';
 import 'mpv_audio.dart';
 import 'nextcloud.dart';
 import 'notify.dart';
@@ -26,13 +26,14 @@ import 'ui.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await loadLanguage();
   // Linux : la lecture passe par mpv (media_kit), avec l'égaliseur. Windows garde son moteur actuel.
   if (Platform.isLinux) MpvAudio.ensureInitialized();
   if (Platform.isAndroid) {
     // Lecture en arrière-plan, notification et écran verrouillé.
     await JustAudioBackground.init(
       androidNotificationChannelId: 'net.utopiaz.player.audio',
-      androidNotificationChannelName: 'Lecture',
+      androidNotificationChannelName: tr.playback,
       androidNotificationOngoing: true,
     );
   }
@@ -132,19 +133,19 @@ class PlayerApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'Player',
-      debugShowCheckedModeBanner: false,
-      theme: _theme(Brightness.light),
-      darkTheme: _theme(Brightness.dark),
-      locale: const Locale('fr'),
-      supportedLocales: const [Locale('fr'), Locale('en')],
-      localizationsDelegates: const [
-        GlobalMaterialLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
-        GlobalCupertinoLocalizations.delegate,
-      ],
-      home: const Home(),
+    // Langue choisie dans les Réglages : tout se reconstruit dans la nouvelle langue, sans relancer.
+    return ValueListenableBuilder(
+      valueListenable: appLanguage,
+      builder: (context, language, child) => MaterialApp(
+        title: 'Player',
+        debugShowCheckedModeBanner: false,
+        theme: _theme(Brightness.light),
+        darkTheme: _theme(Brightness.dark),
+        locale: appLocale,
+        supportedLocales: AppLocalizations.supportedLocales,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        home: Home(key: ValueKey(appLocale)),
+      ),
     );
   }
 }

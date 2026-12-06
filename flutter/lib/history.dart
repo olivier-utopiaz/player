@@ -7,6 +7,7 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 
+import 'l10n/l10n.dart';
 import 'models.dart';
 import 'notify.dart';
 import 'player.dart';
@@ -186,6 +187,6 @@ class History extends ChangeNotifier {
     final last = _lastAlert[key];
     if (last != null && DateTime.now().difference(last).inMinutes < 20) return;
     _lastAlert[key] = DateTime.now();
-    notifier.show('${t.artist} passe sur ${s.cleanTitle}', '« ${t.title} ». Touche pour écouter.', payload: 'radio|${s.url}');
+    notifier.show(tr.artistOnStation(t.artist, s.cleanTitle), tr.artistOnStationBody(t.title), payload: 'radio|${s.url}');
   }
 }

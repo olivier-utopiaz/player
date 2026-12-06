@@ -11,11 +11,25 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:just_audio/just_audio.dart';
 
+import 'l10n/l10n.dart';
 import 'mpv_audio.dart';
 import 'stores.dart';
 
 class EqPreset {
   const EqPreset(this.id, this.name, this.gains);
+
+  /// Nom affiché, dans la langue de Player (name reste le nom français de référence).
+  String get label => switch (id) {
+        'flat' => tr.eqFlat,
+        'voice' => tr.eqVoice,
+        'classical' => tr.eqClassical,
+        'electro' => tr.eqElectro,
+        'bass' => tr.eqBass,
+        'soft' => tr.eqSoft,
+        'small' => tr.eqSmall,
+        'night' => tr.eqNight,
+        _ => name,
+      };
   final String id, name;
   final List<double> gains;
 }
@@ -212,16 +226,16 @@ class EqualizerPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final muted = TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant);
     return Scaffold(
-      appBar: AppBar(title: const Text('Égaliseur')),
+      appBar: AppBar(title: Text(tr.equalizer)),
       body: ListenableBuilder(
         listenable: equalizer,
         builder: (context, _) {
           final eq = equalizer;
           if (!Equalizer.supported) {
-            return const Center(
+            return Center(
               child: Padding(
                 padding: EdgeInsets.all(32),
-                child: Text("L'égaliseur n'est pas encore disponible sous Windows : il marche sur Android et Linux.", textAlign: TextAlign.center),
+                child: Text(tr.eqNotOnWindows, textAlign: TextAlign.center),
               ),
             );
           }
@@ -229,17 +243,17 @@ class EqualizerPage extends StatelessWidget {
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 640),
               child: ListView(padding: const EdgeInsets.symmetric(vertical: 8), children: [
-                SwitchListTile(title: const Text('Égaliseur'), value: eq.enabled, onChanged: eq.setEnabled),
+                SwitchListTile(title: Text(tr.equalizer), value: eq.enabled, onChanged: eq.setEnabled),
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
                   child: Row(children: [
                     Expanded(
                       child: DropdownButtonFormField<String>(
                         initialValue: eq.presetId ?? 'custom',
-                        decoration: const InputDecoration(labelText: 'Préréglage', border: OutlineInputBorder(), isDense: true),
+                        decoration: InputDecoration(labelText: tr.eqPreset, border: OutlineInputBorder(), isDense: true),
                         items: [
-                          for (final p in Equalizer.presets) DropdownMenuItem(value: p.id, child: Text(p.name)),
-                          if (eq.presetId == null) const DropdownMenuItem(value: 'custom', child: Text('Personnalisé')),
+                          for (final p in Equalizer.presets) DropdownMenuItem(value: p.id, child: Text(p.label)),
+                          if (eq.presetId == null) DropdownMenuItem(value: 'custom', child: Text(tr.eqCustom)),
                         ],
                         onChanged: (id) {
                           final p = Equalizer.presets.where((p) => p.id == id).firstOrNull;
@@ -248,15 +262,15 @@ class EqualizerPage extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(width: 12),
-                    TextButton(onPressed: eq.reset, child: const Text('Remettre à zéro')),
+                    TextButton(onPressed: eq.reset, child: Text(tr.reset)),
                   ]),
                 ),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
                   child: SegmentedButton<EqMode>(
-                    segments: const [
-                      ButtonSegment(value: EqMode.simple, label: Text('Simple')),
-                      ButtonSegment(value: EqMode.bands, label: Text('10 bandes')),
+                    segments: [
+                      ButtonSegment(value: EqMode.simple, label: Text(tr.eqSimple)),
+                      ButtonSegment(value: EqMode.bands, label: Text(tr.eqTenBands)),
                     ],
                     selected: {eq.mode},
                     onSelectionChanged: (s) => eq.setMode(s.first),
@@ -274,9 +288,8 @@ class EqualizerPage extends StatelessWidget {
                   padding: const EdgeInsets.all(16),
                   child: Text(
                       Platform.isAndroid
-                          ? "Player règle l'égaliseur d'Android, qui a souvent 5 bandes : les 10 curseurs y sont répartis au plus près. "
-                              'Le volume baisse un peu quand des bandes sont remontées, pour que le son ne sature pas.'
-                          : 'Le volume baisse un peu quand des bandes sont remontées, pour que le son ne sature pas.',
+                          ? tr.eqAndroidHelp + tr.eqVolumeHelp
+                          : tr.eqVolumeHelp,
                       style: muted),
                 ),
               ]),
@@ -290,9 +303,9 @@ class EqualizerPage extends StatelessWidget {
   Widget _simple(Equalizer eq) => Padding(
         padding: const EdgeInsets.symmetric(horizontal: 8),
         child: Column(children: [
-          _row('Graves', eq.bass, (v) => eq.setSimple(bass: v)),
-          _row('Médiums', eq.mid, (v) => eq.setSimple(mid: v)),
-          _row('Aigus', eq.treble, (v) => eq.setSimple(treble: v)),
+          _row(tr.eqBassBand, eq.bass, (v) => eq.setSimple(bass: v)),
+          _row(tr.eqMids, eq.mid, (v) => eq.setSimple(mid: v)),
+          _row(tr.eqTreble, eq.treble, (v) => eq.setSimple(treble: v)),
         ]),
       );
 

@@ -1,0 +1,788 @@
+{
+  "@@locale": "fr",
+  "alarmToday": "aujourd'hui à {time}",
+  "@alarmToday": {
+    "placeholders": {
+      "time": {
+        "type": "Object"
+      }
+    }
+  },
+  "alarmTomorrow": "demain à {time}",
+  "@alarmTomorrow": {
+    "placeholders": {
+      "time": {
+        "type": "Object"
+      }
+    }
+  },
+  "alarmWeekday": "{day} à {time}",
+  "@alarmWeekday": {
+    "placeholders": {
+      "day": {
+        "type": "Object"
+      },
+      "time": {
+        "type": "Object"
+      }
+    }
+  },
+  "alarm": "Réveil",
+  "musicAlarm": "Réveil en musique",
+  "nextAlarm": "Prochain réveil {when}",
+  "@nextAlarm": {
+    "placeholders": {
+      "when": {
+        "type": "Object"
+      }
+    }
+  },
+  "repeat": "Répéter",
+  "alarmNoDay": "Aucun jour choisi : le réveil sonnera une seule fois.",
+  "radio": "Radio",
+  "gradualVolume": "Volume progressif",
+  "alarmHelp": "Laisse Player ouvert (ou en arrière‑plan) pour qu'il puisse sonner, et branche ton appareil la nuit. Le volume du réveil suit celui de ton appareil : vérifie‑le avant de dormir.",
+  "albums": "Albums",
+  "addMusicFolder": "Ajoute ton dossier de musique",
+  "addMusicFolderHelp": "Choisis le dossier où sont rangés tes albums, par style, artiste puis album. Sur Windows, ça peut être un dossier synchronisé par iCloud, OneDrive ou Google Drive. Avec Nextcloud, Player lit tes morceaux en direct, sans les télécharger.",
+  "chooseFolder": "Choisir un dossier",
+  "connectNextcloud": "Connecter Nextcloud",
+  "addFolder": "Ajouter un dossier",
+  "addNextcloud": "Ajouter Nextcloud",
+  "manageFolders": "Gérer mes dossiers",
+  "emptyFolder": "Ce dossier ne contient ni morceaux ni sous-dossiers.",
+  "changeCover": "Changer la pochette",
+  "trackCount": "{count, plural, one{{count} titre} other{{count} titres}}",
+  "@trackCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "listenedFor": "Écouté {time}",
+  "@listenedFor": {
+    "placeholders": {
+      "time": {
+        "type": "Object"
+      }
+    }
+  },
+  "nowPlaying": "En cours",
+  "play": "Lecture",
+  "shuffle": "Aléatoire",
+  "listAnd": "{first} et {last}",
+  "@listAnd": {
+    "placeholders": {
+      "first": {
+        "type": "Object"
+      },
+      "last": {
+        "type": "Object"
+      }
+    }
+  },
+  "lossless": " · sans perte",
+  "myFolders": "Mes dossiers",
+  "remove": "Retirer",
+  "removeFolderHelp": "Retirer un dossier ne supprime aucun fichier : Player arrête simplement de le lire.",
+  "chapters": "Chapitres",
+  "chapterN": "Chapitre {number}",
+  "@chapterN": {
+    "placeholders": {
+      "number": {
+        "type": "Object"
+      }
+    }
+  },
+  "musicPermissionDenied": "Player n'a pas l'autorisation de lire ta musique. Autorise‑la dans les réglages d'Android.",
+  "chooseMusicFolder": "Choisis ton dossier de musique",
+  "radios": "Radios",
+  "podcasts": "Podcasts",
+  "forYou": "Pour toi",
+  "settings": "Réglages",
+  "recordings": "Enregistrements",
+  "recordingInProgress": "Enregistrement en cours",
+  "recordOrSchedule": "Enregistre ou programme une émission",
+  "showCount": "{count, plural, one{{count} émission} other{{count} émissions}}",
+  "@showCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "heardOnRadio": "Entendu à la radio",
+  "heardOnRadioHelp": "Les morceaux qui passent sur tes radios s'inscrivent ici, avec l'heure et la station. Un geste suffit pour les retrouver dans Spotify ou Apple Music.",
+  "followedArtists": "Artistes suivis",
+  "manage": "Gérer",
+  "followedArtistsHelp": "Touche un titre du journal puis « Suivre l'artiste » : Player te prévient quand il passe sur une de tes radios favorites de Radio France (FIP, Inter, Mouv'…), tant que l'app est ouverte.",
+  "seeAll": "Tout voir",
+  "yourYear": "TON ANNÉE {year}",
+  "@yourYear": {
+    "placeholders": {
+      "year": {
+        "type": "Object"
+      }
+    }
+  },
+  "yourTurn": "À toi de jouer",
+  "listeningTimeHere": "Ton temps d'écoute s'affichera ici.",
+  "listeningOverDays": "{count, plural, one{d'écoute, sur {count} jour} other{d'écoute, sur {count} jours}}",
+  "@listeningOverDays": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "openInSpotify": "Ouvrir dans Spotify",
+  "openInAppleMusic": "Ouvrir dans Apple Music",
+  "unfollowArtist": "Ne plus suivre {artist}",
+  "@unfollowArtist": {
+    "placeholders": {
+      "artist": {
+        "type": "Object"
+      }
+    }
+  },
+  "followArtist": "Suivre {artist}",
+  "@followArtist": {
+    "placeholders": {
+      "artist": {
+        "type": "Object"
+      }
+    }
+  },
+  "listenTo": "Écouter {name}",
+  "@listenTo": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "copy": "Copier",
+  "heardOnShare": "« {title} » de {artist}, entendu sur {station}",
+  "@heardOnShare": {
+    "placeholders": {
+      "title": {
+        "type": "Object"
+      },
+      "artist": {
+        "type": "Object"
+      },
+      "station": {
+        "type": "Object"
+      }
+    }
+  },
+  "removeFromLog": "Retirer du journal",
+  "today": "Aujourd'hui",
+  "yesterday": "Hier",
+  "log": "Journal",
+  "clearLogQuestion": "Effacer tout le journal ?",
+  "cancel": "Annuler",
+  "clear": "Effacer",
+  "clearLog": "Effacer le journal",
+  "searchLogHint": "Artiste, titre ou radio",
+  "emptyLog": "Journal vide",
+  "emptyLogHelp": "Écoute une radio : ses morceaux s'inscriront ici.",
+  "notHeardYet": "Pas encore entendu",
+  "playCount": "{count, plural, one{{count} passage} other{{count} passages}}",
+  "@playCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "unfollow": "Ne plus suivre",
+  "followWatchHelp": "Player surveille tes radios favorites de Radio France toutes les 90 secondes, tant qu'il est ouvert. Pour les autres radios, l'artiste est repéré quand tu les écoutes.",
+  "yourListening": "Ton écoute",
+  "artists": "Artistes",
+  "statsPrivate": "Ces chiffres restent sur ton appareil : Player ne les envoie nulle part.",
+  "morningAlbumCard": "☀️ Album du matin · prépare ton post Threads",
+  "morningIntroDefault": "Bonjour, bonjour les amis Threads ☀️",
+  "morningAlbumLine": "L'album de ce matin : « {title} » de {artist}{year}.",
+  "@morningAlbumLine": {
+    "placeholders": {
+      "title": {
+        "type": "Object"
+      },
+      "artist": {
+        "type": "Object"
+      },
+      "year": {
+        "type": "Object"
+      }
+    }
+  },
+  "yourMorningGreeting": "Ta formule du matin",
+  "save": "Enregistrer",
+  "morningAlbum": "Album du matin",
+  "editGreeting": "Modifier la formule d'accueil",
+  "morningAlbumPoster": "☀️  ALBUM DU MATIN",
+  "yourPost": "Ton post",
+  "characterCount": "{count} / 500 caractères",
+  "@characterCount": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "postOnThreads": "Publier sur Threads",
+  "textCopied": "Texte copié.",
+  "copyText": "Copier le texte",
+  "postHelp": "« Publier » ouvre Threads avec le texte prêt.",
+  "episodeToday": "AUJOURD'HUI",
+  "episodeYesterday": "HIER",
+  "episodeDaysAgo": "IL Y A {count} JOURS",
+  "@episodeDaysAgo": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "episode": "Épisode",
+  "creditTrack": "Titre {number}",
+  "@creditTrack": {
+    "placeholders": {
+      "number": {
+        "type": "Object"
+      }
+    }
+  },
+  "creditTrackCount": "{count} titres",
+  "@creditTrackCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "creditTracks": "Titres {list} et {last}",
+  "@creditTracks": {
+    "placeholders": {
+      "list": {
+        "type": "Object"
+      },
+      "last": {
+        "type": "Object"
+      }
+    }
+  },
+  "creditGroupProduction": "Production",
+  "creditGroupWriting": "Écriture",
+  "creditGroupMusicians": "Musiciens",
+  "creditGroupSound": "Son",
+  "creditGroupArtwork": "Pochette",
+  "creditAssistant": "Assistant {role}",
+  "@creditAssistant": {
+    "placeholders": {
+      "role": {
+        "type": "Object"
+      }
+    }
+  },
+  "creditCo": "Co‑{role}",
+  "@creditCo": {
+    "placeholders": {
+      "role": {
+        "type": "Object"
+      }
+    }
+  },
+  "creditProduction": "Production",
+  "creditExecutiveProduction": "Production exécutive",
+  "creditEngineer": "Ingénieur du son",
+  "creditRecording": "Enregistrement",
+  "creditMix": "Mixage",
+  "creditMastering": "Mastering",
+  "creditAudio": "Ingénieur audio",
+  "creditProgramming": "Programmation",
+  "creditInstruments": "Instruments",
+  "creditVocals": "Voix",
+  "creditPerformer": "Interprète",
+  "creditOrchestra": "Orchestre",
+  "creditConductor": "Direction",
+  "creditComposer": "Composition",
+  "creditLyricist": "Paroles",
+  "creditWriter": "Écriture",
+  "creditArranger": "Arrangements",
+  "creditOrchestrator": "Orchestration",
+  "creditArtDirection": "Direction artistique",
+  "creditDesign": "Design",
+  "creditPhotography": "Photographie",
+  "creditIllustration": "Illustration",
+  "credits": "Crédits",
+  "searchingCredits": "Recherche de la date de sortie et des crédits…",
+  "release": "Sortie",
+  "label": "Label",
+  "albumNotFoundMb": "Album introuvable dans MusicBrainz. Vérifie le nom du dossier (Artiste › Album).",
+  "noCreditsYet": "Pas encore de crédits détaillés pour cet album dans MusicBrainz. La base est collaborative : tu peux les y ajouter.",
+  "seeAllCredits": "Voir les {count} crédits",
+  "@seeAllCredits": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "seeOnMusicBrainz": "Voir sur MusicBrainz",
+  "coverSaveFailed": "Impossible d'enregistrer cette pochette. Vérifie ta connexion.",
+  "chooseCover": "Choisir la pochette",
+  "artistAndAlbum": "Artiste et album",
+  "saveInAlbumFolder": "Enregistrer dans le dossier de l'album",
+  "saveInAlbumFolderHelp": "Ajoute cover.jpg : tes autres lecteurs en profitent.",
+  "noCoverFound": "Aucune pochette trouvée. Essaie une autre recherche.",
+  "imageUnusable": "Cette image n'a pas pu être utilisée. Choisis un JPEG ou un PNG.",
+  "coverChosenForPlayer": "Pochette choisie pour Player",
+  "coverFromFeed": "Pochette du flux RSS",
+  "podcastName": "Nom du podcast",
+  "imageFromDevice": "Image de l'appareil",
+  "imageFromFeed": "Image du flux",
+  "noImageFound": "Aucune image trouvée. Essaie une autre recherche.",
+  "ncNoServer": "Aucun serveur Nextcloud ne répond à cette adresse. Vérifie‑la (par exemple cloud.exemple.fr).",
+  "ncTimeout": "La connexion n'a pas été validée à temps. Recommence.",
+  "ncValidate": "Valide la connexion dans ton navigateur",
+  "ncValidateHelp": "Connecte‑toi à Nextcloud, touche « Autoriser l'accès », puis reviens dans Player.",
+  "ncTitle": "Écoute ta musique en direct",
+  "ncHelp": "Player lit tes albums sur ton Nextcloud sans les télécharger avant. Tu te connectes dans ton navigateur : Player ne voit jamais ton mot de passe.",
+  "ncServerHint": "cloud.exemple.fr",
+  "continueButton": "Continuer",
+  "chooseNamed": "Choisir « {name} »",
+  "@chooseNamed": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "ncFolderHelp": "Le dossier qui contient tes styles, artistes ou albums",
+  "open": "Ouvrir",
+  "alertsChannel": "Alertes",
+  "alertsChannelHelp": "Artistes suivis, nouveaux épisodes, enregistrements",
+  "artistOnStation": "{artist} passe sur {station}",
+  "@artistOnStation": {
+    "placeholders": {
+      "artist": {
+        "type": "Object"
+      },
+      "station": {
+        "type": "Object"
+      }
+    }
+  },
+  "artistOnStationBody": "« {title} ». Touche pour écouter.",
+  "@artistOnStationBody": {
+    "placeholders": {
+      "title": {
+        "type": "Object"
+      }
+    }
+  },
+  "playback": "Lecture",
+  "chooseSomething": "Choisis une radio, un album ou un podcast pour commencer.",
+  "minimizeEsc": "Réduire (Échap)",
+  "removeFromFavorites": "Retirer des favoris",
+  "addToFavorites": "Ajouter aux favoris",
+  "moreOptions": "Plus d'options",
+  "addToMyRadios": "Ajouter à mes radios",
+  "episodeNotes": "Notes de l'épisode",
+  "markAsPlayed": "Marquer comme écouté",
+  "morningAlbumMenu": "☀️ Album du matin",
+  "stopRecording": "Arrêter l'enregistrement",
+  "recordOneHour": "Enregistrer 1 heure",
+  "record": "Enregistrer",
+  "back15": "Reculer de 15 secondes",
+  "previous": "Précédent",
+  "pause": "Pause",
+  "listen": "Écouter",
+  "forward30": "Avancer de 30 secondes",
+  "next": "Suivant",
+  "speedAndEffects": "Vitesse et effets",
+  "speed": "Vitesse",
+  "sleepTimer": "Minuteur",
+  "upNext": "À suivre",
+  "skipSilence": "Raccourcir les silences",
+  "voiceBoost": "Voix renforcée",
+  "turnOffTimer": "Désactiver le minuteur",
+  "endOfEpisode": "À la fin de l'épisode",
+  "endOfTrack": "À la fin du morceau",
+  "inMinutes": "Dans {count} minutes",
+  "@inMinutes": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "timerEnd": "Fin",
+  "recBadge": "ENR",
+  "liveBadge": "EN DIRECT",
+  "chapter": "Chapitre",
+  "downloadFailed": "Impossible de télécharger {title}.",
+  "@downloadFailed": {
+    "placeholders": {
+      "title": {
+        "type": "Object"
+      }
+    }
+  },
+  "liveRadio": "Radio en direct",
+  "notResponding": "{name} ne répond pas pour le moment.",
+  "@notResponding": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "importedPodcasts": "{count, plural, =0{Aucun nouveau podcast dans ce fichier.} one{{count} podcast importé.} other{{count} podcasts importés.}}",
+  "@importedPodcasts": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "importOpml": "Importer un fichier OPML",
+  "searchPodcast": "Chercher un podcast",
+  "noPodcastsYet": "Aucun podcast pour l'instant",
+  "noPodcastsHelp": "Cherche un podcast dans l'annuaire d'Apple Podcasts, ou importe tes abonnements depuis Player Mac ou une autre app (fichier .opml).",
+  "resume": "Reprendre",
+  "myPodcasts": "Mes podcasts",
+  "newEpisodes": "Nouveaux épisodes",
+  "upToDate": "Tu es à jour : aucun nouvel épisode à écouter.",
+  "timeLeft": "{time} restantes",
+  "@timeLeft": {
+    "placeholders": {
+      "time": {
+        "type": "Object"
+      }
+    }
+  },
+  "played": "Écouté",
+  "options": "Options",
+  "downloadOffline": "Télécharger pour écouter hors ligne",
+  "removeFromDevice": "Retirer de l'appareil",
+  "markAsUnplayed": "Marquer comme non écouté",
+  "theme": "Thématique",
+  "newTheme": "Nouvelle thématique",
+  "feedTheme": "Revenir à la thématique du flux",
+  "podcastNotFound": "Podcast introuvable.",
+  "unsubscribeQuestion": "Se désabonner de {title} ?",
+  "@unsubscribeQuestion": {
+    "placeholders": {
+      "title": {
+        "type": "Object"
+      }
+    }
+  },
+  "unsubscribe": "Se désabonner",
+  "autoDownloadNew": "Télécharger les nouveaux épisodes",
+  "alertNewEpisodes": "M'avertir des nouveaux épisodes",
+  "changeTheme": "Changer de thématique",
+  "markAllPlayed": "Tout marquer comme écouté",
+  "playLatest": "Écouter le dernier épisode",
+  "all": "Tous",
+  "unplayed": "Non écoutés",
+  "allPlayed": "Tous les épisodes sont écoutés.",
+  "podcastSearchHint": "Podcast, émission, auteur",
+  "subscribed": "Abonné",
+  "subscribe": "S'abonner",
+  "importedRadios": "{count, plural, =0{Aucune nouvelle radio dans ce fichier.} one{{count} radio importée.} other{{count} radios importées.}}",
+  "@importedRadios": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "showAsList": "Afficher en liste",
+  "showAsGrid": "Afficher en grille",
+  "importPlaylist": "Importer une playlist",
+  "addRadio": "Ajouter une radio",
+  "noRadiosYet": "Aucune radio pour l'instant",
+  "noRadiosHelp": "Cherche parmi plus de 50 000 radios dans l'onglet Rechercher, importe la playlist de Player Mac ou de VLC (.xspf, .m3u), ou ajoute une webradio avec son adresse.",
+  "filterRadios": "Filtrer mes radios",
+  "favorites": "Favoris",
+  "organize": "Organiser",
+  "myFavorites": "Mes favoris",
+  "noFavorites": "Aucun favori",
+  "noFavoritesHelp": "Touche l'étoile dans le grand lecteur, ou garde le doigt sur une radio.",
+  "favoritesOrderHelp": "Glisse une radio pour changer l'ordre. La première est celle proposée par défaut au réveil.",
+  "edit": "Modifier",
+  "delete": "Supprimer",
+  "newRadio": "Nouvelle radio",
+  "name": "Nom",
+  "streamAddress": "Adresse du flux (https://…)",
+  "categoryHint": "Catégorie (ex. FIP, Hip-Hop, Angleterre)",
+  "styleOptional": "Style (facultatif)",
+  "logoOptional": "Adresse du logo (facultatif)",
+  "logoHelp": "Sans logo, Player affiche les initiales de la radio.",
+  "ideaClassical": "Classique",
+  "search": "Rechercher",
+  "radioSearchHint": "Nom, ville ou style",
+  "noRadioFound": "Aucune radio trouvée.",
+  "radioBrowserHelp": "Plus de 50 000 radios du monde entier, grâce à l'annuaire libre radio-browser.info.",
+  "alreadyInMyRadios": "Déjà dans mes radios",
+  "recording": "Enregistrement",
+  "alreadyRecording": "Un enregistrement est déjà en cours.",
+  "hlsNotSupported": "{name} diffuse par petits morceaux (HLS) : Player ne sait pas encore l'enregistrer.",
+  "@hlsNotSupported": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "recordingStoppedNoResponse": "L'enregistrement s'est arrêté : la radio ne répond plus.",
+  "recordingStopped": "L'enregistrement s'est arrêté.",
+  "recordingOf": "Enregistrement de {name}",
+  "@recordingOf": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "recordingStartsNow": "Il commence maintenant, pour {count} minutes.",
+  "@recordingStartsNow": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "scheduleRecording": "Programmer un enregistrement",
+  "noRecordings": "Aucun enregistrement",
+  "noRecordingsHelp": "Enregistre une émission pendant que tu l'écoutes (menu du grand lecteur), ou programme‑la comme un magnétoscope.",
+  "schedule": "Programmer",
+  "megabytes": "{size} Mo",
+  "@megabytes": {
+    "placeholders": {
+      "size": {
+        "type": "Object"
+      }
+    }
+  },
+  "stop": "Arrêter",
+  "scheduled": "Programmés",
+  "recorded": "Enregistrées",
+  "recordingsHelp": "Les fichiers sont dans le dossier de Player, sous « Enregistrements ». Pour un enregistrement programmé, laisse Player ouvert.",
+  "duration": "Durée",
+  "period7Days": "7 jours",
+  "periodThisMonth": "Ce mois",
+  "periodThisYear": "Cette année",
+  "newEpisode": "Nouvel épisode : {title}",
+  "@newEpisode": {
+    "placeholders": {
+      "title": {
+        "type": "Object"
+      }
+    }
+  },
+  "connecting": "Connexion…",
+  "retry": "Réessayer",
+  "fullPlayer": "Grand lecteur",
+  "language": "Langue",
+  "playerLanguage": "Langue de Player",
+  "systemLanguage": "Langue du système",
+  "alarmAndTimer": "Réveil et minuteur",
+  "off": "Désactivé",
+  "sleepTimerHelp": "Le minuteur (lune) se règle depuis le grand lecteur : il arrête la lecture au bout de quelques minutes ou à la fin de l'épisode, avec un fondu.",
+  "newEpisodesHelp": "Une alerte quand un podcast suivi publie un épisode",
+  "keptPerPodcast": "{count, plural, one{{count} épisode gardé par podcast} other{{count} épisodes gardés par podcast}}",
+  "@keptPerPodcast": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "forAutoDownload": "Pour le téléchargement automatique",
+  "offlineListening": "Écoute hors ligne",
+  "megabytesUsed": "{size} Mo utilisés",
+  "@megabytesUsed": {
+    "placeholders": {
+      "size": {
+        "type": "Object"
+      }
+    }
+  },
+  "deleteAll": "Tout supprimer",
+  "autoDownloadHelp": "Le téléchargement automatique s'active podcast par podcast, depuis son menu. Les épisodes écoutés sont retirés de l'appareil. Les nouveautés sont vérifiées quand Player est ouvert.",
+  "resetListening": "Remettre à zéro mon temps d'écoute",
+  "resetListeningQuestion": "Remettre ton temps d'écoute à zéro ?",
+  "reset": "Remettre à zéro",
+  "myRadiosAndPodcasts": "Mes radios et mes podcasts",
+  "importRadioPlaylist": "Importer une playlist de radios",
+  "playlistFormats": ".xspf (Player Mac, VLC), .m3u",
+  "radiosImportedCount": "{count, plural, one{{count} radio importée.} other{{count} radios importées.}}",
+  "@radiosImportedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "playerFolder": "Dossier de Player",
+  "playerFolderHelp": "Tes radios (radios.xspf) et tes podcasts (podcasts.opml) sont enregistrés dans ce dossier, au même format que Player Mac et VLC.",
+  "githubProject": "Le projet sur GitHub",
+  "reportBug": "Signaler un bug",
+  "shareIdea": "Partager une idée sur Discord",
+  "version": "Version",
+  "versionBeta": "0.3 bêta · {os}",
+  "@versionBeta": {
+    "placeholders": {
+      "os": {
+        "type": "Object"
+      }
+    }
+  },
+  "aboutPlayer": "Player est un logiciel libre sous licence GNU GPL v3, créé par Olivier avec Claude (Anthropic). Ni compte, ni publicité, ni pistage : ton journal et ton temps d'écoute restent sur ton appareil.",
+  "dataRadios": "Radios",
+  "dataMyAdditions": "Mes ajouts",
+  "dataImported": "Importées",
+  "dataOthers": "Autres",
+  "themeArts": "Arts",
+  "themeBusiness": "Économie",
+  "themeComedy": "Humour",
+  "themeEducation": "Éducation",
+  "themeFiction": "Fiction",
+  "themeGovernment": "Politique",
+  "themeHealth": "Santé et forme",
+  "themeHistory": "Histoire",
+  "themeKids": "Enfants et famille",
+  "themeLeisure": "Loisirs",
+  "themeMusic": "Musique",
+  "themeNews": "Actualités",
+  "themeReligion": "Religion et spiritualité",
+  "themeScience": "Sciences",
+  "themeSociety": "Société et culture",
+  "themeCulture": "Culture",
+  "themeSports": "Sport",
+  "themeTechnology": "Tech",
+  "themeTrueCrime": "Faits divers",
+  "themeTvFilm": "Cinéma et séries",
+  "themeVideoGames": "Jeux vidéo",
+  "bandcampOrSubsonic": "Bandcamp ou Subsonic",
+  "eqFlat": "Neutre",
+  "eqVoice": "Voix (podcasts, radio parlée)",
+  "eqClassical": "Classique",
+  "eqElectro": "Électro",
+  "eqBass": "Graves renforcés",
+  "eqSoft": "Aigus adoucis",
+  "eqSmall": "Petites enceintes",
+  "eqNight": "Écoute à faible volume",
+  "equalizer": "Égaliseur",
+  "eqNotOnWindows": "L'égaliseur n'est pas encore disponible sous Windows : il marche sur Android et Linux.",
+  "eqPreset": "Préréglage",
+  "eqCustom": "Personnalisé",
+  "eqSimple": "Simple",
+  "eqTenBands": "10 bandes",
+  "eqAndroidHelp": "Player règle l'égaliseur d'Android, qui a souvent 5 bandes : les 10 curseurs y sont répartis au plus près. ",
+  "eqVolumeHelp": "Le volume baisse un peu quand des bandes sont remontées, pour que le son ne sature pas.",
+  "eqBassBand": "Graves",
+  "eqMids": "Médiums",
+  "eqTreble": "Aigus",
+  "lyricsFromFile": "Paroles : fichier .lrc",
+  "lyricsFromLrclib": "Paroles : LRCLIB",
+  "noLyrics": "Pas de paroles trouvées pour ce morceau.",
+  "noLyricsHelp": "Ajoute un fichier .lrc du même nom à côté du morceau, ou réessaie plus tard.",
+  "instrumental": "Morceau instrumental",
+  "goTo": "Aller à {time}",
+  "@goTo": {
+    "placeholders": {
+      "time": {
+        "type": "Object"
+      }
+    }
+  },
+  "subsonicBadLogin": "{server} refuse l'identifiant ou le mot de passe.",
+  "@subsonicBadLogin": {
+    "placeholders": {
+      "server": {
+        "type": "Object"
+      }
+    }
+  },
+  "subsonicUnreachable": "Impossible de joindre {server}. Vérifie l'adresse et ta connexion.",
+  "@subsonicUnreachable": {
+    "placeholders": {
+      "server": {
+        "type": "Object"
+      }
+    }
+  },
+  "subsonicUnsupported": "{server} ne connaît pas cette fonction.",
+  "@subsonicUnsupported": {
+    "placeholders": {
+      "server": {
+        "type": "Object"
+      }
+    }
+  },
+  "subsonicServer": "Serveur Subsonic",
+  "invalidServer": "Adresse du serveur invalide.",
+  "unknownError": "erreur inconnue",
+  "untitled": "Sans titre",
+  "fillAllFields": "Remplis tous les champs.",
+  "bandcampAndSubsonic": "Bandcamp et Subsonic",
+  "listenToCollection": "Écoute ta collection",
+  "subsonicIntro": "Les albums achetés sur Bandcamp, ou ceux de ton serveur Navidrome, Gonic ou autre serveur Subsonic.",
+  "otherServer": "Autre serveur",
+  "bandcampHelp": "Crée un identifiant et un mot de passe Subsonic dans les réglages de ton compte Bandcamp (onglet Fan), puis recopie‑les ici. Ce ne sont pas ceux de ton compte Bandcamp.",
+  "openBandcampSettings": "Ouvrir les réglages Bandcamp",
+  "serverAddress": "Adresse du serveur",
+  "login": "Identifiant",
+  "password": "Mot de passe",
+  "showPassword": "Afficher le mot de passe",
+  "hidePassword": "Masquer le mot de passe",
+  "signIn": "Se connecter",
+  "passwordStoredHelp": "Le mot de passe est rangé dans le coffre de ton appareil. Player ne l'envoie qu'à ce serveur.",
+  "refresh": "Actualiser",
+  "editConnection": "Modifier la connexion",
+  "signOut": "Se déconnecter",
+  "notConnectedYet": "Pas encore connecté",
+  "connectSubsonicHelp": "Connecte ton compte Bandcamp ou ton serveur Subsonic pour écouter ta collection.",
+  "connectionFailed": "Connexion impossible",
+  "albumsCount": "Albums ({count})",
+  "@albumsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "playlistsCount": "Playlists ({count})",
+  "@playlistsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "sort": "Trier",
+  "byArtist": "Par artiste",
+  "byTitle": "Par titre",
+  "newest": "Les plus récents",
+  "filterAlbumArtist": "Filtrer par album ou artiste",
+  "noAlbumsInCollection": "Aucun album dans ta collection.",
+  "noAlbumMatches": "Aucun album ne correspond.",
+  "noPlaylists": "Aucune playlist.",
+  "cantLoadTracks": "Impossible de lire les morceaux pour le moment.",
+  "showCover": "Afficher la pochette",
+  "showLyrics": "Afficher les paroles",
+  "lyrics": "Paroles",
+  "soundAndLyrics": "Son et paroles",
+  "notOnWindowsYet": "Pas encore disponible sous Windows",
+  "lyricsOnline": "Chercher les paroles sur internet (LRCLIB)",
+  "lyricsOnlineHelp": "Seuls l'artiste, l'album, le titre et la durée du morceau sont envoyés",
+  "lyricsHelp": "Les paroles s'affichent dans le grand lecteur, bouton Paroles. Un fichier .lrc du même nom posé à côté du morceau passe toujours en premier.",
+  "notConnected": "Non connecté"
+}

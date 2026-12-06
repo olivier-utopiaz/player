@@ -10,6 +10,7 @@ import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
 
+import 'l10n/l10n.dart';
 import 'models.dart';
 import 'nextcloud.dart';
 import 'player.dart';
@@ -45,8 +46,8 @@ class Lyrics {
   }
 
   String get sourceLabel => switch (source) {
-        LyricsSource.file => 'Paroles : fichier .lrc',
-        LyricsSource.lrclib => 'Paroles : LRCLIB',
+        LyricsSource.file => tr.lyricsFromFile,
+        LyricsSource.lrclib => tr.lyricsFromLrclib,
       };
 }
 
@@ -413,11 +414,11 @@ class _LyricsViewState extends State<LyricsView> {
       builder: (context, _) {
         final l = lyricsModel.lyrics;
         if (lyricsModel.state == LyricsState.none || (lyricsModel.state == LyricsState.loaded && l == null)) {
-          return _message('Pas de paroles trouvées pour ce morceau.',
-              detail: 'Ajoute un fichier .lrc du même nom à côté du morceau, ou réessaie plus tard.', retry: true);
+          return _message(tr.noLyrics,
+              detail: tr.noLyricsHelp, retry: true);
         }
         if (l == null) return const Center(child: CircularProgressIndicator(color: Colors.white));
-        if (l.instrumental) return _message('Morceau instrumental');
+        if (l.instrumental) return _message(tr.instrumental);
         return _lines(l);
       },
     );
@@ -467,7 +468,7 @@ class _LyricsViewState extends State<LyricsView> {
     if (synced && line.time != null) {
       return Semantics(
         button: true,
-        hint: 'Aller à ${formatDuration(line.time!)}',
+        hint: tr.goTo(formatDuration(line.time!)),
         child: InkWell(
           borderRadius: BorderRadius.circular(8),
           onTap: () {
@@ -515,7 +516,7 @@ class _LyricsViewState extends State<LyricsView> {
                 child: OutlinedButton(
                   style: OutlinedButton.styleFrom(foregroundColor: Colors.white, side: const BorderSide(color: Colors.white54)),
                   onPressed: () => lyricsModel.reload(player.current),
-                  child: const Text('Réessayer'),
+                  child: Text(tr.retry),
                 ),
               ),
           ]),

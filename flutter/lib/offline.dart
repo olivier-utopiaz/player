@@ -6,6 +6,7 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
+import 'l10n/l10n.dart';
 import 'nextcloud.dart';
 import 'player.dart';
 import 'stores.dart';
@@ -96,7 +97,7 @@ class OfflineStore extends ChangeNotifier {
       files[m.id] = name;
       prefs.setString('offline-files', jsonEncode(files));
     } catch (_) {
-      lastError = 'Impossible de télécharger ${m.title}.';
+      lastError = tr.downloadFailed(m.title);
     } finally {
       client.close();
       progress.remove(m.id);

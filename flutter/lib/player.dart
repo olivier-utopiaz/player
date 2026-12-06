@@ -11,6 +11,7 @@ import 'package:just_audio_background/just_audio_background.dart' show MediaItem
 import 'chapters.dart';
 import 'equalizer.dart';
 import 'history.dart';
+import 'l10n/l10n.dart';
 import 'models.dart';
 import 'nextcloud.dart';
 import 'offline.dart';
@@ -23,7 +24,7 @@ class Media {
       this.chapters, this.chaptersUrl, this.duration});
 
   factory Media.radio(Station s) =>
-      Media(id: s.url, kind: MediaKind.radio, title: s.cleanTitle, subtitle: s.style.isNotEmpty ? s.style : (s.group == 'Radios' ? 'Radio en direct' : s.group), url: s.url, artwork: s.hasLogo ? s.image : null, station: s);
+      Media(id: s.url, kind: MediaKind.radio, title: s.cleanTitle, subtitle: s.style.isNotEmpty ? s.style : (s.group == 'Radios' ? tr.liveRadio : trData(s.group)), url: s.url, artwork: s.hasLogo ? s.image : null, station: s);
 
   factory Media.episode(Episode e) => Media(
       id: e.audioUrl, kind: MediaKind.episode, title: e.title, subtitle: e.podcastTitle, url: e.audioUrl, artwork: e.artwork, notes: e.summary,
@@ -186,7 +187,7 @@ class PlayerService extends ChangeNotifier {
       _p.play();
     } catch (e) {
       if (token != _token) return;
-      error = '${queue[start].title} ne répond pas pour le moment.';
+      error = tr.notResponding(queue[start].title);
       isPlaying = false;
       isLoading = false;
       notifyListeners();
@@ -280,7 +281,7 @@ class PlayerService extends ChangeNotifier {
       if (m.kind == MediaKind.radio && url.startsWith('http://')) {
         return _start(m, link: 'https://${url.substring(7)}');
       }
-      error = '${m.title} ne répond pas pour le moment.';
+      error = tr.notResponding(m.title);
       isPlaying = false;
       isLoading = false;
       notifyListeners();
@@ -298,7 +299,7 @@ class PlayerService extends ChangeNotifier {
       // Le son avance : tout va bien, quel que soit l'état annoncé.
       if (_p.position > const Duration(seconds: 1)) return;
       if (_p.playing && _p.processingState == ProcessingState.ready) return;
-      error = '${m.title} ne répond pas pour le moment.';
+      error = tr.notResponding(m.title);
       isPlaying = false;
       isLoading = false;
       _p.stop();

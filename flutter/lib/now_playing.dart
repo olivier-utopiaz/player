@@ -11,6 +11,7 @@ import 'alarm.dart';
 import 'chapters.dart';
 import 'for_you.dart';
 import 'history.dart';
+import 'l10n/l10n.dart';
 import 'lyrics.dart';
 import 'models.dart';
 import 'player.dart';
@@ -77,7 +78,7 @@ class NowPlayingPage extends StatelessWidget {
                   ),
                 SafeArea(
                   child: c == null
-                      ? const Center(child: Text('Choisis une radio, un album ou un podcast pour commencer.'))
+                      ? Center(child: Text(tr.chooseSomething))
                       : LayoutBuilder(builder: (context, box) {
                           // Grand écran (ordinateur) : pochette à gauche, commandes à droite.
                           final wide = box.maxWidth >= 680 && box.maxWidth > box.maxHeight * 1.1;
@@ -89,7 +90,7 @@ class NowPlayingPage extends StatelessWidget {
                   left: 8,
                   child: SafeArea(
                     child: IconButton(
-                      tooltip: 'Réduire (Échap)',
+                      tooltip: tr.minimizeEsc,
                       color: Colors.white,
                       icon: const Icon(Icons.keyboard_arrow_down, size: 30),
                       onPressed: () => Navigator.pop(context),
@@ -212,12 +213,12 @@ class NowPlayingPage extends StatelessWidget {
       ),
       if (s != null && stations.contains(s.url))
         IconButton(
-          tooltip: stations.isFavorite(s) ? 'Retirer des favoris' : 'Ajouter aux favoris',
+          tooltip: stations.isFavorite(s) ? tr.removeFromFavorites : tr.addToFavorites,
           icon: Icon(stations.isFavorite(s) ? Icons.star_rounded : Icons.star_outline_rounded, size: 28, color: Colors.white),
           onPressed: () => stations.toggleFavorite(s),
         ),
       PopupMenuButton<String>(
-        tooltip: "Plus d'options",
+        tooltip: tr.moreOptions,
         icon: const Icon(Icons.more_horiz, color: Colors.white, size: 28),
         onSelected: (v) {
           switch (v) {
@@ -260,19 +261,19 @@ class NowPlayingPage extends StatelessWidget {
           }
         },
         itemBuilder: (_) => [
-          if (s != null && !stations.contains(s.url)) const PopupMenuItem(value: 'add', child: Text('Ajouter à mes radios')),
-          if (t != null) const PopupMenuItem(value: 'spotify', child: Text('Ouvrir dans Spotify')),
-          if (t != null) const PopupMenuItem(value: 'apple', child: Text('Ouvrir dans Apple Music')),
-          if (c.kind == MediaKind.episode && (c.notes ?? '').isNotEmpty) const PopupMenuItem(value: 'notes', child: Text("Notes de l'épisode")),
-          if (c.kind == MediaKind.episode) const PopupMenuItem(value: 'played', child: Text('Marquer comme écouté')),
-          if (MorningSource.current() != null) const PopupMenuItem(value: 'morning', child: Text('☀️ Album du matin')),
+          if (s != null && !stations.contains(s.url)) PopupMenuItem(value: 'add', child: Text(tr.addToMyRadios)),
+          if (t != null) PopupMenuItem(value: 'spotify', child: Text(tr.openInSpotify)),
+          if (t != null) PopupMenuItem(value: 'apple', child: Text(tr.openInAppleMusic)),
+          if (c.kind == MediaKind.episode && (c.notes ?? '').isNotEmpty) PopupMenuItem(value: 'notes', child: Text(tr.episodeNotes)),
+          if (c.kind == MediaKind.episode) PopupMenuItem(value: 'played', child: Text(tr.markAsPlayed)),
+          if (MorningSource.current() != null) PopupMenuItem(value: 'morning', child: Text(tr.morningAlbumMenu)),
           if (t != null && c.kind == MediaKind.radio)
-            PopupMenuItem(value: 'follow', child: Text(history.isFollowed(t.artist) ? 'Ne plus suivre ${t.artist}' : 'Suivre ${t.artist}')),
-          if (s != null && recorder.isRecordingStation(s)) const PopupMenuItem(value: 'stoprecord', child: Text("Arrêter l'enregistrement")),
-          if (s != null && !recorder.isRecording) const PopupMenuItem(value: 'record', child: Text('Enregistrer')),
-          if (s != null && !recorder.isRecording) const PopupMenuItem(value: 'record60', child: Text('Enregistrer 1 heure')),
-          if (player.chapters.isNotEmpty) const PopupMenuItem(value: 'chapters', child: Text('Chapitres')),
-          const PopupMenuItem(value: 'alarm', child: Text('Réveil')),
+            PopupMenuItem(value: 'follow', child: Text(history.isFollowed(t.artist) ? tr.unfollowArtist(t.artist) : tr.followArtist(t.artist))),
+          if (s != null && recorder.isRecordingStation(s)) PopupMenuItem(value: 'stoprecord', child: Text(tr.stopRecording)),
+          if (s != null && !recorder.isRecording) PopupMenuItem(value: 'record', child: Text(tr.record)),
+          if (s != null && !recorder.isRecording) PopupMenuItem(value: 'record60', child: Text(tr.recordOneHour)),
+          if (player.chapters.isNotEmpty) PopupMenuItem(value: 'chapters', child: Text(tr.chapters)),
+          PopupMenuItem(value: 'alarm', child: Text(tr.alarm)),
         ],
       ),
     ]);
@@ -286,7 +287,7 @@ class NowPlayingPage extends StatelessWidget {
         child: IconButton(
           iconSize: 40,
           color: Colors.white,
-          tooltip: episode ? 'Reculer de 15 secondes' : 'Précédent',
+          tooltip: episode ? tr.back15 : tr.previous,
           icon: Icon(episode ? Icons.replay : Icons.skip_previous_rounded),
           onPressed: () => episode ? player.skip(-15) : player.previous(),
         ),
@@ -304,7 +305,7 @@ class NowPlayingPage extends StatelessWidget {
                     elevation: 6,
                     shadowColor: Colors.black54,
                   ),
-                  tooltip: player.isPlaying ? 'Pause' : 'Écouter',
+                  tooltip: player.isPlaying ? tr.pause : tr.listen,
                   icon: Icon(playIcon),
                   onPressed: player.toggle,
                 ),
@@ -314,7 +315,7 @@ class NowPlayingPage extends StatelessWidget {
         child: IconButton(
           iconSize: 40,
           color: Colors.white,
-          tooltip: episode ? 'Avancer de 30 secondes' : 'Suivant',
+          tooltip: episode ? tr.forward30 : tr.next,
           icon: Icon(episode ? Icons.forward_30 : Icons.skip_next_rounded),
           onPressed: () => episode ? player.skip(30) : player.next(),
         ),
@@ -351,36 +352,36 @@ class NowPlayingPage extends StatelessWidget {
     return IconTheme(
       data: const IconThemeData(color: Colors.white70, size: 24),
       child: Row(children: [
-        if (c.kind == MediaKind.episode) slot(_speedMenu(), 'Vitesse'),
-        slot(_sleepMenu(context, c), 'Minuteur'),
+        if (c.kind == MediaKind.episode) slot(_speedMenu(), tr.speed),
+        slot(_sleepMenu(context, c), tr.sleepTimer),
         if (c.kind == MediaKind.radio)
           slot(IconButton(
-            tooltip: 'Réveil',
+            tooltip: tr.alarm,
             icon: const Icon(Icons.alarm),
             onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AlarmPage())),
-          ), 'Réveil'),
+          ), tr.alarm),
         if (c.kind == MediaKind.track)
           slot(IconButton(
-            tooltip: lyricsModel.visible.value ? 'Afficher la pochette' : 'Afficher les paroles',
+            tooltip: lyricsModel.visible.value ? tr.showCover : tr.showLyrics,
             isSelected: lyricsModel.visible.value,
             icon: const Icon(Icons.lyrics_outlined),
             selectedIcon: const Icon(Icons.lyrics, color: Colors.white),
             onPressed: () => lyricsModel.visible.value = !lyricsModel.visible.value,
-          ), 'Paroles'),
+          ), tr.lyrics),
         if (c.kind == MediaKind.episode && player.chapters.isNotEmpty)
-          slot(IconButton(tooltip: 'Chapitres', icon: const Icon(Icons.toc), onPressed: () => showChapters(context)), 'Chapitres'),
+          slot(IconButton(tooltip: tr.chapters, icon: const Icon(Icons.toc), onPressed: () => showChapters(context)), tr.chapters),
         if (c.kind != MediaKind.radio)
           slot(IconButton(
-            tooltip: 'À suivre',
+            tooltip: tr.upNext,
             icon: const Icon(Icons.queue_music),
             onPressed: player.queue.length < 2 ? null : () => _showQueue(context),
-          ), 'À suivre'),
+          ), tr.upNext),
       ]),
     );
   }
 
   Widget _speedMenu() => PopupMenuButton<double>(
-        tooltip: 'Vitesse et effets',
+        tooltip: tr.speedAndEffects,
         onSelected: (v) {
           if (v == -1) {
             player.setSkipSilence(!player.skipSilence);
@@ -395,8 +396,8 @@ class NowPlayingPage extends StatelessWidget {
             CheckedPopupMenuItem(value: r, checked: r == player.rate, child: Text(speedLabel(r))),
           if (player.hasEffects) ...[
             const PopupMenuDivider(),
-            CheckedPopupMenuItem(value: -1.0, checked: player.skipSilence, child: const Text('Raccourcir les silences')),
-            CheckedPopupMenuItem(value: -2.0, checked: player.voiceBoost, child: const Text('Voix renforcée')),
+            CheckedPopupMenuItem(value: -1.0, checked: player.skipSilence, child: Text(tr.skipSilence)),
+            CheckedPopupMenuItem(value: -2.0, checked: player.voiceBoost, child: Text(tr.voiceBoost)),
           ],
         ],
         child: Container(
@@ -412,7 +413,7 @@ class NowPlayingPage extends StatelessWidget {
   }
 
   Widget _sleepMenu(BuildContext context, Media c) => PopupMenuButton<int>(
-        tooltip: 'Minuteur',
+        tooltip: tr.sleepTimer,
         onSelected: (m) {
           if (m == 0) {
             player.sleepAfter(null);
@@ -423,10 +424,10 @@ class NowPlayingPage extends StatelessWidget {
           }
         },
         itemBuilder: (_) => [
-          if (player.sleepAt != null || player.sleepAtEnd) const PopupMenuItem(value: 0, child: Text('Désactiver le minuteur')),
+          if (player.sleepAt != null || player.sleepAtEnd) PopupMenuItem(value: 0, child: Text(tr.turnOffTimer)),
           if (c.kind != MediaKind.radio)
-            PopupMenuItem(value: -1, child: Text(c.kind == MediaKind.episode ? "À la fin de l'épisode" : 'À la fin du morceau')),
-          for (final m in const [5, 15, 30, 45, 60, 90]) PopupMenuItem(value: m, child: Text('Dans $m minutes')),
+            PopupMenuItem(value: -1, child: Text(c.kind == MediaKind.episode ? tr.endOfEpisode : tr.endOfTrack)),
+          for (final m in const [5, 15, 30, 45, 60, 90]) PopupMenuItem(value: m, child: Text(tr.inMinutes(m))),
         ],
         child: Padding(
           padding: const EdgeInsets.all(8),
@@ -437,7 +438,7 @@ class NowPlayingPage extends StatelessWidget {
                 padding: const EdgeInsets.only(left: 6),
                 child: Text(TimeOfDay.fromDateTime(player.sleepAt!).format(context), style: const TextStyle(color: Colors.white70, fontSize: 12)),
               ),
-            if (player.sleepAtEnd) const Padding(padding: EdgeInsets.only(left: 6), child: Text('Fin', style: TextStyle(color: Colors.white70, fontSize: 12))),
+            if (player.sleepAtEnd) Padding(padding: EdgeInsets.only(left: 6), child: Text(tr.timerEnd, style: TextStyle(color: Colors.white70, fontSize: 12))),
           ]),
         ),
       );
@@ -448,7 +449,7 @@ class NowPlayingPage extends StatelessWidget {
       builder: (_) => ListenableBuilder(
         listenable: player,
         builder: (context, _) => ListView(children: [
-          const Padding(padding: EdgeInsets.all(16), child: Text('À suivre', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold))),
+          Padding(padding: EdgeInsets.all(16), child: Text(tr.upNext, style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold))),
           for (var i = 0; i < player.queue.length; i++)
             ListTile(
               leading: Art(url: player.queue[i].artwork, label: player.queue[i].title, size: 40, radius: 6),
@@ -537,19 +538,19 @@ class _LiveBar extends StatelessWidget {
               margin: const EdgeInsets.only(right: 8),
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
               decoration: BoxDecoration(color: Colors.red.withValues(alpha: 0.3), borderRadius: BorderRadius.circular(10)),
-              child: const Row(mainAxisSize: MainAxisSize.min, children: [
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
                 Icon(Icons.fiber_manual_record, size: 10, color: Colors.red),
                 SizedBox(width: 4),
-                Text('ENR', style: TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w900)),
+                Text(tr.recBadge, style: TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w900)),
               ]),
             ),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
             decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.9), borderRadius: BorderRadius.circular(4)),
-            child: const Row(mainAxisSize: MainAxisSize.min, children: [
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
               Icon(Icons.circle, size: 8, color: Color(0xFFD61A3C)),
               SizedBox(width: 5),
-              Text('EN DIRECT', style: TextStyle(color: Colors.black, fontSize: 11, fontWeight: FontWeight.w900)),
+              Text(tr.liveBadge, style: TextStyle(color: Colors.black, fontSize: 11, fontWeight: FontWeight.w900)),
             ]),
           ),
           if (program != null)
@@ -589,7 +590,7 @@ class _ChapterLine extends StatelessWidget {
                     const SizedBox(width: 6),
                     ConstrainedBox(
                       constraints: const BoxConstraints(maxWidth: 300),
-                      child: Text(c.title.isEmpty ? 'Chapitre' : c.title,
+                      child: Text(c.title.isEmpty ? tr.chapter : c.title,
                           maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white70, fontWeight: FontWeight.w600, fontSize: 13)),
                     ),
                     const Icon(Icons.chevron_right, size: 16, color: Colors.white70),

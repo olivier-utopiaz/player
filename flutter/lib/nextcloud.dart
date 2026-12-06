@@ -11,6 +11,7 @@ import 'package:http/http.dart' as http;
 import 'package:xml/xml.dart';
 
 import 'folders.dart';
+import 'l10n/l10n.dart';
 import 'stores.dart';
 import 'ui.dart';
 
@@ -118,7 +119,7 @@ class Nextcloud {
   /// Étape 1 : Nextcloud donne une adresse à ouvrir dans le navigateur et un jeton pour attendre la réponse.
   Future<(Uri login, Uri poll, String token)> startLogin(String server) async {
     final res = await http.post(Uri.parse('$server/index.php/login/v2'), headers: {'User-Agent': 'Player'}).timeout(const Duration(seconds: 20));
-    if (res.statusCode != 200) throw Exception("Aucun serveur Nextcloud ne répond à cette adresse. Vérifie‑la (par exemple cloud.exemple.fr).");
+    if (res.statusCode != 200) throw Exception(tr.ncNoServer);
     final j = jsonDecode(res.body) as Map;
     final poll = j['poll'] as Map;
     return (Uri.parse(j['login'] as String), Uri.parse(poll['endpoint'] as String), poll['token'] as String);
@@ -143,7 +144,7 @@ class Nextcloud {
       } catch (_) {}
       await Future<void>.delayed(const Duration(seconds: 2));
     }
-    throw Exception("La connexion n'a pas été validée à temps. Recommence.");
+    throw Exception(tr.ncTimeout);
   }
 
   /// L'identifiant WebDAV peut différer du nom de connexion (connexion par e-mail).
@@ -227,9 +228,9 @@ class _NextcloudConnectPageState extends State<NextcloudConnectPage> {
                 ? Column(mainAxisSize: MainAxisSize.min, children: [
                     const CircularProgressIndicator(),
                     const SizedBox(height: 20),
-                    Text('Valide la connexion dans ton navigateur', style: Theme.of(context).textTheme.titleMedium),
+                    Text(tr.ncValidate, style: Theme.of(context).textTheme.titleMedium),
                     const SizedBox(height: 8),
-                    Text("Connecte‑toi à Nextcloud, touche « Autoriser l'accès », puis reviens dans Player.",
+                    Text(tr.ncValidateHelp,
                         textAlign: TextAlign.center, style: TextStyle(color: scheme.onSurfaceVariant)),
                   ])
                 : Column(mainAxisSize: MainAxisSize.min, children: [
@@ -241,22 +242,22 @@ class _NextcloudConnectPageState extends State<NextcloudConnectPage> {
                       child: const Icon(Icons.cloud, color: Colors.white, size: 44),
                     ),
                     const SizedBox(height: 20),
-                    Text('Écoute ta musique en direct', style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.bold)),
+                    Text(tr.ncTitle, style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.bold)),
                     const SizedBox(height: 8),
-                    Text('Player lit tes albums sur ton Nextcloud sans les télécharger avant. Tu te connectes dans ton navigateur : Player ne voit jamais ton mot de passe.',
+                    Text(tr.ncHelp,
                         textAlign: TextAlign.center, style: TextStyle(color: scheme.onSurfaceVariant)),
                     const SizedBox(height: 24),
                     TextField(
                       controller: _server,
                       keyboardType: TextInputType.url,
                       autocorrect: false,
-                      decoration: const InputDecoration(hintText: 'cloud.exemple.fr', border: OutlineInputBorder(), prefixIcon: Icon(Icons.link)),
+                      decoration: InputDecoration(hintText: tr.ncServerHint, border: const OutlineInputBorder(), prefixIcon: const Icon(Icons.link)),
                       onSubmitted: (_) => _connect(),
                     ),
                     if (_error != null)
                       Padding(padding: const EdgeInsets.only(top: 12), child: Text(_error!, style: TextStyle(color: scheme.error))),
                     const SizedBox(height: 20),
-                    SizedBox(width: double.infinity, height: 50, child: FilledButton(onPressed: _connect, child: const Text('Continuer'))),
+                    SizedBox(width: double.infinity, height: 50, child: FilledButton(onPressed: _connect, child: Text(tr.continueButton))),
                   ]),
           ),
         ),
@@ -291,8 +292,8 @@ class _NextcloudPickerState extends State<NextcloudPicker> {
       body: ListView(children: [
         ListTile(
           leading: const Icon(Icons.check_circle),
-          title: Text('Choisir « ${widget.title} »', style: const TextStyle(fontWeight: FontWeight.w600)),
-          subtitle: const Text('Le dossier qui contient tes styles, artistes ou albums'),
+          title: Text(tr.chooseNamed(widget.title), style: const TextStyle(fontWeight: FontWeight.w600)),
+          subtitle: Text(tr.ncFolderHelp),
           onTap: () => Navigator.of(context).pop(widget.url),
         ),
         const Divider(),

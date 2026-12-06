@@ -7,6 +7,7 @@ import 'package:http/http.dart' as http;
 import 'package:xml/xml.dart';
 
 import 'chapters.dart';
+import 'l10n/l10n.dart';
 import 'music_info.dart';
 
 class Station {
@@ -380,7 +381,7 @@ class Feeds {
               Chapter(Chapters.parse(c.getAttribute('start'))!, c.getAttribute('title') ?? '', image: c.getAttribute('image'), link: c.getAttribute('href'))
         ];
         out.episodes.add(Episode(
-          title: item.getElement('title')?.innerText.trim() ?? 'Épisode',
+          title: item.getElement('title')?.innerText.trim() ?? tr.episode,
           audioUrl: audio,
           date: _date(item.getElement('pubDate')?.innerText.trim()),
           duration: _duration(item.getElement('itunes:duration')?.innerText.trim()),
@@ -455,17 +456,15 @@ String shortDuration(Duration d) {
   return m % 60 == 0 ? '${m ~/ 60} h' : '${m ~/ 60} h ${(m % 60).toString().padLeft(2, '0')}';
 }
 
-/// Date d'épisode comme dans Podcasts : « AUJOURD'HUI », « HIER », « IL Y A 3 JOURS », « 12 NOV. ».
+/// Date d'épisode comme dans Podcasts : « AUJOURD'HUI », « HIER », « IL Y A 3 JOURS », « 12 NOV. » (ou en anglais).
 String episodeDate(DateTime d) {
-  const months = ['JANV.', 'FÉVR.', 'MARS', 'AVR.', 'MAI', 'JUIN', 'JUIL.', 'AOÛT', 'SEPT.', 'OCT.', 'NOV.', 'DÉC.'];
   final local = d.toLocal();
   final now = DateTime.now();
   final days = DateTime(now.year, now.month, now.day).difference(DateTime(local.year, local.month, local.day)).inDays;
-  if (days == 0) return "AUJOURD'HUI";
-  if (days == 1) return 'HIER';
-  if (days > 1 && days < 7) return 'IL Y A $days JOURS';
-  final base = '${local.day} ${months[local.month - 1]}';
-  return local.year == now.year ? base : '$base ${local.year}';
+  if (days == 0) return tr.episodeToday;
+  if (days == 1) return tr.episodeYesterday;
+  if (days > 1 && days < 7) return tr.episodeDaysAgo(days);
+  return (local.year == now.year ? DateFormat.MMMd() : DateFormat.yMMMd()).format(local).toUpperCase();
 }
 
 class PodcastResult {

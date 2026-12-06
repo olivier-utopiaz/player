@@ -18,6 +18,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
 
+import 'l10n/l10n.dart';
 import 'player.dart';
 import 'stores.dart';
 
@@ -55,10 +56,10 @@ class SubsonicError {
   final String detail;
 
   String message(String server) => switch (kind) {
-        SubsonicErrorKind.badLogin => "$server refuse l'identifiant ou le mot de passe.",
-        SubsonicErrorKind.unreachable => 'Impossible de joindre $server. Vérifie l\'adresse et ta connexion.',
+        SubsonicErrorKind.badLogin => tr.subsonicBadLogin(server),
+        SubsonicErrorKind.unreachable => tr.subsonicUnreachable(server),
         SubsonicErrorKind.server => '$server : $detail',
-        SubsonicErrorKind.unsupported => '$server ne connaît pas cette fonction.',
+        SubsonicErrorKind.unsupported => tr.subsonicUnsupported(server),
       };
 }
 
@@ -98,7 +99,7 @@ class SubsonicLibrary extends ChangeNotifier {
   String get displayName {
     if (isBandcamp) return 'Bandcamp';
     final host = Uri.tryParse(server)?.host ?? '';
-    return host.isEmpty ? 'Serveur Subsonic' : host;
+    return host.isEmpty ? tr.subsonicServer : host;
   }
 
   /// Au lancement : relit le mot de passe du coffre, puis se connecte en arrière-plan.
@@ -119,7 +120,7 @@ class SubsonicLibrary extends ChangeNotifier {
       s = s.substring(0, s.length - 1);
     }
     if (s.endsWith('/rest')) s = s.substring(0, s.length - 5);
-    if ((Uri.tryParse(s)?.host ?? '').isEmpty) return 'Adresse du serveur invalide.';
+    if ((Uri.tryParse(s)?.host ?? '').isEmpty) return tr.invalidServer;
     await prefs.setString('subsonic-server', s);
     await prefs.setString('subsonic-user', username.trim());
     await prefs.setBool('subsonic-plain-auth', false);
@@ -285,7 +286,7 @@ class SubsonicLibrary extends ChangeNotifier {
       return _call(method, params, false);
     }
     if (code == 40) return (null, const SubsonicError(SubsonicErrorKind.badLogin));
-    return (null, SubsonicError(SubsonicErrorKind.server, _string(err['message']) ?? 'erreur inconnue'));
+    return (null, SubsonicError(SubsonicErrorKind.server, _string(err['message']) ?? tr.unknownError));
   }
 
   // MARK: Lecture du JSON (les serveurs ne donnent pas tous les mêmes types)
@@ -313,7 +314,7 @@ class SubsonicLibrary extends ChangeNotifier {
     if (id == null) return null;
     return SubsonicAlbum(
       id: id,
-      title: _string(m['name']) ?? _string(m['title']) ?? _string(m['album']) ?? 'Sans titre',
+      title: _string(m['name']) ?? _string(m['title']) ?? _string(m['album']) ?? tr.untitled,
       artist: _string(m['artist']) ?? '',
       year: _int(m['year']),
       coverArt: _string(m['coverArt']),
@@ -328,7 +329,7 @@ class SubsonicLibrary extends ChangeNotifier {
     final seconds = _double(m['duration']);
     return SubsonicTrack(
       id: id,
-      title: _string(m['title']) ?? 'Sans titre',
+      title: _string(m['title']) ?? tr.untitled,
       artist: _string(m['artist']) ?? album?.artist ?? '',
       album: _string(m['album']) ?? album?.title ?? '',
       index: _int(m['track']),

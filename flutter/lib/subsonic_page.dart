@@ -3,6 +3,7 @@
 
 import 'package:flutter/material.dart';
 
+import 'l10n/l10n.dart';
 import 'player.dart';
 import 'subsonic.dart';
 import 'ui.dart';
@@ -35,7 +36,7 @@ class _SubsonicConnectPageState extends State<SubsonicConnectPage> {
 
   Future<void> _connect() async {
     if (_user.text.trim().isEmpty || _password.text.isEmpty || (!_bandcamp && _server.text.trim().isEmpty)) {
-      setState(() => _error = 'Remplis tous les champs.');
+      setState(() => _error = tr.fillAllFields);
       return;
     }
     setState(() {
@@ -63,7 +64,7 @@ class _SubsonicConnectPageState extends State<SubsonicConnectPage> {
     final scheme = Theme.of(context).colorScheme;
     final muted = TextStyle(color: scheme.onSurfaceVariant);
     return Scaffold(
-      appBar: AppBar(title: const Text('Bandcamp et Subsonic')),
+      appBar: AppBar(title: Text(tr.bandcampAndSubsonic)),
       body: Center(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(28),
@@ -80,30 +81,29 @@ class _SubsonicConnectPageState extends State<SubsonicConnectPage> {
                   ),
                 ),
                 const SizedBox(height: 20),
-                Text('Écoute ta collection', textAlign: TextAlign.center, style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.bold)),
+                Text(tr.listenToCollection, textAlign: TextAlign.center, style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.bold)),
                 const SizedBox(height: 8),
-                Text('Les albums achetés sur Bandcamp, ou ceux de ton serveur Navidrome, Gonic ou autre serveur Subsonic.',
+                Text(tr.subsonicIntro,
                     textAlign: TextAlign.center, style: muted),
                 const SizedBox(height: 20),
                 SegmentedButton<bool>(
-                  segments: const [
+                  segments: [
                     ButtonSegment(value: true, label: Text('Bandcamp')),
-                    ButtonSegment(value: false, label: Text('Autre serveur')),
+                    ButtonSegment(value: false, label: Text(tr.otherServer)),
                   ],
                   selected: {_bandcamp},
                   onSelectionChanged: (s) => setState(() => _bandcamp = s.first),
                 ),
                 const SizedBox(height: 16),
                 if (_bandcamp) ...[
-                  Text("Crée un identifiant et un mot de passe Subsonic dans les réglages de ton compte Bandcamp (onglet Fan), puis recopie‑les ici. "
-                      "Ce ne sont pas ceux de ton compte Bandcamp.",
+                  Text(tr.bandcampHelp,
                       style: muted),
                   Align(
                     alignment: Alignment.centerLeft,
                     child: TextButton.icon(
                       onPressed: () => openLink(SubsonicLibrary.bandcampSettings),
                       icon: const Icon(Icons.open_in_new, size: 18),
-                      label: const Text('Ouvrir les réglages Bandcamp'),
+                      label: Text(tr.openBandcampSettings),
                     ),
                   ),
                   const SizedBox(height: 8),
@@ -112,7 +112,7 @@ class _SubsonicConnectPageState extends State<SubsonicConnectPage> {
                     controller: _server,
                     keyboardType: TextInputType.url,
                     autocorrect: false,
-                    decoration: const InputDecoration(labelText: 'Adresse du serveur', hintText: 'musique.exemple.fr', border: OutlineInputBorder(), prefixIcon: Icon(Icons.link)),
+                    decoration: InputDecoration(labelText: tr.serverAddress, hintText: 'musique.exemple.fr', border: OutlineInputBorder(), prefixIcon: Icon(Icons.link)),
                   ),
                   const SizedBox(height: 12),
                 ],
@@ -120,7 +120,7 @@ class _SubsonicConnectPageState extends State<SubsonicConnectPage> {
                   controller: _user,
                   autocorrect: false,
                   autofillHints: const [AutofillHints.username],
-                  decoration: const InputDecoration(labelText: 'Identifiant', border: OutlineInputBorder(), prefixIcon: Icon(Icons.person_outline)),
+                  decoration: InputDecoration(labelText: tr.login, border: OutlineInputBorder(), prefixIcon: Icon(Icons.person_outline)),
                 ),
                 const SizedBox(height: 12),
                 TextField(
@@ -129,11 +129,11 @@ class _SubsonicConnectPageState extends State<SubsonicConnectPage> {
                   autocorrect: false,
                   autofillHints: const [AutofillHints.password],
                   decoration: InputDecoration(
-                    labelText: 'Mot de passe',
+                    labelText: tr.password,
                     border: const OutlineInputBorder(),
                     prefixIcon: const Icon(Icons.lock_outline),
                     suffixIcon: IconButton(
-                      tooltip: _hidden ? 'Afficher le mot de passe' : 'Masquer le mot de passe',
+                      tooltip: _hidden ? tr.showPassword : tr.hidePassword,
                       icon: Icon(_hidden ? Icons.visibility_outlined : Icons.visibility_off_outlined),
                       onPressed: () => setState(() => _hidden = !_hidden),
                     ),
@@ -146,11 +146,11 @@ class _SubsonicConnectPageState extends State<SubsonicConnectPage> {
                   height: 50,
                   child: FilledButton(
                     onPressed: _working ? null : _connect,
-                    child: _working ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2)) : const Text('Se connecter'),
+                    child: _working ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2)) : Text(tr.signIn),
                   ),
                 ),
                 const SizedBox(height: 12),
-                Text('Le mot de passe est rangé dans le coffre de ton appareil. Player ne l\'envoie qu\'à ce serveur.',
+                Text(tr.passwordStoredHelp,
                     textAlign: TextAlign.center, style: muted.copyWith(fontSize: 12)),
               ]),
             ),
@@ -204,7 +204,7 @@ class _SubsonicLibraryPageState extends State<SubsonicLibraryPage> {
       builder: (context, _) => Scaffold(
         appBar: AppBar(title: Text(subsonic.displayName), actions: [
           if (subsonic.state == SubsonicState.ready)
-            IconButton(tooltip: 'Actualiser', icon: const Icon(Icons.refresh), onPressed: subsonic.loading ? null : subsonic.start),
+            IconButton(tooltip: tr.refresh, icon: const Icon(Icons.refresh), onPressed: subsonic.loading ? null : subsonic.start),
           PopupMenuButton<String>(
             onSelected: (v) async {
               if (v == 'account') {
@@ -214,34 +214,34 @@ class _SubsonicLibraryPageState extends State<SubsonicLibraryPage> {
                 if (context.mounted) Navigator.of(context).pop();
               }
             },
-            itemBuilder: (_) => const [
-              PopupMenuItem(value: 'account', child: Text('Modifier la connexion')),
-              PopupMenuItem(value: 'signout', child: Text('Se déconnecter')),
+            itemBuilder: (_) => [
+              PopupMenuItem(value: 'account', child: Text(tr.editConnection)),
+              PopupMenuItem(value: 'signout', child: Text(tr.signOut)),
             ],
           ),
         ]),
         body: switch (subsonic.state) {
           SubsonicState.signedOut => EmptyState(
               icon: Icons.library_music_outlined,
-              title: 'Pas encore connecté',
-              text: 'Connecte ton compte Bandcamp ou ton serveur Subsonic pour écouter ta collection.',
+              title: tr.notConnectedYet,
+              text: tr.connectSubsonicHelp,
               actions: [
                 FilledButton(
                   onPressed: () => Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => const SubsonicConnectPage())),
-                  child: const Text('Se connecter'),
+                  child: Text(tr.signIn),
                 ),
               ],
             ),
           SubsonicState.connecting => const Center(child: CircularProgressIndicator()),
           SubsonicState.failed => EmptyState(
               icon: Icons.cloud_off_outlined,
-              title: 'Connexion impossible',
+              title: tr.connectionFailed,
               text: subsonic.error ?? '',
               actions: [
-                FilledButton(onPressed: subsonic.start, child: const Text('Réessayer')),
+                FilledButton(onPressed: subsonic.start, child: Text(tr.retry)),
                 OutlinedButton(
                   onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SubsonicConnectPage())),
-                  child: const Text('Modifier la connexion'),
+                  child: Text(tr.editConnection),
                 ),
               ],
             ),
@@ -259,8 +259,8 @@ class _SubsonicLibraryPageState extends State<SubsonicLibraryPage> {
         child: Row(children: [
           SegmentedButton<bool>(
             segments: [
-              ButtonSegment(value: false, label: Text('Albums (${subsonic.albums.length})')),
-              ButtonSegment(value: true, label: Text('Playlists (${subsonic.playlists.length})')),
+              ButtonSegment(value: false, label: Text(tr.albumsCount(subsonic.albums.length))),
+              ButtonSegment(value: true, label: Text(tr.playlistsCount(subsonic.playlists.length))),
             ],
             selected: {_playlists},
             onSelectionChanged: (s) => setState(() => _playlists = s.first),
@@ -268,14 +268,14 @@ class _SubsonicLibraryPageState extends State<SubsonicLibraryPage> {
           const Spacer(),
           if (!_playlists)
             PopupMenuButton<_Sort>(
-              tooltip: 'Trier',
+              tooltip: tr.sort,
               icon: const Icon(Icons.sort),
               initialValue: _sort,
               onSelected: (s) => setState(() => _sort = s),
-              itemBuilder: (_) => const [
-                PopupMenuItem(value: _Sort.artist, child: Text('Par artiste')),
-                PopupMenuItem(value: _Sort.title, child: Text('Par titre')),
-                PopupMenuItem(value: _Sort.year, child: Text('Les plus récents')),
+              itemBuilder: (_) => [
+                PopupMenuItem(value: _Sort.artist, child: Text(tr.byArtist)),
+                PopupMenuItem(value: _Sort.title, child: Text(tr.byTitle)),
+                PopupMenuItem(value: _Sort.year, child: Text(tr.newest)),
               ],
             ),
         ]),
@@ -284,7 +284,7 @@ class _SubsonicLibraryPageState extends State<SubsonicLibraryPage> {
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
           child: TextField(
-            decoration: const InputDecoration(hintText: 'Filtrer par album ou artiste', prefixIcon: Icon(Icons.search), border: OutlineInputBorder(), isDense: true),
+            decoration: InputDecoration(hintText: tr.filterAlbumArtist, prefixIcon: Icon(Icons.search), border: OutlineInputBorder(), isDense: true),
             onChanged: (v) => setState(() => _filter = v),
           ),
         ),
@@ -293,7 +293,7 @@ class _SubsonicLibraryPageState extends State<SubsonicLibraryPage> {
         child: _playlists
             ? _playlistList(context)
             : albums.isEmpty && !subsonic.loading
-                ? Center(child: Text(_filter.isEmpty ? 'Aucun album dans ta collection.' : 'Aucun album ne correspond.'))
+                ? Center(child: Text(_filter.isEmpty ? tr.noAlbumsInCollection : tr.noAlbumMatches))
                 : GridView.builder(
                     padding: const EdgeInsets.all(16),
                     gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
@@ -306,13 +306,13 @@ class _SubsonicLibraryPageState extends State<SubsonicLibraryPage> {
   }
 
   Widget _playlistList(BuildContext context) {
-    if (subsonic.playlists.isEmpty) return const Center(child: Text('Aucune playlist.'));
+    if (subsonic.playlists.isEmpty) return Center(child: Text(tr.noPlaylists));
     return ListView(children: [
       for (final p in subsonic.playlists)
         ListTile(
           leading: Art(url: p.coverArt == null ? null : subsonic.coverUrl(p.coverArt!, size: 120), label: p.name, size: 48, radius: 8, icon: Icons.queue_music),
           title: Text(p.name),
-          subtitle: Text('${p.songCount} titre${p.songCount > 1 ? 's' : ''}'),
+          subtitle: Text(tr.trackCount(p.songCount)),
           trailing: const Icon(Icons.chevron_right),
           onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => SubsonicTracksPage.playlist(p))),
         ),
@@ -424,14 +424,14 @@ class _SubsonicTracksPageState extends State<SubsonicTracksPage> {
                   Padding(
                     padding: const EdgeInsets.all(24),
                     child: Column(children: [
-                      Text('Impossible de lire les morceaux pour le moment.', textAlign: TextAlign.center, style: TextStyle(color: scheme.onSurfaceVariant)),
+                      Text(tr.cantLoadTracks, textAlign: TextAlign.center, style: TextStyle(color: scheme.onSurfaceVariant)),
                       const SizedBox(height: 8),
                       TextButton(
                         onPressed: () {
                           setState(() => _items = null);
                           _load();
                         },
-                        child: const Text('Réessayer'),
+                        child: Text(tr.retry),
                       ),
                     ]),
                   )
@@ -446,7 +446,7 @@ class _SubsonicTracksPageState extends State<SubsonicTracksPage> {
                             style: FilledButton.styleFrom(shape: const StadiumBorder(), textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
                             onPressed: () => player.playQueue(items),
                             icon: Icon(current ? Icons.graphic_eq : Icons.play_arrow_rounded),
-                            label: Text(current ? 'En cours' : 'Lecture'),
+                            label: Text(current ? tr.nowPlaying : tr.play),
                           ),
                         ),
                       ),
@@ -458,7 +458,7 @@ class _SubsonicTracksPageState extends State<SubsonicTracksPage> {
                             style: FilledButton.styleFrom(shape: const StadiumBorder(), textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
                             onPressed: () => player.playQueue([...items]..shuffle()),
                             icon: const Icon(Icons.shuffle),
-                            label: const Text('Aléatoire'),
+                            label: Text(tr.shuffle),
                           ),
                         ),
                       ),
