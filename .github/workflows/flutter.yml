@@ -218,6 +218,8 @@ jobs:
             kill $APP || true; kill $XVFB || true; sleep 2
           done
           grep -i "libmpv\|error" captures/journal-*.txt || true
+      - name: Captures dans le journal (temporaire)
+        run: for f in captures/*.png; do echo "=== $f"; base64 -w0 "$f"; echo; done
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: Player-Snap
