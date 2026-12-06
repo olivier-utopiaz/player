@@ -59,6 +59,8 @@ struct SettingsView: View {
                     }
                 }
 
+                SubsonicSettingsSection()
+
                 Section {
                     LabeledContent("Place utilisée", value: ByteCountFormatter.string(fromByteCount: downloads.totalSize, countStyle: .file))
                     if !downloads.files.isEmpty {

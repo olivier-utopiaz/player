@@ -128,6 +128,7 @@ struct LibrarySettings: View {
                     Text("Connexion en cours…").foregroundStyle(.secondary)
                 }
             }
+            SubsonicSettingsSection()
             Section("Fichiers") {
                 Button { NSWorkspace.shared.open(Paths.radios) } label: { Label("Ouvrir le dossier des radios", systemImage: "radio") }
                 Button { NSWorkspace.shared.activateFileViewerSelecting([PodcastStore.opml]) } label: {
