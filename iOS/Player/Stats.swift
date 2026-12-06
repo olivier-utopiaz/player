@@ -143,7 +143,7 @@ final class ListeningStats: ObservableObject {
     /// Heures d'écoute par jour (semaine), par semaine (mois) ou par mois (année), par type.
     func buckets(_ p: Period) -> [Bucket] {
         let cal = Calendar.current
-        let f = DateFormatter(); f.locale = Locale(identifier: "fr_FR")
+        let f = DateFormatter(); f.locale = Locale.app
         var starts: [Date] = []
         var unit: Calendar.Component = .day
         switch p {
@@ -151,7 +151,7 @@ final class ListeningStats: ObservableObject {
             f.dateFormat = "EEE"
             starts = (0..<7).map { cal.date(byAdding: .day, value: $0, to: p.start)! }
         case .month:
-            f.dateFormat = "d MMM"
+            f.setLocalizedDateFormatFromTemplate("dMMM")
             unit = .weekOfYear
             var d = cal.dateInterval(of: .weekOfYear, for: p.start)!.start
             let end = cal.dateInterval(of: .month, for: Date())!.end
@@ -177,7 +177,7 @@ final class ListeningStats: ObservableObject {
         let m = Int(seconds / 60)
         if m < 60 { return "\(m) min" }
         let h = Double(m) / 60
-        return h < 10 ? String(format: "%.1f h", h).replacingOccurrences(of: ".", with: ",") : "\(Int(h.rounded())) h"
+        return h < 10 ? String(format: "%.1f h", h).replacingOccurrences(of: ".", with: Locale.app.decimalSeparator ?? ",") : "\(Int(h.rounded())) h"
     }
 }
 

@@ -9,6 +9,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
 import 'package:permission_handler/permission_handler.dart';
 
+import 'l10n/l10n.dart';
 import 'models.dart';
 import 'nextcloud.dart';
 import 'player.dart';
@@ -107,10 +108,10 @@ class FolderLibrary extends ChangeNotifier {
       // Android : accès aux morceaux et aux pochettes du téléphone.
       final statuses = await [Permission.audio, Permission.photos, Permission.storage].request();
       if (!statuses.values.any((s) => s.isGranted || s.isLimited)) {
-        return "Player n'a pas l'autorisation de lire ta musique. Autorise‑la dans les réglages d'Android.";
+        return tr.musicPermissionDenied;
       }
     }
-    final path = await FilePicker.getDirectoryPath(dialogTitle: 'Choisis ton dossier de musique');
+    final path = await FilePicker.getDirectoryPath(dialogTitle: tr.chooseMusicFolder);
     if (path == null) return null;
     if (!roots.contains(path)) {
       roots.add(path);

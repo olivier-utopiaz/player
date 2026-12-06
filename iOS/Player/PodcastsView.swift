@@ -198,7 +198,7 @@ struct SectionTitle: View {
     let text: String
     init(_ text: String) { self.text = text }
     var body: some View {
-        Text(text).font(.title2.weight(.bold)).foregroundStyle(.primary).textCase(nil)
+        Text(text.loc).font(.title2.weight(.bold)).foregroundStyle(.primary).textCase(nil)
             .padding(.top, 6)
     }
 }
@@ -396,13 +396,13 @@ struct PodcastDetail: View {
                         Text(p.title).font(.title2.weight(.bold)).multilineTextAlignment(.center)
                         if !p.author.isEmpty { Text(p.author).font(.subheadline).foregroundStyle(.secondary) }
                         Button { choosingTheme = true } label: {
-                            Label(podcasts.theme(of: p), systemImage: "tag")
+                            Label(podcasts.theme(of: p).loc, systemImage: "tag")
                                 .font(.caption.weight(.semibold))
                                 .padding(.horizontal, 10).padding(.vertical, 5)
                                 .background(Color(.tertiarySystemFill), in: Capsule())
                         }
                         .buttonStyle(.plain)
-                        .accessibilityLabel("Thématique : \(podcasts.theme(of: p)). Changer")
+                        .accessibilityLabel("Thématique : \(podcasts.theme(of: p).loc). Changer")
                         if let next {
                             Button { engine.play([next.item]) } label: {
                                 Label(EpisodeProgress.isInProgress(next.id) ? "Reprendre" : "Écouter le dernier épisode", systemImage: "play.fill")
@@ -557,7 +557,7 @@ struct ThemePicker: View {
                             dismiss()
                         } label: {
                             HStack {
-                                Text(t).foregroundStyle(.primary)
+                                Text(t.loc).foregroundStyle(.primary)
                                 Spacer()
                                 if podcasts.theme(of: podcast) == t { Image(systemName: "checkmark").foregroundStyle(.tint) }
                             }

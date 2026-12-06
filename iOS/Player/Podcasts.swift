@@ -44,6 +44,8 @@ final class PodcastStore: ObservableObject {
     @Published private(set) var podcasts: [Podcast] = []
     @Published private(set) var loading = false
     @Published var message: String?
+    /// La liste des abonnements a été lue (la synchro attend ce moment).
+    private(set) var listLoaded = false
 
     /// Les épisodes récents de tous les abonnements, du plus récent au plus ancien.
     var latest: [Episode] {
@@ -51,9 +53,11 @@ final class PodcastStore: ObservableObject {
     }
 
     func load() async {
-        guard let data = try? Data(contentsOf: Self.opml) else { podcasts = []; return }
+        DefaultSelection.installIfNeeded()
+        guard let data = try? Data(contentsOf: Self.opml) else { podcasts = []; listLoaded = true; return }
         let list = OPMLParser.parse(data).map(dressed)
         if podcasts.isEmpty { podcasts = list }
+        listLoaded = true
         await refresh()
     }
 
@@ -180,7 +184,7 @@ final class PodcastStore: ObservableObject {
     private func notify(_ e: Episode, podcast p: Podcast) {
         let content = UNMutableNotificationContent()
         content.title = p.title
-        content.body = "Nouvel épisode : \(e.title)"
+        content.body = String(localized: "Nouvel épisode : \(e.title)")
         content.sound = .default
         content.threadIdentifier = p.feedURL
         content.categoryIdentifier = NotificationRouter.episodeCategory
@@ -272,6 +276,21 @@ final class PodcastStore: ObservableObject {
         saveOPML()
     }
 
+    /// Abonnements reçus des autres appareils : garde les flux déjà chargés, charge les nouveaux.
+    func applySync(_ list: [SyncPodcast]) async {
+        let current = podcasts.map { SyncPodcast(title: $0.title, feedURL: $0.feedURL) }
+        guard list != current else { return }
+        var fresh: [String] = []
+        podcasts = list.map { s in
+            if var p = podcast(s.feedURL) { p.title = s.title; return p }
+            fresh.append(s.feedURL)
+            return Podcast(title: s.title, feedURL: s.feedURL)
+        }
+        saveOPML()
+        for f in fresh { await reload(f) }
+        if !fresh.isEmpty { await repairArtwork() }
+    }
+
     /// Importe une liste OPML (exportée de Player Mac ou d'une autre app de podcasts).
     func importOPML(_ urls: [URL]) async {
         var fresh: [Podcast] = []
@@ -283,8 +302,8 @@ final class PodcastStore: ObservableObject {
                 fresh.append(p)
             }
         }
-        message = fresh.isEmpty ? "Aucun nouveau podcast dans ce fichier."
-            : fresh.count == 1 ? "1 podcast importé." : "\(fresh.count) podcasts importés."
+        message = fresh.isEmpty ? "Aucun nouveau podcast dans ce fichier.".loc
+            : fresh.count == 1 ? "1 podcast importé.".loc : String(localized: "\(fresh.count) podcasts importés.")
         guard !fresh.isEmpty else { return }
         podcasts += fresh
         saveOPML()

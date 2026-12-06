@@ -9,7 +9,9 @@ import 'package:just_audio/just_audio.dart';
 import 'package:just_audio_background/just_audio_background.dart' show MediaItem;
 
 import 'chapters.dart';
+import 'equalizer.dart';
 import 'history.dart';
+import 'l10n/l10n.dart';
 import 'models.dart';
 import 'nextcloud.dart';
 import 'offline.dart';
@@ -22,7 +24,7 @@ class Media {
       this.chapters, this.chaptersUrl, this.duration});
 
   factory Media.radio(Station s) =>
-      Media(id: s.url, kind: MediaKind.radio, title: s.cleanTitle, subtitle: s.subtitle, url: s.url, artwork: s.hasLogo ? s.image : null, station: s);
+      Media(id: s.url, kind: MediaKind.radio, title: s.cleanTitle, subtitle: s.style.isNotEmpty ? s.style : (s.group == 'Radios' ? tr.liveRadio : trData(s.group)), url: s.url, artwork: s.hasLogo ? s.image : null, station: s);
 
   factory Media.episode(Episode e) => Media(
       id: e.audioUrl, kind: MediaKind.episode, title: e.title, subtitle: e.podcastTitle, url: e.audioUrl, artwork: e.artwork, notes: e.summary,
@@ -51,7 +53,7 @@ ImageProvider? imageFor(String? src) {
 
 final player = PlayerService();
 
-/// Sur Android : voix renforcée (amplificateur du système).
+/// Sur Android : voix renforcée (amplificateur du système). L'égaliseur est dans equalizer.dart.
 final _enhancer = Platform.isAndroid ? AndroidLoudnessEnhancer() : null;
 
 class PlayerService extends ChangeNotifier {
@@ -75,7 +77,8 @@ class PlayerService extends ChangeNotifier {
     _p.durationStream.listen((d) => duration.value = d);
   }
 
-  final _p = AudioPlayer(audioPipeline: _enhancer == null ? null : AudioPipeline(androidAudioEffects: [_enhancer!]));
+  final _p = AudioPlayer(
+      audioPipeline: _enhancer == null ? null : AudioPipeline(androidAudioEffects: [_enhancer!, if (androidEqualizer != null) androidEqualizer!]));
   /// Album en cours lu comme une liste continue : les morceaux s'enchaînent sans blanc.
   bool _playlist = false;
   /// Chapitres de l'épisode en cours.
@@ -184,7 +187,7 @@ class PlayerService extends ChangeNotifier {
       _p.play();
     } catch (e) {
       if (token != _token) return;
-      error = '${queue[start].title} ne répond pas pour le moment.';
+      error = tr.notResponding(queue[start].title);
       isPlaying = false;
       isLoading = false;
       notifyListeners();
@@ -217,8 +220,10 @@ class PlayerService extends ChangeNotifier {
   }
 
   /// Raccourcir les silences et voix renforcée : pour les épisodes, sur Android.
+  /// L'égaliseur d'Android, lui, ne se règle qu'une fois le son chargé : on le reprend ici.
   Future<void> _applyEffects(MediaKind kind) async {
     if (!Platform.isAndroid) return;
+    unawaited(equalizer.apply());
     final episode = kind == MediaKind.episode;
     try {
       await _p.setSkipSilenceEnabled(episode && skipSilence);
@@ -246,6 +251,8 @@ class PlayerService extends ChangeNotifier {
     isLoading = true;
     isPlaying = true;
     _setCurrent(m);
+    // Lancé dès maintenant : avec mpv, le chargement d'un flux mort peut ne jamais rendre la main.
+    if (link == null) _watch(token, m);
     final url = link ?? m.url;
     try {
       final resolved = m.isLocal ? url : await _resolve(url, m.kind);
@@ -274,11 +281,30 @@ class PlayerService extends ChangeNotifier {
       if (m.kind == MediaKind.radio && url.startsWith('http://')) {
         return _start(m, link: 'https://${url.substring(7)}');
       }
-      error = '${m.title} ne répond pas pour le moment.';
+      error = tr.notResponding(m.title);
       isPlaying = false;
       isLoading = false;
       notifyListeners();
     }
+  }
+
+  /// Sous Linux et Windows (mpv), un flux injoignable n'envoie pas d'erreur : au bout de 15 secondes
+  /// sans son alors qu'on a demandé la lecture, on le dit, pour pouvoir réessayer.
+  int _userStops = 0;
+
+  void _watch(int token, Media m) {
+    final stops = _userStops;
+    Future.delayed(const Duration(seconds: 15), () {
+      if (_token - token > 1 || error != null || stops != _userStops || current?.id != m.id) return;
+      // Le son avance : tout va bien, quel que soit l'état annoncé.
+      if (_p.position > const Duration(seconds: 1)) return;
+      if (_p.playing && _p.processingState == ProcessingState.ready) return;
+      error = tr.notResponding(m.title);
+      isPlaying = false;
+      isLoading = false;
+      _p.stop();
+      notifyListeners();
+    });
   }
 
   /// Transforme un lien .pls / .m3u en lien de flux direct.
@@ -344,12 +370,14 @@ class PlayerService extends ChangeNotifier {
   }
 
   Future<void> pause() async {
+    _userStops++;
     _saveProgress(true);
     await _p.pause();
   }
 
   /// Une radio en direct ne se met pas en pause : on coupe, et on reprend au direct.
   Future<void> stop() async {
+    _userStops++;
     _saveProgress(true);
     _token++;
     _liveTimer?.cancel();

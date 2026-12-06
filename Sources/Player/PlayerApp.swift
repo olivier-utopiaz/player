@@ -35,12 +35,14 @@ struct PlayerApp: App {
                     UIStateBridge.ui = ui
                     store.load()
                     engine.stations = store.stations
+                    SyncCenter.shared.start(source: AppSyncSource(store: store, podcasts: podcasts, settings: settings))
                     engine.restoreLastStation()
                     if settings.notifications && settings.onboarded { Notifier.ask() }
                     async let p: Void = podcasts.load()
                     async let x: Void = plex.start()
                     async let l: Void = local.scan()
-                    _ = await (p, x, l)
+                    async let b: Void = SubsonicLibrary.shared.start()
+                    _ = await (p, x, l, b)
                 }
                 .onReceive(store.$stations) { engine.stations = $0 }
         }
@@ -152,7 +154,7 @@ struct OpenWindowButton: View {
     let title: String
     let id: String
     @Environment(\.openWindow) private var openWindow
-    var body: some View { Button(title) { openWindow(id: id) } }
+    var body: some View { Button(title.loc) { openWindow(id: id) } }
 }
 
 /// L'app reste dans la barre des menus quand on ferme la fenêtre, et la barre d'espace
@@ -179,7 +181,7 @@ enum AboutPanel {
     @MainActor
     static func show() {
         let credits = NSMutableAttributedString(
-            string: "Radios, albums et podcasts réunis dans une seule app.\n\nConçu par Olivier (utopiaz.net), développé avec Claude, l'IA d'Anthropic.\n\nLogiciel libre sous licence GNU GPL v3.",
+            string: "Radios, albums et podcasts réunis dans une seule app.\n\nConçu par Olivier (utopiaz.net), développé avec Claude, l'IA d'Anthropic.\n\nLogiciel libre sous licence GNU GPL v3.".loc,
             attributes: [.font: NSFont.systemFont(ofSize: 11), .foregroundColor: NSColor.labelColor])
         let center = NSMutableParagraphStyle()
         center.alignment = .center

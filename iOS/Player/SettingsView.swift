@@ -10,13 +10,22 @@ struct SettingsView: View {
     @EnvironmentObject private var podcasts: PodcastStore
     @AppStorage("episode-alerts") private var episodeAlerts = true
     @AppStorage("replaygain") private var replayGain = true
+    @AppStorage("lyrics-online") private var lyricsOnline = true
     @State private var showAlarm = false
     @ObservedObject private var alarm = AlarmClock.shared
+    @ObservedObject private var equalizer = Equalizer.shared
     @Environment(\.dismiss) private var dismiss
+    @State private var language = AppLanguage.saved
+    private let languageAtLaunch = AppLanguage.saved
 
     private var version: String {
         let v = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "?"
-        return "\(v) bêta"
+        return String(localized: "\(v) bêta")
+    }
+
+    private var equalizerStatus: Text {
+        guard equalizer.enabled else { return Text("Désactivé") }
+        return equalizer.preset.map { Text($0.name) } ?? Text("Personnalisé")
     }
 
     var body: some View {
@@ -35,6 +44,8 @@ struct SettingsView: View {
                     Text("Tes radios et tes podcasts sont enregistrés dans Fichiers › Sur mon iPhone › Player, au même format que Player Mac et VLC. Pour récupérer ceux de ton Mac, envoie‑toi le fichier .xspf (Musique › Radios) ou .opml (Musique › Podcasts) par AirDrop ou iCloud Drive, puis importe‑le.")
                 }
 
+                SyncSettingsSection()
+
                 Section {
                     Button { showAlarm = true } label: {
                         LabeledContent {
@@ -50,14 +61,29 @@ struct SettingsView: View {
                     Text("Le minuteur (lune) se règle depuis le grand lecteur : il arrête la lecture au bout de quelques minutes ou à la fin de l'épisode, avec un fondu.")
                 }
 
+                Section {
+                    Picker("Langue de Player", selection: $language) {
+                        ForEach(AppLanguage.allCases) { Text($0.label).tag($0) }
+                    }
+                    .onChange(of: language) { _, new in AppLanguage.save(new) }
+                } header: {
+                    Text("Langue")
+                } footer: {
+                    Text(language == languageAtLaunch
+                         ? "Par défaut, Player suit la langue de l'iPhone."
+                         : "La nouvelle langue s'applique quand tu rouvres Player : ferme‑le depuis le sélecteur d'apps, puis relance‑le.")
+                }
+
                 Section("Plex") {
                     if plex.isSignedIn {
-                        LabeledContent("Serveur", value: plex.serverName.isEmpty ? "Recherche…" : plex.serverName)
+                        LabeledContent("Serveur", value: plex.serverName.isEmpty ? "Recherche…".loc : plex.serverName)
                         Button(role: .destructive) { plex.signOut() } label: { Label("Se déconnecter de Plex", systemImage: "rectangle.portrait.and.arrow.right") }
                     } else {
                         Button { Task { await plex.signIn() } } label: { Label("Se connecter à Plex", systemImage: "link") }
                     }
                 }
+
+                SubsonicSettingsSection()
 
                 Section {
                     LabeledContent("Place utilisée", value: ByteCountFormatter.string(fromByteCount: downloads.totalSize, countStyle: .file))
@@ -73,7 +99,7 @@ struct SettingsView: View {
                 Section {
                     Toggle(isOn: $episodeAlerts) { Label("Nouveaux épisodes", systemImage: "bell.badge") }
                     Stepper(value: $podcasts.keepCount, in: 1...10) {
-                        Label("\(podcasts.keepCount) épisode\(podcasts.keepCount > 1 ? "s" : "") gardé\(podcasts.keepCount > 1 ? "s" : "") par podcast", systemImage: "arrow.down.circle")
+                        Label(podcasts.keepCount > 1 ? "\(podcasts.keepCount) épisodes gardés par podcast" : "1 épisode gardé par podcast", systemImage: "arrow.down.circle")
                     }
                 } header: {
                     Text("Podcasts")
@@ -85,13 +111,37 @@ struct SettingsView: View {
                 }
 
                 Section {
+                    NavigationLink {
+                        Form {
+                            Section {
+                                EqualizerView()
+                            } footer: {
+                                Text("S'applique aux albums, aux podcasts et à la plupart des radios. Certaines radios (flux HLS) ne laissent pas modifier leur son.")
+                            }
+                        }
+                        .navigationTitle("Égaliseur")
+                    } label: {
+                        LabeledContent {
+                            equalizerStatus
+                        } label: {
+                            Label("Égaliseur", systemImage: "slider.vertical.3")
+                        }
+                    }
+                } header: {
+                    Text("Son")
+                }
+
+                Section {
                     Toggle(isOn: Binding(get: { replayGain }, set: { replayGain = $0 })) {
                         Label("Volume harmonisé", systemImage: "speaker.wave.2")
+                    }
+                    Toggle(isOn: $lyricsOnline) {
+                        Label("Paroles sur internet (LRCLIB)", systemImage: "quote.bubble")
                     }
                 } header: {
                     Text("Albums")
                 } footer: {
-                    Text("Utilise les réglages ReplayGain de tes fichiers, quand ils en ont, pour que tous les albums sonnent au même volume. Les morceaux d'un album s'enchaînent sans blanc.")
+                    Text("Utilise les réglages ReplayGain de tes fichiers, quand ils en ont, pour que tous les albums sonnent au même volume. Les morceaux d'un album s'enchaînent sans blanc. Les paroles viennent d'abord d'un fichier .lrc du même nom que le morceau, puis du fichier lui-même, puis de LRCLIB : seuls l'artiste, l'album, le titre et la durée sont envoyés.")
                 }
 
                 Section {

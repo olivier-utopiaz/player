@@ -2,7 +2,7 @@ import Foundation
 import SwiftUI
 
 /// Les radios de l'utilisateur, enregistrées dans Fichiers › Sur mon iPhone › Player › radios.xspf.
-/// Au premier lancement, la liste est vide : chacun compose la sienne.
+/// Au premier lancement, elle contient la sélection par défaut (Resources/Defaults), que chacun modifie à son goût.
 @MainActor
 final class StationStore: ObservableObject {
     static let shared = StationStore()
@@ -38,6 +38,8 @@ final class StationStore: ObservableObject {
 
     func load() {
         didLoad = true
+        // Tout premier lancement : la sélection de radios et de podcasts par défaut est copiée.
+        DefaultSelection.installIfNeeded()
         guard let data = try? Data(contentsOf: Self.file) else { stations = []; return }
         let parsed = XSPFParser.parse(data)
         var seen = Set<String>()
@@ -66,6 +68,20 @@ final class StationStore: ObservableObject {
         stations.removeAll { $0.url == s.url }
         if favorites.contains(s.url) { favorites.removeAll { $0 == s.url }; saveFavorites() }
         save()
+    }
+
+    /// Remplace toute la liste (synchro avec les autres appareils).
+    func replaceAll(_ list: [Station]) {
+        guard list != stations else { return }
+        stations = list
+        save()
+    }
+
+    /// Favoris reçus des autres appareils.
+    func setFavorites(_ list: [String]) {
+        guard list != favorites else { return }
+        favorites = list
+        saveFavorites()
     }
 
     func toggleFavorite(_ s: Station) {
@@ -117,8 +133,8 @@ final class StationStore: ObservableObject {
             }
         }
         if added > 0 { save() }
-        message = added == 0 ? "Aucune nouvelle radio dans ce fichier."
-            : added == 1 ? "1 radio importée." : "\(added) radios importées."
+        message = added == 0 ? "Aucune nouvelle radio dans ce fichier.".loc
+            : added == 1 ? "1 radio importée.".loc : String(localized: "\(added) radios importées.")
         return added
     }
 
@@ -136,7 +152,7 @@ final class StationStore: ObservableObject {
             try FileManager.default.createDirectory(at: Self.folder, withIntermediateDirectories: true)
             try PlaylistWriter.xspf(ordered, title: playlistTitle).write(to: Self.file, atomically: true, encoding: .utf8)
         } catch {
-            message = "Impossible d'enregistrer tes radios : \(error.localizedDescription)"
+            message = String(localized: "Impossible d'enregistrer tes radios : \(error.localizedDescription)")
         }
     }
 }

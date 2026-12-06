@@ -29,7 +29,9 @@ final class StationStore: ObservableObject {
     }
 
     func load() {
-        // Premier lancement : pas encore de playlist, la liste est vide.
+        // Tout premier lancement : la sélection de radios et de podcasts par défaut est copiée.
+        DefaultSelection.installIfNeeded()
+        // Pas de playlist (sélection par défaut absente ou déjà traitée) : la liste est vide.
         guard FileManager.default.fileExists(atPath: Paths.playlist.path) else {
             stations = []; loadError = nil; return
         }
@@ -45,7 +47,7 @@ final class StationStore: ObservableObject {
             stations = parsed
             loadError = nil
         } catch {
-            loadError = "Impossible de lire \(Paths.playlist.path)"
+            loadError = String(localized: "Impossible de lire \(Paths.playlist.path)")
         }
     }
 
@@ -69,14 +71,21 @@ final class StationStore: ObservableObject {
         save()
     }
 
+    /// Remplace toute la liste (synchro avec les autres appareils).
+    func replaceAll(_ list: [Station]) {
+        guard list != stations else { return }
+        stations = list
+        save()
+    }
+
     /// Importe une playlist de radios (.xspf de VLC, .m3u ou .m3u8). Renvoie le nombre de radios ajoutées.
     @discardableResult
     func importPlaylist() -> Int {
         let panel = NSOpenPanel()
         panel.allowedContentTypes = ["xspf", "m3u", "m3u8"].compactMap { UTType(filenameExtension: $0) }
         panel.allowsMultipleSelection = true
-        panel.prompt = "Importer"
-        panel.message = "Choisis une playlist de radios : .xspf (VLC), .m3u ou .m3u8."
+        panel.prompt = "Importer".loc
+        panel.message = "Choisis une playlist de radios : .xspf (VLC), .m3u ou .m3u8.".loc
         guard panel.runModal() == .OK else { return 0 }
         var added = 0
         for url in panel.urls {
@@ -117,7 +126,7 @@ final class StationStore: ObservableObject {
             try PlaylistWriter.m3u(ordered, title: playlistTitle).write(to: Paths.m3u, atomically: true, encoding: .utf8)
             saveError = nil
         } catch {
-            saveError = "Impossible d'enregistrer la playlist : \(error.localizedDescription)"
+            saveError = String(localized: "Impossible d'enregistrer la playlist : \(error.localizedDescription)")
         }
     }
 }

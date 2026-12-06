@@ -1,0 +1,2 @@
+/* Textes d'Info.plist (iPhone, iPad), en français. */
+"NSLocalNetworkUsageDescription" = "Player se connecte à ton serveur Plex ou Nextcloud sur le réseau de ta maison pour lire tes albums.";

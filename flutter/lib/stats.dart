@@ -7,6 +7,7 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 
 import 'history.dart';
+import 'l10n/l10n.dart';
 import 'player.dart';
 import 'stores.dart';
 
@@ -34,7 +35,7 @@ class ListenEntry {
 enum Period { week, month, year }
 
 extension PeriodInfo on Period {
-  String get label => switch (this) { Period.week => '7 jours', Period.month => 'Ce mois', Period.year => 'Cette année' };
+  String get label => switch (this) { Period.week => tr.period7Days, Period.month => tr.periodThisMonth, Period.year => tr.periodThisYear };
 
   DateTime get start {
     final now = DateTime.now();
@@ -157,8 +158,6 @@ class ListeningStats extends ChangeNotifier {
     return l.take(limit).toList();
   }
 
-  static const _days = ['lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.', 'dim.'];
-  static const _months = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
 
   /// Heures d'écoute par jour (7 jours), par semaine (mois) ou par mois (année).
   List<Bucket> buckets(Period p) {
@@ -170,7 +169,7 @@ class ListeningStats extends ChangeNotifier {
         for (var i = 0; i < 7; i++) {
           final d = p.start.add(Duration(days: i));
           starts.add(d);
-          labels.add(_days[d.weekday - 1]);
+          labels.add(DateFormat.E().format(d));
         }
       case Period.month:
         final next = DateTime(now.year, now.month + 1);
@@ -183,7 +182,7 @@ class ListeningStats extends ChangeNotifier {
       case Period.year:
         for (var m = 1; m <= 12; m++) {
           starts.add(DateTime(now.year, m));
-          labels.add(_months[m - 1]);
+          labels.add(DateFormat.MMM().format(DateTime(now.year, m)));
         }
     }
     final entries = list(p).toList();
@@ -204,6 +203,6 @@ class ListeningStats extends ChangeNotifier {
     final m = seconds ~/ 60;
     if (m < 60) return '$m min';
     final h = m / 60;
-    return h < 10 ? '${h.toStringAsFixed(1).replaceAll('.', ',')} h' : '${h.round()} h';
+    return h < 10 ? '${NumberFormat('0.0').format(h)} h' : '${h.round()} h';
   }
 }

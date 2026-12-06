@@ -163,8 +163,8 @@ final class History: ObservableObject {
         if let last = lastAlert[key], Date().timeIntervalSince(last) < 20 * 60 { return }
         lastAlert[key] = Date()
         let content = UNMutableNotificationContent()
-        content.title = "\(t.artist) passe sur \(s.cleanTitle)"
-        content.body = "« \(t.title) ». Touche pour écouter."
+        content.title = String(localized: "\(t.artist) passe sur \(s.cleanTitle)")
+        content.body = String(localized: "« \(t.title) ». Touche pour écouter.")
         content.sound = .default
         content.categoryIdentifier = NotificationRouter.artistCategory
         content.userInfo = ["station": s.url]

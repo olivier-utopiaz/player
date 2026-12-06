@@ -1,7 +1,8 @@
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// Albums : tes dossiers de musique (iCloud Drive, Nextcloud, kDrive, Google Drive, OneDrive…) et ton serveur Plex.
+/// Albums : tes dossiers de musique (iCloud Drive, Nextcloud, kDrive, Google Drive, OneDrive…), ton serveur Plex
+/// et ta collection Bandcamp (ou un serveur Subsonic).
 struct AlbumsView: View {
     @AppStorage("albums-source") private var source = "dossiers"
     @EnvironmentObject private var plex: PlexLibrary
@@ -13,15 +14,22 @@ struct AlbumsView: View {
                 Picker("Source", selection: $source) {
                     Text("Mes dossiers").tag("dossiers")
                     Text("Plex").tag("plex")
+                    Text("Bandcamp").tag("subsonic")
                 }
                 .pickerStyle(.segmented)
                 .padding(.horizontal)
                 .padding(.bottom, 8)
-                if source == "plex" { PlexAlbumsContent() } else { FolderAlbumsContent() }
+                switch source {
+                case "plex": PlexAlbumsContent()
+                case "subsonic": SubsonicAlbumsContent()
+                default: FolderAlbumsContent()
+                }
             }
             .navigationTitle("Albums")
             .toolbar { ToolbarItem(placement: .topBarLeading) { SettingsButton() } }
             .navigationDestination(for: PlexAlbum.self) { AlbumDetail(album: $0) }
+            .navigationDestination(for: SubsonicAlbum.self) { SubsonicAlbumDetail(album: $0) }
+            .navigationDestination(for: SubsonicPlaylist.self) { SubsonicPlaylistDetail(playlist: $0) }
             .navigationDestination(for: FolderAlbum.self) { FolderAlbumDetail(album: $0) }
             .navigationDestination(for: FolderPath.self) { FolderBrowserView(path: $0) }
             .onChange(of: router.pending, initial: true) { _, action in
@@ -311,7 +319,7 @@ struct FolderAlbumsContent: View {
         .sheet(item: $coverFor) { a in
             CoverPickerView(artist: a.artist, title: a.title) { c, save in await library.setCover(c.image, for: a, saveToFolder: save) }
         }
-        .confirmationDialog(removing.map { "Retirer « \($0.name) » de Player ?" } ?? "", isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } }),
+        .confirmationDialog(removing.map { String(localized: "Retirer « \($0.name) » de Player ?") } ?? "", isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } }),
                             titleVisibility: .visible) {
             Button("Retirer", role: .destructive) { if let f = removing { library.remove(f) }; removing = nil }
         } message: {
@@ -414,7 +422,7 @@ struct FolderBrowserView: View {
                 }
             }
         }
-        .confirmationDialog(confirmRemove.map { "Retirer « \($0.name) » de Player ?" } ?? "",
+        .confirmationDialog(confirmRemove.map { String(localized: "Retirer « \($0.name) » de Player ?") } ?? "",
                             isPresented: Binding(get: { confirmRemove != nil }, set: { if !$0 { confirmRemove = nil } }), titleVisibility: .visible) {
             Button("Retirer", role: .destructive) {
                 if let f = confirmRemove { library.remove(f); dismiss() }
@@ -473,7 +481,7 @@ struct GenreChip: View {
 
     var body: some View {
         Button(action: action) {
-            Text(title).font(.subheadline.weight(.medium))
+            Text(title.loc).font(.subheadline.weight(.medium))
                 .padding(.horizontal, 14).padding(.vertical, 7)
                 .background(selected ? Color.accentColor : Color(.tertiarySystemFill), in: Capsule())
                 .foregroundStyle(selected ? Color.white : Color.primary)
@@ -493,7 +501,7 @@ struct FolderAlbumTile: View {
             }
             .aspectRatio(1, contentMode: .fit)
             Text(album.title).font(.footnote.weight(.semibold)).lineLimit(1)
-            Text(album.artist.isEmpty ? "\(album.tracks.count) morceaux" : album.artist)
+            Text(album.artist.isEmpty ? String(localized: "\(album.tracks.count) morceaux") : album.artist)
                 .font(.caption).foregroundStyle(.secondary).lineLimit(1)
         }
     }

@@ -17,7 +17,7 @@ final class SleepTimer: ObservableObject {
     var isActive: Bool { endDate != nil || endOfTrack }
 
     var label: String {
-        if endOfTrack { return "Fin du morceau" }
+        if endOfTrack { return "Fin du morceau".loc }
         guard endDate != nil else { return "" }
         let m = Int(ceil(remaining / 60))
         return m >= 60 ? String(format: "%d h %02d", m / 60, m % 60) : "\(m) min"
@@ -157,7 +157,7 @@ final class AlarmClock: ObservableObject {
         engine.volume = config.gradual ? min(0.05, target) : target
         engine.play(station: station)
         NSApp.activate(ignoringOtherApps: true)
-        Notifier.post(title: "Bonjour ! ☀️", body: "Réveil en musique avec \(station.cleanTitle)")
+        Notifier.post(title: "Bonjour ! ☀️".loc, body: String(localized: "Réveil en musique avec \(station.cleanTitle)"))
         guard config.gradual else { return }
         // Le volume monte en 90 secondes.
         let start = Date()
@@ -171,12 +171,15 @@ final class AlarmClock: ObservableObject {
     }
 
     var summary: String {
-        guard config.enabled, let next = nextFire else { return "Réveil désactivé" }
+        guard config.enabled, let next = nextFire else { return "Réveil désactivé".loc }
         let f = DateFormatter()
-        f.locale = Locale(identifier: "fr_FR")
-        f.dateFormat = Calendar.current.isDateInToday(next) ? "'aujourd''hui à' HH:mm"
-            : (Calendar.current.isDateInTomorrow(next) ? "'demain à' HH:mm" : "EEEE 'à' HH:mm")
-        return "Prochain réveil " + f.string(from: next)
+        f.locale = Locale.app
+        let time = next.formatted(date: .omitted, time: .shortened)
+        f.dateFormat = "EEEE"
+        let when = Calendar.current.isDateInToday(next) ? String(localized: "aujourd'hui à \(time)")
+            : Calendar.current.isDateInTomorrow(next) ? String(localized: "demain à \(time)")
+            : String(localized: "\(f.string(from: next)) à \(time)")
+        return String(localized: "Prochain réveil \(when)")
     }
 }
 

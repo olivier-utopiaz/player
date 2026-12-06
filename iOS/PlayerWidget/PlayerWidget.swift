@@ -152,7 +152,7 @@ struct NowPlayingWidgetView: View {
                 HStack {
                     VStack(alignment: .leading) {
                         Text(now?.title ?? "Player").font(.headline).lineLimit(1)
-                        Text(now?.subtitle ?? "Rien en cours").font(.caption).lineLimit(1)
+                        Text(now?.subtitle ?? "Rien en cours".loc).font(.caption).lineLimit(1)
                     }
                     Spacer()
                     Button(intent: WidgetTogglePlayIntent()) {
@@ -174,7 +174,7 @@ struct NowPlayingWidgetView: View {
                         .buttonStyle(.plain)
                     }
                     Spacer(minLength: 0)
-                    Text(now?.title ?? "Reprendre l'écoute").font(.headline).lineLimit(1)
+                    Text(now?.title ?? "Reprendre l'écoute".loc).font(.headline).lineLimit(1)
                     Text(now?.subtitle ?? "Player").font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
                     if let p = now?.progress {
                         ProgressView(value: p).tint(.primary)

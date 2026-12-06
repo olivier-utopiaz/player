@@ -8,6 +8,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 
+import 'l10n/l10n.dart';
 import 'models.dart';
 import 'notify.dart';
 import 'player.dart';
@@ -30,8 +31,8 @@ class Recording {
   final String? image;
 
   String get path => '${recorder.folder.path}${Platform.pathSeparator}$file';
-  String get title => '$station, ${frenchDate(start)}';
-  Media get media => Media(id: 'enregistrement-$file', kind: MediaKind.episode, title: title, subtitle: 'Enregistrement', url: path, artwork: image, duration: duration);
+  String get title => '$station, ${localDate(start)}';
+  Media get media => Media(id: 'enregistrement-$file', kind: MediaKind.episode, title: title, subtitle: tr.recording, url: path, artwork: image, duration: duration);
 
   Map<String, dynamic> toJson() =>
       {'file': file, 'station': station, 'stationUrl': stationUrl, 'start': start.toIso8601String(), 'duration': duration.inSeconds, 'image': image};
@@ -51,10 +52,8 @@ class ScheduledRecording {
   Map<String, dynamic> toJson() => {'id': id, 'stationUrl': stationUrl, 'station': station, 'start': start.toIso8601String(), 'minutes': minutes};
 }
 
-String frenchDate(DateTime d) {
-  const days = ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'];
-  const months = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
-  return '${days[d.weekday - 1]} ${d.day} ${months[d.month - 1]}, ${d.hour}h${d.minute.toString().padLeft(2, '0')}';
+String localDate(DateTime d) {
+  return '${DateFormat.MMMMEEEEd().format(d)}, ${DateFormat.Hm().format(d)}';
 }
 
 final recorder = Recorder();
@@ -96,7 +95,7 @@ class Recorder extends ChangeNotifier {
 
   Future<void> start(Station s, {int? minutes}) async {
     if (isRecording) {
-      message = 'Un enregistrement est déjà en cours.';
+      message = tr.alreadyRecording;
       notifyListeners();
       return;
     }
@@ -115,7 +114,7 @@ class Recorder extends ChangeNotifier {
       }
     }
     if (url.toLowerCase().contains('.m3u8')) {
-      message = '${s.cleanTitle} diffuse par petits morceaux (HLS) : Player ne sait pas encore l\'enregistrer.';
+      message = tr.hlsNotSupported(s.cleanTitle);
       notifyListeners();
       return;
     }
@@ -141,10 +140,10 @@ class Recorder extends ChangeNotifier {
           last = DateTime.now();
           notifyListeners();
         }
-      }, onDone: () => _finish(error: 'L\'enregistrement s\'est arrêté : la radio ne répond plus.'), onError: (_) => _finish(error: 'L\'enregistrement s\'est arrêté.'));
+      }, onDone: () => _finish(error: tr.recordingStoppedNoResponse), onError: (_) => _finish(error: tr.recordingStopped));
       if (minutes != null) _stopTimer = Timer(Duration(minutes: minutes), stop);
     } catch (_) {
-      message = '${s.cleanTitle} ne répond pas pour le moment.';
+      message = tr.notResponding(s.cleanTitle);
       notifyListeners();
     }
   }
@@ -213,7 +212,7 @@ class Recorder extends ChangeNotifier {
     final left = due.start.add(Duration(minutes: due.minutes)).difference(DateTime.now()).inMinutes;
     final s = stations.list.where((x) => x.url == due.stationUrl).firstOrNull;
     if (left > 0 && s != null) {
-      notifier.show('Enregistrement de ${s.cleanTitle}', 'Il commence maintenant, pour $left minutes.');
+      notifier.show(tr.recordingOf(s.cleanTitle), tr.recordingStartsNow(left));
       start(s, minutes: left);
     }
     notifyListeners();
@@ -228,8 +227,8 @@ class RecordingsPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Enregistrements'), actions: [
-        IconButton(tooltip: 'Programmer un enregistrement', icon: const Icon(Icons.edit_calendar), onPressed: () => scheduleRecording(context)),
+      appBar: AppBar(title: Text(tr.recordings), actions: [
+        IconButton(tooltip: tr.scheduleRecording, icon: const Icon(Icons.edit_calendar), onPressed: () => scheduleRecording(context)),
       ]),
       body: ListenableBuilder(
         listenable: recorder,
@@ -238,45 +237,45 @@ class RecordingsPage extends StatelessWidget {
           if (!recorder.isRecording && recorder.recordings.isEmpty && recorder.scheduled.isEmpty) {
             return EmptyState(
               icon: Icons.fiber_manual_record_outlined,
-              title: 'Aucun enregistrement',
-              text: 'Enregistre une émission pendant que tu l\'écoutes (menu du grand lecteur), ou programme‑la comme un magnétoscope.',
-              actions: [FilledButton.icon(onPressed: () => scheduleRecording(context), icon: const Icon(Icons.edit_calendar), label: const Text('Programmer'))],
+              title: tr.noRecordings,
+              text: tr.noRecordingsHelp,
+              actions: [FilledButton.icon(onPressed: () => scheduleRecording(context), icon: const Icon(Icons.edit_calendar), label: Text(tr.schedule))],
             );
           }
           return ListView(children: [
             if (recorder.isRecording) ...[
-              const SectionHeader('En cours'),
+              SectionHeader(tr.nowPlaying),
               ListTile(
                 leading: Art(url: recorder.activeStation!.hasLogo ? recorder.activeStation!.image : null, label: recorder.activeStation!.cleanTitle),
                 title: Text(recorder.activeStation!.cleanTitle),
-                subtitle: Text('${formatDuration(DateTime.now().difference(recorder.activeStart!))} · ${(recorder.activeBytes / 1e6).toStringAsFixed(1)} Mo'),
-                trailing: FilledButton(style: FilledButton.styleFrom(backgroundColor: Colors.red), onPressed: recorder.stop, child: const Text('Arrêter')),
+                subtitle: Text('${formatDuration(DateTime.now().difference(recorder.activeStart!))} · ${tr.megabytes((recorder.activeBytes / 1e6).toStringAsFixed(1))}'),
+                trailing: FilledButton(style: FilledButton.styleFrom(backgroundColor: Colors.red), onPressed: recorder.stop, child: Text(tr.stop)),
               ),
             ],
             if (recorder.scheduled.isNotEmpty) ...[
-              const SectionHeader('Programmés'),
+              SectionHeader(tr.scheduled),
               for (final r in recorder.scheduled)
                 ListTile(
                   leading: const Icon(Icons.schedule),
                   title: Text(r.station),
-                  subtitle: Text('${frenchDate(r.start)} · ${r.minutes} min'),
-                  trailing: IconButton(tooltip: 'Annuler', icon: const Icon(Icons.close), onPressed: () => recorder.unschedule(r)),
+                  subtitle: Text('${localDate(r.start)} · ${r.minutes} min'),
+                  trailing: IconButton(tooltip: tr.cancel, icon: const Icon(Icons.close), onPressed: () => recorder.unschedule(r)),
                 ),
             ],
             if (recorder.recordings.isNotEmpty) ...[
-              const SectionHeader('Enregistrées'),
+              SectionHeader(tr.recorded),
               for (final r in recorder.recordings)
                 ListTile(
                   leading: Art(url: r.image, label: r.station),
                   title: Text(r.title, maxLines: 2),
                   subtitle: Text(shortDuration(r.duration)),
                   onTap: () => player.playQueue([r.media]),
-                  trailing: IconButton(tooltip: 'Supprimer', icon: const Icon(Icons.delete_outline), onPressed: () => recorder.delete(r)),
+                  trailing: IconButton(tooltip: tr.delete, icon: const Icon(Icons.delete_outline), onPressed: () => recorder.delete(r)),
                 ),
             ],
             Padding(
               padding: const EdgeInsets.all(16),
-              child: Text('Les fichiers sont dans le dossier de Player, sous « Enregistrements ». Pour un enregistrement programmé, laisse Player ouvert.', style: muted),
+              child: Text(tr.recordingsHelp, style: muted),
             ),
           ]);
         },
@@ -295,12 +294,12 @@ Future<void> scheduleRecording(BuildContext context) async {
     context: context,
     builder: (context) => StatefulBuilder(
       builder: (context, set) => AlertDialog(
-        title: const Text('Programmer un enregistrement'),
+        title: Text(tr.scheduleRecording),
         content: Column(mainAxisSize: MainAxisSize.min, children: [
           DropdownButtonFormField<String>(
             initialValue: station.url,
             isExpanded: true,
-            decoration: const InputDecoration(labelText: 'Radio'),
+            decoration: InputDecoration(labelText: tr.radio),
             items: [for (final s in list) DropdownMenuItem(value: s.url, child: Text(s.cleanTitle, overflow: TextOverflow.ellipsis))],
             onChanged: (v) => set(() => station = list.firstWhere((s) => s.url == v)),
           ),
@@ -308,7 +307,7 @@ Future<void> scheduleRecording(BuildContext context) async {
           ListTile(
             contentPadding: EdgeInsets.zero,
             leading: const Icon(Icons.event),
-            title: Text(frenchDate(when)),
+            title: Text(localDate(when)),
             onTap: () async {
               final d = await showDatePicker(context: context, initialDate: when, firstDate: DateTime.now(), lastDate: DateTime.now().add(const Duration(days: 60)));
               if (d == null || !context.mounted) return;
@@ -319,19 +318,19 @@ Future<void> scheduleRecording(BuildContext context) async {
           ),
           DropdownButtonFormField<int>(
             initialValue: minutes,
-            decoration: const InputDecoration(labelText: 'Durée'),
+            decoration: InputDecoration(labelText: tr.duration),
             items: [for (final m in [15, 30, 45, 60, 90, 120, 180]) DropdownMenuItem(value: m, child: Text(m < 60 ? '$m min' : '${m ~/ 60} h${m % 60 == 0 ? '' : ' ${m % 60}'}'))],
             onChanged: (v) => set(() => minutes = v ?? 60),
           ),
         ]),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Annuler')),
+          TextButton(onPressed: () => Navigator.pop(context), child: Text(tr.cancel)),
           FilledButton(
             onPressed: () {
               recorder.schedule(station, when, minutes);
               Navigator.pop(context);
             },
-            child: const Text('Programmer'),
+            child: Text(tr.schedule),
           ),
         ],
       ),

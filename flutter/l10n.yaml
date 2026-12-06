@@ -1,0 +1,8 @@
+# Traduction de Player (Android, Windows, Linux) : `flutter gen-l10n` lit les .arb de lib/l10n
+# et génère lib/l10n/app_localizations*.dart. Le français est le modèle, l'anglais suit.
+arb-dir: lib/l10n
+template-arb-file: app_fr.arb
+output-localization-file: app_localizations.dart
+output-class: AppLocalizations
+nullable-getter: false
+required-resource-attributes: false

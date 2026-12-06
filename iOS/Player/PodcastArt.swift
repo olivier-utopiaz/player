@@ -157,7 +157,7 @@ struct PodcastCoverPicker: View {
                         podcasts.setArtwork(file, for: podcast)
                         dismiss()
                     } else {
-                        error = "Cette image n'a pas pu être lue."
+                        error = "Cette image n'a pas pu être lue.".loc
                     }
                 }
             }

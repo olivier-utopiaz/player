@@ -133,6 +133,7 @@ final class AudioEngine: ObservableObject {
         setupRemoteCommands()
         Hub.engine = self
         AudioProcessor.shared.onSilence = { [weak self] silent in Task { @MainActor in self?.silenceChanged(silent) } }
+        _ = Equalizer.shared // réglages de l'égaliseur envoyés au traitement du son dès le lancement
         // Temps d'écoute, pour « Ton écoute ».
         Task {
             while true {
@@ -203,7 +204,7 @@ final class AudioEngine: ObservableObject {
         Task {
             let resolved = item.kind == .radio ? await StreamResolver.resolve(item.streamURL) : URL(string: item.streamURL)
             guard self.playToken == token else { return }
-            guard let url = resolved else { self.fail("Lien invalide pour \(item.title)."); return }
+            guard let url = resolved else { self.fail(String(localized: "Lien invalide pour \(item.title).")); return }
             if let cast = self.cast, cast.isCasting, !url.isFileURL {
                 self.player.removeAllItems()
                 self.currentAVItem = nil; self.nextPrepared = nil
@@ -234,7 +235,7 @@ final class AudioEngine: ObservableObject {
                                 secure.streamURL = "https://" + item.streamURL.dropFirst(7)
                                 self.start(secure)
                             } else {
-                                self.fail("\(item.title) ne répond pas pour le moment.")
+                                self.fail(String(localized: "\(item.title) ne répond pas pour le moment."))
                             }
                         }
                         if it.status == .readyToPlay, item.kind != .radio {
@@ -349,21 +350,26 @@ final class AudioEngine: ObservableObject {
 
     // MARK: Enchaînement sans blanc, volume harmonisé, effets
 
-    /// Volume harmonisé (ReplayGain) pour les morceaux, voix renforcée et silences pour les épisodes.
+    /// Égaliseur pour tout, volume harmonisé (ReplayGain) pour les morceaux, voix renforcée et silences pour les épisodes.
     private func configureProcessing(for item: MediaItem, avItem: AVPlayerItem) {
         let p = AudioProcessor.shared
         p.reset()
         p.gain = 1
+        p.playingItem = avItem
         p.voiceBoost = item.kind == .episode && voiceBoost
         p.detectSilence = item.kind == .episode && skipSilence
         switch item.kind {
-        case .radio: return
+        case .radio:
+            if p.equalizerActive { Task { await p.attach(to: avItem) } }
         case .episode: Task { await p.attach(to: avItem) }
         case .track:
-            guard UserDefaults.standard.object(forKey: "replaygain") as? Bool ?? true else { return }
+            let replayGain = UserDefaults.standard.object(forKey: "replaygain") as? Bool ?? true
+            guard replayGain || p.equalizerActive else { return }
             Task {
-                guard let g = await AudioProcessor.replayGain(of: avItem.asset), self.currentAVItem === avItem else { return }
-                p.gain = g
+                var g: Float?
+                if replayGain { g = await AudioProcessor.replayGain(of: avItem.asset) }
+                guard self.currentAVItem === avItem, g != nil || p.equalizerActive else { return }
+                if let g { p.gain = g }
                 await p.attach(to: avItem)
             }
         }
@@ -381,6 +387,8 @@ final class AudioEngine: ObservableObject {
             if UserDefaults.standard.object(forKey: "replaygain") as? Bool ?? true,
                let g = await AudioProcessor.replayGain(of: it.asset) {
                 gain = g
+                await AudioProcessor.shared.attach(to: it)
+            } else if AudioProcessor.shared.equalizerActive {
                 await AudioProcessor.shared.attach(to: it)
             }
             guard self.playToken == token, self.queueIndex + 1 == index, let current = self.currentAVItem,
@@ -403,6 +411,7 @@ final class AudioEngine: ObservableObject {
         currentAVItem = n.item
         AudioProcessor.shared.reset()
         AudioProcessor.shared.gain = n.gain
+        AudioProcessor.shared.playingItem = n.item
         observations = [
             player.observe(\.timeControlStatus, options: [.new]) { [weak self] p, _ in
                 Task { @MainActor in

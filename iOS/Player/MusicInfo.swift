@@ -176,7 +176,7 @@ struct AlbumFacts: Codable {
         guard let d = releaseDate, !d.isEmpty else { return nil }
         let f = DateFormatter(); f.locale = Locale(identifier: "en_US_POSIX"); f.dateFormat = "yyyy-MM-dd"
         if d.count >= 10, let date = f.date(from: String(d.prefix(10))) {
-            return date.formatted(.dateTime.day().month(.wide).year().locale(Locale(identifier: "fr_FR")))
+            return date.formatted(.dateTime.day().month(.wide).year().locale(Locale.app))
         }
         return String(d.prefix(4))
     }
@@ -292,31 +292,31 @@ final class AlbumFactsStore: ObservableObject {
     /// Relation MusicBrainz → (rubrique, rôle en français).
     private static func translate(_ type: String, attributes: [String]) -> (String, String)? {
         let attr = attributes.filter { !["additional", "guest", "solo", "co", "assistant", "executive"].contains($0) }
-        let prefix = attributes.contains("assistant") ? "Assistant " : attributes.contains("co") ? "Co‑" : attributes.contains("executive") ? "" : ""
+        let prefix = attributes.contains("assistant") ? "Assistant ".loc : attributes.contains("co") ? "Co‑" : attributes.contains("executive") ? "" : ""
         switch type {
-        case "producer": return ("Production", attributes.contains("executive") ? "Production exécutive" : prefix + "Production")
-        case "engineer": return ("Son", prefix + "Ingénieur du son")
-        case "recording": return ("Son", "Enregistrement")
-        case "mix": return ("Son", prefix + "Mixage")
-        case "mastering": return ("Son", "Mastering")
-        case "audio": return ("Son", "Ingénieur audio")
-        case "sound": return ("Son", "Son")
-        case "programming": return ("Musiciens", "Programmation")
-        case "instrument": return ("Musiciens", attr.isEmpty ? "Instruments" : attr.map(instrument).joined(separator: ", "))
-        case "vocal": return ("Musiciens", attr.isEmpty ? "Voix" : attr.map(instrument).joined(separator: ", "))
-        case "performer": return ("Musiciens", "Interprète")
-        case "performing orchestra": return ("Musiciens", "Orchestre")
-        case "conductor": return ("Musiciens", "Direction")
-        case "chorus master": return ("Musiciens", "Chef de chœur")
-        case "composer": return ("Écriture", "Composition")
-        case "lyricist": return ("Écriture", "Paroles")
-        case "writer": return ("Écriture", "Écriture")
-        case "arranger", "instrument arranger", "vocal arranger": return ("Écriture", "Arrangements")
-        case "orchestrator": return ("Écriture", "Orchestration")
-        case "art direction": return ("Pochette", "Direction artistique")
-        case "design", "design/illustration", "graphic design": return ("Pochette", "Design")
-        case "photography": return ("Pochette", "Photographie")
-        case "illustration": return ("Pochette", "Illustration")
+        case "producer": return ("Production", attributes.contains("executive") ? "Production exécutive".loc : prefix + "Production".loc)
+        case "engineer": return ("Son", prefix + "Ingénieur du son".loc)
+        case "recording": return ("Son", "Enregistrement".loc)
+        case "mix": return ("Son", prefix + "Mixage".loc)
+        case "mastering": return ("Son", "Mastering".loc)
+        case "audio": return ("Son", "Ingénieur audio".loc)
+        case "sound": return ("Son", "Son".loc)
+        case "programming": return ("Musiciens", "Programmation".loc)
+        case "instrument": return ("Musiciens", attr.isEmpty ? "Instruments".loc : attr.map(instrument).joined(separator: ", "))
+        case "vocal": return ("Musiciens", attr.isEmpty ? "Voix".loc : attr.map(instrument).joined(separator: ", "))
+        case "performer": return ("Musiciens", "Interprète".loc)
+        case "performing orchestra": return ("Musiciens", "Orchestre".loc)
+        case "conductor": return ("Musiciens", "Direction".loc)
+        case "chorus master": return ("Musiciens", "Chef de chœur".loc)
+        case "composer": return ("Écriture", "Composition".loc)
+        case "lyricist": return ("Écriture", "Paroles".loc)
+        case "writer": return ("Écriture", "Écriture".loc)
+        case "arranger", "instrument arranger", "vocal arranger": return ("Écriture", "Arrangements".loc)
+        case "orchestrator": return ("Écriture", "Orchestration".loc)
+        case "art direction": return ("Pochette", "Direction artistique".loc)
+        case "design", "design/illustration", "graphic design": return ("Pochette", "Design".loc)
+        case "photography": return ("Pochette", "Photographie".loc)
+        case "illustration": return ("Pochette", "Illustration".loc)
         default: return nil
         }
     }
@@ -335,7 +335,7 @@ final class AlbumFactsStore: ObservableObject {
             "harmonica": "harmonica", "banjo": "banjo", "mandolin": "mandoline", "ukulele": "ukulélé", "vibraphone": "vibraphone",
             "accordion": "accordéon", "programming": "programmation"
         ]
-        return fr[s] ?? s
+        return fr[s]?.loc ?? s
     }
 }
 
@@ -346,9 +346,9 @@ extension Credit {
     var tracksText: String? {
         guard !tracks.isEmpty else { return nil }
         let list = tracks.map(String.init)
-        if list.count == 1 { return "Titre \(list[0])" }
-        if list.count > 6 { return "\(list.count) titres" }
-        return "Titres " + list.dropLast().joined(separator: ", ") + " et " + list.last!
+        if list.count == 1 { return String(localized: "Titre \(list[0])") }
+        if list.count > 6 { return String(localized: "\(list.count) titres") }
+        return String(localized: "Titres \(list.dropLast().joined(separator: ", ")) et \(list.last!)")
     }
 }
 
@@ -520,7 +520,7 @@ struct CoverPickerView: View {
         Task {
             let ok = await onPick(c, canSave && saveToFolder)
             saving = nil
-            if ok { dismiss() } else { error = "Impossible d'enregistrer cette pochette. Vérifie ta connexion." }
+            if ok { dismiss() } else { error = "Impossible d'enregistrer cette pochette. Vérifie ta connexion.".loc }
         }
     }
 }

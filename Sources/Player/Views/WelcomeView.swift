@@ -68,7 +68,7 @@ struct WelcomeView: View {
                     text: "Abonne-toi depuis l'annuaire Apple Podcasts. Player se souvient où tu t'es arrêté.")
             Feature(symbol: "airplayaudio", title: "Partout dans la maison",
                     text: "AirPlay, Chromecast, mini lecteur flottant et mode soirée en plein écran.")
-            Text("Ta bibliothèque démarre vide : c'est toi qui la composes.")
+            Text("Une sélection de radios et de podcasts t'attend pour commencer : garde, change ou supprime ce que tu veux.")
                 .font(.callout).foregroundStyle(.secondary).padding(.top, 4)
         }
     }
@@ -166,8 +166,8 @@ private struct Feature: View {
                 .frame(width: 36, height: 36)
                 .background(RoundedRectangle(cornerRadius: 9, style: .continuous).fill(Theme.accent.gradient))
             VStack(alignment: .leading, spacing: 2) {
-                Text(title).font(.headline)
-                Text(text).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                Text(title.loc).font(.headline)
+                Text(text.loc).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             }
         }
     }
@@ -191,9 +191,9 @@ private struct PermissionRow<Accessory: View>: View {
                 .frame(width: 30, height: 30)
                 .background(Circle().fill(Theme.accent.opacity(0.14)))
             VStack(alignment: .leading, spacing: 2) {
-                Text(title).font(.headline)
-                Text(text).font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-                if let when { Text(when).font(.caption).foregroundStyle(.tertiary) }
+                Text(title.loc).font(.headline)
+                Text(text.loc).font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                if let when { Text(when.loc).font(.caption).foregroundStyle(.tertiary) }
             }
             Spacer(minLength: 8)
             accessory
@@ -219,8 +219,8 @@ private struct StartCard: View {
             HStack(spacing: 12) {
                 Image(systemName: symbol).font(.system(size: 18, weight: .semibold)).foregroundStyle(Theme.accent).frame(width: 28)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(title).font(.system(size: 13, weight: .semibold))
-                    Text(text).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                    Text(title.loc).font(.system(size: 13, weight: .semibold))
+                    Text(text.loc).font(.caption).foregroundStyle(.secondary).lineLimit(1)
                 }
                 Spacer(minLength: 0)
             }

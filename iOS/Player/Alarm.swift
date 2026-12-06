@@ -85,8 +85,8 @@ final class AlarmClock: ObservableObject {
 
         // Notification de secours, une minute après l'heure, au cas où iOS aurait fermé Player.
         let content = UNMutableNotificationContent()
-        content.title = "⏰ Réveil Player"
-        content.body = "Touche ici pour lancer \(station?.cleanTitle ?? "ta radio")."
+        content.title = "⏰ Réveil Player".loc
+        content.body = String(localized: "Touche ici pour lancer \(station?.cleanTitle ?? "ta radio".loc).")
         content.sound = .default
         let comps = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute], from: fire.addingTimeInterval(60))
         center.add(UNNotificationRequest(identifier: Self.notificationID, content: content,
@@ -137,12 +137,12 @@ final class AlarmClock: ObservableObject {
         guard let d = nextFire else { return nil }
         let cal = Calendar.current
         let time = d.formatted(date: .omitted, time: .shortened)
-        if cal.isDateInToday(d) { return "aujourd'hui à \(time)" }
-        if cal.isDateInTomorrow(d) { return "demain à \(time)" }
+        if cal.isDateInToday(d) { return String(localized: "aujourd'hui à \(time)") }
+        if cal.isDateInTomorrow(d) { return String(localized: "demain à \(time)") }
         let f = DateFormatter()
-        f.locale = Locale(identifier: "fr_FR")
+        f.locale = Locale.app
         f.dateFormat = "EEEE"
-        return "\(f.string(from: d)) à \(time)"
+        return String(localized: "\(f.string(from: d)) à \(time)")
     }
 }
 
@@ -189,7 +189,13 @@ struct AlarmView: View {
     @EnvironmentObject private var store: StationStore
     @Environment(\.dismiss) private var dismiss
 
-    private static let weekdays: [(Int, String)] = [(2, "L"), (3, "M"), (4, "M"), (5, "J"), (6, "V"), (7, "S"), (1, "D")]
+    /// Initiales des jours, du lundi au dimanche (1 = dimanche), dans la langue de l'app.
+    private static let weekdays: [(Int, String)] = {
+        var cal = Calendar(identifier: .gregorian)
+        cal.locale = Locale.app
+        let s = cal.veryShortStandaloneWeekdaySymbols
+        return [2, 3, 4, 5, 6, 7, 1].map { ($0, s[$0 - 1]) }
+    }()
 
     private var time: Binding<Date> {
         Binding(get: {

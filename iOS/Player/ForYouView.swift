@@ -136,7 +136,7 @@ struct YearCard: View {
                 Image(systemName: "chevron.right").font(.footnote.weight(.bold)).foregroundStyle(.white.opacity(0.6))
             }
             VStack(alignment: .leading, spacing: 2) {
-                Text(total < 60 ? "À toi de jouer" : ListeningStats.hours(total))
+                Text(total < 60 ? "À toi de jouer".loc : ListeningStats.hours(total))
                     .font(.system(size: 44, weight: .heavy, design: .rounded))
                     .contentTransition(.numericText())
                 Text(total < 60 ? "Ton temps d'écoute s'affichera ici." : "d'écoute, sur \(stats.activeDays(.year)) jours")
@@ -232,7 +232,7 @@ struct EmptyCard: View {
     var body: some View {
         HStack(alignment: .top, spacing: 14) {
             Image(systemName: icon).font(.title2).foregroundStyle(.tint).frame(width: 32)
-            Text(text).font(.subheadline).foregroundStyle(.secondary)
+            Text(text.loc).font(.subheadline).foregroundStyle(.secondary)
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -315,7 +315,7 @@ struct HeardMenu: View {
         if let s = StationStore.shared.stations.first(where: { $0.url == track.stationURL }) {
             Button { AudioEngine.shared.play(s) } label: { Label("Écouter \(track.station)", systemImage: "dot.radiowaves.left.and.right") }
         }
-        ShareLink(item: "« \(track.title) » de \(track.artist), entendu sur \(track.station) avec Player") {
+        ShareLink(item: String(localized: "« \(track.title) » de \(track.artist), entendu sur \(track.station) avec Player")) {
             Label("Partager", systemImage: "square.and.arrow.up")
         }
         Button(role: .destructive) { history.remove([track.id]) } label: { Label("Retirer du journal", systemImage: "trash") }
@@ -329,15 +329,15 @@ struct JournalView: View {
     @State private var confirmClear = false
 
     private static let dayFormat: DateFormatter = {
-        let f = DateFormatter(); f.locale = Locale(identifier: "fr_FR"); f.dateFormat = "EEEE d MMMM"
+        let f = DateFormatter(); f.locale = Locale.app; f.setLocalizedDateFormatFromTemplate("EEEEdMMMM")
         return f
     }()
 
     private func title(_ day: Date) -> String {
         let cal = Calendar.current
-        if cal.isDateInToday(day) { return "Aujourd'hui" }
-        if cal.isDateInYesterday(day) { return "Hier" }
-        return Self.dayFormat.string(from: day).capitalized(with: Locale(identifier: "fr_FR"))
+        if cal.isDateInToday(day) { return "Aujourd'hui".loc }
+        if cal.isDateInYesterday(day) { return "Hier".loc }
+        return Self.dayFormat.string(from: day).capitalized(with: Locale.app)
     }
 
     var body: some View {
@@ -439,7 +439,7 @@ struct StatsView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 28) {
                 Picker("Période", selection: $period) {
-                    ForEach(ListeningStats.Period.allCases) { Text($0.rawValue).tag($0) }
+                    ForEach(ListeningStats.Period.allCases) { Text($0.rawValue.loc).tag($0) }
                 }
                 .pickerStyle(.segmented)
 
@@ -573,7 +573,7 @@ struct ShareStatsCard: View {
         VStack(alignment: .leading, spacing: 22) {
             HStack {
                 Image(systemName: "dot.radiowaves.left.and.right")
-                Text("PLAYER · \(period.rawValue.uppercased())")
+                Text("PLAYER · \(period.rawValue.loc.uppercased())")
             }
             .font(.system(size: 12, weight: .bold)).tracking(1.4).foregroundStyle(.white.opacity(0.75))
             VStack(alignment: .leading, spacing: 0) {
@@ -594,7 +594,7 @@ struct ShareStatsCard: View {
 
     private func column(_ title: String, _ names: [String]) -> some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text(title.uppercased()).font(.system(size: 11, weight: .bold)).tracking(1.2).foregroundStyle(.white.opacity(0.7))
+            Text(title.loc.uppercased()).font(.system(size: 11, weight: .bold)).tracking(1.2).foregroundStyle(.white.opacity(0.7))
             ForEach(Array(names.enumerated()), id: \.offset) { i, n in
                 Text("\(i + 1). \(n)").font(.system(size: 20, weight: .bold)).lineLimit(1)
             }

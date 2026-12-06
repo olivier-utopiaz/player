@@ -34,7 +34,7 @@ enum Paths {
     }
 
     /// La playlist utilisée : celle choisie, sinon radios.xspf, sinon la playlist XSPF déjà présente
-    /// dans Musique › Radios. Au tout premier lancement, aucune : la liste démarre vide.
+    /// dans Musique › Radios. Au tout premier lancement, radios.xspf reçoit la sélection par défaut.
     static var playlist: URL {
         let d = UserDefaults.standard
         if let p = d.string(forKey: "playlist-path") { return URL(fileURLWithPath: p) }

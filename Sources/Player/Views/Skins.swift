@@ -16,23 +16,23 @@ enum PlayerSkin: String, CaseIterable, Identifiable {
 
     var name: String {
         switch self {
-        case .standard: return "Player"
-        case .retro: return "Rétro 2000"
-        case .hifi: return "Hi‑fi 80"
-        case .cassette: return "Cassette"
-        case .vinyl: return "Vinyle"
-        case .neon: return "Néon"
+        case .standard: return "Player".loc
+        case .retro: return "Rétro 2000".loc
+        case .hifi: return "Hi‑fi 80".loc
+        case .cassette: return "Cassette".loc
+        case .vinyl: return "Vinyle".loc
+        case .neon: return "Néon".loc
         }
     }
 
     var tagline: String {
         switch self {
-        case .standard: return "Le style d'origine, aux couleurs de la pochette"
-        case .retro: return "Afficheur vert, spectre et liste de lecture, comme les lecteurs MP3 des années 2000"
-        case .hifi: return "Façade alu, vumètres à aiguille et afficheur bleu"
-        case .cassette: return "Une cassette dont les bobines tournent pendant l'écoute"
-        case .vinyl: return "Une platine, un disque qui tourne et son bras de lecture"
-        case .neon: return "Sombre, rose et bleu électrique"
+        case .standard: return "Le style d'origine, aux couleurs de la pochette".loc
+        case .retro: return "Afficheur vert, spectre et liste de lecture, comme les lecteurs MP3 des années 2000".loc
+        case .hifi: return "Façade alu, vumètres à aiguille et afficheur bleu".loc
+        case .cassette: return "Une cassette dont les bobines tournent pendant l'écoute".loc
+        case .vinyl: return "Une platine, un disque qui tourne et son bras de lecture".loc
+        case .neon: return "Sombre, rose et bleu électrique".loc
         }
     }
 
@@ -920,7 +920,7 @@ struct SkinToggle: View {
             HStack(spacing: 4) {
                 Circle().fill(on ? p.lcd : p.lcd.opacity(0.15)).frame(width: 5, height: 5)
                     .shadow(color: on ? p.lcd : .clear, radius: 3)
-                Text(title).font(.system(size: 9, weight: .heavy, design: .monospaced))
+                Text(title.loc).font(.system(size: 9, weight: .heavy, design: .monospaced))
             }
         }
         .buttonStyle(SkinButtonStyle(skin: skin, size: 18))
@@ -1221,7 +1221,7 @@ struct RetroMainPanel: View {
     }
 
     private var marqueeText: String {
-        guard engine.current != nil else { return "*** PLAYER *** Choisis une radio, un album ou un podcast ***" }
+        guard engine.current != nil else { return "*** PLAYER *** Choisis une radio, un album ou un podcast ***".loc }
         let number = engine.queue.count > 1 ? "\(engine.queueIndex + 1). " : ""
         return number + NowLines.primary(engine) + " — " + NowLines.secondary(engine)
     }

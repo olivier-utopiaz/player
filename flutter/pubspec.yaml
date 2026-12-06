@@ -1,7 +1,7 @@
 name: player
 description: "Player : radios, albums et podcasts, pour Android, Windows et Linux."
 publish_to: 'none'
-version: 0.3.2+5
+version: 0.3.3+6
 
 environment:
   sdk: ">=3.4.0 <4.0.0"
@@ -11,12 +11,17 @@ dependencies:
     sdk: flutter
   flutter_localizations:
     sdk: flutter
+  # Traduction (gen-l10n) : même version que celle imposée par flutter_localizations.
+  intl: 0.20.3
   just_audio: ^0.10.0
   just_audio_background: ^0.0.1-beta.15
   just_audio_windows: any
-  # Linux : lecture par mpv (media_kit), branchée sur just_audio.
-  just_audio_media_kit: any
+  # Linux : lecture par mpv (media_kit), branchée sur just_audio par lib/mpv_audio.dart
+  # (repris de just_audio_media_kit pour pouvoir y brancher l'égaliseur).
+  just_audio_platform_interface: ^4.6.0
+  media_kit: ^1.2.6
   media_kit_libs_linux: any
+  crypto: ^3.0.0
   http: ^1.2.0
   xml: ^6.5.0
   path_provider: ^2.1.0
@@ -36,6 +41,13 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  # Sélection de radios et de podcasts copiée au tout premier lancement : copie de Resources/Defaults
+  # (commune avec Player Mac et iPhone). Après une modification là-bas, recopier les deux fichiers ici.
+  assets:
+    - assets/defaults/radios.xspf
+    - assets/defaults/podcasts.opml
+  # Textes de l'interface : lib/l10n/app_fr.arb (modèle) et app_en.arb, voir l10n.yaml.
+  generate: true
 
 flutter_launcher_icons:
   android: true
@@ -54,7 +66,7 @@ msix_config:
   publisher_display_name: Olivier
   identity_name: Utopiaz.Player
   publisher: CN=Utopiaz
-  msix_version: 0.3.2.0
+  msix_version: 0.3.3.0
   logo_path: assets/icon.png
   capabilities: internetClient, musicLibrary
   languages: fr-fr, en-us

@@ -185,9 +185,9 @@ enum NextcloudError: LocalizedError {
     case address, notNextcloud, timeout
     var errorDescription: String? {
         switch self {
-        case .address: return "Cette adresse ne semble pas valide."
-        case .notNextcloud: return "Aucun serveur Nextcloud ne répond à cette adresse. Vérifie‑la (par exemple cloud.exemple.fr)."
-        case .timeout: return "La connexion n'a pas été validée à temps. Recommence."
+        case .address: return "Cette adresse ne semble pas valide.".loc
+        case .notNextcloud: return "Aucun serveur Nextcloud ne répond à cette adresse. Vérifie‑la (par exemple cloud.exemple.fr).".loc
+        case .timeout: return "La connexion n'a pas été validée à temps. Recommence.".loc
         }
     }
 }
