@@ -213,7 +213,7 @@ jobs:
             if ! kill -0 $APP 2>/dev/null; then echo "::error::Player s'est arrêté au lancement ($L)"; cat captures/journal-$L.txt; exit 1; fi
             capture radios
             clic 43 195 10; capture podcasts
-            clic 43 135 3; clic 400 152 8; clic 1140 760 6; capture now-playing
+            clic 43 135 3; clic 400 536 12; capture mini-lecteur; clic 1140 760 6; capture now-playing
             kill -0 $APP 2>/dev/null || { echo "::error::Player s'est arrêté pendant l'essai ($L)"; cat captures/journal-$L.txt; exit 1; }
             kill $APP || true; kill $XVFB || true; sleep 2
           done
