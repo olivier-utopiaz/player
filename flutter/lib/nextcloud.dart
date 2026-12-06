@@ -6,7 +6,6 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
-import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
 import 'package:xml/xml.dart';
 
@@ -14,6 +13,7 @@ import 'folders.dart';
 import 'l10n/l10n.dart';
 import 'stores.dart';
 import 'ui.dart';
+import 'vault.dart';
 
 class NextcloudAccount {
   NextcloudAccount(this.server, this.login, this.userId);
@@ -35,7 +35,6 @@ class NextcloudAccount {
 final nextcloud = Nextcloud();
 
 class Nextcloud {
-  final _vault = const FlutterSecureStorage();
   List<NextcloudAccount> accounts = [];
   final Map<String, String> _passwords = {};
 
@@ -45,7 +44,7 @@ class Nextcloud {
           .map((e) => NextcloudAccount.fromJson(Map<String, dynamic>.from(e as Map)))
           .toList();
       for (final a in accounts) {
-        final p = await _vault.read(key: 'nextcloud-${a.id}');
+        final p = await vault.read('nextcloud-${a.id}');
         if (p != null) _passwords[a.id] = p;
       }
     } catch (_) {}
@@ -55,14 +54,14 @@ class Nextcloud {
     accounts.removeWhere((x) => x.id == a.id);
     accounts.add(a);
     _passwords[a.id] = password;
-    await _vault.write(key: 'nextcloud-${a.id}', value: password);
+    await vault.write('nextcloud-${a.id}', password);
     await prefs.setString('nextcloud-accounts', jsonEncode(accounts.map((x) => x.toJson()).toList()));
   }
 
   Future<void> forget(String accountId) async {
     accounts.removeWhere((x) => x.id == accountId);
     _passwords.remove(accountId);
-    await _vault.delete(key: 'nextcloud-$accountId');
+    await vault.delete('nextcloud-$accountId');
     await prefs.setString('nextcloud-accounts', jsonEncode(accounts.map((x) => x.toJson()).toList()));
   }
 
