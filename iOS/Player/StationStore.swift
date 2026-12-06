@@ -2,7 +2,7 @@ import Foundation
 import SwiftUI
 
 /// Les radios de l'utilisateur, enregistrées dans Fichiers › Sur mon iPhone › Player › radios.xspf.
-/// Au premier lancement, la liste est vide : chacun compose la sienne.
+/// Au premier lancement, elle contient la sélection par défaut (Resources/Defaults), que chacun modifie à son goût.
 @MainActor
 final class StationStore: ObservableObject {
     static let shared = StationStore()
@@ -38,6 +38,8 @@ final class StationStore: ObservableObject {
 
     func load() {
         didLoad = true
+        // Tout premier lancement : la sélection de radios et de podcasts par défaut est copiée.
+        DefaultSelection.installIfNeeded()
         guard let data = try? Data(contentsOf: Self.file) else { stations = []; return }
         let parsed = XSPFParser.parse(data)
         var seen = Set<String>()

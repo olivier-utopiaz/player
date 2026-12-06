@@ -1,0 +1,1008 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<playlist xmlns="http://xspf.org/ns/0/" xmlns:vlc="http://www.videolan.org/vlc/playlist/ns/0/" version="1">
+  <title>Radios de Player</title>
+  <trackList>
+    <track>
+      <location>https://icecast.radiofrance.fr/franceinfo-hifi.aac?id=radiofrance</location>
+      <title>France Info</title>
+      <image>https://charte.radiofrance.fr/images/franceinfo/franceinfo_avatar.png</image>
+      <annotation>Actualité</annotation>
+      <extension application="http://www.videolan.org/vlc/playlist/0"><vlc:id>0</vlc:id></extension>
+    </track>
+    <track>
+      <location>http://live02.rfi.fr/rfimonde-96k.mp3</location>
+      <title>RFI Monde</title>
+      <image>https://www.rfi.fr/android-chrome-192x192.png</image>
+      <annotation>Actualité</annotation>
+      <extension application="http://www.videolan.org/vlc/playlist/0"><vlc:id>1</vlc:id></extension>
+    </track>
+    <track>
+      <location>https://stream.live.vc.bbcmedia.co.uk/bbc_world_service</location>
+      <title>BBC World Service</title>
+      <annotation>Actualité</annotation>
+      <extension application="http://www.videolan.org/vlc/playlist/0"><vlc:id>2</vlc:id></extension>
+    </track>
+    <track>
+      <location>https://npr-ice.streamguys1.com/live.mp3</location>
+      <title>NPR News 24h</title>
+      <annotation>Actualité</annotation>
+      <extension application="http://www.videolan.org/vlc/playlist/0"><vlc:id>3</vlc:id></extension>
+    </track>
+    <track>
+      <location>https://rcavliveaudio.akamaized.net/hls/live/2006635/P-2QMTL0_MTL/master.m3u8</location>
+      <title>ICI Première (Radio-Canada)</title>
+      <annotation>Actualité</annotation>
+      <extension application="http://www.videolan.org/vlc/playlist/0"><vlc:id>4</vlc:id></extension>
+    </track>
+    <track>
+      <location>https://icecast.radiofrance.fr/franceinter-hifi.aac?id=radiofrance</location>
+      <title>France Inter</title>
+      <image>https://upload.wikimedia.org/wikipedia/commons/a/a0/France_Inter_logo_2021.svg</image>
+      <annotation>Culture &amp; musique (Radio France)</annotation>
+      <extension application="http://www.videolan.org/vlc/playlist/0"><vlc:id>5</vlc:id></extension>
+    </track>
+    <track>
+      <location>https://icecast.radiofrance.fr/franceculture-hifi.aac?id=radiofrance</location>
+      <title>France Culture</title>
+      <image>https://charte.radiofrance.fr/images/franceculture/france-culture-avatar.png</image>
+      <annotation>Culture &amp; musique (Radio France)</annotation>
+      <extension application="http://www.videolan.org/vlc/playlist/0"><vlc:id>6</vlc:id></extension>
+    </track>
+    <track>
+      <location>https://icecast.radiofrance.fr/francemusique-hifi.aac?id=radiofrance</location>
+      <title>France Musique</title>
+      <image>https://upload.wikimedia.org/wikipedia/commons/6/6c/France_Musique_logo_2021.svg</image>
+      <annotation>Culture &amp; musique (Radio France)</annotation>
+      <extension application="http://www.videolan.org/vlc/playlist/0"><vlc:id>7</vlc:id></extension>
+    </track>
+    <track>
+      <location>https://icecast.radiofrance.fr/francemusiquelajazz-hifi.aac?id=radiofrance</location>
+      <title>France Musique - La Jazz</title>
+      <image>https://is1-ssl.mzstatic.com/image/thumb/Podcasts115/v4/52/98/63/52986395-b451-c974-4781-a1aad9bf09c5/mza_2035646446873974817.jpg/1000x1000bb.jpg</image>
+      <annotation>Culture &amp; musique (Radio France)</annotation>
+      <extension application="http://www.videolan.org/vlc/playlist/0"><vlc:id>8</vlc:id></extension>
+    </track>
+    <track>
+      <location>https://icecast.radiofrance.fr/francemusiqueeasyclassique-hifi.aac?id=radiofrance</location>
+      <title>France Musique - Classique Easy</title>
+      <image>https://is1-ssl.mzstatic.com/image/thumb/Podcasts221/v4/23/ec/77/23ec771c-dd56-7992-6aa5-607fd992a945/mza_11232901282543345641.jpg/1000x1000bb.jpg</image>
+      <annotation>Culture &amp; musique (Radio France)</annotation>
+      <extension application="http://www.videolan.org/vlc/playlist/0"><vlc:id>9</vlc:id></extension>
+    </track>
+    <track>
+      <location>https://icecast.radiofrance.fr/francemusiquebaroque-hifi.aac?id=radiofrance</location>
+      <title>France Musique - Baroque</title>
+      <image>https://charte.radiofrance.fr/images/francemusique/france-musique-avatar.png</image>
+      <annotation>Culture &amp; musique (Radio France)</annotation>
+      <extension application="http://www.videolan.org/vlc/playlist/0"><vlc:id>10</vlc:id></extension>
+    </track>
+    <track>
+      <location>https://icecast.radiofrance.fr/francemusiqueopera-hifi.aac?id=radiofrance</location>
+      <title>France Musique - Opéra</title>
+      <image>https://charte.radiofrance.fr/images/francemusique/france-musique-avatar.png</image>
+      <annotation>Culture &amp; musique (Radio France)</annotation>
+      <extension application="http://www.videolan.org/vlc/playlist/0"><vlc:id>11</vlc:id></extension>
+    </track>
+    <track>
+      <location>https://icecast.radiofrance.fr/francemusiqueocoramonde-hifi.aac?id=radiofrance</location>
+      <title>France Musique - Ocora Musiques du monde</title>
+      <image>https://charte.radiofrance.fr/images/francemusique/france-musique-avatar.png</image>
+      <annotation>Culture &amp; musique (Radio France)</annotation>
+      <extension application="http://www.videolan.org/vlc/playlist/0"><vlc:id>12</vlc:id></extension>
+    </track>
+    <track>
+      <location>https://icecast.radiofrance.fr/francemusiqueconcertsradiofrance-hifi.aac?id=radiofrance</location>
+      <title>France Musique - Concerts Radio France</title>
+      <image>https://charte.radiofrance.fr/images/francemusique/france-musique-avatar.png</image>
+      <annotation>Culture &amp; musique (Radio France)</annotation>
+      <extension application="http://www.videolan.org/vlc/playlist/0"><vlc:id>13</vlc:id></extension>
+    </track>
+    <track>
+      <location>http://radionova.ice.infomaniak.ch/radionova-256.aac</location>
+      <title>Radio Nova</title>
+      <image>https://www.nova.fr/wp-content/thumbnails/uploads/sites/2/2024/08/cropped-favicon-4-t-384x384.png</image>
+      <annotation>Dans l&#39;esprit FIP (hors Radio France)</annotation>
+      <extension application="http://www.videolan.org/vlc/playlist/0"><vlc:id>14</vlc:id></extension>
+    </track>
+    <track>
+      <location>https://tsfjazz.ice.infomaniak.ch/tsfjazz-high.mp3</location>
+      <title>TSF Jazz</title>
+      <image>https://www.tsfjazz.com/themes/custom/tsfjazz/images/tsfjazz-l-256.png</image>
+      <annotation>Dans l&#39;esprit FIP (hors Radio France)</annotation>
+      <extension application="http://www.videolan.org/vlc/playlist/0"><vlc:id>15</vlc:id></extension>
+    </track>
+    <track>
+      <location>https://radiomeuh.ice.infomaniak.ch/radiomeuh-128.mp3</location>
+      <title>Radio Meuh</title>
+      <image>https://www.radiomeuh.com/android-icon-192x192.png</image>
+      <annotation>Dans l&#39;esprit FIP (hors Radio France)</annotation>
+      <extension application="http://www.videolan.org/vlc/playlist/0"><vlc:id>16</vlc:id></extension>
+    </track>
+    <track>
+      <location>http://stream.srg-ssr.ch/m/couleur3/mp3_128</location>
+      <title>Couleur 3 (RTS)</title>
+      <image>https://thumb.wikimedia.org/wikipedia/commons/thumb/3/31/RTS_Couleur_3_2024.svg/langfr-250px-RTS_Couleur_3_2024.svg.png</image>
+      <annotation>Dans l&#39;esprit FIP (hors Radio France)</annotation>
+      <extension application="http://www.videolan.org/vlc/playlist/0"><vlc:id>17</vlc:id></extension>
+    </track>
+    <track>
+      <location>https://kexp-mp3-128.streamguys1.com/kexp128.mp3</location>
+      <title>KEXP Seattle</title>
+      <image>https://www.kexp.org/static/assets/img/apple-touch-icon.png</image>
+      <annotation>Dans l&#39;esprit FIP (hors Radio France)</annotation>
+      <extension application="http://www.videolan.org/vlc/playlist/0"><vlc:id>18</vlc:id></extension>
+    </track>
+    <track>
+      <location>https://ice2.somafm.com/groovesalad-128-mp3</location>
+      <title>SomaFM Groove Salad</title>
+      <image>https://somafm.com/img3/groovesalad-400.jpg</image>
+      <annotation>Dans l&#39;esprit FIP (hors Radio France)</annotation>
+      <extension application="http://www.videolan.org/vlc/playlist/0"><vlc:id>19</vlc:id></extension>
+    </track>
+    <track>
+      <location>https://ice2.somafm.com/secretagent-128-mp3</location>
+      <title>SomaFM Secret Agent</title>
+      <image>https://somafm.com/img3/secretagent-400.jpg</image>
+      <annotation>Dans l&#39;esprit FIP (hors Radio France)</annotation>
+      <extension application="http://www.videolan.org/vlc/playlist/0"><vlc:id>20</vlc:id></extension>
+    </track>
+    <track>
+      <location>https://icecast.radiofrance.fr/mouv-hifi.aac?id=radiofrance</location>
+      <title>Mouv&#39;</title>
+      <image>https://charte.radiofrance.fr/images/mouv/mouv-avatar.png</image>
+      <annotation>Hip-hop FR</annotation>
+      <extension application="http://www.videolan.org/vlc/playlist/0"><vlc:id>21</vlc:id></extension>
+    </track>
+    <track>
+      <location>http://icecast.skyrock.net/s/natio_mp3_128k</location>
+      <title>Skyrock (MP3 128k)</title>
+      <image>https://upload.wikimedia.org/wikipedia/fr/thumb/a/a4/Logo_Skyrock_FM_%281997%29.svg/500px-Logo_Skyrock_FM_%281997%29.svg.png</image>
+      <annotation>Hip-hop FR</annotation>
+      <extension application="http://www.videolan.org/vlc/playlist/0"><vlc:id>22</vlc:id></extension>
+    </track>
+    <track>
+      <location>http://icecast.skyrock.net/s/klassiks_aac_128k</location>
+      <title>Skyrock Klassiks (AAC 128k)</title>
+      <image>https://skyrock.fm/uploads2020/image/resize-crop/radioemissions/radio_emissions-58.MDI0ZGU3YWQ5MjUxZjgxM2YxN2I1N2NmODg3YWI1YzVhYjc4NmJjYjM3YWM0ZjllNTkwYTNmNmE5OTEzNGNhMQ.jpg</image>
+      <annotation>Hip-hop FR</annotation>
+      <extension application="http://www.videolan.org/vlc/playlist/0"><vlc:id>23</vlc:id></extension>
+    </track>
+    <track>
+      <location>http://generationfm.ice.infomaniak.ch/generationfm-high.mp3</location>
+      <title>Générations 88.2 (MP3 128k)</title>
+      <image>http://generations.fr/media/radio/thumb/90x90_rnb.png</image>
+      <annotation>Hip-hop FR</annotation>
+      <extension application="http://www.videolan.org/vlc/playlist/0"><vlc:id>24</vlc:id></extension>
+    </track>
+    <track>
+      <location>https://icecast.radiofrance.fr/fip-hifi.aac?id=radiofrance</location>
+      <title>FIP</title>
+      <image>https://upload.wikimedia.org/wikipedia/commons/thumb/1/16/FIP_logo_2021.svg/960px-FIP_logo_2021.svg.png</image>
+      <annotation>FIP et ses webradios</annotation>
+      <extension application="http://www.videolan.org/vlc/playlist/0"><vlc:id>25</vlc:id></extension>
+    </track>
+    <track>
+      <location>https://icecast.radiofrance.fr/fipgroove-hifi.aac?id=radiofrance</location>
+      <title>FIP Groove</title>
+      <image>https://www.radiofrance.fr/pikapi/images/95cf76c3-26bc-404e-be1c-b81666188c3f/2048</image>
+      <annotation>FIP et ses webradios</annotation>
+      <extension application="http://www.videolan.org/vlc/playlist/0"><vlc:id>26</vlc:id></extension>
+    </track>
+    <track>
+      <location>https://icecast.radiofrance.fr/fipreggae-hifi.aac?id=radiofrance</location>
+      <title>FIP Reggae</title>
+      <image>https://www.radiofrance.fr/pikapi/images/a242c7c5-bf1e-468b-9cb9-2154550f8be7/2048</image>
+      <annotation>FIP et ses webradios</annotation>
+      <extension application="http://www.videolan.org/vlc/playlist/0"><vlc:id>27</vlc:id></extension>
+    </track>
+    <track>
+      <location>https://icecast.radiofrance.fr/fipjazz-hifi.aac?id=radiofrance</location>
+      <title>FIP Jazz</title>
+      <image>https://www.radiofrance.fr/pikapi/images/2de59c50-9912-401e-9d1f-95a2f0b66567/2048</image>
+      <annotation>FIP et ses webradios</annotation>
+      <extension application="http://www.videolan.org/vlc/playlist/0"><vlc:id>28</vlc:id></extension>
+    </track>
+    <track>
+      <location>https://icecast.radiofrance.fr/fiprock-hifi.aac?id=radiofrance</location>
+      <title>FIP Rock</title>
+      <image>https://cdn.radiofrance.fr/s3/cruiser-production/2019/06/f5b944ca-9a21-4970-8eed-e711dac8ac15/200x200_fip-rock_ok.jpg</image>
+      <annotation>FIP et ses webradios</annotation>
+      <extension application="http://www.videolan.org/vlc/playlist/0"><vlc:id>29</vlc:id></extension>
+    </track>
+    <track>
+      <location>https://icecast.radiofrance.fr/fipelectro-hifi.aac?id=radiofrance</location>
+      <title>FIP Electro</title>
+      <image>https://www.radiofrance.fr/pikapi/images/bf85964f-395a-4e6a-beb4-6cc0590d20bb/2048</image>
+      <annotation>FIP et ses webradios</annotation>
+      <extension application="http://www.videolan.org/vlc/playlist/0"><vlc:id>30</vlc:id></extension>
+    </track>
+    <track>
+      <location>https://icecast.radiofrance.fr/fipworld-hifi.aac?id=radiofrance</location>
+      <title>FIP Monde</title>
+      <image>https://dbs.radioline.fr/pictures/radio_b0c95a4a3c3740d4adf20c91081082b0/logo600.jpg</image>
+      <annotation>FIP et ses webradios</annotation>
+      <extension application="http://www.videolan.org/vlc/playlist/0"><vlc:id>31</vlc:id></extension>
+    </track>
+    <track>
+      <location>https://icecast.radiofrance.fr/fippop-hifi.aac?id=radiofrance</location>
+      <title>FIP Pop</title>
+      <image>https://cdn.radiofrance.fr/s3/cruiser-production/2020/06/14f16d25-960c-4cf4-8e39-682268b1a0c1/200x200_fip-pop_ok.jpg</image>
+      <annotation>FIP et ses webradios</annotation>
+      <extension application="http://www.videolan.org/vlc/playlist/0"><vlc:id>32</vlc:id></extension>
+    </track>
+    <track>
+      <location>https://icecast.radiofrance.fr/fipnouveautes-hifi.aac?id=radiofrance</location>
+      <title>FIP Nouveautés</title>
+      <image>https://cdn-images.dzcdn.net/images/misc/d71406a51e630538c6fa9e9cc9e6a53c/1900x1900-000000-80-0-0.jpg</image>
+      <annotation>FIP et ses webradios</annotation>
+      <extension application="http://www.videolan.org/vlc/playlist/0"><vlc:id>33</vlc:id></extension>
+    </track>
+    <track>
+      <location>https://icecast.radiofrance.fr/fipmetal-hifi.aac?id=radiofrance</location>
+      <title>FIP Metal</title>
+      <image>https://www.radiofrance.fr/s3/cruiser-production/2022/07/160994f8-296b-4cd8-97a0-34c9111cdd9d/400x400_fip-metal-20222x_2.webp</image>
+      <annotation>FIP et ses webradios</annotation>
+      <extension application="http://www.videolan.org/vlc/playlist/0"><vlc:id>34</vlc:id></extension>
+    </track>
+    <track>
+      <location>https://icecast.radiofrance.fr/fipsacrefrancais-hifi.aac?id=radiofrance</location>
+      <title>FIP Sacré français !</title>
+      <image>https://www.radiofrance.fr/pikapi/images/1641a25c-e8c8-49f8-b5e1-cffd8b722231/2048</image>
+      <annotation>FIP et ses webradios</annotation>
+      <extension application="http://www.videolan.org/vlc/playlist/0"><vlc:id>35</vlc:id></extension>
+    </track>
+    <track>
+      <location>http://icecast.radiofrance.fr/fiphiphop-hifi.aac</location>
+      <title>FIP Hip Hop</title>
+      <image>https://www.radiofrance.fr/pikapi/images/5c52d959-7ea2-4c9e-b298-5aab893a9b86/2048</image>
+      <annotation>FIP et ses webradios</annotation>
+      <extension application="http://www.videolan.org/vlc/playlist/0"><vlc:id>36</vlc:id></extension>
+    </track>
+    <track>
+      <location>http://15123.live.streamtheworld.com:3690/WQHTFMAAC_SC</location>
+      <title>Hot 97</title>
+      <image>https://www.hot97.com/wp-content/uploads/sites/2/2024/03/cropped-hot97-site-icon.png?w=180</image>
+      <annotation>États-Unis · New York · Hip-hop</annotation>
+      <extension application="http://www.videolan.org/vlc/playlist/0"><vlc:id>37</vlc:id></extension>
+    </track>
+    <track>
+      <location>https://stream.revma.ihrhls.com/zc1481</location>
+      <title>Power 105.1</title>
+      <image>https://i.iheart.com/v3/re/assets.brands/595542fc52e033394f67a9eb?ops=new(),flood(%22white%22),swap(),merge(%22over%22),gravity(%22center%22),contain(167,167),quality(80),format(%22png%22)</image>
+      <annotation>États-Unis · New York · Hip-hop</annotation>
+      <extension application="http://www.videolan.org/vlc/playlist/0"><vlc:id>38</vlc:id></extension>
+    </track>
+    <track>
+      <location>http://wfuv-onair.streamguys.org/onair-hi</location>
+      <title>WFUV 90.7</title>
+      <annotation>États-Unis · New York · Rock et pop alternatifs</annotation>
+      <extension application="http://www.videolan.org/vlc/playlist/0"><vlc:id>39</vlc:id></extension>
+    </track>
+    <track>
+      <location>http://stream.wqxr.org/wqxr</location>
+      <title>WQXR 105.9</title>
+      <image>https://media.wnyc.org/i/300/300/c/80/1/wnyc_square_logo.png</image>
+      <annotation>États-Unis · New York · Classique</annotation>
+      <extension application="http://www.videolan.org/vlc/playlist/0"><vlc:id>40</vlc:id></extension>
+    </track>
+    <track>
+      <location>https://ais-sa8.cdnstream1.com/3629_128.mp3</location>
+      <title>WBGO 88.3</title>
+      <annotation>États-Unis · New York · Jazz</annotation>
+      <extension application="http://www.videolan.org/vlc/playlist/0"><vlc:id>41</vlc:id></extension>
+    </track>
+    <track>
+      <location>https://stream.revma.ihrhls.com/zc181</location>
+      <title>Real 92.3</title>
+      <image>https://i.iheart.com/v3/re/assets.brands/690a87d36eecce6af2355238?ops=new(),flood(%22white%22),swap(),merge(%22over%22),gravity(%22center%22),contain(167,167),quality(80),format(%22png%22)</image>
+      <annotation>États-Unis · Los Angeles · Hip-hop</annotation>
+      <extension application="http://www.videolan.org/vlc/playlist/0"><vlc:id>42</vlc:id></extension>
+    </track>
+    <track>
+      <location>http://stream.abacast.net/playlist/kjlh-kjlhfmaac-ibc2.m3u</location>
+      <title>KJLH Radio Free 102.3</title>
+      <image>https://static-media.streema.com/media/object-images/586218f90746e5d1a0a2215b9d0b2614.png</image>
+      <annotation>États-Unis · Los Angeles · Soul</annotation>
+      <extension application="http://www.videolan.org/vlc/playlist/0"><vlc:id>43</vlc:id></extension>
+    </track>
+    <track>
+      <location>https://streams.kcrw.com/e24_mp3</location>
+      <title>KCRW Eclectic 24</title>
+      <image>https://www.kcrw.com/music/shows/eclectic24/@@images/square_image/listing-square</image>
+      <annotation>États-Unis · Los Angeles · Rock et pop alternatifs</annotation>
+      <extension application="http://www.videolan.org/vlc/playlist/0"><vlc:id>44</vlc:id></extension>
+    </track>
+    <track>
+      <location>http://live.amperwave.net/direct/audacy-kroqfmaac-imc</location>
+      <title>KROQ 106.7</title>
+      <image>https://pbs.twimg.com/profile_images/1512574390189236225/qg9itx7O_400x400.jpg</image>
+      <annotation>États-Unis · Los Angeles · Rock et pop alternatifs</annotation>
+      <extension application="http://www.videolan.org/vlc/playlist/0"><vlc:id>45</vlc:id></extension>
+    </track>
+    <track>
+      <location>https://14103.live.streamtheworld.com/KUSCAAC96_SC</location>
+      <title>KUSC 91.5</title>
+      <image>https://upload.wikimedia.org/wikipedia/commons/e/e2/KUSC_Logo.jpg</image>
+      <annotation>États-Unis · Los Angeles · Classique</annotation>
+      <extension application="http://www.videolan.org/vlc/playlist/0"><vlc:id>46</vlc:id></extension>
+    </track>
+    <track>
+      <location>https://dublab.out.airtime.pro/dublab_a</location>
+      <title>dublab</title>
+      <annotation>États-Unis · Los Angeles · Éclectique</annotation>
+      <extension application="http://www.videolan.org/vlc/playlist/0"><vlc:id>47</vlc:id></extension>
+    </track>
+    <track>
+      <location>https://cast6.my-control-panel.com/proxy/rhythm98/stream</location>
+      <title>Rhythm 98</title>
+      <image>https://rhythm98.miami/wp-content/uploads/2024/10/R98.png</image>
+      <annotation>États-Unis · Miami · Hip-hop</annotation>
+      <extension application="http://www.videolan.org/vlc/playlist/0"><vlc:id>48</vlc:id></extension>
+    </track>
+    <track>
+      <location>https://stream.revma.ihrhls.com/zc557</location>
+      <title>Big 105.9</title>
+      <image>https://i.iheart.com/v3/re/assets.brands/63d7c12a09346a332020b492?ops=new(),flood(%22white%22),swap(),merge(%22over%22),gravity(%22center%22),contain(167,167),quality(80),format(%22png%22)</image>
+      <annotation>États-Unis · Miami · Rock</annotation>
+      <extension application="http://www.videolan.org/vlc/playlist/0"><vlc:id>49</vlc:id></extension>
+    </track>
+    <track>
+      <location>https://wlrn.streamguys1.com/wlrn-classical-web-icy</location>
+      <title>WLRN Classical</title>
+      <image>https://npr.brightspotcdn.com/dims4/default/f3a02e7/2147483647/strip/true/crop/600x467+0+0/resize/308x240!/format/webp/quality/90/?url=http%3A%2F%2Fnpr-brightspot.s3.amazonaws.com%2F6a%2Fdf%2Fd2313bd840e991cb307384d1dba7%2Fwlrn-logo-white-pbs-npr.png</image>
+      <annotation>États-Unis · Miami · Classique</annotation>
+      <extension application="http://www.videolan.org/vlc/playlist/0"><vlc:id>50</vlc:id></extension>
+    </track>
+    <track>
+      <location>http://streams.bigfm.de/bigfm-deutschrap-128-aac</location>
+      <title>bigFM Deutschrap</title>
+      <image>https://file.atsw.de/production/static/1795181868421/icons/icon_512.cWprpqopSeo.png</image>
+      <annotation>Allemagne · Hip-hop</annotation>
+      <extension application="http://www.videolan.org/vlc/playlist/0"><vlc:id>51</vlc:id></extension>
+    </track>
+    <track>
+      <location>http://wdr-1live-hiphop.icecast.wdr.de/wdr/1live/hiphop/mp3/128/stream.mp3</location>
+      <title>1LIVE HipHop (WDR)</title>
+      <image>https://www1.wdr.de/radio/1live/resources-v5.183.1/img/favicon/apple-touch-icon.png</image>
+      <annotation>Allemagne · Hip-hop</annotation>
+      <extension application="http://www.videolan.org/vlc/playlist/0"><vlc:id>52</vlc:id></extension>
+    </track>
+    <track>
+      <location>http://streams.80s80s.de/soul/mp3-192/streams.80s80s.de/</location>
+      <title>80s80s Funk &amp; Soul</title>
+      <image>https://upload.80s80s.de/production/static/1795181626310/icons/icon_512.ewwAEi8A30w.png</image>
+      <annotation>Allemagne · Soul</annotation>
+      <extension application="http://www.videolan.org/vlc/playlist/0"><vlc:id>53</vlc:id></extension>
+    </track>
+    <track>
+      <location>http://mp3channels.webradio.rockantenne.de/classic-perlen</location>
+      <title>Rock Antenne Classic Perlen</title>
+      <image>http://www.rockantenne.de/logos/station-rock-antenne/apple-touch-icon.png</image>
+      <annotation>Allemagne · Rock</annotation>
+      <extension application="http://www.videolan.org/vlc/playlist/0"><vlc:id>54</vlc:id></extension>
+    </track>
+    <track>
+      <location>http://streams.radiobob.de/bob-classicrock/mp3-192/streams.radiobob.de/</location>
+      <title>Radio Bob! Classic Rock</title>
+      <image>https://upload.radiobob.de/production/static/1795182201037/icons/icon_512.8WpccMNcjjc.png</image>
+      <annotation>Allemagne · Rock</annotation>
+      <extension application="http://www.videolan.org/vlc/playlist/0"><vlc:id>55</vlc:id></extension>
+    </track>
+    <track>
+      <location>http://streams.fluxfm.de/live/mp3-320/audio/</location>
+      <title>FluxFM</title>
+      <image>https://www.fluxfm.de/assets/favicons/apple-icon-120x120.png</image>
+      <annotation>Allemagne · Rock et pop alternatifs</annotation>
+      <extension application="http://www.videolan.org/vlc/playlist/0"><vlc:id>56</vlc:id></extension>
+    </track>
+    <track>
+      <location>http://streams.radiobob.de/bob-alternative/mp3-192/streams.radiobob.de/</location>
+      <title>Radio Bob! Alternative</title>
+      <image>https://upload.radiobob.de/production/static/1795182201037/icons/icon_512.8WpccMNcjjc.png</image>
+      <annotation>Allemagne · Rock et pop alternatifs</annotation>
+      <extension application="http://www.videolan.org/vlc/playlist/0"><vlc:id>57</vlc:id></extension>
+    </track>
+    <track>
+      <location>http://dispatcher.rndfnk.com/rbb/fritz/live/mp3/mid</location>
+      <title>Fritz (rbb)</title>
+      <image>http://www.fritz.de/content/dam/rbb/rbb/logos/touch/fritz-128.png</image>
+      <annotation>Allemagne · Rock et pop alternatifs</annotation>
+      <extension application="http://www.videolan.org/vlc/playlist/0"><vlc:id>58</vlc:id></extension>
+    </track>
+    <track>
+      <location>https://www.radioeins.de/live.pls</location>
+      <title>radioeins (rbb)</title>
+      <image>https://www.radioeins.de/content/dam/rbb/rbb/logos/touch/rad-128.png</image>
+      <annotation>Allemagne · Rock et pop alternatifs</annotation>
+      <extension application="http://www.videolan.org/vlc/playlist/0"><vlc:id>59</vlc:id></extension>
+    </track>
+    <track>
+      <location>https://dispatcher.rndfnk.com/br/brklassik/live/mp3/high</location>
+      <title>BR-Klassik</title>
+      <image>https://api.ardmediathek.de/image-service/images/urn:ard:image:476e47d76c4bbf78?w=512</image>
+      <annotation>Allemagne · Classique</annotation>
+      <extension application="http://www.videolan.org/vlc/playlist/0"><vlc:id>60</vlc:id></extension>
+    </track>
+    <track>
+      <location>https://live.streams.klassikradio.de/klassikradio-deutschland/stream/mp3</location>
+      <title>Klassik Radio</title>
+      <image>https://klassikradio.de/img/ms-mediumtile.png</image>
+      <annotation>Allemagne · Classique</annotation>
+      <extension application="http://www.videolan.org/vlc/playlist/0"><vlc:id>61</vlc:id></extension>
+    </track>
+    <track>
+      <location>https://streams.fluxfm.de/Chillhop/mp3-320/streams.fluxfm.de/</location>
+      <title>FluxFM Chillhop</title>
+      <annotation>Allemagne · Lo-fi</annotation>
+      <extension application="http://www.videolan.org/vlc/playlist/0"><vlc:id>62</vlc:id></extension>
+    </track>
+    <track>
+      <location>https://listen-msmn.sharp-stream.com/solarlow.mp3</location>
+      <title>Solar Radio</title>
+      <image>https://solarradio.com/wp-content/uploads/2020/04/proposed-solar-logo-small.jpg</image>
+      <annotation>Angleterre · Soul</annotation>
+      <extension application="http://www.videolan.org/vlc/playlist/0"><vlc:id>63</vlc:id></extension>
+    </track>
+    <track>
+      <location>https://listen-misoul.sharp-stream.com/462_mi_soul_128_mp3</location>
+      <title>Mi-Soul</title>
+      <image>https://mi-soul.com/wp-content/uploads/fbrfg/apple-touch-icon.png?v=rM3A4NxL2p</image>
+      <annotation>Angleterre · Soul</annotation>
+      <extension application="http://www.videolan.org/vlc/playlist/0"><vlc:id>64</vlc:id></extension>
+    </track>
+    <track>
+      <location>http://as-hls-ww-live.akamaized.net/pool_92079267/live/ww/bbc_1xtra/bbc_1xtra.isml/bbc_1xtra-audio%3d128000.norewind.m3u8</location>
+      <title>BBC Radio 1Xtra</title>
+      <image>https://cdn-radiotime-logos.tunein.com/s20277q.png</image>
+      <annotation>Angleterre · Hip-hop</annotation>
+      <extension application="http://www.videolan.org/vlc/playlist/0"><vlc:id>65</vlc:id></extension>
+    </track>
+    <track>
+      <location>https://media-the.musicradio.com/CapitalXTRALondonMP3</location>
+      <title>Capital XTRA</title>
+      <image>https://www.capitalfm.com/assets_v4r/capital/img/favicon-196x196.png</image>
+      <annotation>Angleterre · Hip-hop</annotation>
+      <extension application="http://www.videolan.org/vlc/playlist/0"><vlc:id>66</vlc:id></extension>
+    </track>
+    <track>
+      <location>https://admin.stream.rinse.fm/proxy/rinse_uk/stream</location>
+      <title>Rinse FM</title>
+      <image>https://www.rinse.fm/favicon/apple-touch-icon.png</image>
+      <annotation>Angleterre · Hip-hop</annotation>
+      <extension application="http://www.videolan.org/vlc/playlist/0"><vlc:id>67</vlc:id></extension>
+    </track>
+    <track>
+      <location>https://stream-mz.hellorayo.co.uk/planetrock.aac?direct=true</location>
+      <title>Planet Rock</title>
+      <image>https://cdn-profiles.tunein.com/s2377/images/logod.png</image>
+      <annotation>Angleterre · Rock</annotation>
+      <extension application="http://www.videolan.org/vlc/playlist/0"><vlc:id>68</vlc:id></extension>
+    </track>
+    <track>
+      <location>https://stream-al.hellorayo.co.uk/kerrang.aac?direct=true</location>
+      <title>Kerrang! Radio</title>
+      <image>https://media.bauerradio.com/image/upload/c_crop,g_custom/v1679564543/brand_manager/stations/dx4kf5ptwfycmb4fydxa.png</image>
+      <annotation>Angleterre · Rock</annotation>
+      <extension application="http://www.videolan.org/vlc/playlist/0"><vlc:id>69</vlc:id></extension>
+    </track>
+    <track>
+      <location>http://as-hls-ww-live.akamaized.net/pool_81827798/live/ww/bbc_6music/bbc_6music.isml/bbc_6music-audio%3d128000.norewind.m3u8</location>
+      <title>BBC Radio 6 Music</title>
+      <image>https://cdn-radiotime-logos.tunein.com/s44491q.png</image>
+      <annotation>Angleterre · Rock et pop alternatifs</annotation>
+      <extension application="http://www.videolan.org/vlc/playlist/0"><vlc:id>70</vlc:id></extension>
+    </track>
+    <track>
+      <location>http://media-the.musicradio.com/RadioXLondonMP3</location>
+      <title>Radio X London</title>
+      <image>http://www.radiox.co.uk/assets_v4r/xfm/img/favicon-196x196.png</image>
+      <annotation>Angleterre · Rock et pop alternatifs</annotation>
+      <extension application="http://www.videolan.org/vlc/playlist/0"><vlc:id>71</vlc:id></extension>
+    </track>
+    <track>
+      <location>http://as-hls-ww-live.akamaized.net/pool_23461179/live/ww/bbc_radio_three/bbc_radio_three.isml/bbc_radio_three-audio%3d128000.norewind.m3u8</location>
+      <title>BBC Radio 3</title>
+      <image>https://cdn-radiotime-logos.tunein.com/s24941q.png</image>
+      <annotation>Angleterre · Classique</annotation>
+      <extension application="http://www.videolan.org/vlc/playlist/0"><vlc:id>72</vlc:id></extension>
+    </track>
+    <track>
+      <location>http://media-ice.musicradio.com/ClassicFMMP3</location>
+      <title>Classic FM</title>
+      <image>https://www.classicfm.com/assets_v4r/classic/img/apple-touch-icon-114x114.png</image>
+      <annotation>Angleterre · Classique</annotation>
+      <extension application="http://www.videolan.org/vlc/playlist/0"><vlc:id>73</vlc:id></extension>
+    </track>
+    <track>
+      <location>https://stream-relay-geo.ntslive.net/stream</location>
+      <title>NTS Radio 1</title>
+      <annotation>Angleterre · Éclectique</annotation>
+      <extension application="http://www.videolan.org/vlc/playlist/0"><vlc:id>74</vlc:id></extension>
+    </track>
+    <track>
+      <location>https://worldwide-fm.radiocult.fm/stream</location>
+      <title>Worldwide FM</title>
+      <annotation>Angleterre · Éclectique</annotation>
+      <extension application="http://www.videolan.org/vlc/playlist/0"><vlc:id>75</vlc:id></extension>
+    </track>
+    <track>
+      <location>https://usa19.fastcast4u.com:7430/;</location>
+      <title>Irie FM</title>
+      <image>https://iriefm.net/wp-content/uploads/2025/09/fav-logo.png</image>
+      <annotation>Jamaïque · Reggae</annotation>
+      <extension application="http://www.videolan.org/vlc/playlist/0"><vlc:id>76</vlc:id></extension>
+    </track>
+    <track>
+      <location>http://alphaboys-live.streamguys1.com/alphaboys.mp3</location>
+      <title>Alpha Boys School Radio</title>
+      <image>https://static.wixstatic.com/media/a09246_cd77033704f5403988933c7f658ce6ad%7Emv2.png/v1/fill/w_180%2Ch_180%2Clg_1%2Cusm_0.66_1.00_0.01/a09246_cd77033704f5403988933c7f658ce6ad%7Emv2.png</image>
+      <annotation>Jamaïque · Reggae</annotation>
+      <extension application="http://www.videolan.org/vlc/playlist/0"><vlc:id>77</vlc:id></extension>
+    </track>
+    <track>
+      <location>https://listen.radioking.com/radio/459389/stream/514595</location>
+      <title>Fyah 105</title>
+      <annotation>Jamaïque · Reggae</annotation>
+      <extension application="http://www.videolan.org/vlc/playlist/0"><vlc:id>78</vlc:id></extension>
+    </track>
+    <track>
+      <location>https://stream.zeno.fm/4fazmm93yceuv</location>
+      <title>Zip FM 103</title>
+      <image>https://zipfm-prod-data-storage.nyc3.cdn.digitaloceanspaces.com/app/uploads/2024/04/10072757/favicon.png</image>
+      <annotation>Jamaïque · Ragga et dancehall</annotation>
+      <extension application="http://www.videolan.org/vlc/playlist/0"><vlc:id>79</vlc:id></extension>
+    </track>
+    <track>
+      <location>http://s7.voscast.com:7000/</location>
+      <title>PONdENDS</title>
+      <image>https://cdn-web.tunein.com/assets/img/apple-touch-icon-180.png</image>
+      <annotation>Jamaïque · Ragga et dancehall</annotation>
+      <extension application="http://www.videolan.org/vlc/playlist/0"><vlc:id>80</vlc:id></extension>
+    </track>
+    <track>
+      <location>https://stream.rcs.revma.com/v4hf7bwspwzuv</location>
+      <title>RCI Guadeloupe</title>
+      <image>https://rci.fm/sites/default/files/webradio/radioguadeloupe.png</image>
+      <annotation>Guadeloupe · Zouk</annotation>
+      <extension application="http://www.videolan.org/vlc/playlist/0"><vlc:id>81</vlc:id></extension>
+    </track>
+    <track>
+      <location>https://guadeloupe.ice.infomaniak.ch/guadeloupe-128.mp3</location>
+      <title>Guadeloupe La 1ère</title>
+      <annotation>Guadeloupe · Zouk</annotation>
+      <extension application="http://www.videolan.org/vlc/playlist/0"><vlc:id>82</vlc:id></extension>
+    </track>
+    <track>
+      <location>https://allzic28.ice.infomaniak.ch/allzic28.mp3</location>
+      <title>Allzic Radio Zouk</title>
+      <image>https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEjAeMRiwfT_G0MkzgGmbeKtGXCiK19-Xybb5ra4fGd9a4bpI_kx_RhuoZ3j9Xuwg6MTSgfrlMF6BB6YQTgLKAoKkEnuMqmmnNbqbcM-ilOKnjNiOD3khYfzD6krS-AfKoC2mKjRym2xaFMzq_e_RbCXPPqu9phHygrLJhkAH4DLMOBTu5tPBbg99Tiw/s320/Capture%20d%E2%80%99%C3%A9cran_2024-11-21_19-52-06.png</image>
+      <annotation>Guadeloupe · Zouk</annotation>
+      <extension application="http://www.videolan.org/vlc/playlist/0"><vlc:id>83</vlc:id></extension>
+    </track>
+    <track>
+      <location>https://stream.zeno.fm/pbnss8oxyluuv</location>
+      <title>Radio Shatta Movement</title>
+      <annotation>Guadeloupe · Ragga et dancehall</annotation>
+      <extension application="http://www.videolan.org/vlc/playlist/0"><vlc:id>84</vlc:id></extension>
+    </track>
+    <track>
+      <location>http://martinique.ice.infomaniak.ch/martinique-128.mp3</location>
+      <title>Martinique La 1ère</title>
+      <image>https://la1ere.franceinfo.fr/statics/img/logos/logo_outremer_200x200.jpg</image>
+      <annotation>Martinique · Zouk</annotation>
+      <extension application="http://www.videolan.org/vlc/playlist/0"><vlc:id>85</vlc:id></extension>
+    </track>
+    <track>
+      <location>https://ecmanager4.pro-fhi.net:2605/stream</location>
+      <title>Radio Zoukla</title>
+      <image>https://www.telezoukla.com/gallery_gen/4f2dd592dcb058a320edc2dcdc1e09a3_fit.jpg</image>
+      <annotation>Martinique · Zouk</annotation>
+      <extension application="http://www.videolan.org/vlc/playlist/0"><vlc:id>86</vlc:id></extension>
+    </track>
+    <track>
+      <location>https://stream.rcs.revma.com/5stt0yrtpwzuv</location>
+      <title>RCI Dancehall</title>
+      <image>https://radoxo.com/apple-touch-icon.png</image>
+      <annotation>Martinique · Ragga et dancehall</annotation>
+      <extension application="http://www.videolan.org/vlc/playlist/0"><vlc:id>87</vlc:id></extension>
+    </track>
+    <track>
+      <location>https://playerservices.streamtheworld.com/api/livestream-redirect/KINK.mp3</location>
+      <title>KINK</title>
+      <image>https://kink.nl/static/apple-touch-icon.png</image>
+      <annotation>Pays-Bas · Rock et pop alternatifs</annotation>
+      <extension application="http://www.videolan.org/vlc/playlist/0"><vlc:id>88</vlc:id></extension>
+    </track>
+    <track>
+      <location>http://strm112.1.fm/rockclassics_mobile_mp3</location>
+      <title>1.FM - Rock Classics Radio</title>
+      <annotation>Webradios · Classic rock</annotation>
+      <extension application="http://www.videolan.org/vlc/playlist/0"><vlc:id>89</vlc:id></extension>
+    </track>
+    <track>
+      <location>https://radiofg.impek.com/fg</location>
+      <title>Radio FG</title>
+      <annotation>France · Électro</annotation>
+      <extension application="http://www.videolan.org/vlc/playlist/0"><vlc:id>90</vlc:id></extension>
+    </track>
+    <track>
+      <location>https://jazz-wr10.ice.infomaniak.ch/jazz-wr10-128.mp3</location>
+      <title>Jazz Radio Soul</title>
+      <annotation>France · Jazz</annotation>
+      <extension application="http://www.videolan.org/vlc/playlist/0"><vlc:id>91</vlc:id></extension>
+    </track>
+    <track>
+      <location>https://latinasalsa.ice.infomaniak.ch/latinasalsa.mp3</location>
+      <title>Latina Salsa</title>
+      <annotation>France · Salsa</annotation>
+      <extension application="http://www.videolan.org/vlc/playlist/0"><vlc:id>92</vlc:id></extension>
+    </track>
+    <track>
+      <location>https://ouifmbluesnrock.ice.infomaniak.ch/ouifmbluesnrock-128.mp3</location>
+      <title>OUI FM Blues&#39;n&#39;Rock</title>
+      <annotation>France · Blues</annotation>
+      <extension application="http://www.videolan.org/vlc/playlist/0"><vlc:id>93</vlc:id></extension>
+    </track>
+    <track>
+      <location>https://ouifm.ice.infomaniak.ch/ouifm-high.mp3</location>
+      <title>OUI FM</title>
+      <annotation>France · Rock</annotation>
+      <extension application="http://www.videolan.org/vlc/playlist/0"><vlc:id>94</vlc:id></extension>
+    </track>
+    <track>
+      <location>https://live.radiogrenouille.com:8443/live</location>
+      <title>Radio Grenouille (Marseille)</title>
+      <annotation>France · Radios associatives</annotation>
+      <extension application="http://www.videolan.org/vlc/playlist/0"><vlc:id>95</vlc:id></extension>
+    </track>
+    <track>
+      <location>https://www.radiocampusparis.org/stream/</location>
+      <title>Radio Campus Paris</title>
+      <annotation>France · Radios associatives</annotation>
+      <extension application="http://www.videolan.org/vlc/playlist/0"><vlc:id>96</vlc:id></extension>
+    </track>
+    <track>
+      <location>https://radios.rtbf.be/classic21-128.mp3</location>
+      <title>Classic 21 (RTBF)</title>
+      <annotation>Belgique · Rock</annotation>
+      <extension application="http://www.videolan.org/vlc/playlist/0"><vlc:id>97</vlc:id></extension>
+    </track>
+    <track>
+      <location>https://radios.rtbf.be/musiq3-128.mp3</location>
+      <title>Musiq3 (RTBF)</title>
+      <annotation>Belgique · Classique</annotation>
+      <extension application="http://www.videolan.org/vlc/playlist/0"><vlc:id>98</vlc:id></extension>
+    </track>
+    <track>
+      <location>https://icecast.vrtcdn.be/stubru-high.mp3</location>
+      <title>Studio Brussel</title>
+      <annotation>Belgique · Rock et pop alternatifs</annotation>
+      <extension application="http://www.videolan.org/vlc/playlist/0"><vlc:id>99</vlc:id></extension>
+    </track>
+    <track>
+      <location>https://stream.srg-ssr.ch/m/rsj/mp3_128</location>
+      <title>Radio Swiss Jazz</title>
+      <annotation>Suisse · Jazz</annotation>
+      <extension application="http://www.videolan.org/vlc/playlist/0"><vlc:id>100</vlc:id></extension>
+    </track>
+    <track>
+      <location>https://stream.srg-ssr.ch/m/rsc_fr/mp3_128</location>
+      <title>Radio Swiss Classic</title>
+      <annotation>Suisse · Classique</annotation>
+      <extension application="http://www.videolan.org/vlc/playlist/0"><vlc:id>101</vlc:id></extension>
+    </track>
+    <track>
+      <location>https://playerservices.streamtheworld.com/api/livestream-redirect/CBFXFM_SRC.mp3</location>
+      <title>ICI Musique (Radio-Canada)</title>
+      <annotation>Canada · Québec · Musique</annotation>
+      <extension application="http://www.videolan.org/vlc/playlist/0"><vlc:id>102</vlc:id></extension>
+    </track>
+    <track>
+      <location>https://orf-live.ors-shoutcast.at/fm4-q2a</location>
+      <title>FM4 (ORF)</title>
+      <annotation>Autriche · Rock et pop alternatifs</annotation>
+      <extension application="http://www.videolan.org/vlc/playlist/0"><vlc:id>103</vlc:id></extension>
+    </track>
+    <track>
+      <location>https://orf-live.ors-shoutcast.at/oe1-q2a</location>
+      <title>Ö1 (ORF)</title>
+      <annotation>Autriche · Classique</annotation>
+      <extension application="http://www.videolan.org/vlc/playlist/0"><vlc:id>104</vlc:id></extension>
+    </track>
+    <track>
+      <location>https://icestreaming.rai.it/3.mp3</location>
+      <title>Rai Radio 3</title>
+      <annotation>Italie · Classique</annotation>
+      <extension application="http://www.videolan.org/vlc/playlist/0"><vlc:id>105</vlc:id></extension>
+    </track>
+    <track>
+      <location>https://rtvelivestream.rtve.es/rtvesec/rne/rne_r2_main.m3u8</location>
+      <title>Radio Clásica (RNE)</title>
+      <annotation>Espagne · Classique</annotation>
+      <extension application="http://www.videolan.org/vlc/playlist/0"><vlc:id>106</vlc:id></extension>
+    </track>
+    <track>
+      <location>https://rtva-live-radio.flumotion.com/rtva/flamenco.mp3</location>
+      <title>Canal Sur Flamenco Radio</title>
+      <annotation>Espagne · Flamenco</annotation>
+      <extension application="http://www.videolan.org/vlc/playlist/0"><vlc:id>107</vlc:id></extension>
+    </track>
+    <track>
+      <location>https://radiocast.rtp.pt/antena1fado80a.mp3</location>
+      <title>Antena 1 Fado (RTP)</title>
+      <annotation>Portugal · Fado</annotation>
+      <extension application="http://www.videolan.org/vlc/playlist/0"><vlc:id>108</vlc:id></extension>
+    </track>
+    <track>
+      <location>https://stream.radioparadise.com/aac-320</location>
+      <title>Radio Paradise</title>
+      <annotation>États-Unis · Californie · Éclectique</annotation>
+      <extension application="http://www.videolan.org/vlc/playlist/0"><vlc:id>109</vlc:id></extension>
+    </track>
+    <track>
+      <location>https://wwoz-sc.streamguys1.com/wwoz-hi.mp3</location>
+      <title>WWOZ 90.7</title>
+      <annotation>États-Unis · Nouvelle-Orléans · Jazz et blues</annotation>
+      <extension application="http://www.videolan.org/vlc/playlist/0"><vlc:id>110</vlc:id></extension>
+    </track>
+    <track>
+      <location>https://wfmt.streamguys1.com/main-source</location>
+      <title>WFMT 98.7</title>
+      <annotation>États-Unis · Chicago · Classique</annotation>
+      <extension application="http://www.videolan.org/vlc/playlist/0"><vlc:id>111</vlc:id></extension>
+    </track>
+    <track>
+      <location>https://streams.kut.org/4428_192.mp3</location>
+      <title>KUTX 98.9</title>
+      <annotation>États-Unis · Austin · Rock et pop alternatifs</annotation>
+      <extension application="http://www.videolan.org/vlc/playlist/0"><vlc:id>112</vlc:id></extension>
+    </track>
+    <track>
+      <location>https://radioims.out.airtime.pro/radioims_a</location>
+      <title>Rádio Batuta (Instituto Moreira Salles)</title>
+      <annotation>Brésil · MPB</annotation>
+      <extension application="http://www.videolan.org/vlc/playlist/0"><vlc:id>113</vlc:id></extension>
+    </track>
+    <track>
+      <location>https://playerservices.streamtheworld.com/api/livestream-redirect/NOVABRASIL_MACAAC.aac</location>
+      <title>Nova Brasil FM</title>
+      <annotation>Brésil · MPB</annotation>
+      <extension application="http://www.videolan.org/vlc/playlist/0"><vlc:id>114</vlc:id></extension>
+    </track>
+    <track>
+      <location>https://sa.mp3.icecast.magma.edge-access.net/sc_rad39</location>
+      <title>Nacional Rock 93.7</title>
+      <annotation>Argentine · Rock</annotation>
+      <extension application="http://www.videolan.org/vlc/playlist/0"><vlc:id>115</vlc:id></extension>
+    </track>
+    <track>
+      <location>https://sa.mp3.icecast.magma.edge-access.net/sc_rad38</location>
+      <title>Nacional Folklórica 98.7</title>
+      <annotation>Argentine · Folklore</annotation>
+      <extension application="http://www.videolan.org/vlc/playlist/0"><vlc:id>116</vlc:id></extension>
+    </track>
+    <track>
+      <location>https://african1paris.ice.infomaniak.ch/african1paris-128.mp3</location>
+      <title>Africa N°1 Paris</title>
+      <annotation>Afrique · Musiques africaines</annotation>
+      <extension application="http://www.videolan.org/vlc/playlist/0"><vlc:id>117</vlc:id></extension>
+    </track>
+    <track>
+      <location>https://webradio1.ice.infomaniak.ch/webradio4-128.mp3</location>
+      <title>Africa Radio Rumba</title>
+      <annotation>Afrique · Rumba congolaise</annotation>
+      <extension application="http://www.videolan.org/vlc/playlist/0"><vlc:id>118</vlc:id></extension>
+    </track>
+    <track>
+      <location>https://stream.trace.tv/trace_fm_ci-midfi.aac</location>
+      <title>Trace FM Côte d&#39;Ivoire</title>
+      <annotation>Afrique · Afrobeats</annotation>
+      <extension application="http://www.videolan.org/vlc/playlist/0"><vlc:id>119</vlc:id></extension>
+    </track>
+    <track>
+      <location>https://listen.radioking.com/radio/397789/stream/449770</location>
+      <title>Afrobeat International</title>
+      <annotation>Afrique · Afrobeats</annotation>
+      <extension application="http://www.videolan.org/vlc/playlist/0"><vlc:id>120</vlc:id></extension>
+    </track>
+    <track>
+      <location>https://radio.mosaiquefm.net/mosalive</location>
+      <title>Mosaïque FM</title>
+      <annotation>Afrique · Tunisie</annotation>
+      <extension application="http://www.videolan.org/vlc/playlist/0"><vlc:id>121</vlc:id></extension>
+    </track>
+    <track>
+      <location>https://capitalfm-atunwadigital.streamguys1.com/capitalfm</location>
+      <title>Capital FM Kenya</title>
+      <annotation>Afrique · Kenya</annotation>
+      <extension application="http://www.videolan.org/vlc/playlist/0"><vlc:id>122</vlc:id></extension>
+    </track>
+    <track>
+      <location>https://eatv.radioca.st/stream</location>
+      <title>East Africa Radio</title>
+      <annotation>Afrique · Tanzanie</annotation>
+      <extension application="http://www.videolan.org/vlc/playlist/0"><vlc:id>123</vlc:id></extension>
+    </track>
+    <track>
+      <location>https://play.streamafrica.net/japancitypop</location>
+      <title>Japan City Pop</title>
+      <annotation>Japon · City pop</annotation>
+      <extension application="http://www.videolan.org/vlc/playlist/0"><vlc:id>124</vlc:id></extension>
+    </track>
+    <track>
+      <location>https://mediaserviceslive.akamaized.net/hls/live/2108567/doublejnsw/v0-221.m3u8</location>
+      <title>Double J (ABC)</title>
+      <annotation>Australie · Rock et pop alternatifs</annotation>
+      <extension application="http://www.videolan.org/vlc/playlist/0"><vlc:id>125</vlc:id></extension>
+    </track>
+    <track>
+      <location>https://mediaserviceslive.akamaized.net/hls/live/2038308/triplejnsw/master.m3u8</location>
+      <title>triple j (ABC)</title>
+      <annotation>Australie · Rock et pop alternatifs</annotation>
+      <extension application="http://www.videolan.org/vlc/playlist/0"><vlc:id>126</vlc:id></extension>
+    </track>
+    <track>
+      <location>https://ice2.somafm.com/dronezone-128-mp3</location>
+      <title>SomaFM Drone Zone</title>
+      <annotation>Ambiance et électro (SomaFM)</annotation>
+      <extension application="http://www.videolan.org/vlc/playlist/0"><vlc:id>127</vlc:id></extension>
+    </track>
+    <track>
+      <location>https://ice5.somafm.com/deepspaceone-128-mp3</location>
+      <title>SomaFM Deep Space One</title>
+      <annotation>Ambiance et électro (SomaFM)</annotation>
+      <extension application="http://www.videolan.org/vlc/playlist/0"><vlc:id>128</vlc:id></extension>
+    </track>
+    <track>
+      <location>https://ice4.somafm.com/lush-128-mp3</location>
+      <title>SomaFM Lush</title>
+      <annotation>Ambiance et électro (SomaFM)</annotation>
+      <extension application="http://www.videolan.org/vlc/playlist/0"><vlc:id>129</vlc:id></extension>
+    </track>
+    <track>
+      <location>https://ice2.somafm.com/seventies-128-mp3</location>
+      <title>SomaFM Left Coast 70s</title>
+      <annotation>Ambiance et électro (SomaFM)</annotation>
+      <extension application="http://www.videolan.org/vlc/playlist/0"><vlc:id>130</vlc:id></extension>
+    </track>
+  </trackList>
+  <extension application="http://www.videolan.org/vlc/playlist/0">
+    <vlc:node title="Actualité">
+      <vlc:item tid="0"/><vlc:item tid="1"/><vlc:item tid="2"/><vlc:item tid="3"/><vlc:item tid="4"/>
+    </vlc:node>
+    <vlc:node title="Culture &amp; musique (Radio France)">
+      <vlc:item tid="5"/><vlc:item tid="6"/><vlc:item tid="7"/><vlc:item tid="8"/><vlc:item tid="9"/><vlc:item tid="10"/><vlc:item tid="11"/><vlc:item tid="12"/><vlc:item tid="13"/>
+    </vlc:node>
+    <vlc:node title="Dans l&#39;esprit FIP (hors Radio France)">
+      <vlc:item tid="14"/><vlc:item tid="15"/><vlc:item tid="16"/><vlc:item tid="17"/><vlc:item tid="18"/><vlc:item tid="19"/><vlc:item tid="20"/>
+    </vlc:node>
+    <vlc:node title="Hip-hop FR">
+      <vlc:item tid="21"/><vlc:item tid="22"/><vlc:item tid="23"/><vlc:item tid="24"/>
+    </vlc:node>
+    <vlc:node title="FIP et ses webradios">
+      <vlc:item tid="25"/><vlc:item tid="26"/><vlc:item tid="27"/><vlc:item tid="28"/><vlc:item tid="29"/><vlc:item tid="30"/><vlc:item tid="31"/><vlc:item tid="32"/><vlc:item tid="33"/><vlc:item tid="34"/><vlc:item tid="35"/><vlc:item tid="36"/>
+    </vlc:node>
+    <vlc:node title="États-Unis · New York">
+      <vlc:node title="Hip-hop"><vlc:item tid="37"/><vlc:item tid="38"/></vlc:node>
+      <vlc:node title="Rock et pop alternatifs"><vlc:item tid="39"/></vlc:node>
+      <vlc:node title="Classique"><vlc:item tid="40"/></vlc:node>
+      <vlc:node title="Jazz"><vlc:item tid="41"/></vlc:node>
+    </vlc:node>
+    <vlc:node title="États-Unis · Los Angeles">
+      <vlc:node title="Hip-hop"><vlc:item tid="42"/></vlc:node>
+      <vlc:node title="Soul"><vlc:item tid="43"/></vlc:node>
+      <vlc:node title="Rock et pop alternatifs"><vlc:item tid="44"/><vlc:item tid="45"/></vlc:node>
+      <vlc:node title="Classique"><vlc:item tid="46"/></vlc:node>
+      <vlc:node title="Éclectique"><vlc:item tid="47"/></vlc:node>
+    </vlc:node>
+    <vlc:node title="États-Unis · Miami">
+      <vlc:node title="Hip-hop"><vlc:item tid="48"/></vlc:node>
+      <vlc:node title="Rock"><vlc:item tid="49"/></vlc:node>
+      <vlc:node title="Classique"><vlc:item tid="50"/></vlc:node>
+    </vlc:node>
+    <vlc:node title="Allemagne">
+      <vlc:node title="Hip-hop"><vlc:item tid="51"/><vlc:item tid="52"/></vlc:node>
+      <vlc:node title="Soul"><vlc:item tid="53"/></vlc:node>
+      <vlc:node title="Rock"><vlc:item tid="54"/><vlc:item tid="55"/></vlc:node>
+      <vlc:node title="Rock et pop alternatifs"><vlc:item tid="56"/><vlc:item tid="57"/><vlc:item tid="58"/><vlc:item tid="59"/></vlc:node>
+      <vlc:node title="Classique"><vlc:item tid="60"/><vlc:item tid="61"/></vlc:node>
+      <vlc:node title="Lo-fi"><vlc:item tid="62"/></vlc:node>
+    </vlc:node>
+    <vlc:node title="Angleterre">
+      <vlc:node title="Soul"><vlc:item tid="63"/><vlc:item tid="64"/></vlc:node>
+      <vlc:node title="Hip-hop"><vlc:item tid="65"/><vlc:item tid="66"/><vlc:item tid="67"/></vlc:node>
+      <vlc:node title="Rock"><vlc:item tid="68"/><vlc:item tid="69"/></vlc:node>
+      <vlc:node title="Rock et pop alternatifs"><vlc:item tid="70"/><vlc:item tid="71"/></vlc:node>
+      <vlc:node title="Classique"><vlc:item tid="72"/><vlc:item tid="73"/></vlc:node>
+      <vlc:node title="Éclectique"><vlc:item tid="74"/><vlc:item tid="75"/></vlc:node>
+    </vlc:node>
+    <vlc:node title="Jamaïque">
+      <vlc:node title="Reggae"><vlc:item tid="76"/><vlc:item tid="77"/><vlc:item tid="78"/></vlc:node>
+      <vlc:node title="Ragga et dancehall"><vlc:item tid="79"/><vlc:item tid="80"/></vlc:node>
+    </vlc:node>
+    <vlc:node title="Guadeloupe">
+      <vlc:node title="Zouk"><vlc:item tid="81"/><vlc:item tid="82"/><vlc:item tid="83"/></vlc:node>
+      <vlc:node title="Ragga et dancehall"><vlc:item tid="84"/></vlc:node>
+    </vlc:node>
+    <vlc:node title="Martinique">
+      <vlc:node title="Zouk"><vlc:item tid="85"/><vlc:item tid="86"/></vlc:node>
+      <vlc:node title="Ragga et dancehall"><vlc:item tid="87"/></vlc:node>
+    </vlc:node>
+    <vlc:node title="Pays-Bas">
+      <vlc:node title="Rock et pop alternatifs"><vlc:item tid="88"/></vlc:node>
+    </vlc:node>
+    <vlc:node title="Webradios">
+      <vlc:node title="Classic rock"><vlc:item tid="89"/></vlc:node>
+    </vlc:node>
+    <vlc:node title="France">
+      <vlc:node title="Électro"><vlc:item tid="90"/></vlc:node>
+      <vlc:node title="Jazz"><vlc:item tid="91"/></vlc:node>
+      <vlc:node title="Salsa"><vlc:item tid="92"/></vlc:node>
+      <vlc:node title="Blues"><vlc:item tid="93"/></vlc:node>
+      <vlc:node title="Rock"><vlc:item tid="94"/></vlc:node>
+      <vlc:node title="Radios associatives"><vlc:item tid="95"/><vlc:item tid="96"/></vlc:node>
+    </vlc:node>
+    <vlc:node title="Belgique">
+      <vlc:node title="Rock"><vlc:item tid="97"/></vlc:node>
+      <vlc:node title="Classique"><vlc:item tid="98"/></vlc:node>
+      <vlc:node title="Rock et pop alternatifs"><vlc:item tid="99"/></vlc:node>
+    </vlc:node>
+    <vlc:node title="Suisse">
+      <vlc:node title="Jazz"><vlc:item tid="100"/></vlc:node>
+      <vlc:node title="Classique"><vlc:item tid="101"/></vlc:node>
+    </vlc:node>
+    <vlc:node title="Canada · Québec">
+      <vlc:node title="Musique"><vlc:item tid="102"/></vlc:node>
+    </vlc:node>
+    <vlc:node title="Autriche">
+      <vlc:node title="Rock et pop alternatifs"><vlc:item tid="103"/></vlc:node>
+      <vlc:node title="Classique"><vlc:item tid="104"/></vlc:node>
+    </vlc:node>
+    <vlc:node title="Italie">
+      <vlc:node title="Classique"><vlc:item tid="105"/></vlc:node>
+    </vlc:node>
+    <vlc:node title="Espagne">
+      <vlc:node title="Classique"><vlc:item tid="106"/></vlc:node>
+      <vlc:node title="Flamenco"><vlc:item tid="107"/></vlc:node>
+    </vlc:node>
+    <vlc:node title="Portugal">
+      <vlc:node title="Fado"><vlc:item tid="108"/></vlc:node>
+    </vlc:node>
+    <vlc:node title="États-Unis · Californie">
+      <vlc:node title="Éclectique"><vlc:item tid="109"/></vlc:node>
+    </vlc:node>
+    <vlc:node title="États-Unis · Nouvelle-Orléans">
+      <vlc:node title="Jazz et blues"><vlc:item tid="110"/></vlc:node>
+    </vlc:node>
+    <vlc:node title="États-Unis · Chicago">
+      <vlc:node title="Classique"><vlc:item tid="111"/></vlc:node>
+    </vlc:node>
+    <vlc:node title="États-Unis · Austin">
+      <vlc:node title="Rock et pop alternatifs"><vlc:item tid="112"/></vlc:node>
+    </vlc:node>
+    <vlc:node title="Brésil">
+      <vlc:node title="MPB"><vlc:item tid="113"/><vlc:item tid="114"/></vlc:node>
+    </vlc:node>
+    <vlc:node title="Argentine">
+      <vlc:node title="Rock"><vlc:item tid="115"/></vlc:node>
+      <vlc:node title="Folklore"><vlc:item tid="116"/></vlc:node>
+    </vlc:node>
+    <vlc:node title="Afrique">
+      <vlc:node title="Musiques africaines"><vlc:item tid="117"/></vlc:node>
+      <vlc:node title="Rumba congolaise"><vlc:item tid="118"/></vlc:node>
+      <vlc:node title="Afrobeats"><vlc:item tid="119"/><vlc:item tid="120"/></vlc:node>
+      <vlc:node title="Tunisie"><vlc:item tid="121"/></vlc:node>
+      <vlc:node title="Kenya"><vlc:item tid="122"/></vlc:node>
+      <vlc:node title="Tanzanie"><vlc:item tid="123"/></vlc:node>
+    </vlc:node>
+    <vlc:node title="Japon">
+      <vlc:node title="City pop"><vlc:item tid="124"/></vlc:node>
+    </vlc:node>
+    <vlc:node title="Australie">
+      <vlc:node title="Rock et pop alternatifs"><vlc:item tid="125"/><vlc:item tid="126"/></vlc:node>
+    </vlc:node>
+    <vlc:node title="Ambiance et électro (SomaFM)">
+      <vlc:item tid="127"/><vlc:item tid="128"/><vlc:item tid="129"/><vlc:item tid="130"/>
+    </vlc:node>
+  </extension>
+</playlist>

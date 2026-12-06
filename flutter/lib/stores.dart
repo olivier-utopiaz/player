@@ -5,6 +5,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart' show rootBundle;
 import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -23,6 +24,26 @@ Future<void> initStorage() async {
   final docs = await _documentsFolder();
   dataFolder = Directory('${docs.path}${Platform.pathSeparator}Player');
   await dataFolder.create(recursive: true);
+}
+
+/// Tout premier lancement : copie la sélection de radios et de podcasts par défaut
+/// (assets/defaults), une seule fois, et seulement si l'appareil n'a encore ni radios ni podcasts.
+/// Jamais par-dessus des données existantes ; chacun la modifie ensuite à son goût.
+Future<void> installDefaultSelection() async {
+  const key = 'selection-par-defaut-traitee';
+  if (prefs.getBool(key) ?? false) return;
+  await prefs.setBool(key, true);
+  final sep = Platform.pathSeparator;
+  final radios = File('${dataFolder.path}${sep}radios.xspf');
+  final podcasts = File('${dataFolder.path}${sep}podcasts.opml');
+  if (await radios.exists() || await podcasts.exists()) return;
+  try {
+    await radios.writeAsString(await rootBundle.loadString('assets/defaults/radios.xspf'));
+    await podcasts.writeAsString(await rootBundle.loadString('assets/defaults/podcasts.opml'));
+  } catch (_) {
+    if (await radios.exists()) await radios.delete();
+    if (await podcasts.exists()) await podcasts.delete();
+  }
 }
 
 /// Le dossier Documents ; sous Linux, il peut manquer (pas de dossier XDG « Documents ») :

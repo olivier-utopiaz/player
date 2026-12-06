@@ -38,6 +38,7 @@ Future<void> main() async {
     );
   }
   await initStorage();
+  await installDefaultSelection();
   // Réglages de l'égaliseur repris dès le lancement (Linux : avant que le lecteur soit créé).
   unawaited(equalizer.apply());
   await stations.load();

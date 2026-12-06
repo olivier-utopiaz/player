@@ -53,6 +53,7 @@ final class PodcastStore: ObservableObject {
     }
 
     func load() async {
+        DefaultSelection.installIfNeeded()
         guard let data = try? Data(contentsOf: Self.opml) else { podcasts = []; listLoaded = true; return }
         let list = OPMLParser.parse(data).map(dressed)
         if podcasts.isEmpty { podcasts = list }

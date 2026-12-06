@@ -737,7 +737,7 @@
 "Survole une radio et clique sur l'étoile, ou utilise l'étoile de la barre de lecture." = "Hover over a radio and click the star, or use the star in the playback bar.";
 "TON ANNÉE %@" = "YOUR YEAR %@";
 "TON ÉCOUTE" = "YOUR LISTENING";
-"Ta bibliothèque démarre vide : c'est toi qui la composes." = "Your library starts empty: you're the one who builds it.";
+"Une sélection de radios et de podcasts t'attend pour commencer : garde, change ou supprime ce que tu veux." = "A selection of radio stations and podcasts is waiting to get you started: keep, change or remove whatever you like.";
 "Ta bibliothèque est vide. Ouvre un album (serveur de musique ou Plex) et clique sur le cœur pour l'ajouter ici. Les albums du serveur sont alors copiés pour s'écouter même quand il est éteint." = "Your library is empty. Open an album (music server or Plex) and click the heart to add it here. Server albums are then copied so you can play them even when it's off.";
 "Ta bibliothèque est vide. Ouvre « Tout %@ » et ajoute des albums avec le bouton +." = "Your library is empty. Open “All of %@” and add albums with the + button.";
 "Ta bibliothèque est vide. Ouvre « Tout Plex » et ajoute des albums avec le bouton +. Tu pourras ensuite les télécharger pour les écouter hors ligne." = "Your library is empty. Open “All of Plex” and add albums with the + button. You can then download them to listen offline.";

@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<opml version="2.0">
+  <head>
+    <title>Podcasts de Player</title>
+  </head>
+  <body>
+    <outline type="rss" text="Double Slash" xmlUrl="https://double-slash.dev/podcast-rss-feed.xml"/>
+    <outline type="rss" text="Torréfaction" xmlUrl="https://www.geekzone.fr/feed/torrefaction/"/>
+    <outline type="rss" text="Tech&amp;Co, la quotidienne" xmlUrl="https://feeds.simplecast.com/MdgHX7eu"/>
+    <outline type="rss" text="Les Clairvoyants" xmlUrl="https://www.geekzone.fr/feed/les-clairvoyants"/>
+    <outline type="rss" text="Silicon Carne" xmlUrl="https://feed.ausha.co/vVW80F6lQwAm"/>
+    <outline type="rss" text="Culture Numérique" xmlUrl="https://feeds.acast.com/public/shows/388c8921-9e4e-5ff6-a60a-505e06113c86"/>
+    <outline type="rss" text="Connected Mate" xmlUrl="https://feed.ausha.co/b3qxOtjeDq0P"/>
+    <outline type="rss" text="Le Permacodeur" xmlUrl="https://feeds.podcastics.com/podcastics/podcasts/rss/8694_08a870c802ef2fc349c7ca13a6266d31.rss"/>
+    <outline type="rss" text="La Belle et le Gamer" xmlUrl="https://feed.ausha.co/B660PtZmMR2B"/>
+    <outline type="rss" text="Webosaures" xmlUrl="https://feed.ausha.co/yAjQjirAgZMv"/>
+    <outline type="rss" text="Tech Café" xmlUrl="https://feeds.audiomeans.fr/feed/d6ddb849-3100-43b2-91a5-93f54fe4c4b5.xml"/>
+    <outline type="rss" text="Face à l'histoire" xmlUrl="https://radiofrance-podcast.net/podcast09/podcast_277f5490-3243-410b-ac05-ad8ecea5b5be.xml"/>
+    <outline type="rss" text="Solopreneur en forme" xmlUrl="https://api.substack.com/feed/podcast/898100.rss"/>
+    <outline type="rss" text="C dans l'air" xmlUrl="https://api.octopus.saooti.com/rss/playlist/500.rss"/>
+    <outline type="rss" text="Les Cast Codeurs" xmlUrl="https://rss.libsyn.com/shows/21419/destinations/24859.xml"/>
+    <outline type="rss" text="WeLoveDevs" xmlUrl="https://feed.ausha.co/bVOvVt9XrWkD"/>
+    <outline type="rss" text="DevApps" xmlUrl="https://devapps.ms/feed"/>
+    <outline type="rss" text="Artisan Développeur" xmlUrl="https://feed.ausha.co/BxW2S9Mex0Vb"/>
+  </body>
+</opml>
