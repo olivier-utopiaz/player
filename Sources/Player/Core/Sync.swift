@@ -491,9 +491,6 @@ final class SyncCenter: ObservableObject {
 /// Choix du dossier partagé et état de la synchro.
 struct SyncSettingsSection: View {
     @ObservedObject private var sync = SyncCenter.shared
-    #if os(iOS)
-    @State private var picking = false
-    #endif
 
     var body: some View {
         Section {
@@ -512,12 +509,6 @@ struct SyncSettingsSection: View {
         } footer: {
             Text("Tes radios, tes favoris et tes podcasts se retrouvent sur ton Mac, ton iPhone et ton iPad. Choisis le même dossier d'iCloud Drive sur chaque appareil, par exemple iCloud Drive › Player. La première fois, les listes de chaque appareil sont réunies, sans rien perdre ni créer de doublons.")
         }
-        #if os(iOS)
-        // Un sélecteur à part : les réglages ont déjà un .fileImporter, et SwiftUI n'en gère bien qu'un.
-        .sheet(isPresented: $picking) {
-            FolderPicker { sync.choose($0) }.ignoresSafeArea()
-        }
-        #endif
     }
 
     private func choose() {
@@ -538,33 +529,52 @@ struct SyncSettingsSection: View {
         guard panel.runModal() == .OK, let url = panel.url else { return }
         sync.choose(url)
         #else
-        picking = true
+        // Présenté directement par UIKit : glissé dans une feuille SwiftUI, le sélecteur de Fichiers
+        // plantait sur iPad. Un .fileImporter n'est pas possible ici, les réglages en ont déjà un.
+        FolderPicker.present { sync.choose($0) }
         #endif
     }
 }
 
 #if os(iOS)
-/// Sélecteur de dossier de l'app Fichiers (iCloud Drive, Sur mon iPhone…).
-struct FolderPicker: UIViewControllerRepresentable {
-    let onPick: @MainActor (URL) -> Void
+/// Sélecteur de dossier de l'app Fichiers (iCloud Drive, Sur mon iPhone…), présenté par-dessus
+/// l'écran visible, en plein écran sur iPhone et en fenêtre sur iPad.
+@MainActor
+enum FolderPicker {
+    private static var current: Coordinator?
 
-    func makeUIViewController(context: Context) -> UIDocumentPickerViewController {
+    static func present(onPick: @escaping @MainActor (URL) -> Void) {
+        guard let top = topController() else { return }
         let picker = UIDocumentPickerViewController(forOpeningContentTypes: [.folder])
-        picker.delegate = context.coordinator
-        return picker
+        let coordinator = Coordinator(onPick: onPick)
+        current = coordinator
+        picker.delegate = coordinator
+        picker.modalPresentationStyle = .formSheet
+        top.present(picker, animated: true)
     }
 
-    func updateUIViewController(_ controller: UIDocumentPickerViewController, context: Context) {}
+    private static func topController() -> UIViewController? {
+        let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+        let window = scenes.flatMap(\.windows).first { $0.isKeyWindow } ?? scenes.first?.windows.first
+        var top = window?.rootViewController
+        while let next = top?.presentedViewController, !next.isBeingDismissed { top = next }
+        return top
+    }
 
-    func makeCoordinator() -> Coordinator { Coordinator(onPick: onPick) }
-
-    @MainActor
     final class Coordinator: NSObject, UIDocumentPickerDelegate {
         let onPick: @MainActor (URL) -> Void
         init(onPick: @escaping @MainActor (URL) -> Void) { self.onPick = onPick }
 
         func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) {
-            if let url = urls.first { onPick(url) }
+            let url = urls.first
+            Task { @MainActor in
+                if let url { onPick(url) }
+                FolderPicker.current = nil
+            }
+        }
+
+        func documentPickerWasCancelled(_ controller: UIDocumentPickerViewController) {
+            Task { @MainActor in FolderPicker.current = nil }
         }
     }
 }
