@@ -45,7 +45,7 @@ final class StationStore: ObservableObject {
             stations = parsed
             loadError = nil
         } catch {
-            loadError = "Impossible de lire \(Paths.playlist.path)"
+            loadError = String(localized: "Impossible de lire \(Paths.playlist.path)")
         }
     }
 
@@ -75,8 +75,8 @@ final class StationStore: ObservableObject {
         let panel = NSOpenPanel()
         panel.allowedContentTypes = ["xspf", "m3u", "m3u8"].compactMap { UTType(filenameExtension: $0) }
         panel.allowsMultipleSelection = true
-        panel.prompt = "Importer"
-        panel.message = "Choisis une playlist de radios : .xspf (VLC), .m3u ou .m3u8."
+        panel.prompt = "Importer".loc
+        panel.message = "Choisis une playlist de radios : .xspf (VLC), .m3u ou .m3u8.".loc
         guard panel.runModal() == .OK else { return 0 }
         var added = 0
         for url in panel.urls {
@@ -117,7 +117,7 @@ final class StationStore: ObservableObject {
             try PlaylistWriter.m3u(ordered, title: playlistTitle).write(to: Paths.m3u, atomically: true, encoding: .utf8)
             saveError = nil
         } catch {
-            saveError = "Impossible d'enregistrer la playlist : \(error.localizedDescription)"
+            saveError = String(localized: "Impossible d'enregistrer la playlist : \(error.localizedDescription)")
         }
     }
 }

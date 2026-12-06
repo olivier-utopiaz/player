@@ -5,11 +5,11 @@ import UniformTypeIdentifiers
 enum CoverKind {
     case radio, album, podcast
 
-    var noun: String {
+    var changeTitle: LocalizedStringKey {
         switch self {
-        case .radio: return "le logo"
-        case .album: return "la pochette"
-        case .podcast: return "l'image"
+        case .radio: return "Changer le logo"
+        case .album: return "Changer la pochette"
+        case .podcast: return "Changer l'image"
         }
     }
 }
@@ -84,8 +84,8 @@ enum CoverSearch {
     static func pickFile() -> String? {
         let panel = NSOpenPanel()
         panel.allowedContentTypes = [.image]
-        panel.prompt = "Choisir"
-        panel.message = "Choisis une image (JPEG, PNG, HEIC…)."
+        panel.prompt = "Choisir".loc
+        panel.message = "Choisis une image (JPEG, PNG, HEIC…).".loc
         guard panel.runModal() == .OK, let url = panel.url else { return nil }
         let folder = LibraryPaths.support.appendingPathComponent("Pochettes perso", isDirectory: true)
         let dest = folder.appendingPathComponent(Naming.hash(url.path + "\(Date().timeIntervalSince1970)") + "." + url.pathExtension.lowercased())
@@ -123,7 +123,7 @@ struct CoverChooser: View {
                     .frame(width: 64, height: 64)
                     .clipShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
                 VStack(alignment: .leading, spacing: 3) {
-                    Text("Changer \(kind.noun)").font(.title2.bold())
+                    Text(kind.changeTitle).font(.title2.bold())
                     Text("Cherche sur le web, prends une image sur ton Mac ou colle une adresse.")
                         .font(.callout).foregroundStyle(.secondary)
                 }

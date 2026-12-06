@@ -124,9 +124,9 @@ final class LocalLibrary: ObservableObject {
         panel.canChooseDirectories = true
         panel.canChooseFiles = false
         panel.allowsMultipleSelection = true
-        panel.prompt = "Ajouter"
-        panel.message = "Choisis ton dossier de musique : sur ce Mac, un disque, ou le partage de ton serveur une fois connecté dans le Finder."
-        if let start { panel.directoryURL = URL(fileURLWithPath: start); panel.message = "Choisis ton dossier de musique sur Nextcloud." }
+        panel.prompt = "Ajouter".loc
+        panel.message = "Choisis ton dossier de musique : sur ce Mac, un disque, ou le partage de ton serveur une fois connecté dans le Finder.".loc
+        if let start { panel.directoryURL = URL(fileURLWithPath: start); panel.message = "Choisis ton dossier de musique sur Nextcloud.".loc }
         else if let first = folders.first { panel.directoryURL = URL(fileURLWithPath: first) }
         else { panel.directoryURL = URL(fileURLWithPath: "/Volumes") }
         guard panel.runModal() == .OK else { return }
@@ -174,11 +174,11 @@ final class LocalLibrary: ObservableObject {
         refreshAvailability()
         let roots = folders.filter { isAvailable($0) }
         guard !roots.isEmpty else {
-            status = folders.isEmpty ? "" : "Le serveur de musique n'est pas connecté."
+            status = folders.isEmpty ? "" : "Le serveur de musique n'est pas connecté.".loc
             return
         }
         scanning = true
-        status = "Recherche des morceaux…"
+        status = "Recherche des morceaux…".loc
         let files = await Task.detached { LocalScanner.audioFiles(in: roots) }.value
 
         var fresh: [String: LocalTrack] = [:]
@@ -206,7 +206,7 @@ final class LocalLibrary: ObservableObject {
             }
             for t in tracks { fresh[t.path] = t }
             done += slice.count
-            status = "Lecture des morceaux : \(done) sur \(todo.count)"
+            status = String(localized: "Lecture des morceaux : \(done) sur \(todo.count)")
             if done % 120 == 0 { index = fresh; rebuild() }
         }
         index = fresh
@@ -346,7 +346,7 @@ final class LocalLibrary: ObservableObject {
         let root = URL(fileURLWithPath: offlineFolder, isDirectory: true)
         let volume = root.deletingLastPathComponent().path
         guard FileManager.default.fileExists(atPath: volume) else {
-            offlineMessage = "Le disque de la copie hors ligne (\(volume)) n'est pas branché."
+            offlineMessage = String(localized: "Le disque de la copie hors ligne (\(volume)) n'est pas branché.")
             return
         }
         offlineMessage = ""
@@ -400,8 +400,8 @@ final class LocalLibrary: ObservableObject {
         panel.canChooseDirectories = true
         panel.canChooseFiles = false
         panel.canCreateDirectories = true
-        panel.prompt = "Choisir"
-        panel.message = "Où ranger les copies hors ligne des albums de ta bibliothèque ?"
+        panel.prompt = "Choisir".loc
+        panel.message = "Où ranger les copies hors ligne des albums de ta bibliothèque ?".loc
         panel.directoryURL = URL(fileURLWithPath: "/Volumes")
         guard panel.runModal() == .OK, let url = panel.url else { return }
         offlineFolder = url.path

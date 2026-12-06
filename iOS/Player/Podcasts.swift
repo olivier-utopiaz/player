@@ -180,7 +180,7 @@ final class PodcastStore: ObservableObject {
     private func notify(_ e: Episode, podcast p: Podcast) {
         let content = UNMutableNotificationContent()
         content.title = p.title
-        content.body = "Nouvel épisode : \(e.title)"
+        content.body = String(localized: "Nouvel épisode : \(e.title)")
         content.sound = .default
         content.threadIdentifier = p.feedURL
         content.categoryIdentifier = NotificationRouter.episodeCategory
@@ -283,8 +283,8 @@ final class PodcastStore: ObservableObject {
                 fresh.append(p)
             }
         }
-        message = fresh.isEmpty ? "Aucun nouveau podcast dans ce fichier."
-            : fresh.count == 1 ? "1 podcast importé." : "\(fresh.count) podcasts importés."
+        message = fresh.isEmpty ? "Aucun nouveau podcast dans ce fichier.".loc
+            : fresh.count == 1 ? "1 podcast importé.".loc : String(localized: "\(fresh.count) podcasts importés.")
         guard !fresh.isEmpty else { return }
         podcasts += fresh
         saveOPML()

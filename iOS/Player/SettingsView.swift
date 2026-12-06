@@ -16,7 +16,7 @@ struct SettingsView: View {
 
     private var version: String {
         let v = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "?"
-        return "\(v) bêta"
+        return String(localized: "\(v) bêta")
     }
 
     var body: some View {
@@ -52,7 +52,7 @@ struct SettingsView: View {
 
                 Section("Plex") {
                     if plex.isSignedIn {
-                        LabeledContent("Serveur", value: plex.serverName.isEmpty ? "Recherche…" : plex.serverName)
+                        LabeledContent("Serveur", value: plex.serverName.isEmpty ? "Recherche…".loc : plex.serverName)
                         Button(role: .destructive) { plex.signOut() } label: { Label("Se déconnecter de Plex", systemImage: "rectangle.portrait.and.arrow.right") }
                     } else {
                         Button { Task { await plex.signIn() } } label: { Label("Se connecter à Plex", systemImage: "link") }

@@ -67,7 +67,7 @@ final class Downloads: ObservableObject {
                 try? FileManager.default.removeItem(at: dest)
                 return (try? FileManager.default.copyItem(at: ready, to: dest)) != nil
             }.value
-            if ok { files[item.id] = name; save() } else { lastError = "Impossible de copier \(item.title) dans l'iPhone." }
+            if ok { files[item.id] = name; save() } else { lastError = String(localized: "Impossible de copier \(item.title) dans l'iPhone.") }
             return
         }
         do {
@@ -75,7 +75,7 @@ final class Downloads: ObservableObject {
             Nextcloud.headers(for: url)?.forEach { req.setValue($1, forHTTPHeaderField: $0) }
             let (temp, response) = try await URLSession.shared.download(for: req)
             guard (response as? HTTPURLResponse)?.statusCode ?? 200 < 400 else {
-                lastError = "Téléchargement refusé pour \(item.title)."
+                lastError = String(localized: "Téléchargement refusé pour \(item.title).")
                 return
             }
             var ext = url.pathExtension
@@ -88,7 +88,7 @@ final class Downloads: ObservableObject {
             files[item.id] = name
             save()
         } catch {
-            if !(error is CancellationError) { lastError = "Impossible de télécharger \(item.title)." }
+            if !(error is CancellationError) { lastError = String(localized: "Impossible de télécharger \(item.title).") }
         }
     }
 

@@ -27,7 +27,7 @@ struct TrackTech: Equatable {
 
     static func khz(_ rate: Double) -> String {
         let k = rate / 1000
-        return (k == k.rounded() ? String(Int(k)) : String(format: "%.1f", k).replacingOccurrences(of: ".", with: ",")) + " kHz"
+        return (k == k.rounded() ? String(Int(k)) : String(format: "%.1f", k).replacingOccurrences(of: ".", with: Locale.app.decimalSeparator ?? ",")) + " kHz"
     }
 }
 

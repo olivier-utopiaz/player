@@ -71,7 +71,7 @@ struct StationTile: View {
 
     var body: some View {
         let fav = settings.isFavorite(station)
-        Tile(title: station.cleanTitle, subtitle: station.style.isEmpty ? station.group : station.style,
+        Tile(title: station.cleanTitle, subtitle: station.style.isEmpty ? station.group.loc : station.style,
              highlighted: isCurrent, playing: isCurrent && engine.isPlaying, loading: isCurrent && engine.isLoading,
              hover: hover) {
             StationArtwork(station: station)

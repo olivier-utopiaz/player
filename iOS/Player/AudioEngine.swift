@@ -161,9 +161,9 @@ final class AudioEngine: ObservableObject {
             guard self.playToken == token else { return }
             guard let url else {
                 if URL(string: link)?.isFileURL == true {
-                    self.fail("\(item.title) n'a pas pu être récupéré depuis le nuage. Vérifie ta connexion.")
+                    self.fail(String(localized: "\(item.title) n'a pas pu être récupéré depuis le nuage. Vérifie ta connexion."))
                 } else {
-                    self.fail("Lien invalide pour \(item.title).")
+                    self.fail(String(localized: "Lien invalide pour \(item.title)."))
                 }
                 return
             }
@@ -231,7 +231,7 @@ final class AudioEngine: ObservableObject {
                         if item.kind == .radio, link.hasPrefix("http://") {
                             self.start(item, streamURL: "https://" + link.dropFirst(7))
                         } else {
-                            self.fail("\(item.title) ne répond pas pour le moment.")
+                            self.fail(String(localized: "\(item.title) ne répond pas pour le moment."))
                         }
                     }
                     if status == .readyToPlay, item.kind != .radio, d.isFinite, d > 0 { self.duration = d; self.updateNowPlaying() }

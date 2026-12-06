@@ -76,16 +76,16 @@ struct WindowDragBackground: View {
 struct NowLines {
     static func primary(_ e: AudioEngine) -> String {
         if let t = e.track { return t.title }
-        return e.current?.title ?? "Rien en lecture"
+        return e.current?.title ?? "Rien en lecture".loc
     }
 
     static func secondary(_ e: AudioEngine) -> String {
         if let m = e.errorMessage { return m }
-        guard let c = e.current else { return "Choisis une radio, un album ou un podcast" }
+        guard let c = e.current else { return "Choisis une radio, un album ou un podcast".loc }
         if let t = e.track { return c.kind == .radio ? "\(t.artist) · \(c.title)" : t.artist }
         if let p = e.program { return "\(p) · \(c.title)" }
-        if e.isLoading && e.isPlaying { return "Connexion…" }
-        if c.kind == .radio { return e.isPlaying ? c.subtitle : "Arrêtée · \(c.subtitle)" }
+        if e.isLoading && e.isPlaying { return "Connexion…".loc }
+        if c.kind == .radio { return e.isPlaying ? c.subtitle : String(localized: "Arrêtée · \(c.subtitle)") }
         return c.subtitle
     }
 
@@ -108,7 +108,7 @@ struct AirPlayButton: NSViewRepresentable {
         let v = AVRoutePickerView()
         v.player = player
         v.isRoutePickerButtonBordered = false
-        v.toolTip = "AirPlay : enceintes, Apple TV, HomePod"
+        v.toolTip = "AirPlay : enceintes, Apple TV, HomePod".loc
         return v
     }
 
@@ -141,7 +141,7 @@ struct CastButton: View {
         .menuIndicator(.hidden)
         .fixedSize()
         .tint(cast.active == nil ? .secondary : Theme.accent)
-        .help(cast.active.map { "Diffusion sur \($0.name)" } ?? "Diffuser sur un Chromecast")
+        .help(cast.active.map { String(localized: "Diffusion sur \($0.name)") } ?? "Diffuser sur un Chromecast".loc)
         .onAppear { cast.startDiscovery() }
     }
 }
@@ -532,7 +532,7 @@ enum Recommender {
             let items = same.prefix(limit).map {
                 Suggestion(id: "s-" + $0.url, title: $0.cleanTitle, artist: $0.group, cover: nil, local: nil, plex: nil, station: $0)
             }
-            return (s.style.isEmpty ? "Autres radios · \(s.group)" : "Radios du même style · \(s.style)", Array(items))
+            return (s.style.isEmpty ? String(localized: "Autres radios · \(s.group.loc)") : String(localized: "Radios du même style · \(s.style)"), Array(items))
         }
     }
 
@@ -560,7 +560,7 @@ enum Recommender {
         scored.sort { $0.0 != $1.0 ? $0.0 > $1.0 : $0.1 < $1.1 }
         var seen = Set<String>()
         scored = scored.filter { seen.insert($0.2.id).inserted }
-        let title = genres.first.map { "Dans le même style · \($0)" } ?? "Tu pourrais aimer"
+        let title = genres.first.map { String(localized: "Dans le même style · \($0)") } ?? "Tu pourrais aimer".loc
         return (title, scored.prefix(limit).map { $0.2 })
     }
 }
@@ -739,7 +739,7 @@ struct MiniPlayerView: View {
 
     private var miniSubtitle: String {
         if let m = engine.errorMessage { return m }
-        guard let c = engine.current else { return "Choisis une radio, un album ou un podcast" }
+        guard let c = engine.current else { return "Choisis une radio, un album ou un podcast".loc }
         if let t = engine.track { return c.kind == .radio ? "\(t.artist) — \(c.title)" : t.artist }
         if c.kind == .radio { return engine.program ?? c.subtitle }
         return c.subtitle.replacingOccurrences(of: " · ", with: " — ")

@@ -106,7 +106,7 @@ struct LibrarySettings: View {
                 LabeledContent("Place utilisée") {
                     HStack {
                         Text(usage).monospacedDigit().foregroundStyle(.secondary)
-                        Button("Supprimer les copies", role: .destructive) { local.clearOffline(); usage = "0 Mo" }
+                        Button("Supprimer les copies", role: .destructive) { local.clearOffline(); usage = "0 Mo".loc }
                             .disabled(local.offline.isEmpty)
                     }
                 }

@@ -10,7 +10,7 @@ private let rose = Color(red: 0.93, green: 0.2, blue: 0.45)
 private let orangeTone = Color(red: 1, green: 0.62, blue: 0.2)
 
 private extension MediaKind {
-    var label: String { self == .radio ? "Radios" : self == .track ? "Albums" : "Podcasts" }
+    var label: String { (self == .radio ? "Radios" : self == .track ? "Albums" : "Podcasts").loc }
     var color: Color {
         switch self {
         case .radio: return Color(red: 1.0, green: 0.27, blue: 0.36)
@@ -76,11 +76,11 @@ struct ListeningView: View {
                 Text("TON ÉCOUTE").font(.system(size: 12, weight: .bold)).tracking(1.4).foregroundStyle(.white.opacity(0.75))
                 Spacer()
                 Picker("", selection: $period) {
-                    ForEach(ListeningStats.Period.allCases) { Text($0.rawValue).tag($0) }
+                    ForEach(ListeningStats.Period.allCases) { Text($0.rawValue.loc).tag($0) }
                 }
                 .pickerStyle(.segmented).labelsHidden().frame(width: 280)
             }
-            Text(total < 60 ? "À toi de jouer" : ListeningStats.hours(total))
+            Text(total < 60 ? "À toi de jouer".loc : ListeningStats.hours(total))
                 .font(.system(size: 54, weight: .heavy, design: .rounded))
             Text(total < 60 ? "Ton temps d'écoute s'affichera ici." : "d'écoute, sur \(stats.activeDays(period)) jours")
                 .font(.headline).foregroundStyle(.white.opacity(0.85))
@@ -140,7 +140,7 @@ private struct RankColumn: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text(title).font(.title2.weight(.bold))
+            Text(title.loc).font(.title2.weight(.bold))
             if ranks.isEmpty {
                 Text("Rien pour l'instant").foregroundStyle(.secondary)
             }
@@ -192,15 +192,15 @@ struct JournalView: View {
     @ViewState var confirmClear = false
 
     private static let dayFormat: DateFormatter = {
-        let f = DateFormatter(); f.locale = Locale(identifier: "fr_FR"); f.dateFormat = "EEEE d MMMM"
+        let f = DateFormatter(); f.locale = Locale.app; f.setLocalizedDateFormatFromTemplate("EEEEdMMMM")
         return f
     }()
 
     private func title(_ d: Date) -> String {
         let cal = Calendar.current
-        if cal.isDateInToday(d) { return "Aujourd'hui" }
-        if cal.isDateInYesterday(d) { return "Hier" }
-        return Self.dayFormat.string(from: d).capitalized(with: Locale(identifier: "fr_FR"))
+        if cal.isDateInToday(d) { return "Aujourd'hui".loc }
+        if cal.isDateInYesterday(d) { return "Hier".loc }
+        return Self.dayFormat.string(from: d).capitalized(with: Locale.app)
     }
 
     var body: some View {
@@ -286,7 +286,7 @@ struct JournalView: View {
             }
             Button("Copier") {
                 NSPasteboard.general.clearContents()
-                NSPasteboard.general.setString("« \(t.title) » de \(t.artist), entendu sur \(t.station)", forType: .string)
+                NSPasteboard.general.setString(String(localized: "« \(t.title) » de \(t.artist), entendu sur \(t.station)"), forType: .string)
             }
             Divider()
             Button("Retirer du journal", role: .destructive) { history.remove([t.id]) }
@@ -332,7 +332,7 @@ struct RecordingsView: View {
                             HStack {
                                 Image(systemName: "clock")
                                 Text(r.station).fontWeight(.medium)
-                                Text(r.start.formatted(.dateTime.weekday(.wide).day().month().hour().minute().locale(Locale(identifier: "fr_FR"))) + " · \(r.minutes) min")
+                                Text(r.start.formatted(.dateTime.weekday(.wide).day().month().hour().minute().locale(Locale.app)) + " · \(r.minutes) min")
                                     .foregroundStyle(.secondary)
                                 Spacer()
                                 Button("Annuler") { recorder.unschedule(r) }
@@ -525,7 +525,7 @@ struct MorningAlbumView: View {
         let title = card?.title ?? source.album ?? source.song ?? ""
         let who = card?.artist ?? source.artist
         var lines = [intro, ""]
-        lines.append("L'album de ce matin : « \(title) » de \(who)" + (year.isEmpty ? "" : " (\(year))") + ".")
+        lines.append(String(localized: "L'album de ce matin : « \(title) » de \(who)") + (year.isEmpty ? "" : " (\(year))") + ".")
         lines.append("")
         if let u = Links.spotify("\(who) \(title)") { lines.append("🎧 Spotify : \(u.absoluteString)") }
         if let u = Links.appleMusic("\(who) \(title)") { lines.append("🍎 Apple Music : \(u.absoluteString)") }
@@ -568,8 +568,8 @@ struct MorningPoster: View {
     var image: NSImage? = nil
 
     private var today: String {
-        let f = DateFormatter(); f.locale = Locale(identifier: "fr_FR"); f.dateFormat = "EEEE d MMMM"
-        return f.string(from: Date()).capitalized(with: Locale(identifier: "fr_FR"))
+        let f = DateFormatter(); f.locale = Locale.app; f.setLocalizedDateFormatFromTemplate("EEEEdMMMM")
+        return f.string(from: Date()).capitalized(with: Locale.app)
     }
 
     var body: some View {
@@ -624,7 +624,7 @@ struct PodcastControls: View {
                 if !engine.chapters.isEmpty {
                     Section("Chapitres") {
                         ForEach(Array(engine.chapters.enumerated()), id: \.element.id) { i, c in
-                            Button("\(formatTime(c.start))  \(c.title.isEmpty ? "Chapitre \(i + 1)" : c.title)") { engine.seek(to: c.start) }
+                            Button("\(formatTime(c.start))  \(c.title.isEmpty ? String(localized: "Chapitre \(i + 1)") : c.title)") { engine.seek(to: c.start) }
                         }
                     }
                 }
@@ -639,7 +639,7 @@ struct PodcastControls: View {
     }
 
     static func speed(_ r: Float) -> String {
-        let f = NumberFormatter(); f.locale = Locale(identifier: "fr_FR"); f.maximumFractionDigits = 2
+        let f = NumberFormatter(); f.locale = Locale.app; f.maximumFractionDigits = 2
         return (f.string(from: NSNumber(value: r)) ?? "1") + "×"
     }
 }
@@ -717,12 +717,12 @@ struct AlbumExtrasView: View {
             VStack(alignment: .leading, spacing: 18) {
                 HStack(spacing: 8) {
                     if let q = mainFormat {
-                        Label((q.isHiRes ? "Hi‑Res sans perte · " : q.isLossless ? "Sans perte · " : "") + q.quality,
+                        Label((q.isHiRes ? "Hi‑Res sans perte · ".loc : q.isLossless ? "Sans perte · ".loc : "") + q.quality,
                               systemImage: q.isLossless ? "waveform.badge.checkmark" : "waveform")
                             .chip(tint: q.isLossless ? Theme.accent : .secondary)
                     }
                     let listened = stats.listened(album: title, artist: artist)
-                    if listened >= 60 { Label("Écouté " + ListeningStats.hours(listened), systemImage: "headphones").chip(tint: .secondary) }
+                    if listened >= 60 { Label(String(localized: "Écouté \(ListeningStats.hours(listened))"), systemImage: "headphones").chip(tint: .secondary) }
                     if let d = f?.releaseText { Label("Sorti le \(d)", systemImage: "calendar").chip(tint: .secondary) }
                     if let l = f?.label { Label(l, systemImage: "building.columns").chip(tint: .secondary) }
                 }
@@ -736,7 +736,7 @@ struct AlbumExtrasView: View {
                         let groups = Dictionary(grouping: f.credits, by: \.group).sorted { $0.value[0].groupOrder < $1.value[0].groupOrder }
                         ForEach(groups, id: \.key) { entry in
                             VStack(alignment: .leading, spacing: 10) {
-                                Text(entry.key.uppercased()).font(.caption.weight(.bold)).tracking(0.8).foregroundStyle(.secondary)
+                                Text(entry.key.loc.uppercased()).font(.caption.weight(.bold)).tracking(0.8).foregroundStyle(.secondary)
                                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 240), alignment: .topLeading)], alignment: .leading, spacing: 12) {
                                     ForEach(entry.value) { c in
                                         HStack(spacing: 10) {
@@ -811,7 +811,7 @@ struct NowInfoRow: View {
             }
             if let q = quality, !q.codec.isEmpty {
                 InfoPill(icon: q.isLossless ? "waveform.badge.checkmark" : "waveform",
-                         text: (q.isHiRes ? "Hi‑Res · " : q.isLossless ? "Sans perte · " : "") + q.quality,
+                         text: (q.isHiRes ? "Hi‑Res · " : q.isLossless ? "Sans perte · ".loc : "") + q.quality,
                          tint: q.isLossless ? Theme.accent : nil)
             }
             if let a = album {
@@ -859,7 +859,7 @@ struct InfoPill: View {
     var tint: Color? = nil
 
     var body: some View {
-        Label(text, systemImage: icon)
+        Label(text.loc, systemImage: icon)
             .font(.system(size: 11, weight: .semibold))
             .foregroundStyle(tint.map { AnyShapeStyle($0) } ?? AnyShapeStyle(.secondary))
             .padding(.horizontal, 9).padding(.vertical, 4)
@@ -891,7 +891,7 @@ extension TrackTech {
         }
         if t.bitrate == 0, let r = item.tracks.compactMap({ $0.assetTrack }).first?.estimatedDataRate, r > 0 { t.bitrate = Double(r) }
         guard !t.codec.isEmpty || t.bitrate > 0 else { return nil }
-        if t.codec.isEmpty { t.codec = "Flux" }
+        if t.codec.isEmpty { t.codec = "Flux".loc }
         return t
     }
 }

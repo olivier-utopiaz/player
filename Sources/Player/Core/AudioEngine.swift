@@ -203,7 +203,7 @@ final class AudioEngine: ObservableObject {
         Task {
             let resolved = item.kind == .radio ? await StreamResolver.resolve(item.streamURL) : URL(string: item.streamURL)
             guard self.playToken == token else { return }
-            guard let url = resolved else { self.fail("Lien invalide pour \(item.title)."); return }
+            guard let url = resolved else { self.fail(String(localized: "Lien invalide pour \(item.title).")); return }
             if let cast = self.cast, cast.isCasting, !url.isFileURL {
                 self.player.removeAllItems()
                 self.currentAVItem = nil; self.nextPrepared = nil
@@ -234,7 +234,7 @@ final class AudioEngine: ObservableObject {
                                 secure.streamURL = "https://" + item.streamURL.dropFirst(7)
                                 self.start(secure)
                             } else {
-                                self.fail("\(item.title) ne répond pas pour le moment.")
+                                self.fail(String(localized: "\(item.title) ne répond pas pour le moment."))
                             }
                         }
                         if it.status == .readyToPlay, item.kind != .radio {

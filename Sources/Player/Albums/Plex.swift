@@ -77,7 +77,7 @@ final class PlexLibrary: ObservableObject {
     func signIn() async {
         guard let pin = await plexTV("/api/v2/pins?strong=true", method: "POST"),
               let id = pin["id"] as? Int, let code = pin["code"] as? String else {
-            state = .failed("Impossible de joindre plex.tv."); return
+            state = .failed("Impossible de joindre plex.tv.".loc); return
         }
         var comps = URLComponents(string: "https://app.plex.tv/auth")!
         comps.fragment = "?clientID=\(clientID)&code=\(code)&context%5Bdevice%5D%5Bproduct%5D=Player"
@@ -91,7 +91,7 @@ final class PlexLibrary: ObservableObject {
                 return
             }
         }
-        state = .failed("La connexion à Plex n'a pas été validée à temps.")
+        state = .failed("La connexion à Plex n'a pas été validée à temps.".loc)
     }
 
     func signOut() {
@@ -101,7 +101,7 @@ final class PlexLibrary: ObservableObject {
 
     private func findServer() async {
         guard let token, let list = await plexTVArray("/api/v2/resources?includeHttps=1&includeRelay=1", token: token) else {
-            state = .failed("Impossible de lister tes serveurs Plex."); return
+            state = .failed("Impossible de lister tes serveurs Plex.".loc); return
         }
         let servers = list.filter { ($0["provides"] as? String ?? "").contains("server") }
         for s in servers {
@@ -119,7 +119,7 @@ final class PlexLibrary: ObservableObject {
             }
         }
         server = nil
-        state = .failed("Aucun serveur Plex joignable. Vérifie que ton serveur Plex est allumé.")
+        state = .failed("Aucun serveur Plex joignable. Vérifie que ton serveur Plex est allumé.".loc)
     }
 
     private func reachable(_ uri: String) async -> Bool {
@@ -146,7 +146,7 @@ final class PlexLibrary: ObservableObject {
             }
         }
         albums = result.sorted { ($0.artist, $0.title) < ($1.artist, $1.title) }
-        if albums.isEmpty { state = .failed("Aucune bibliothèque musicale trouvée sur \(serverName).") }
+        if albums.isEmpty { state = .failed(String(localized: "Aucune bibliothèque musicale trouvée sur \(serverName).")) }
     }
 
     func tracks(of album: PlexAlbum) async -> [PlexTrack] {

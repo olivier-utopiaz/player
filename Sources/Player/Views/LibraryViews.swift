@@ -7,6 +7,14 @@ private let albumColumns = [GridItem(.adaptive(minimum: 160, maximum: 220), spac
 enum AlbumSort: String, CaseIterable, Identifiable {
     case artist = "Artiste", title = "Titre", year = "Année", recent = "Ajouts récents"
     var id: String { rawValue }
+    var sortLabel: LocalizedStringKey {
+        switch self {
+        case .artist: return "Trier par artiste"
+        case .title: return "Trier par titre"
+        case .year: return "Trier par année"
+        case .recent: return "Trier par ajouts récents"
+        }
+    }
 }
 
 struct AlbumFilter {
@@ -77,7 +85,7 @@ struct AlbumFilterBar: View {
                 .pickerStyle(.menu).labelsHidden().fixedSize()
             }
             Picker("Trier par", selection: $filter.sort) {
-                ForEach(AlbumSort.allCases) { s in Text("Trier par \(s.rawValue.lowercased())").tag(s) }
+                ForEach(AlbumSort.allCases) { s in Text(s.sortLabel).tag(s) }
             }
             .pickerStyle(.menu).labelsHidden().fixedSize()
             Spacer()
@@ -298,7 +306,7 @@ struct LocalAlbumTile: View {
         .contentShape(Rectangle())
         .onTapGesture { ui.sheet = .localAlbum(album.id) }
         .onHover { h in withAnimation(.easeOut(duration: 0.15)) { hover = h } }
-        .help(playable ? "" : "Serveur non connecté, et cet album n'est pas copié hors ligne")
+        .help(playable ? "" : "Serveur non connecté, et cet album n'est pas copié hors ligne".loc)
         .contextMenu {
             Button("Lecture") { engine.play(local.items(album), context: .localAlbum(album.id)) }.disabled(!playable)
             Button("Lecture aléatoire") { engine.play(local.items(album).shuffled(), context: .localAlbum(album.id)) }.disabled(!playable)
@@ -454,9 +462,9 @@ struct AlbumSheet: View {
         var parts: [String] = []
         if let year { parts.append(String(year)) }
         else if let y = facts.facts[AlbumFactsStore.key(artist, title)]?.year { parts.append(y) }
-        parts.append("\(rows.count) morceaux")
+        parts.append(String(localized: "\(rows.count) morceaux"))
         let total = rows.compactMap(\.duration).reduce(0, +)
-        if total > 0 { parts.append("\(Int(total / 60)) min") }
+        if total > 0 { parts.append(String(localized: "\(Int(total / 60)) min")) }
         return parts.joined(separator: " · ")
     }
 }
@@ -540,7 +548,7 @@ struct PodcastTile: View {
     @ViewState var choosingCover = false
 
     var body: some View {
-        Tile(title: podcast.title, subtitle: podcast.loaded ? (podcast.author.isEmpty ? "\(podcast.episodes.count) épisodes" : podcast.author) : "Chargement…",
+        Tile(title: podcast.title, subtitle: podcast.loaded ? (podcast.author.isEmpty ? String(localized: "\(podcast.episodes.count) épisodes") : podcast.author) : "Chargement…".loc,
              hover: hover) {
             RemoteArtwork(url: podcast.artwork, fallback: podcast.title)
         }
@@ -629,7 +637,7 @@ struct EpisodeRows: View {
     let episodes: [Episode]
     let showPodcast: Bool
     private static let dateFormat: DateFormatter = {
-        let f = DateFormatter(); f.locale = Locale(identifier: "fr_FR"); f.dateStyle = .medium; return f
+        let f = DateFormatter(); f.locale = Locale.app; f.dateStyle = .medium; return f
     }()
 
     var body: some View {
