@@ -68,7 +68,7 @@ struct WelcomeView: View {
                     text: "Abonne-toi depuis l'annuaire Apple Podcasts. Player se souvient où tu t'es arrêté.")
             Feature(symbol: "airplayaudio", title: "Partout dans la maison",
                     text: "AirPlay, Chromecast, mini lecteur flottant et mode soirée en plein écran.")
-            Text("Ta bibliothèque démarre vide : c'est toi qui la composes.")
+            Text("Une sélection de radios et de podcasts t'attend pour commencer : garde, change ou supprime ce que tu veux.")
                 .font(.callout).foregroundStyle(.secondary).padding(.top, 4)
         }
     }

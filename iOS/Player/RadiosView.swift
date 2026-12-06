@@ -225,7 +225,7 @@ struct StationRow: View {
     }
 }
 
-/// Premier lancement : la liste est vide, on explique comment la remplir.
+/// Liste vide (sélection par défaut retirée) : on explique comment la remplir.
 struct EmptyRadios: View {
     @Binding var importing: Bool
     @Binding var adding: Bool

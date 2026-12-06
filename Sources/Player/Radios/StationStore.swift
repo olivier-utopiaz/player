@@ -29,7 +29,9 @@ final class StationStore: ObservableObject {
     }
 
     func load() {
-        // Premier lancement : pas encore de playlist, la liste est vide.
+        // Tout premier lancement : la sélection de radios et de podcasts par défaut est copiée.
+        DefaultSelection.installIfNeeded()
+        // Pas de playlist (sélection par défaut absente ou déjà traitée) : la liste est vide.
         guard FileManager.default.fileExists(atPath: Paths.playlist.path) else {
             stations = []; loadError = nil; return
         }

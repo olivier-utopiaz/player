@@ -401,6 +401,11 @@ final class SyncCenter: ObservableObject {
             // Un appareil vide (nouvelle installation) récupère tout, sans rien effacer ailleurs.
             let base = local.isEmpty ? nil : loadBase(backend.id)
             var merged = local
+            // Première synchro d'un appareil qui n'a que la sélection par défaut, jamais modifiée :
+            // il compte comme vide et prend les listes des autres appareils, sans y ajouter la sélection.
+            if base == nil, remotes.contains(where: { !$0.isEmpty }), DefaultSelection.isUntouched(local) {
+                merged = SyncSnapshot()
+            }
             for r in remotes { merged = SyncMerge.merge(local: merged, remote: r, base: base) }
             if !merged.sameContent(as: local) { source.apply(merged) }
             if remotes.count != 1 || !remotes[0].sameContent(as: merged) {

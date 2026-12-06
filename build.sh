@@ -55,6 +55,8 @@ for LPROJ in Localization/*.lproj; do
   mkdir -p "$APP/Contents/Resources/${LPROJ:t}"
   cp "$LPROJ/Localizable.strings" "Resources/${LPROJ:t}/InfoPlist.strings" "$APP/Contents/Resources/${LPROJ:t}/"
 done
+# Sélection de radios et de podcasts copiée au tout premier lancement (commune avec l'iPhone et Flutter).
+cp Resources/Defaults/radios.xspf Resources/Defaults/podcasts.opml "$APP/Contents/Resources/"
 # Retire les symboles de débogage, qui contiennent les chemins des fichiers de compilation.
 strip -S "$APP/Contents/MacOS/Player" 2>/dev/null || true
 

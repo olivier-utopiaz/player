@@ -54,7 +54,8 @@ final class PodcastStore: ObservableObject {
     }
 
     func load() async {
-        // Premier lancement : pas encore d'abonnements.
+        DefaultSelection.installIfNeeded()
+        // Pas encore d'abonnements.
         guard let data = try? Data(contentsOf: Self.opml) else { podcasts = []; error = nil; listLoaded = true; return }
         podcasts = OPMLParser.parse(data).map(withCustomArtwork)
         listLoaded = true

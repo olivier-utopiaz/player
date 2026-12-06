@@ -41,6 +41,11 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  # Sélection de radios et de podcasts copiée au tout premier lancement : copie de Resources/Defaults
+  # (commune avec Player Mac et iPhone). Après une modification là-bas, recopier les deux fichiers ici.
+  assets:
+    - assets/defaults/radios.xspf
+    - assets/defaults/podcasts.opml
   # Textes de l'interface : lib/l10n/app_fr.arb (modèle) et app_en.arb, voir l10n.yaml.
   generate: true
 

@@ -32,6 +32,11 @@ targets:
       - path: ../Localization
         excludes:
           - "**/._*"
+      # Sélection de radios et de podcasts copiée au tout premier lancement (commune avec le Mac et Flutter).
+      - path: ../Resources/Defaults/radios.xspf
+        buildPhase: resources
+      - path: ../Resources/Defaults/podcasts.opml
+        buildPhase: resources
     dependencies:
       - target: PlayerWidget
     entitlements:
