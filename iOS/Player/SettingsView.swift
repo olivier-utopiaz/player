@@ -10,6 +10,7 @@ struct SettingsView: View {
     @EnvironmentObject private var podcasts: PodcastStore
     @AppStorage("episode-alerts") private var episodeAlerts = true
     @AppStorage("replaygain") private var replayGain = true
+    @AppStorage("lyrics-online") private var lyricsOnline = true
     @State private var showAlarm = false
     @ObservedObject private var alarm = AlarmClock.shared
     @Environment(\.dismiss) private var dismiss
@@ -85,10 +86,13 @@ struct SettingsView: View {
                     Toggle(isOn: Binding(get: { replayGain }, set: { replayGain = $0 })) {
                         Label("Volume harmonisé", systemImage: "speaker.wave.2")
                     }
+                    Toggle(isOn: $lyricsOnline) {
+                        Label("Paroles sur internet (LRCLIB)", systemImage: "quote.bubble")
+                    }
                 } header: {
                     Text("Albums")
                 } footer: {
-                    Text("Utilise les réglages ReplayGain de tes fichiers, quand ils en ont, pour que tous les albums sonnent au même volume. Les morceaux d'un album s'enchaînent sans blanc.")
+                    Text("Utilise les réglages ReplayGain de tes fichiers, quand ils en ont, pour que tous les albums sonnent au même volume. Les morceaux d'un album s'enchaînent sans blanc. Les paroles viennent d'abord d'un fichier .lrc du même nom que le morceau, puis du fichier lui-même, puis de LRCLIB : seuls l'artiste, l'album, le titre et la durée sont envoyés.")
                 }
 
                 Section {

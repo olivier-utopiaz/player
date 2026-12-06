@@ -275,7 +275,11 @@ struct PlayerWindowView: View {
     @EnvironmentObject private var store: StationStore
     @Environment(\.openWindow) private var openWindow
 
+    @AppStorage("show-lyrics") private var showLyrics = false
+
     private var showsQueue: Bool { engine.context != nil || engine.queue.count > 1 }
+    /// Paroles affichées : seulement pour un morceau d'album.
+    private var lyricsOn: Bool { showLyrics && engine.current?.kind == .track }
 
     var body: some View {
         Group {
@@ -317,6 +321,12 @@ struct PlayerWindowView: View {
                     CastBanner()
                     HStack(spacing: 2) {
                         Spacer()
+                        if engine.current?.kind == .track {
+                            IconButton(symbol: showLyrics ? "quote.bubble.fill" : "quote.bubble", size: 13,
+                                       help: showLyrics ? "Masquer les paroles" : "Afficher les paroles", active: showLyrics) {
+                                showLyrics.toggle()
+                            }
+                        }
                         SkinMenu()
                         IconButton(symbol: "party.popper", size: 13, help: "Mode soirée") { openWindow(id: "party") }
                         WindowButtons(id: "player")
@@ -327,8 +337,11 @@ struct PlayerWindowView: View {
 
                 Spacer(minLength: 0)
                 HStack(alignment: .center, spacing: 44) {
-                    controls(art: art)
-                    if showsQueue && geo.size.width > 900 {
+                    let wide = geo.size.width > 900
+                    controls(art: art, lyricsInPlace: lyricsOn && !wide)
+                    if wide && lyricsOn {
+                        LyricsPanel().frame(width: min(440, geo.size.width * 0.38), height: min(art + 200, geo.size.height - reserved + 180))
+                    } else if showsQueue && wide {
                         QueuePanel().frame(width: min(440, geo.size.width * 0.38), height: min(art + 200, geo.size.height - reserved + 180))
                     }
                 }
@@ -350,14 +363,23 @@ struct PlayerWindowView: View {
         }
     }
 
-    private func controls(art: CGFloat) -> some View {
+    private func controls(art: CGFloat, lyricsInPlace: Bool = false) -> some View {
         VStack(spacing: 0) {
-            NowArtwork()
-                .frame(width: art, height: art)
-                .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-                .shadow(color: .black.opacity(0.45), radius: 30, y: 16)
-                .scaleEffect(engine.isPlaying ? 1 : 0.95)
-                .animation(.spring(duration: 0.45, bounce: 0.25), value: engine.isPlaying)
+            if lyricsInPlace {
+                // Fenêtre étroite : les paroles prennent la place de la pochette.
+                LyricsView(clock: engine.clock, fontSize: 20, alignment: .center)
+                    .frame(width: 400, height: art)
+                    .mask(LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .black, location: 0.12),
+                                                 .init(color: .black, location: 0.88), .init(color: .clear, location: 1)],
+                                         startPoint: .top, endPoint: .bottom))
+            } else {
+                NowArtwork()
+                    .frame(width: art, height: art)
+                    .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    .shadow(color: .black.opacity(0.45), radius: 30, y: 16)
+                    .scaleEffect(engine.isPlaying ? 1 : 0.95)
+                    .animation(.spring(duration: 0.45, bounce: 0.25), value: engine.isPlaying)
+            }
             VStack(spacing: 5) {
                 HStack(spacing: 6) {
                     if engine.isLive && engine.isPlaying && !engine.isLoading { LiveBadge() }
@@ -390,6 +412,23 @@ struct PlayerWindowView: View {
             .padding(.top, 8)
         }
         .frame(width: 400)
+    }
+}
+
+/// Paroles du morceau, à la place de la liste des morceaux.
+struct LyricsPanel: View {
+    @EnvironmentObject private var engine: AudioEngine
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text("Paroles").font(.headline)
+            LyricsView(clock: engine.clock, fontSize: 22)
+                .mask(LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .black, location: 0.08),
+                                             .init(color: .black, location: 0.92), .init(color: .clear, location: 1)],
+                                     startPoint: .top, endPoint: .bottom))
+        }
+        .padding(16)
+        .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(.black.opacity(0.28)))
     }
 }
 
