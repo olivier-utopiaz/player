@@ -14,9 +14,12 @@ dependencies:
   just_audio: ^0.10.0
   just_audio_background: ^0.0.1-beta.15
   just_audio_windows: any
-  # Linux : lecture par mpv (media_kit), branchée sur just_audio.
-  just_audio_media_kit: any
+  # Linux : lecture par mpv (media_kit), branchée sur just_audio par lib/mpv_audio.dart
+  # (repris de just_audio_media_kit pour pouvoir y brancher l'égaliseur).
+  just_audio_platform_interface: ^4.6.0
+  media_kit: ^1.2.6
   media_kit_libs_linux: any
+  crypto: ^3.0.0
   http: ^1.2.0
   xml: ^6.5.0
   path_provider: ^2.1.0

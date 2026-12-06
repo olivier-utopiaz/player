@@ -11,6 +11,7 @@ import 'alarm.dart';
 import 'chapters.dart';
 import 'for_you.dart';
 import 'history.dart';
+import 'lyrics.dart';
 import 'models.dart';
 import 'player.dart';
 import 'recorder.dart';
@@ -31,7 +32,7 @@ class NowPlayingPage extends StatelessWidget {
 
   Widget _page() {
     return ListenableBuilder(
-      listenable: Listenable.merge([player, stations, recorder, history]),
+      listenable: Listenable.merge([player, stations, recorder, history, lyricsModel.visible]),
       builder: (context, _) {
         final c = player.current;
         final tint = player.tint;
@@ -113,7 +114,9 @@ class NowPlayingPage extends StatelessWidget {
           const SizedBox(height: 56),
           Expanded(
             child: LayoutBuilder(
-              builder: (context, b) => Center(child: _artwork((b.maxWidth < b.maxHeight ? b.maxWidth : b.maxHeight) - 8, c)),
+              builder: (context, b) => _showLyrics(c)
+                  ? const LyricsView(fontSize: 22)
+                  : Center(child: _artwork((b.maxWidth < b.maxHeight ? b.maxWidth : b.maxHeight) - 8, c)),
             ),
           ),
           const SizedBox(height: 20),
@@ -135,7 +138,8 @@ class NowPlayingPage extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 32),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
-          _artwork(art, c),
+          // Les paroles prennent la place de la pochette.
+          _showLyrics(c) ? SizedBox(width: art, height: art, child: const LyricsView(fontSize: 26)) : _artwork(art, c),
           const SizedBox(width: 56),
           SizedBox(
             width: panel,
@@ -167,6 +171,9 @@ class NowPlayingPage extends StatelessWidget {
         const SizedBox(height: 26),
         _bottomBar(context, c),
       ];
+
+  /// Paroles affichées à la place de la pochette (morceaux d'album seulement).
+  bool _showLyrics(Media c) => c.kind == MediaKind.track && lyricsModel.visible.value;
 
   /// Grande quand ça joue, plus petite en pause, comme dans Musique.
   Widget _artwork(double width, Media c) {
@@ -352,6 +359,14 @@ class NowPlayingPage extends StatelessWidget {
             icon: const Icon(Icons.alarm),
             onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AlarmPage())),
           ), 'Réveil'),
+        if (c.kind == MediaKind.track)
+          slot(IconButton(
+            tooltip: lyricsModel.visible.value ? 'Afficher la pochette' : 'Afficher les paroles',
+            isSelected: lyricsModel.visible.value,
+            icon: const Icon(Icons.lyrics_outlined),
+            selectedIcon: const Icon(Icons.lyrics, color: Colors.white),
+            onPressed: () => lyricsModel.visible.value = !lyricsModel.visible.value,
+          ), 'Paroles'),
         if (c.kind == MediaKind.episode && player.chapters.isNotEmpty)
           slot(IconButton(tooltip: 'Chapitres', icon: const Icon(Icons.toc), onPressed: () => showChapters(context)), 'Chapitres'),
         if (c.kind != MediaKind.radio)

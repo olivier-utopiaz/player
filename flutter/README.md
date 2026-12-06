@@ -25,6 +25,20 @@ que Player Mac et iPhone : `radios.xspf` (format de VLC) et `podcasts.opml`.
 * Parcouru dossier par dossier, **Style › Artiste › Album**, sans attente ; pochettes du dossier ou de l'annuaire Apple Music
 * Lecture d'un album, aléatoire, file d'attente
 
+**Albums : Bandcamp et serveurs Subsonic**
+* Ta **collection Bandcamp** (albums achetés et playlists), par l'API Subsonic que Bandcamp ouvre en bêta, ou ton serveur **Navidrome, Gonic** ou autre serveur Subsonic
+* Albums triés par artiste, titre ou année, filtre, playlists ; bouton *Bandcamp* qui ouvre la page de l'album (l'achat se fait chez Bandcamp)
+* Albums › bouton de la barre ou menu › *Bandcamp ou Subsonic*. L'identifiant à saisir se crée dans les réglages Fan de Bandcamp ; le mot de passe est rangé dans le coffre de l'appareil
+
+**Paroles synchronisées**
+* Pour les morceaux d'album (dossiers, Nextcloud, Bandcamp) : bouton *Paroles* du grand lecteur, à la place de la pochette
+* La ligne chantée suit la musique ; toucher une ligne y emmène
+* Sources : fichier `.lrc` du même nom à côté du morceau, puis [LRCLIB](https://lrclib.net) (gratuit, sans compte ; seuls l'artiste, l'album, le titre et la durée sont envoyés, réglage pour le couper)
+
+**Égaliseur** (Android et Linux)
+* Mode simple (graves, médiums, aigus) ou 10 bandes, 11 préréglages (Voix, Jazz, Rock, Petites enceintes…), dans Réglages › *Égaliseur*
+* Android : égaliseur du système (souvent 5 bandes, réglées d'après les 10 curseurs). Linux : filtres de mpv. Pas encore sous Windows
+
 **Grand lecteur**
 * Fond aux couleurs de la pochette, barre fine avec **temps écoulé et restant**, EN DIRECT pour les radios
 * **Minuteur** (jusqu'à 90 minutes ou fin de l'épisode, avec fondu) et **réveil en musique**
