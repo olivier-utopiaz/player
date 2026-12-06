@@ -19,6 +19,7 @@ struct RadiosView: View {
     @State private var editingFavorites = false
     @State private var logoFor: Station?
     @AppStorage("radios-layout") private var layout = "liste"
+    @ObservedObject private var router = AppRouter.shared
 
     private var filtered: [Station] {
         let q = filter.trimmingCharacters(in: .whitespaces)
@@ -73,6 +74,9 @@ struct RadiosView: View {
             }
             .fileImporter(isPresented: $importing, allowedContentTypes: playlistTypes, allowsMultipleSelection: true) { result in
                 if case .success(let urls) = result { store.importFiles(urls) }
+            }
+            .onChange(of: router.pending, initial: true) { _, _ in
+                if router.take(.importRadios) { importing = true }
             }
         }
     }

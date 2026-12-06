@@ -181,9 +181,7 @@ struct NowPlayingView: View {
             }
             if let t = engine.track, c.kind == .radio {
                 Button { History.shared.toggleFollow(t.artist) } label: {
-                    History.shared.isFollowed(t.artist)
-                        ? Label("Ne plus suivre \(t.artist)", systemImage: "bell.slash")
-                        : Label("Suivre \(t.artist)", systemImage: "bell")
+                    FollowLabel(artist: t.artist, followed: History.shared.isFollowed(t.artist))
                 }
             }
             if engine.queue.count > 1 {

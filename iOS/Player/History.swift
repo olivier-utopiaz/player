@@ -112,7 +112,7 @@ final class History: ObservableObject {
         else {
             followed.append(artist)
             followed.sort { $0.localizedCaseInsensitiveCompare($1) == .orderedAscending }
-            UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) { _, _ in }
+            NotificationPermission.request([.alert, .sound])
         }
         UserDefaults.standard.set(followed, forKey: "followed-artists")
         startWatching()

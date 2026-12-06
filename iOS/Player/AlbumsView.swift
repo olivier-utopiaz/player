@@ -4,6 +4,8 @@ import UniformTypeIdentifiers
 /// Albums : tes dossiers de musique (iCloud Drive, Nextcloud, kDrive, Google Drive, OneDrive…) et ton serveur Plex.
 struct AlbumsView: View {
     @AppStorage("albums-source") private var source = "dossiers"
+    @EnvironmentObject private var plex: PlexLibrary
+    @ObservedObject private var router = AppRouter.shared
 
     var body: some View {
         NavigationStack {
@@ -22,6 +24,14 @@ struct AlbumsView: View {
             .navigationDestination(for: PlexAlbum.self) { AlbumDetail(album: $0) }
             .navigationDestination(for: FolderAlbum.self) { FolderAlbumDetail(album: $0) }
             .navigationDestination(for: FolderPath.self) { FolderBrowserView(path: $0) }
+            .onChange(of: router.pending, initial: true) { _, action in
+                // Depuis l'accueil : choisir la bonne source ; le dossier et Nextcloud s'ouvrent dans « Mes dossiers ».
+                if action == .addFolder || action == .connectNextcloud { source = "dossiers" }
+                if router.take(.connectPlex) {
+                    source = "plex"
+                    if !plex.isSignedIn { Task { await plex.signIn() } }
+                }
+            }
         }
     }
 }
@@ -226,6 +236,7 @@ struct FolderAlbumsContent: View {
     @State private var coverFor: FolderAlbum?
     @State private var filter = ""
     @State private var genre: String?
+    @ObservedObject private var router = AppRouter.shared
 
     private var results: [FolderAlbum] {
         let q = filter.trimmingCharacters(in: .whitespaces)
@@ -293,6 +304,10 @@ struct FolderAlbumsContent: View {
         }
         .sheet(isPresented: $managing) { FoldersSheet() }
         .sheet(isPresented: $connectingNextcloud) { NextcloudConnectView() }
+        .onChange(of: router.pending, initial: true) { _, _ in
+            if router.take(.addFolder) { picking = true }
+            if router.take(.connectNextcloud) { connectingNextcloud = true }
+        }
         .sheet(item: $coverFor) { a in
             CoverPickerView(artist: a.artist, title: a.title) { c, save in await library.setCover(c.image, for: a, saveToFolder: save) }
         }

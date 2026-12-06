@@ -1,6 +1,7 @@
 import AVKit
 import MediaPlayer
 import SwiftUI
+import UserNotifications
 
 /// Logo d'une station, ou ses initiales sur un dégradé quand il n'y en a pas.
 struct StationLogo: View {
@@ -173,5 +174,94 @@ struct SettingsButton: View {
         Button { showSettings = true } label: { Image(systemName: "gearshape") }
             .accessibilityLabel("Réglages")
             .sheet(isPresented: $showSettings) { SettingsView() }
+    }
+}
+
+// MARK: - Notifications
+
+/// Libellé « Suivre l'artiste » des menus. Tant que les notifications n'ont pas été demandées,
+/// un sous-titre dit pourquoi Player va les demander.
+struct FollowLabel: View {
+    let artist: String
+    let followed: Bool
+    @ObservedObject private var permission = NotificationPermission.shared
+
+    var body: some View {
+        if followed {
+            Label("Ne plus suivre \(artist)", systemImage: "bell.slash")
+        } else if permission.needsAsking {
+            Text("Suivre \(artist)")
+            Text("Une notification quand il passe sur tes radios. Player te demandera ton accord.")
+            Image(systemName: "bell")
+        } else {
+            Label("Suivre \(artist)", systemImage: "bell")
+        }
+    }
+}
+
+/// État de l'autorisation des notifications, pour expliquer avant de demander, et après un refus.
+@MainActor final class NotificationPermission: ObservableObject {
+    static let shared = NotificationPermission()
+    @Published private(set) var status: UNAuthorizationStatus = .notDetermined
+
+    private init() { Task { await refresh() } }
+
+    var needsAsking: Bool { status == .notDetermined }
+
+    func refresh() async {
+        status = await UNUserNotificationCenter.current().notificationSettings().authorizationStatus
+    }
+
+    /// Demande l'autorisation au moment où une fonction en a besoin (réveil, alertes d'un podcast,
+    /// artiste suivi, enregistrement programmé), puis met l'état à jour.
+    nonisolated static func request(_ options: UNAuthorizationOptions = [.alert, .sound]) {
+        UNUserNotificationCenter.current().requestAuthorization(options: options) { _, _ in
+            Task { @MainActor in await NotificationPermission.shared.refresh() }
+        }
+    }
+}
+
+/// Une phrase qui dit pourquoi Player va demander les notifications, juste avant que la fonction les demande ;
+/// si elles ont été refusées, comment les activer dans Réglages.
+struct NotificationHint: View {
+    /// Pourquoi Player en a besoin ici. Sans phrase, le rappel n'apparaît qu'après un refus.
+    var reason: String?
+    /// Bouton facultatif qui lance la fonction (et donc la demande), par exemple « Autoriser ».
+    var askTitle: String?
+    var ask: (() -> Void)?
+
+    @ObservedObject private var permission = NotificationPermission.shared
+    @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.openURL) private var openURL
+
+    var body: some View {
+        Group {
+            switch permission.status {
+            case .notDetermined:
+                if let reason {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Label(reason, systemImage: "bell.badge")
+                        if let askTitle, let ask {
+                            Button(askTitle, action: ask).frame(minHeight: 44)
+                        }
+                    }
+                }
+            case .denied:
+                VStack(alignment: .leading, spacing: 8) {
+                    Label("Les notifications de Player sont désactivées. Pour les activer : Réglages › Notifications › Player.",
+                          systemImage: "bell.slash")
+                    Button("Ouvrir les réglages") {
+                        if let url = URL(string: UIApplication.openNotificationSettingsURLString) { openURL(url) }
+                    }
+                    .frame(minHeight: 44)
+                }
+            default:
+                EmptyView()
+            }
+        }
+        .task { await permission.refresh() }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active { Task { await permission.refresh() } }
+        }
     }
 }

@@ -150,7 +150,7 @@ final class PodcastStore: ObservableObject {
     func setAlerts(_ on: Bool, for p: Podcast) {
         if on { muted.remove(p.feedURL) } else { muted.insert(p.feedURL) }
         UserDefaults.standard.set(Array(muted), forKey: "podcast-muted")
-        if on { UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .badge]) { _, _ in } }
+        if on { NotificationPermission.request([.alert, .sound, .badge]) }
     }
 
     private static var knownFile: URL {

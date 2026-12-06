@@ -113,6 +113,8 @@ struct ForYouView: View {
                     }
                 }
                 .scrollClipDisabled()
+                // Après un refus : comment réactiver les alertes des artistes suivis.
+                NotificationHint().font(.footnote).foregroundStyle(.secondary)
             }
         }
     }
@@ -308,9 +310,7 @@ struct HeardMenu: View {
         if let u = track.info.spotifyURL { Button { openURL(u) } label: { Label("Ouvrir dans Spotify", systemImage: "music.note") } }
         if let u = track.info.appleMusicURL { Button { openURL(u) } label: { Label("Ouvrir dans Apple Music", systemImage: "music.note.list") } }
         Button { history.toggleFollow(track.artist) } label: {
-            history.isFollowed(track.artist)
-                ? Label("Ne plus suivre \(track.artist)", systemImage: "bell.slash")
-                : Label("Suivre \(track.artist)", systemImage: "bell")
+            FollowLabel(artist: track.artist, followed: history.isFollowed(track.artist))
         }
         if let s = StationStore.shared.stations.first(where: { $0.url == track.stationURL }) {
             Button { AudioEngine.shared.play(s) } label: { Label("Écouter \(track.station)", systemImage: "dot.radiowaves.left.and.right") }
@@ -417,7 +417,10 @@ struct FollowedView: View {
                 }
                 .onDelete { history.unfollow(at: $0) }
             } footer: {
-                Text("Player surveille tes radios favorites de Radio France toutes les 90 secondes, tant qu'il est ouvert ou qu'il joue en arrière‑plan. Pour les autres radios, l'artiste est repéré quand tu les écoutes.")
+                VStack(alignment: .leading, spacing: 10) {
+                    Text("Player surveille tes radios favorites de Radio France toutes les 90 secondes, tant qu'il est ouvert ou qu'il joue en arrière‑plan. Pour les autres radios, l'artiste est repéré quand tu les écoutes.")
+                    NotificationHint()
+                }
             }
         }
         .navigationTitle("Artistes suivis")

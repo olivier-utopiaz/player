@@ -66,6 +66,7 @@ struct PodcastsView: View {
     @State private var coverFor: Podcast?
     @State private var importing = false
     @State private var theme: String?
+    @ObservedObject private var router = AppRouter.shared
 
     /// Les podcasts de la thématique choisie (ou tous).
     private var shown: [Podcast] {
@@ -123,6 +124,10 @@ struct PodcastsView: View {
             .sheet(item: $coverFor) { PodcastCoverPicker(podcast: $0) }
             .fileImporter(isPresented: $importing, allowedContentTypes: opmlTypes, allowsMultipleSelection: true) { result in
                 if case .success(let urls) = result { Task { await podcasts.importOPML(urls) } }
+            }
+            .onChange(of: router.pending, initial: true) { _, _ in
+                if router.take(.searchPodcast) { searching = true }
+                if router.take(.importOPML) { importing = true }
             }
         }
     }
@@ -369,6 +374,7 @@ struct PodcastDetail: View {
     @EnvironmentObject private var engine: AudioEngine
     @ObservedObject private var progress = ProgressSignal.shared
     @Environment(\.dismiss) private var dismiss
+    @ObservedObject private var notifications = NotificationPermission.shared
     @State private var confirmUnsubscribe = false
     @State private var onlyUnplayed = false
     @State private var choosingTheme = false
@@ -414,6 +420,13 @@ struct PodcastDetail: View {
                     }
                     .frame(maxWidth: .infinity)
                     .listRowSeparator(.hidden)
+                }
+                if !podcasts.muted.contains(p.feedURL), notifications.needsAsking || notifications.status == .denied {
+                    Section {
+                        NotificationHint(reason: "Pour t'avertir de chaque nouvel épisode, Player a besoin de ton accord pour afficher des notifications.",
+                                         askTitle: "Autoriser les notifications") { podcasts.setAlerts(true, for: p) }
+                            .font(.subheadline)
+                    }
                 }
                 Section {
                     if !p.loaded { HStack { Spacer(); ProgressView(); Spacer() } }

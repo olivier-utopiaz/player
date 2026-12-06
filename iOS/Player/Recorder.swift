@@ -139,7 +139,7 @@ final class Recorder: ObservableObject {
         scheduled.append(ScheduledRecording(stationURL: s.url, station: s.cleanTitle, start: date, minutes: minutes))
         scheduled.sort { $0.start < $1.start }
         saveScheduled()
-        UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) { _, _ in }
+        NotificationPermission.request([.alert, .sound])
         let content = UNMutableNotificationContent()
         content.title = "Enregistrement de \(s.cleanTitle)"
         content.body = "Il commence maintenant. Si Player était fermé, touche cette alerte pour le lancer."
@@ -377,16 +377,20 @@ struct ScheduleRecordingView: View {
     var body: some View {
         NavigationStack {
             Form {
-                Picker("Radio", selection: $stationURL) {
-                    ForEach(store.favoriteStations + store.stations.filter { !store.isFavorite($0) }) { s in
-                        Text(s.cleanTitle).tag(s.url)
+                Section {
+                    Picker("Radio", selection: $stationURL) {
+                        ForEach(store.favoriteStations + store.stations.filter { !store.isFavorite($0) }) { s in
+                            Text(s.cleanTitle).tag(s.url)
+                        }
                     }
-                }
-                DatePicker("Début", selection: $date, in: Date()...)
-                Picker("Durée", selection: $minutes) {
-                    ForEach([15, 30, 45, 60, 90, 120, 180], id: \.self) { m in
-                        Text(m < 60 ? "\(m) min" : m % 60 == 0 ? "\(m / 60) h" : "\(m / 60) h \(m % 60)").tag(m)
+                    DatePicker("Début", selection: $date, in: Date()...)
+                    Picker("Durée", selection: $minutes) {
+                        ForEach([15, 30, 45, 60, 90, 120, 180], id: \.self) { m in
+                            Text(m < 60 ? "\(m) min" : m % 60 == 0 ? "\(m / 60) h" : "\(m / 60) h \(m % 60)").tag(m)
+                        }
                     }
+                } footer: {
+                    NotificationHint(reason: "En programmant, Player te demandera d'afficher des notifications : si l'app est fermée à l'heure prévue, une alerte te permet de lancer l'enregistrement.")
                 }
             }
             .navigationTitle("Programmer")

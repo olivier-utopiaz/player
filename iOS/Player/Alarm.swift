@@ -129,7 +129,7 @@ final class AlarmClock: ObservableObject {
     }
 
     private func requestNotifications() {
-        UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) { _, _ in }
+        NotificationPermission.request([.alert, .sound])
     }
 
     /// « demain à 7:00 », « lundi à 6:45 ».
@@ -215,6 +215,8 @@ struct AlarmView: View {
                         .datePickerStyle(.wheel)
                         .labelsHidden()
                         .frame(maxWidth: .infinity)
+                } footer: {
+                    NotificationHint(reason: "En activant le réveil, Player te demandera d'afficher des notifications : si iOS ferme l'app pendant la nuit, une alerte sonne à l'heure prévue pour lancer ta radio.")
                 }
                 Section {
                     HStack(spacing: 6) {
