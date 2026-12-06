@@ -236,6 +236,12 @@ Ta bibliothèque démarre **vide** : c'est toi qui la composes. L'accueil te pro
 * **AirPlay et Chromecast** : icônes à côté du volume.
 * **Spotify et Apple Music** : un clic ouvre le morceau en cours dans ton app.
 
+### ☁️ Synchro entre Mac, iPhone et iPad
+
+* **Tes radios, tes favoris et tes podcasts** suivent sur tous tes appareils Apple, par **iCloud Drive**, sans compte ni abonnement.
+* Dans *Réglages › Synchro*, choisis un dossier d'iCloud Drive (par exemple **iCloud Drive › Player**), puis le **même dossier** dans les Réglages de Player sur l'iPhone et l'iPad.
+* La première fois, les listes de chaque appareil sont **réunies** : rien n'est perdu, et une radio présente partout n'apparaît qu'une fois. Ensuite, un ajout ou une suppression sur un appareil se retrouve sur les autres, au lancement, au retour dans l'app et toutes les 90 secondes.
+
 ### ⏰ Réveil et arrêt programmé
 
 * **Arrêt programmé** (icône lune) : de 5 minutes à 2 heures, ou à la fin du morceau, avec un fondu sonore.
@@ -350,7 +356,7 @@ Une seule application [Flutter](https://flutter.dev), dans le dossier [`flutter`
 * Albums Plex sur Android, Windows et Linux
 * Touches multimédia du clavier et contrôle depuis le bureau sous Linux (MPRIS), puis Flathub
 * Widgets Android, Chromecast et Android Auto
-* Synchronisation de tes radios et podcasts entre tes appareils
+* Synchronisation avec Android, Windows et Linux, et synchro instantanée par CloudKit si Player passe sur l'App Store
 * Tes idées : ouvre une [issue](../../issues) pour signaler un bug ou proposer une fonction
 
 ---

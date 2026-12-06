@@ -6,6 +6,8 @@ struct SettingsView: View {
             AppearanceSettings().tabItem { Label("Général", systemImage: "slider.horizontal.3") }
             LibrarySettings().tabItem { Label("Bibliothèque", systemImage: "music.note.house") }
             SoundSettings().tabItem { Label("Son", systemImage: "slider.vertical.3") }
+            Form { SyncSettingsSection() }.formStyle(.grouped)
+                .tabItem { Label("Synchro", systemImage: "icloud") }
         }
         .frame(width: 600, height: 560)
     }

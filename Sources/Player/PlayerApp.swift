@@ -35,6 +35,7 @@ struct PlayerApp: App {
                     UIStateBridge.ui = ui
                     store.load()
                     engine.stations = store.stations
+                    SyncCenter.shared.start(source: AppSyncSource(store: store, podcasts: podcasts, settings: settings))
                     engine.restoreLastStation()
                     if settings.notifications && settings.onboarded { Notifier.ask() }
                     async let p: Void = podcasts.load()

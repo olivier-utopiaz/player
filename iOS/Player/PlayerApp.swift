@@ -25,6 +25,7 @@ struct PlayerApp: App {
                 .task {
                     _ = store.loaded()
                     engine.stations = store.stations
+                    SyncCenter.shared.start(source: AppSyncSource())
                     engine.restoreLastStation()
                     PlayerShortcuts.updateAppShortcutParameters()
                     _ = AlarmClock.shared

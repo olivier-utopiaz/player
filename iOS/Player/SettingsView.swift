@@ -44,6 +44,8 @@ struct SettingsView: View {
                     Text("Tes radios et tes podcasts sont enregistrés dans Fichiers › Sur mon iPhone › Player, au même format que Player Mac et VLC. Pour récupérer ceux de ton Mac, envoie‑toi le fichier .xspf (Musique › Radios) ou .opml (Musique › Podcasts) par AirDrop ou iCloud Drive, puis importe‑le.")
                 }
 
+                SyncSettingsSection()
+
                 Section {
                     Button { showAlarm = true } label: {
                         LabeledContent {

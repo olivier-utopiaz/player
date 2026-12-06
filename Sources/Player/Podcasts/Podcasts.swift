@@ -46,6 +46,8 @@ final class PodcastStore: ObservableObject {
     @Published private(set) var podcasts: [Podcast] = []
     @Published private(set) var loading = false
     @Published private(set) var error: String?
+    /// La liste des abonnements a été lue (la synchro attend ce moment).
+    private(set) var listLoaded = false
 
     var latest: [Episode] {
         podcasts.flatMap { $0.episodes.prefix(3) }.sorted { ($0.date ?? .distantPast) > ($1.date ?? .distantPast) }
@@ -53,8 +55,9 @@ final class PodcastStore: ObservableObject {
 
     func load() async {
         // Premier lancement : pas encore d'abonnements.
-        guard let data = try? Data(contentsOf: Self.opml) else { podcasts = []; error = nil; return }
+        guard let data = try? Data(contentsOf: Self.opml) else { podcasts = []; error = nil; listLoaded = true; return }
         podcasts = OPMLParser.parse(data).map(withCustomArtwork)
+        listLoaded = true
         loading = true
         await withTaskGroup(of: (String, Podcast?).self) { group in
             for p in podcasts {
@@ -118,6 +121,21 @@ final class PodcastStore: ObservableObject {
         podcasts[i].feedURL = feedURL
         saveOPML()
         await reload(feedURL)
+    }
+
+    /// Abonnements reçus des autres appareils : garde les flux déjà chargés, charge les nouveaux.
+    func applySync(_ list: [SyncPodcast]) async {
+        let current = podcasts.map { SyncPodcast(title: $0.title, feedURL: $0.feedURL) }
+        guard list != current else { return }
+        var fresh: [String] = []
+        podcasts = list.map { s in
+            if var p = podcasts.first(where: { $0.feedURL == s.feedURL }) { p.title = s.title; return p }
+            fresh.append(s.feedURL)
+            return Podcast(title: s.title, feedURL: s.feedURL)
+        }
+        saveOPML()
+        for f in fresh { await reload(f) }
+        if !fresh.isEmpty { await repairArtwork() }
     }
 
     /// Importe une liste OPML (exportée d'une autre app de podcasts).

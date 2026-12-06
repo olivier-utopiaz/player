@@ -68,6 +68,20 @@ final class StationStore: ObservableObject {
         save()
     }
 
+    /// Remplace toute la liste (synchro avec les autres appareils).
+    func replaceAll(_ list: [Station]) {
+        guard list != stations else { return }
+        stations = list
+        save()
+    }
+
+    /// Favoris reçus des autres appareils.
+    func setFavorites(_ list: [String]) {
+        guard list != favorites else { return }
+        favorites = list
+        saveFavorites()
+    }
+
     func toggleFavorite(_ s: Station) {
         if favorites.contains(s.url) { favorites.removeAll { $0 == s.url } } else { favorites.append(s.url) }
         saveFavorites()

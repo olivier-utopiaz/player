@@ -922,3 +922,20 @@
 "🎧 J'écoute « %@ » de %@ sur %@" = "🎧 Listening to “%1$@” by %2$@ on %3$@";
 "🎶 %@ de %@, entendu sur %@" = "🎶 %1$@ by %2$@, heard on %3$@";
 "📻 J'écoute %@ en direct : %@" = "📻 Listening to %@ live: %@";
+
+/* Synchro iCloud Drive */
+"Synchro" = "Sync";
+"Synchro iCloud Drive" = "iCloud Drive Sync";
+"État" = "Status";
+"Synchroniser maintenant" = "Sync Now";
+"Changer de dossier" = "Change Folder";
+"Arrêter la synchro" = "Stop Syncing";
+"Choisir le dossier de synchro" = "Choose Sync Folder";
+"Désactivée" = "Off";
+"Synchronisation…" = "Syncing…";
+"En attente d'iCloud Drive" = "Waiting for iCloud Drive";
+"À jour (%@)" = "Up to date (%@)";
+"iCloud Drive n'a pas encore téléchargé le fichier de synchro." = "iCloud Drive hasn't downloaded the sync file yet.";
+"Player n'a plus accès au dossier de synchro. Choisis‑le à nouveau." = "Player can no longer access the sync folder. Please choose it again.";
+"Choisis le dossier de synchro, le même sur chaque appareil (par exemple iCloud Drive › Player)." = "Choose the sync folder, the same one on every device (for example iCloud Drive › Player).";
+"Tes radios, tes favoris et tes podcasts se retrouvent sur ton Mac, ton iPhone et ton iPad. Choisis le même dossier d'iCloud Drive sur chaque appareil, par exemple iCloud Drive › Player. La première fois, les listes de chaque appareil sont réunies, sans rien perdre ni créer de doublons." = "Your radios, favorites and podcasts follow you on your Mac, iPhone and iPad. Choose the same iCloud Drive folder on each device, for example iCloud Drive › Player. The first time, the lists from every device are combined, without losing anything or creating duplicates.";

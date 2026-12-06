@@ -977,3 +977,20 @@
 "🎧 J'écoute « %@ » de %@ sur %@" = "🎧 J'écoute « %@ » de %@ sur %@";
 "🎶 %@ de %@, entendu sur %@" = "🎶 %@ de %@, entendu sur %@";
 "📻 J'écoute %@ en direct : %@" = "📻 J'écoute %@ en direct : %@";
+
+/* Synchro iCloud Drive */
+"Synchro" = "Synchro";
+"Synchro iCloud Drive" = "Synchro iCloud Drive";
+"État" = "État";
+"Synchroniser maintenant" = "Synchroniser maintenant";
+"Changer de dossier" = "Changer de dossier";
+"Arrêter la synchro" = "Arrêter la synchro";
+"Choisir le dossier de synchro" = "Choisir le dossier de synchro";
+"Désactivée" = "Désactivée";
+"Synchronisation…" = "Synchronisation…";
+"En attente d'iCloud Drive" = "En attente d'iCloud Drive";
+"À jour (%@)" = "À jour (%@)";
+"iCloud Drive n'a pas encore téléchargé le fichier de synchro." = "iCloud Drive n'a pas encore téléchargé le fichier de synchro.";
+"Player n'a plus accès au dossier de synchro. Choisis‑le à nouveau." = "Player n'a plus accès au dossier de synchro. Choisis‑le à nouveau.";
+"Choisis le dossier de synchro, le même sur chaque appareil (par exemple iCloud Drive › Player)." = "Choisis le dossier de synchro, le même sur chaque appareil (par exemple iCloud Drive › Player).";
+"Tes radios, tes favoris et tes podcasts se retrouvent sur ton Mac, ton iPhone et ton iPad. Choisis le même dossier d'iCloud Drive sur chaque appareil, par exemple iCloud Drive › Player. La première fois, les listes de chaque appareil sont réunies, sans rien perdre ni créer de doublons." = "Tes radios, tes favoris et tes podcasts se retrouvent sur ton Mac, ton iPhone et ton iPad. Choisis le même dossier d'iCloud Drive sur chaque appareil, par exemple iCloud Drive › Player. La première fois, les listes de chaque appareil sont réunies, sans rien perdre ni créer de doublons.";
