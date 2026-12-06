@@ -67,7 +67,7 @@ targets:
            UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
         ITSAppUsesNonExemptEncryption: false
         UIFileSharingEnabled: true
-        NSLocalNetworkUsageDescription: Player cherche ton serveur Plex sur le réseau de ta maison pour lire tes albums.
+        NSLocalNetworkUsageDescription: Player se connecte à ton serveur Plex ou Nextcloud sur le réseau de ta maison pour lire tes albums.
         CFBundleDevelopmentRegion: en
         CFBundleLocalizations: [fr, en]
         LSSupportsOpeningDocumentsInPlace: true

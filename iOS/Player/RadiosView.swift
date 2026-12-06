@@ -16,11 +16,10 @@ struct RadiosView: View {
     @State private var editing: Station?
     @State private var adding = false
     @State private var importing = false
-    @State private var showAlarm = false
     @State private var editingFavorites = false
     @State private var logoFor: Station?
     @AppStorage("radios-layout") private var layout = "liste"
-    @ObservedObject private var alarm = AlarmClock.shared
+    @ObservedObject private var router = AppRouter.shared
 
     private var filtered: [Station] {
         let q = filter.trimmingCharacters(in: .whitespaces)
@@ -44,12 +43,7 @@ struct RadiosView: View {
             }
             .navigationTitle("Radios")
             .toolbar {
-                ToolbarItem(placement: .topBarLeading) {
-                    Button { showAlarm = true } label: {
-                        Image(systemName: alarm.settings.enabled ? "alarm.fill" : "alarm")
-                    }
-                    .accessibilityLabel("Réveil")
-                }
+                ToolbarItem(placement: .topBarLeading) { SettingsButton() }
                 if !store.stations.isEmpty {
                     ToolbarItem(placement: .topBarTrailing) {
                         Button { withAnimation { layout = layout == "grille" ? "liste" : "grille" } } label: {
@@ -69,7 +63,6 @@ struct RadiosView: View {
                 }
             }
             .sheet(isPresented: $adding) { StationEditor(original: nil) }
-            .sheet(isPresented: $showAlarm) { AlarmView() }
             .sheet(isPresented: $editingFavorites) { FavoritesEditor() }
             .sheet(item: $editing) { StationEditor(original: $0) }
             .sheet(item: $logoFor) { s in
@@ -81,6 +74,9 @@ struct RadiosView: View {
             }
             .fileImporter(isPresented: $importing, allowedContentTypes: playlistTypes, allowsMultipleSelection: true) { result in
                 if case .success(let urls) = result { store.importFiles(urls) }
+            }
+            .onChange(of: router.pending, initial: true) { _, _ in
+                if router.take(.importRadios) { importing = true }
             }
         }
     }
@@ -234,7 +230,7 @@ struct EmptyRadios: View {
         ContentUnavailableView {
             Label("Aucune radio pour l'instant", systemImage: "dot.radiowaves.left.and.right")
         } description: {
-            Text("Cherche parmi plus de 50 000 radios dans l'onglet Rechercher, importe la playlist de Player Mac ou de VLC (.xspf, .m3u), ou ajoute une webradio avec son adresse.")
+            Text("Cherche parmi plus de 50 000 radios dans l'onglet Rechercher, importe la playlist de Player Mac ou de VLC (.xspf, .m3u), ou ajoute une webradio avec son adresse.")
         } actions: {
             Button { importing = true } label: { Label("Importer une playlist", systemImage: "square.and.arrow.down") }
                 .buttonStyle(.borderedProminent)

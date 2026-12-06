@@ -28,6 +28,7 @@ struct SearchView: View {
                 }
             }
             .navigationTitle("Rechercher")
+            .toolbar { ToolbarItem(placement: .topBarLeading) { SettingsButton() } }
             .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Nom, ville ou style")
             .onSubmit(of: .search) { run() }
             .onChange(of: query) { _, q in if q.isEmpty { results = []; searched = false } }
@@ -37,7 +38,7 @@ struct SearchView: View {
     private var suggestionsView: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
-                Text("Plus de 50 000 radios du monde entier, grâce à l'annuaire libre radio-browser.info.")
+                Text("Plus de 50 000 radios du monde entier, grâce à l'annuaire libre radio-browser.info.")
                     .font(.subheadline).foregroundStyle(.secondary)
                 Text("Idées").font(.headline)
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 140), spacing: 10)], spacing: 10) {

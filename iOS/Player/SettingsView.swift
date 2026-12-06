@@ -104,7 +104,10 @@ struct SettingsView: View {
                 } header: {
                     Text("Podcasts")
                 } footer: {
-                    Text("Le téléchargement automatique s'active podcast par podcast, depuis son menu •••. Les épisodes écoutés sont retirés de l'iPhone. iOS vérifie les nouveautés quelques fois par jour, même quand Player est fermé.")
+                    VStack(alignment: .leading, spacing: 10) {
+                        Text("Le téléchargement automatique s'active podcast par podcast, depuis son menu •••. Les épisodes écoutés sont retirés de l'iPhone. iOS vérifie les nouveautés quelques fois par jour, même quand Player est fermé.")
+                        if episodeAlerts { NotificationHint() }
+                    }
                 }
 
                 Section {
@@ -150,6 +153,10 @@ struct SettingsView: View {
                 }
 
                 Section("Player") {
+                    Button {
+                        dismiss()
+                        AppRouter.shared.replayWelcome()
+                    } label: { Label("Revoir l'accueil", systemImage: "hand.wave") }
                     Link(destination: Links.github) { Label("Le projet sur GitHub", systemImage: "chevron.left.forwardslash.chevron.right") }
                     Link(destination: Links.issues) { Label("Signaler un bug", systemImage: "ladybug") }
                     Link(destination: Links.discord) { Label("Partager une idée sur Discord", systemImage: "bubble.left.and.bubble.right") }
