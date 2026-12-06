@@ -9,6 +9,7 @@ import 'package:just_audio/just_audio.dart';
 import 'package:just_audio_background/just_audio_background.dart' show MediaItem;
 
 import 'chapters.dart';
+import 'equalizer.dart';
 import 'history.dart';
 import 'l10n/l10n.dart';
 import 'models.dart';
@@ -52,7 +53,7 @@ ImageProvider? imageFor(String? src) {
 
 final player = PlayerService();
 
-/// Sur Android : voix renforcée (amplificateur du système).
+/// Sur Android : voix renforcée (amplificateur du système). L'égaliseur est dans equalizer.dart.
 final _enhancer = Platform.isAndroid ? AndroidLoudnessEnhancer() : null;
 
 class PlayerService extends ChangeNotifier {
@@ -76,7 +77,8 @@ class PlayerService extends ChangeNotifier {
     _p.durationStream.listen((d) => duration.value = d);
   }
 
-  final _p = AudioPlayer(audioPipeline: _enhancer == null ? null : AudioPipeline(androidAudioEffects: [_enhancer!]));
+  final _p = AudioPlayer(
+      audioPipeline: _enhancer == null ? null : AudioPipeline(androidAudioEffects: [_enhancer!, if (androidEqualizer != null) androidEqualizer!]));
   /// Album en cours lu comme une liste continue : les morceaux s'enchaînent sans blanc.
   bool _playlist = false;
   /// Chapitres de l'épisode en cours.
@@ -218,8 +220,10 @@ class PlayerService extends ChangeNotifier {
   }
 
   /// Raccourcir les silences et voix renforcée : pour les épisodes, sur Android.
+  /// L'égaliseur d'Android, lui, ne se règle qu'une fois le son chargé : on le reprend ici.
   Future<void> _applyEffects(MediaKind kind) async {
     if (!Platform.isAndroid) return;
+    unawaited(equalizer.apply());
     final episode = kind == MediaKind.episode;
     try {
       await _p.setSkipSilenceEnabled(episode && skipSilence);

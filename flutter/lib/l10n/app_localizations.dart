@@ -2122,6 +2122,444 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Jeux vidéo'**
   String get themeVideoGames;
+
+  /// No description provided for @bandcampOrSubsonic.
+  ///
+  /// In fr, this message translates to:
+  /// **'Bandcamp ou Subsonic'**
+  String get bandcampOrSubsonic;
+
+  /// No description provided for @eqFlat.
+  ///
+  /// In fr, this message translates to:
+  /// **'Neutre'**
+  String get eqFlat;
+
+  /// No description provided for @eqVoice.
+  ///
+  /// In fr, this message translates to:
+  /// **'Voix (podcasts, radio parlée)'**
+  String get eqVoice;
+
+  /// No description provided for @eqClassical.
+  ///
+  /// In fr, this message translates to:
+  /// **'Classique'**
+  String get eqClassical;
+
+  /// No description provided for @eqElectro.
+  ///
+  /// In fr, this message translates to:
+  /// **'Électro'**
+  String get eqElectro;
+
+  /// No description provided for @eqBass.
+  ///
+  /// In fr, this message translates to:
+  /// **'Graves renforcés'**
+  String get eqBass;
+
+  /// No description provided for @eqSoft.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aigus adoucis'**
+  String get eqSoft;
+
+  /// No description provided for @eqSmall.
+  ///
+  /// In fr, this message translates to:
+  /// **'Petites enceintes'**
+  String get eqSmall;
+
+  /// No description provided for @eqNight.
+  ///
+  /// In fr, this message translates to:
+  /// **'Écoute à faible volume'**
+  String get eqNight;
+
+  /// No description provided for @equalizer.
+  ///
+  /// In fr, this message translates to:
+  /// **'Égaliseur'**
+  String get equalizer;
+
+  /// No description provided for @eqNotOnWindows.
+  ///
+  /// In fr, this message translates to:
+  /// **'L\'égaliseur n\'est pas encore disponible sous Windows : il marche sur Android et Linux.'**
+  String get eqNotOnWindows;
+
+  /// No description provided for @eqPreset.
+  ///
+  /// In fr, this message translates to:
+  /// **'Préréglage'**
+  String get eqPreset;
+
+  /// No description provided for @eqCustom.
+  ///
+  /// In fr, this message translates to:
+  /// **'Personnalisé'**
+  String get eqCustom;
+
+  /// No description provided for @eqSimple.
+  ///
+  /// In fr, this message translates to:
+  /// **'Simple'**
+  String get eqSimple;
+
+  /// No description provided for @eqTenBands.
+  ///
+  /// In fr, this message translates to:
+  /// **'10 bandes'**
+  String get eqTenBands;
+
+  /// No description provided for @eqAndroidHelp.
+  ///
+  /// In fr, this message translates to:
+  /// **'Player règle l\'égaliseur d\'Android, qui a souvent 5 bandes : les 10 curseurs y sont répartis au plus près. '**
+  String get eqAndroidHelp;
+
+  /// No description provided for @eqVolumeHelp.
+  ///
+  /// In fr, this message translates to:
+  /// **'Le volume baisse un peu quand des bandes sont remontées, pour que le son ne sature pas.'**
+  String get eqVolumeHelp;
+
+  /// No description provided for @eqBassBand.
+  ///
+  /// In fr, this message translates to:
+  /// **'Graves'**
+  String get eqBassBand;
+
+  /// No description provided for @eqMids.
+  ///
+  /// In fr, this message translates to:
+  /// **'Médiums'**
+  String get eqMids;
+
+  /// No description provided for @eqTreble.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aigus'**
+  String get eqTreble;
+
+  /// No description provided for @lyricsFromFile.
+  ///
+  /// In fr, this message translates to:
+  /// **'Paroles : fichier .lrc'**
+  String get lyricsFromFile;
+
+  /// No description provided for @lyricsFromLrclib.
+  ///
+  /// In fr, this message translates to:
+  /// **'Paroles : LRCLIB'**
+  String get lyricsFromLrclib;
+
+  /// No description provided for @noLyrics.
+  ///
+  /// In fr, this message translates to:
+  /// **'Pas de paroles trouvées pour ce morceau.'**
+  String get noLyrics;
+
+  /// No description provided for @noLyricsHelp.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ajoute un fichier .lrc du même nom à côté du morceau, ou réessaie plus tard.'**
+  String get noLyricsHelp;
+
+  /// No description provided for @instrumental.
+  ///
+  /// In fr, this message translates to:
+  /// **'Morceau instrumental'**
+  String get instrumental;
+
+  /// No description provided for @goTo.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aller à {time}'**
+  String goTo(Object time);
+
+  /// No description provided for @subsonicBadLogin.
+  ///
+  /// In fr, this message translates to:
+  /// **'{server} refuse l\'identifiant ou le mot de passe.'**
+  String subsonicBadLogin(Object server);
+
+  /// No description provided for @subsonicUnreachable.
+  ///
+  /// In fr, this message translates to:
+  /// **'Impossible de joindre {server}. Vérifie l\'adresse et ta connexion.'**
+  String subsonicUnreachable(Object server);
+
+  /// No description provided for @subsonicUnsupported.
+  ///
+  /// In fr, this message translates to:
+  /// **'{server} ne connaît pas cette fonction.'**
+  String subsonicUnsupported(Object server);
+
+  /// No description provided for @subsonicServer.
+  ///
+  /// In fr, this message translates to:
+  /// **'Serveur Subsonic'**
+  String get subsonicServer;
+
+  /// No description provided for @invalidServer.
+  ///
+  /// In fr, this message translates to:
+  /// **'Adresse du serveur invalide.'**
+  String get invalidServer;
+
+  /// No description provided for @unknownError.
+  ///
+  /// In fr, this message translates to:
+  /// **'erreur inconnue'**
+  String get unknownError;
+
+  /// No description provided for @untitled.
+  ///
+  /// In fr, this message translates to:
+  /// **'Sans titre'**
+  String get untitled;
+
+  /// No description provided for @fillAllFields.
+  ///
+  /// In fr, this message translates to:
+  /// **'Remplis tous les champs.'**
+  String get fillAllFields;
+
+  /// No description provided for @bandcampAndSubsonic.
+  ///
+  /// In fr, this message translates to:
+  /// **'Bandcamp et Subsonic'**
+  String get bandcampAndSubsonic;
+
+  /// No description provided for @listenToCollection.
+  ///
+  /// In fr, this message translates to:
+  /// **'Écoute ta collection'**
+  String get listenToCollection;
+
+  /// No description provided for @subsonicIntro.
+  ///
+  /// In fr, this message translates to:
+  /// **'Les albums achetés sur Bandcamp, ou ceux de ton serveur Navidrome, Gonic ou autre serveur Subsonic.'**
+  String get subsonicIntro;
+
+  /// No description provided for @otherServer.
+  ///
+  /// In fr, this message translates to:
+  /// **'Autre serveur'**
+  String get otherServer;
+
+  /// No description provided for @bandcampHelp.
+  ///
+  /// In fr, this message translates to:
+  /// **'Crée un identifiant et un mot de passe Subsonic dans les réglages de ton compte Bandcamp (onglet Fan), puis recopie‑les ici. Ce ne sont pas ceux de ton compte Bandcamp.'**
+  String get bandcampHelp;
+
+  /// No description provided for @openBandcampSettings.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ouvrir les réglages Bandcamp'**
+  String get openBandcampSettings;
+
+  /// No description provided for @serverAddress.
+  ///
+  /// In fr, this message translates to:
+  /// **'Adresse du serveur'**
+  String get serverAddress;
+
+  /// No description provided for @login.
+  ///
+  /// In fr, this message translates to:
+  /// **'Identifiant'**
+  String get login;
+
+  /// No description provided for @password.
+  ///
+  /// In fr, this message translates to:
+  /// **'Mot de passe'**
+  String get password;
+
+  /// No description provided for @showPassword.
+  ///
+  /// In fr, this message translates to:
+  /// **'Afficher le mot de passe'**
+  String get showPassword;
+
+  /// No description provided for @hidePassword.
+  ///
+  /// In fr, this message translates to:
+  /// **'Masquer le mot de passe'**
+  String get hidePassword;
+
+  /// No description provided for @signIn.
+  ///
+  /// In fr, this message translates to:
+  /// **'Se connecter'**
+  String get signIn;
+
+  /// No description provided for @passwordStoredHelp.
+  ///
+  /// In fr, this message translates to:
+  /// **'Le mot de passe est rangé dans le coffre de ton appareil. Player ne l\'envoie qu\'à ce serveur.'**
+  String get passwordStoredHelp;
+
+  /// No description provided for @refresh.
+  ///
+  /// In fr, this message translates to:
+  /// **'Actualiser'**
+  String get refresh;
+
+  /// No description provided for @editConnection.
+  ///
+  /// In fr, this message translates to:
+  /// **'Modifier la connexion'**
+  String get editConnection;
+
+  /// No description provided for @signOut.
+  ///
+  /// In fr, this message translates to:
+  /// **'Se déconnecter'**
+  String get signOut;
+
+  /// No description provided for @notConnectedYet.
+  ///
+  /// In fr, this message translates to:
+  /// **'Pas encore connecté'**
+  String get notConnectedYet;
+
+  /// No description provided for @connectSubsonicHelp.
+  ///
+  /// In fr, this message translates to:
+  /// **'Connecte ton compte Bandcamp ou ton serveur Subsonic pour écouter ta collection.'**
+  String get connectSubsonicHelp;
+
+  /// No description provided for @connectionFailed.
+  ///
+  /// In fr, this message translates to:
+  /// **'Connexion impossible'**
+  String get connectionFailed;
+
+  /// No description provided for @albumsCount.
+  ///
+  /// In fr, this message translates to:
+  /// **'Albums ({count})'**
+  String albumsCount(int count);
+
+  /// No description provided for @playlistsCount.
+  ///
+  /// In fr, this message translates to:
+  /// **'Playlists ({count})'**
+  String playlistsCount(int count);
+
+  /// No description provided for @sort.
+  ///
+  /// In fr, this message translates to:
+  /// **'Trier'**
+  String get sort;
+
+  /// No description provided for @byArtist.
+  ///
+  /// In fr, this message translates to:
+  /// **'Par artiste'**
+  String get byArtist;
+
+  /// No description provided for @byTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Par titre'**
+  String get byTitle;
+
+  /// No description provided for @newest.
+  ///
+  /// In fr, this message translates to:
+  /// **'Les plus récents'**
+  String get newest;
+
+  /// No description provided for @filterAlbumArtist.
+  ///
+  /// In fr, this message translates to:
+  /// **'Filtrer par album ou artiste'**
+  String get filterAlbumArtist;
+
+  /// No description provided for @noAlbumsInCollection.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aucun album dans ta collection.'**
+  String get noAlbumsInCollection;
+
+  /// No description provided for @noAlbumMatches.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aucun album ne correspond.'**
+  String get noAlbumMatches;
+
+  /// No description provided for @noPlaylists.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aucune playlist.'**
+  String get noPlaylists;
+
+  /// No description provided for @cantLoadTracks.
+  ///
+  /// In fr, this message translates to:
+  /// **'Impossible de lire les morceaux pour le moment.'**
+  String get cantLoadTracks;
+
+  /// No description provided for @showCover.
+  ///
+  /// In fr, this message translates to:
+  /// **'Afficher la pochette'**
+  String get showCover;
+
+  /// No description provided for @showLyrics.
+  ///
+  /// In fr, this message translates to:
+  /// **'Afficher les paroles'**
+  String get showLyrics;
+
+  /// No description provided for @lyrics.
+  ///
+  /// In fr, this message translates to:
+  /// **'Paroles'**
+  String get lyrics;
+
+  /// No description provided for @soundAndLyrics.
+  ///
+  /// In fr, this message translates to:
+  /// **'Son et paroles'**
+  String get soundAndLyrics;
+
+  /// No description provided for @notOnWindowsYet.
+  ///
+  /// In fr, this message translates to:
+  /// **'Pas encore disponible sous Windows'**
+  String get notOnWindowsYet;
+
+  /// No description provided for @lyricsOnline.
+  ///
+  /// In fr, this message translates to:
+  /// **'Chercher les paroles sur internet (LRCLIB)'**
+  String get lyricsOnline;
+
+  /// No description provided for @lyricsOnlineHelp.
+  ///
+  /// In fr, this message translates to:
+  /// **'Seuls l\'artiste, l\'album, le titre et la durée du morceau sont envoyés'**
+  String get lyricsOnlineHelp;
+
+  /// No description provided for @lyricsHelp.
+  ///
+  /// In fr, this message translates to:
+  /// **'Les paroles s\'affichent dans le grand lecteur, bouton Paroles. Un fichier .lrc du même nom posé à côté du morceau passe toujours en premier.'**
+  String get lyricsHelp;
+
+  /// No description provided for @notConnected.
+  ///
+  /// In fr, this message translates to:
+  /// **'Non connecté'**
+  String get notConnected;
 }
 
 class _AppLocalizationsDelegate

@@ -7,12 +7,13 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:just_audio_background/just_audio_background.dart';
-import 'package:just_audio_media_kit/just_audio_media_kit.dart';
 
 import 'alarm.dart';
+import 'equalizer.dart';
 import 'folders.dart';
 import 'history.dart';
 import 'l10n/l10n.dart';
+import 'mpv_audio.dart';
 import 'nextcloud.dart';
 import 'notify.dart';
 import 'offline.dart';
@@ -20,13 +21,14 @@ import 'player.dart';
 import 'recorder.dart';
 import 'stats.dart';
 import 'stores.dart';
+import 'subsonic.dart';
 import 'ui.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await loadLanguage();
-  // Linux : la lecture passe par mpv (media_kit). Windows garde son moteur actuel.
-  if (Platform.isLinux) JustAudioMediaKit.ensureInitialized(linux: true, windows: false);
+  // Linux : la lecture passe par mpv (media_kit), avec l'égaliseur. Windows garde son moteur actuel.
+  if (Platform.isLinux) MpvAudio.ensureInitialized();
   if (Platform.isAndroid) {
     // Lecture en arrière-plan, notification et écran verrouillé.
     await JustAudioBackground.init(
@@ -36,8 +38,12 @@ Future<void> main() async {
     );
   }
   await initStorage();
+  // Réglages de l'égaliseur repris dès le lancement (Linux : avant que le lecteur soit créé).
+  unawaited(equalizer.apply());
   await stations.load();
   await nextcloud.load();
+  // Bandcamp ou serveur Subsonic : connexion en arrière-plan, sans retarder l'ouverture.
+  unawaited(subsonic.load());
   folders.load();
   downloads.load();
   alarm.load();

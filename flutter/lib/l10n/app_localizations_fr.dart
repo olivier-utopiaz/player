@@ -1198,4 +1198,246 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get themeVideoGames => 'Jeux vidéo';
+
+  @override
+  String get bandcampOrSubsonic => 'Bandcamp ou Subsonic';
+
+  @override
+  String get eqFlat => 'Neutre';
+
+  @override
+  String get eqVoice => 'Voix (podcasts, radio parlée)';
+
+  @override
+  String get eqClassical => 'Classique';
+
+  @override
+  String get eqElectro => 'Électro';
+
+  @override
+  String get eqBass => 'Graves renforcés';
+
+  @override
+  String get eqSoft => 'Aigus adoucis';
+
+  @override
+  String get eqSmall => 'Petites enceintes';
+
+  @override
+  String get eqNight => 'Écoute à faible volume';
+
+  @override
+  String get equalizer => 'Égaliseur';
+
+  @override
+  String get eqNotOnWindows =>
+      'L\'égaliseur n\'est pas encore disponible sous Windows : il marche sur Android et Linux.';
+
+  @override
+  String get eqPreset => 'Préréglage';
+
+  @override
+  String get eqCustom => 'Personnalisé';
+
+  @override
+  String get eqSimple => 'Simple';
+
+  @override
+  String get eqTenBands => '10 bandes';
+
+  @override
+  String get eqAndroidHelp =>
+      'Player règle l\'égaliseur d\'Android, qui a souvent 5 bandes : les 10 curseurs y sont répartis au plus près. ';
+
+  @override
+  String get eqVolumeHelp =>
+      'Le volume baisse un peu quand des bandes sont remontées, pour que le son ne sature pas.';
+
+  @override
+  String get eqBassBand => 'Graves';
+
+  @override
+  String get eqMids => 'Médiums';
+
+  @override
+  String get eqTreble => 'Aigus';
+
+  @override
+  String get lyricsFromFile => 'Paroles : fichier .lrc';
+
+  @override
+  String get lyricsFromLrclib => 'Paroles : LRCLIB';
+
+  @override
+  String get noLyrics => 'Pas de paroles trouvées pour ce morceau.';
+
+  @override
+  String get noLyricsHelp =>
+      'Ajoute un fichier .lrc du même nom à côté du morceau, ou réessaie plus tard.';
+
+  @override
+  String get instrumental => 'Morceau instrumental';
+
+  @override
+  String goTo(Object time) {
+    return 'Aller à $time';
+  }
+
+  @override
+  String subsonicBadLogin(Object server) {
+    return '$server refuse l\'identifiant ou le mot de passe.';
+  }
+
+  @override
+  String subsonicUnreachable(Object server) {
+    return 'Impossible de joindre $server. Vérifie l\'adresse et ta connexion.';
+  }
+
+  @override
+  String subsonicUnsupported(Object server) {
+    return '$server ne connaît pas cette fonction.';
+  }
+
+  @override
+  String get subsonicServer => 'Serveur Subsonic';
+
+  @override
+  String get invalidServer => 'Adresse du serveur invalide.';
+
+  @override
+  String get unknownError => 'erreur inconnue';
+
+  @override
+  String get untitled => 'Sans titre';
+
+  @override
+  String get fillAllFields => 'Remplis tous les champs.';
+
+  @override
+  String get bandcampAndSubsonic => 'Bandcamp et Subsonic';
+
+  @override
+  String get listenToCollection => 'Écoute ta collection';
+
+  @override
+  String get subsonicIntro =>
+      'Les albums achetés sur Bandcamp, ou ceux de ton serveur Navidrome, Gonic ou autre serveur Subsonic.';
+
+  @override
+  String get otherServer => 'Autre serveur';
+
+  @override
+  String get bandcampHelp =>
+      'Crée un identifiant et un mot de passe Subsonic dans les réglages de ton compte Bandcamp (onglet Fan), puis recopie‑les ici. Ce ne sont pas ceux de ton compte Bandcamp.';
+
+  @override
+  String get openBandcampSettings => 'Ouvrir les réglages Bandcamp';
+
+  @override
+  String get serverAddress => 'Adresse du serveur';
+
+  @override
+  String get login => 'Identifiant';
+
+  @override
+  String get password => 'Mot de passe';
+
+  @override
+  String get showPassword => 'Afficher le mot de passe';
+
+  @override
+  String get hidePassword => 'Masquer le mot de passe';
+
+  @override
+  String get signIn => 'Se connecter';
+
+  @override
+  String get passwordStoredHelp =>
+      'Le mot de passe est rangé dans le coffre de ton appareil. Player ne l\'envoie qu\'à ce serveur.';
+
+  @override
+  String get refresh => 'Actualiser';
+
+  @override
+  String get editConnection => 'Modifier la connexion';
+
+  @override
+  String get signOut => 'Se déconnecter';
+
+  @override
+  String get notConnectedYet => 'Pas encore connecté';
+
+  @override
+  String get connectSubsonicHelp =>
+      'Connecte ton compte Bandcamp ou ton serveur Subsonic pour écouter ta collection.';
+
+  @override
+  String get connectionFailed => 'Connexion impossible';
+
+  @override
+  String albumsCount(int count) {
+    return 'Albums ($count)';
+  }
+
+  @override
+  String playlistsCount(int count) {
+    return 'Playlists ($count)';
+  }
+
+  @override
+  String get sort => 'Trier';
+
+  @override
+  String get byArtist => 'Par artiste';
+
+  @override
+  String get byTitle => 'Par titre';
+
+  @override
+  String get newest => 'Les plus récents';
+
+  @override
+  String get filterAlbumArtist => 'Filtrer par album ou artiste';
+
+  @override
+  String get noAlbumsInCollection => 'Aucun album dans ta collection.';
+
+  @override
+  String get noAlbumMatches => 'Aucun album ne correspond.';
+
+  @override
+  String get noPlaylists => 'Aucune playlist.';
+
+  @override
+  String get cantLoadTracks =>
+      'Impossible de lire les morceaux pour le moment.';
+
+  @override
+  String get showCover => 'Afficher la pochette';
+
+  @override
+  String get showLyrics => 'Afficher les paroles';
+
+  @override
+  String get lyrics => 'Paroles';
+
+  @override
+  String get soundAndLyrics => 'Son et paroles';
+
+  @override
+  String get notOnWindowsYet => 'Pas encore disponible sous Windows';
+
+  @override
+  String get lyricsOnline => 'Chercher les paroles sur internet (LRCLIB)';
+
+  @override
+  String get lyricsOnlineHelp =>
+      'Seuls l\'artiste, l\'album, le titre et la durée du morceau sont envoyés';
+
+  @override
+  String get lyricsHelp =>
+      'Les paroles s\'affichent dans le grand lecteur, bouton Paroles. Un fichier .lrc du même nom posé à côté du morceau passe toujours en premier.';
+
+  @override
+  String get notConnected => 'Non connecté';
 }

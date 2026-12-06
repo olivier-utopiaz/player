@@ -669,5 +669,120 @@
   "themeTechnology": "Tech",
   "themeTrueCrime": "Faits divers",
   "themeTvFilm": "Cinéma et séries",
-  "themeVideoGames": "Jeux vidéo"
+  "themeVideoGames": "Jeux vidéo",
+  "bandcampOrSubsonic": "Bandcamp ou Subsonic",
+  "eqFlat": "Neutre",
+  "eqVoice": "Voix (podcasts, radio parlée)",
+  "eqClassical": "Classique",
+  "eqElectro": "Électro",
+  "eqBass": "Graves renforcés",
+  "eqSoft": "Aigus adoucis",
+  "eqSmall": "Petites enceintes",
+  "eqNight": "Écoute à faible volume",
+  "equalizer": "Égaliseur",
+  "eqNotOnWindows": "L'égaliseur n'est pas encore disponible sous Windows : il marche sur Android et Linux.",
+  "eqPreset": "Préréglage",
+  "eqCustom": "Personnalisé",
+  "eqSimple": "Simple",
+  "eqTenBands": "10 bandes",
+  "eqAndroidHelp": "Player règle l'égaliseur d'Android, qui a souvent 5 bandes : les 10 curseurs y sont répartis au plus près. ",
+  "eqVolumeHelp": "Le volume baisse un peu quand des bandes sont remontées, pour que le son ne sature pas.",
+  "eqBassBand": "Graves",
+  "eqMids": "Médiums",
+  "eqTreble": "Aigus",
+  "lyricsFromFile": "Paroles : fichier .lrc",
+  "lyricsFromLrclib": "Paroles : LRCLIB",
+  "noLyrics": "Pas de paroles trouvées pour ce morceau.",
+  "noLyricsHelp": "Ajoute un fichier .lrc du même nom à côté du morceau, ou réessaie plus tard.",
+  "instrumental": "Morceau instrumental",
+  "goTo": "Aller à {time}",
+  "@goTo": {
+    "placeholders": {
+      "time": {
+        "type": "Object"
+      }
+    }
+  },
+  "subsonicBadLogin": "{server} refuse l'identifiant ou le mot de passe.",
+  "@subsonicBadLogin": {
+    "placeholders": {
+      "server": {
+        "type": "Object"
+      }
+    }
+  },
+  "subsonicUnreachable": "Impossible de joindre {server}. Vérifie l'adresse et ta connexion.",
+  "@subsonicUnreachable": {
+    "placeholders": {
+      "server": {
+        "type": "Object"
+      }
+    }
+  },
+  "subsonicUnsupported": "{server} ne connaît pas cette fonction.",
+  "@subsonicUnsupported": {
+    "placeholders": {
+      "server": {
+        "type": "Object"
+      }
+    }
+  },
+  "subsonicServer": "Serveur Subsonic",
+  "invalidServer": "Adresse du serveur invalide.",
+  "unknownError": "erreur inconnue",
+  "untitled": "Sans titre",
+  "fillAllFields": "Remplis tous les champs.",
+  "bandcampAndSubsonic": "Bandcamp et Subsonic",
+  "listenToCollection": "Écoute ta collection",
+  "subsonicIntro": "Les albums achetés sur Bandcamp, ou ceux de ton serveur Navidrome, Gonic ou autre serveur Subsonic.",
+  "otherServer": "Autre serveur",
+  "bandcampHelp": "Crée un identifiant et un mot de passe Subsonic dans les réglages de ton compte Bandcamp (onglet Fan), puis recopie‑les ici. Ce ne sont pas ceux de ton compte Bandcamp.",
+  "openBandcampSettings": "Ouvrir les réglages Bandcamp",
+  "serverAddress": "Adresse du serveur",
+  "login": "Identifiant",
+  "password": "Mot de passe",
+  "showPassword": "Afficher le mot de passe",
+  "hidePassword": "Masquer le mot de passe",
+  "signIn": "Se connecter",
+  "passwordStoredHelp": "Le mot de passe est rangé dans le coffre de ton appareil. Player ne l'envoie qu'à ce serveur.",
+  "refresh": "Actualiser",
+  "editConnection": "Modifier la connexion",
+  "signOut": "Se déconnecter",
+  "notConnectedYet": "Pas encore connecté",
+  "connectSubsonicHelp": "Connecte ton compte Bandcamp ou ton serveur Subsonic pour écouter ta collection.",
+  "connectionFailed": "Connexion impossible",
+  "albumsCount": "Albums ({count})",
+  "@albumsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "playlistsCount": "Playlists ({count})",
+  "@playlistsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "sort": "Trier",
+  "byArtist": "Par artiste",
+  "byTitle": "Par titre",
+  "newest": "Les plus récents",
+  "filterAlbumArtist": "Filtrer par album ou artiste",
+  "noAlbumsInCollection": "Aucun album dans ta collection.",
+  "noAlbumMatches": "Aucun album ne correspond.",
+  "noPlaylists": "Aucune playlist.",
+  "cantLoadTracks": "Impossible de lire les morceaux pour le moment.",
+  "showCover": "Afficher la pochette",
+  "showLyrics": "Afficher les paroles",
+  "lyrics": "Paroles",
+  "soundAndLyrics": "Son et paroles",
+  "notOnWindowsYet": "Pas encore disponible sous Windows",
+  "lyricsOnline": "Chercher les paroles sur internet (LRCLIB)",
+  "lyricsOnlineHelp": "Seuls l'artiste, l'album, le titre et la durée du morceau sont envoyés",
+  "lyricsHelp": "Les paroles s'affichent dans le grand lecteur, bouton Paroles. Un fichier .lrc du même nom posé à côté du morceau passe toujours en premier.",
+  "notConnected": "Non connecté"
 }
