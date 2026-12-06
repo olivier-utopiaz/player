@@ -108,3 +108,15 @@ parts:
       done
 
       craftctl set version="$(grep '^version:' pubspec.yaml | sed 's/version: *//; s/+.*//')"
+    override-prime: |
+      craftctl default
+      # Les bibliothèques déjà fournies par la plateforme GNOME (gtk, librsvg, glib…) sont retirées :
+      # des copies plus anciennes, venues avec libmpv, cassent GTK au lancement.
+      SDK=/snap/gnome-46-2404-sdk/current
+      LIB=usr/lib/x86_64-linux-gnu
+      for f in "$CRAFT_PRIME/$LIB"/*.so* ; do
+        [ -e "$f" ] || continue
+        n=$(basename "$f")
+        if [ -e "$SDK/$LIB/$n" ] || [ -e "$SDK/lib/x86_64-linux-gnu/$n" ]; then rm -f "$f"; fi
+      done
+      rm -rf "$CRAFT_PRIME/$LIB/gdk-pixbuf-2.0" "$CRAFT_PRIME/usr/share/doc" "$CRAFT_PRIME/usr/share/man"
