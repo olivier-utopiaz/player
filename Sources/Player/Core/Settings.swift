@@ -43,6 +43,11 @@ final class AppSettings: ObservableObject {
         if let i = favorites.firstIndex(of: s.url) { favorites.remove(at: i) } else { favorites.append(s.url) }
     }
 
+    /// Favoris reçus des autres appareils.
+    func setFavorites(_ list: [String]) {
+        if list != favorites { favorites = list }
+    }
+
     func renameFavorite(from old: String, to new: String) {
         if let i = favorites.firstIndex(of: old) { favorites[i] = new }
     }

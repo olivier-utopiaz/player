@@ -69,6 +69,13 @@ final class StationStore: ObservableObject {
         save()
     }
 
+    /// Remplace toute la liste (synchro avec les autres appareils).
+    func replaceAll(_ list: [Station]) {
+        guard list != stations else { return }
+        stations = list
+        save()
+    }
+
     /// Importe une playlist de radios (.xspf de VLC, .m3u ou .m3u8). Renvoie le nombre de radios ajoutées.
     @discardableResult
     func importPlaylist() -> Int {
