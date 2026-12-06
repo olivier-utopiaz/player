@@ -53,7 +53,8 @@ static void my_application_activate(GApplication* application) {
   hints.min_width = 720;
   hints.min_height = 560;
   gtk_window_set_geometry_hints(window, nullptr, &hints, GDK_HINT_MIN_SIZE);
-  gtk_window_set_icon_name(window, "player");
+  // Même nom que l'identifiant de l'app : c'est ainsi que les paquets (Flatpak, Snap, .deb) installent l'icône.
+  gtk_window_set_icon_name(window, "net.utopiaz.player");
 
   g_autoptr(FlDartProject) project = fl_dart_project_new();
   fl_dart_project_set_dart_entrypoint_arguments(

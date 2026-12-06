@@ -1,0 +1,110 @@
+# Player pour le Snap Store (https://snapcraft.io/utopiaz-player).
+# Compilé par GitHub (.github/workflows/flutter.yml, tâche « snap ») avec :
+#   cd flutter && snapcraft pack --destructive-mode   (sur Ubuntu 24.04)
+# Le numéro de version vient de pubspec.yaml : rien à changer ici à chaque version.
+name: utopiaz-player
+title: Player
+base: core24
+adopt-info: player
+summary: Listen to radio stations, your albums and podcasts
+description: |
+  Player brings together your radio stations, your albums and your podcasts in one simple app.
+  No account, no ads, no tracking: your lists are plain files that stay on your computer.
+
+  * Radio: over 50,000 stations to search, favorites in large tiles, categories, list or grid view
+  * Podcasts: subscriptions from the Apple Podcasts directory or an OPML file, resume, played and unplayed episodes, playback speed
+  * Albums: your music folders (also synced with Nextcloud), your Bandcamp collection or your Subsonic server such as Navidrome
+  * Synced lyrics, 10-band equalizer, sleep timer and music alarm
+  * A selection of radio stations and podcasts ready from the first launch
+
+  Interface in English and French. Questions and requests: developer@utopiaz.net.
+  Bugs and ideas: https://github.com/olivier-utopiaz/player/issues
+
+  **En français**
+
+  Player réunit tes radios, tes albums et tes podcasts dans une seule app toute simple.
+  Sans compte, sans pub, sans pistage : tes listes sont de simples fichiers qui restent sur ton ordinateur.
+
+  * Radios : plus de 50 000 radios à rechercher, favoris en grandes vignettes, catégories, liste ou grille
+  * Podcasts : abonnements par l'annuaire Apple Podcasts ou un fichier OPML, reprise, épisodes écoutés ou non, vitesse de lecture
+  * Albums : tes dossiers de musique (même synchronisés par Nextcloud), ta collection Bandcamp ou ton serveur Subsonic comme Navidrome
+  * Paroles synchronisées, égaliseur 10 bandes, minuteur et réveil en musique
+  * Une sélection de radios et de podcasts prête dès le premier lancement
+
+  Interface en français et en anglais. Questions et demandes : developer@utopiaz.net.
+  Bugs et idées : https://github.com/olivier-utopiaz/player/issues
+license: GPL-3.0-only
+icon: snap/gui/icon.png
+contact: developer@utopiaz.net
+issues: https://github.com/olivier-utopiaz/player/issues
+source-code: https://github.com/olivier-utopiaz/player
+website: https://github.com/olivier-utopiaz/player
+grade: stable
+confinement: strict
+
+platforms:
+  amd64:
+
+apps:
+  utopiaz-player:
+    command: opt/player/player
+    desktop: usr/share/applications/net.utopiaz.player.desktop
+    common-id: net.utopiaz.player
+    extensions: [gnome]
+    plugs:
+      - network
+      - audio-playback
+      # Dossiers de musique et listes de radios (Documents/Player), clés USB et disques
+      - home
+      - removable-media
+      # Mots de passe Nextcloud et Subsonic rangés dans le trousseau
+      - password-manager-service
+    environment:
+      # libmpv (le son) et ses dépendances sont livrées dans le snap
+      LD_LIBRARY_PATH: $SNAP/opt/player/lib:$SNAP/usr/lib/x86_64-linux-gnu:$SNAP/usr/lib/x86_64-linux-gnu/blas:$SNAP/usr/lib/x86_64-linux-gnu/lapack:$SNAP/usr/lib/x86_64-linux-gnu/pulseaudio:${LD_LIBRARY_PATH}
+
+parts:
+  player:
+    plugin: nil
+    source: .
+    build-packages:
+      - clang
+      - cmake
+      - ninja-build
+      - pkg-config
+      - g++
+      - curl
+      - git
+      - unzip
+      - xz-utils
+      - zip
+      - libmpv-dev
+      - libsecret-1-dev
+      - imagemagick
+    stage-packages:
+      - libmpv2
+      - libsecret-1-0
+    override-build: |
+      # Même version de Flutter que les autres compilations (flutter.yml)
+      FLUTTER_VERSION=3.50.2
+      SDK="$CRAFT_PART_SRC/../flutter-sdk"
+      [ -x "$SDK/bin/flutter" ] || git clone --depth 1 --branch "$FLUTTER_VERSION" https://github.com/flutter/flutter.git "$SDK"
+      export PATH="$SDK/bin:$PATH"
+      flutter --disable-analytics
+      flutter config --enable-linux-desktop
+      flutter create --org net.utopiaz --project-name player --platforms linux .
+      rm -rf test
+      flutter pub get --enforce-lockfile
+      flutter build linux --release
+
+      mkdir -p "$CRAFT_PART_INSTALL/opt/player"
+      cp -r build/linux/x64/release/bundle/. "$CRAFT_PART_INSTALL/opt/player/"
+      APP_ID=net.utopiaz.player
+      install -Dm644 packaging/linux/$APP_ID.desktop "$CRAFT_PART_INSTALL/usr/share/applications/$APP_ID.desktop"
+      install -Dm644 packaging/linux/$APP_ID.metainfo.xml "$CRAFT_PART_INSTALL/usr/share/metainfo/$APP_ID.metainfo.xml"
+      for S in 64 128 256 512; do
+        mkdir -p "$CRAFT_PART_INSTALL/usr/share/icons/hicolor/${S}x${S}/apps"
+        convert assets/icon-rounded.png -resize ${S}x${S} "$CRAFT_PART_INSTALL/usr/share/icons/hicolor/${S}x${S}/apps/$APP_ID.png"
+      done
+
+      craftctl set version="$(grep '^version:' pubspec.yaml | sed 's/version: *//; s/+.*//')"

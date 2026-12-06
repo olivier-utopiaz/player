@@ -11,7 +11,8 @@ set -euo pipefail
 VERSION="${VERSION:-0.1.0}"
 HERE="$(cd "$(dirname "$0")" && pwd)"
 BUNDLE="build/linux/x64/release/bundle"
-ICON="assets/icon.png"
+ICON="assets/icon-rounded.png"
+APP_ID="net.utopiaz.player"
 TOOLS="${TOOLS:-/tmp/appimage-tools}"
 OUT="${OUT:-$PWD}"
 
@@ -26,12 +27,19 @@ tar -C /tmp -czf "$OUT/Player-Linux-x86_64.tar.gz" Player
 DEB=/tmp/player-deb
 rm -rf "$DEB"
 mkdir -p "$DEB/DEBIAN" "$DEB/opt/player" "$DEB/usr/bin" \
-         "$DEB/usr/share/applications" "$DEB/usr/share/icons/hicolor/512x512/apps"
+         "$DEB/usr/share/applications" "$DEB/usr/share/metainfo"
 cp -r "$BUNDLE"/. "$DEB/opt/player/"
 ln -s /opt/player/player "$DEB/usr/bin/player"
-cp "$HERE/player.desktop" "$DEB/usr/share/applications/net.utopiaz.player.desktop"
-PNG="$DEB/usr/share/icons/hicolor/512x512/apps/player.png"
-convert "$ICON" -resize 512x512 "$PNG" 2>/dev/null || cp "$ICON" "$PNG"
+cp "$HERE/$APP_ID.desktop" "$DEB/usr/share/applications/$APP_ID.desktop"
+# Fiche pour les logithèques (Logiciels de GNOME, Discover…), la même que pour Flathub et le Snap Store.
+cp "$HERE/$APP_ID.metainfo.xml" "$DEB/usr/share/metainfo/$APP_ID.metainfo.xml"
+# Icône en plusieurs tailles, nommée comme l'identifiant de l'app.
+for S in 64 128 256 512; do
+  mkdir -p "$DEB/usr/share/icons/hicolor/${S}x${S}/apps"
+  convert "$ICON" -resize ${S}x${S} "$DEB/usr/share/icons/hicolor/${S}x${S}/apps/$APP_ID.png" 2>/dev/null \
+    || cp "$ICON" "$DEB/usr/share/icons/hicolor/${S}x${S}/apps/$APP_ID.png"
+done
+PNG="$DEB/usr/share/icons/hicolor/512x512/apps/$APP_ID.png"
 SIZE=$(du -sk "$DEB/opt" | cut -f1)
 cat > "$DEB/DEBIAN/control" <<CTRL
 Package: player-utopiaz
@@ -39,7 +47,7 @@ Version: $VERSION
 Section: sound
 Priority: optional
 Architecture: amd64
-Maintainer: Olivier (Utopiaz) <olivier-utopiaz@users.noreply.github.com>
+Maintainer: Utopiaz <developer@utopiaz.net>
 Installed-Size: $SIZE
 Depends: libgtk-3-0 | libgtk-3-0t64, libmpv2 | libmpv1, libsecret-1-0, zenity
 Homepage: https://github.com/olivier-utopiaz/player
@@ -68,9 +76,9 @@ MPV=$(ls /usr/lib/x86_64-linux-gnu/libmpv.so.[0-9] | head -1)
 # linuxdeploy ne sert qu'à rassembler libmpv et ses dépendances dans usr/lib.
 "$TOOLS/linuxdeploy" --appdir "$APP" --library "$MPV"
 rm -f "$APP/AppRun"
-cp "$HERE/player.desktop" "$APP/player.desktop"
-cp "$PNG" "$APP/player.png"
-ln -sf player.png "$APP/.DirIcon"
+cp "$HERE/$APP_ID.desktop" "$APP/$APP_ID.desktop"
+cp "$PNG" "$APP/$APP_ID.png"
+ln -sf "$APP_ID.png" "$APP/.DirIcon"
 cat > "$APP/AppRun" <<'RUN'
 #!/bin/sh
 HERE="$(dirname "$(readlink -f "$0")")"

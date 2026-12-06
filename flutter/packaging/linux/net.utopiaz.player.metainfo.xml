@@ -1,0 +1,151 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Fiche de Player pour les boutiques Linux (Flathub, Snap Store, Logiciels de GNOME, Discover de KDE).
+  Textes par défaut en anglais, traduction française en xml:lang="fr".
+
+  À CHAQUE NOUVELLE VERSION : ajouter un <release> en tête de <releases>, avec le même numéro que
+  « version: » dans pubspec.yaml (sans le +N). La compilation GitHub s'arrête si les deux diffèrent.
+-->
+<component type="desktop-application">
+  <id>net.utopiaz.player</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-only</project_license>
+
+  <name>Player</name>
+  <summary>Listen to radio stations, your albums and podcasts</summary>
+  <summary xml:lang="fr">Écouter des radios, ses albums et des podcasts</summary>
+
+  <developer id="net.utopiaz">
+    <name>Utopiaz</name>
+  </developer>
+
+  <description>
+    <p>
+      Player brings together your radio stations, your albums and your podcasts in one simple app.
+      No account, no ads, no tracking: your lists are plain files that stay on your computer.
+    </p>
+    <p xml:lang="fr">
+      Player réunit tes radios, tes albums et tes podcasts dans une seule app toute simple.
+      Sans compte, sans pub, sans pistage : tes listes sont de simples fichiers qui restent sur ton ordinateur.
+    </p>
+    <ul>
+      <li>Radio: over 50,000 stations to search, favorites in large tiles, categories, list or grid view</li>
+      <li xml:lang="fr">Radios : plus de 50 000 radios à rechercher, favoris en grandes vignettes, catégories, liste ou grille</li>
+      <li>Podcasts: subscriptions from the Apple Podcasts directory or an OPML file, resume, played and unplayed episodes, playback speed</li>
+      <li xml:lang="fr">Podcasts : abonnements par l'annuaire Apple Podcasts ou un fichier OPML, reprise, épisodes écoutés ou non, vitesse de lecture</li>
+      <li>Albums: your music folders (also synced with Nextcloud), your Bandcamp collection or your Subsonic server such as Navidrome</li>
+      <li xml:lang="fr">Albums : tes dossiers de musique (même synchronisés par Nextcloud), ta collection Bandcamp ou ton serveur Subsonic comme Navidrome</li>
+      <li>Synced lyrics, 10-band equalizer, sleep timer and music alarm</li>
+      <li xml:lang="fr">Paroles synchronisées, égaliseur 10 bandes, minuteur et réveil en musique</li>
+      <li>A good selection of radio stations and podcasts ready from the first launch</li>
+      <li xml:lang="fr">Une sélection de radios et de podcasts prête dès le premier lancement</li>
+    </ul>
+    <p>
+      Player uses the same files as VLC for radio stations (XSPF) and the standard OPML format for podcasts,
+      so your lists stay yours. Interface in English and French.
+    </p>
+    <p xml:lang="fr">
+      Player utilise les mêmes fichiers que VLC pour les radios (XSPF) et le format standard OPML pour les podcasts :
+      tes listes restent à toi. Interface en français et en anglais.
+    </p>
+    <p>Questions and requests: developer@utopiaz.net. Bugs and ideas: the GitHub issues of the project.</p>
+    <p xml:lang="fr">Questions et demandes : developer@utopiaz.net. Bugs et idées : les issues GitHub du projet.</p>
+  </description>
+
+  <launchable type="desktop-id">net.utopiaz.player.desktop</launchable>
+  <icon type="stock">net.utopiaz.player</icon>
+
+  <url type="homepage">https://github.com/olivier-utopiaz/player</url>
+  <url type="bugtracker">https://github.com/olivier-utopiaz/player/issues</url>
+  <url type="vcs-browser">https://github.com/olivier-utopiaz/player</url>
+  <update_contact>developer@utopiaz.net</update_contact>
+
+  <categories>
+    <category>AudioVideo</category>
+    <category>Audio</category>
+    <category>Player</category>
+  </categories>
+
+  <keywords>
+    <keyword>radio</keyword>
+    <keyword>webradio</keyword>
+    <keyword>podcast</keyword>
+    <keyword>music</keyword>
+    <keyword>album</keyword>
+    <keyword>lyrics</keyword>
+    <keyword>Bandcamp</keyword>
+    <keyword>Subsonic</keyword>
+    <keyword>Nextcloud</keyword>
+    <keyword xml:lang="fr">musique</keyword>
+    <keyword xml:lang="fr">paroles</keyword>
+  </keywords>
+
+  <screenshots>
+    <screenshot type="default">
+      <caption>Your radio stations, by category or in large tiles</caption>
+      <caption xml:lang="fr">Tes radios, par catégorie ou en grandes vignettes</caption>
+      <image type="source" width="1180" height="800">https://raw.githubusercontent.com/olivier-utopiaz/player/main/flutter/packaging/linux/screenshots/radios.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>The large player, in the colors of the artwork</caption>
+      <caption xml:lang="fr">Le grand lecteur, aux couleurs de la pochette</caption>
+      <image type="source" width="1180" height="800">https://raw.githubusercontent.com/olivier-utopiaz/player/main/flutter/packaging/linux/screenshots/now-playing.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Your podcasts, with new and unplayed episodes</caption>
+      <caption xml:lang="fr">Tes podcasts, avec les nouveaux épisodes et ceux pas encore écoutés</caption>
+      <image type="source" width="1180" height="800">https://raw.githubusercontent.com/olivier-utopiaz/player/main/flutter/packaging/linux/screenshots/podcasts.png</image>
+    </screenshot>
+  </screenshots>
+
+  <branding>
+    <color type="primary" scheme_preference="light">#f9d3d8</color>
+    <color type="primary" scheme_preference="dark">#7a1426</color>
+  </branding>
+
+  <content_rating type="oars-1.1"/>
+
+  <requires>
+    <display_length compare="ge">720</display_length>
+  </requires>
+  <recommends>
+    <internet>always</internet>
+  </recommends>
+  <supports>
+    <control>pointing</control>
+    <control>keyboard</control>
+    <control>touch</control>
+  </supports>
+
+  <provides>
+    <binary>player</binary>
+  </provides>
+
+  <releases>
+    <release version="0.4.0" date="2026-12-06" type="stable">
+      <url type="details">https://github.com/olivier-utopiaz/player/releases/tag/flutter-v0.4.0</url>
+      <description>
+        <p>First version for the Linux app stores.</p>
+        <p xml:lang="fr">Première version pour les boutiques d'applications Linux.</p>
+        <ul>
+          <li>Interface in English and French, following the system language</li>
+          <li xml:lang="fr">Interface en français et en anglais, selon la langue du système</li>
+          <li>Synced lyrics for album tracks</li>
+          <li xml:lang="fr">Paroles synchronisées pour les morceaux d'album</li>
+          <li>Your Bandcamp collection and Subsonic servers (Navidrome, Gonic…)</li>
+          <li xml:lang="fr">Ta collection Bandcamp et les serveurs Subsonic (Navidrome, Gonic…)</li>
+          <li>Equalizer, simple or 10 bands, with presets</li>
+          <li xml:lang="fr">Égaliseur, simple ou 10 bandes, avec préréglages</li>
+          <li>A selection of radio stations and podcasts on first launch</li>
+          <li xml:lang="fr">Une sélection de radios et de podcasts au premier lancement</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.3.3" date="2026-12-05" type="development">
+      <description>
+        <p>First Linux version, as .deb and AppImage packages, with sound through mpv.</p>
+        <p xml:lang="fr">Première version Linux, en paquets .deb et AppImage, avec le son par mpv.</p>
+      </description>
+    </release>
+  </releases>
+</component>
