@@ -8,7 +8,9 @@ import 'package:url_launcher/url_launcher.dart';
 
 import 'albums_page.dart';
 import 'alarm.dart';
+import 'equalizer.dart';
 import 'for_you.dart';
+import 'lyrics.dart';
 import 'now_playing.dart';
 import 'offline.dart';
 import 'player.dart';
@@ -16,6 +18,7 @@ import 'podcasts_page.dart';
 import 'radios_page.dart';
 import 'stats.dart';
 import 'stores.dart';
+import 'subsonic.dart';
 
 // MARK: Petits outils
 
@@ -361,7 +364,7 @@ class SettingsPage extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(title: const Text('Réglages')),
       body: ListenableBuilder(
-        listenable: Listenable.merge([alarm, podcasts, downloads]),
+        listenable: Listenable.merge([alarm, podcasts, downloads, equalizer, subsonic]),
         builder: (context, _) => ListView(children: [
           const SectionHeader('Réveil et minuteur'),
           ListTile(
@@ -374,6 +377,43 @@ class SettingsPage extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 16),
             child: Text("Le minuteur (lune) se règle depuis le grand lecteur : il arrête la lecture au bout de quelques minutes ou à la fin de l'épisode, avec un fondu.",
                 style: muted),
+          ),
+          const SectionHeader('Son et paroles'),
+          ListTile(
+            leading: const Icon(Icons.equalizer),
+            title: const Text('Égaliseur'),
+            subtitle: Text(!Equalizer.supported
+                ? 'Pas encore disponible sous Windows'
+                : !equalizer.enabled
+                    ? 'Désactivé'
+                    : (Equalizer.presets.where((p) => p.id == equalizer.presetId).firstOrNull?.name ?? 'Personnalisé')),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const EqualizerPage())),
+          ),
+          StatefulBuilder(
+            builder: (context, setState) => SwitchListTile(
+              secondary: const Icon(Icons.lyrics_outlined),
+              title: const Text('Chercher les paroles sur internet (LRCLIB)'),
+              subtitle: const Text("Seuls l'artiste, l'album, le titre et la durée du morceau sont envoyés"),
+              value: LyricsFinder.onlineEnabled,
+              onChanged: (on) async {
+                await LyricsFinder.setOnlineEnabled(on);
+                setState(() {});
+              },
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Text("Les paroles s'affichent dans le grand lecteur, bouton Paroles. Un fichier .lrc du même nom posé à côté du morceau passe toujours en premier.",
+                style: muted),
+          ),
+          const SectionHeader('Albums'),
+          ListTile(
+            leading: const Icon(Icons.library_music_outlined),
+            title: const Text('Bandcamp et Subsonic'),
+            subtitle: Text(subsonic.isConfigured ? '${subsonic.displayName} · ${subsonic.username}' : 'Non connecté'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => AlbumsPage.openSubsonic(context),
           ),
           const SectionHeader('Podcasts'),
           SwitchListTile(

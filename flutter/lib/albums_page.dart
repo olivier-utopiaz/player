@@ -8,6 +8,8 @@ import 'music_info.dart';
 import 'nextcloud.dart';
 import 'player.dart';
 import 'stats.dart';
+import 'subsonic.dart';
+import 'subsonic_page.dart';
 import 'ui.dart';
 
 class AlbumsPage extends StatelessWidget {
@@ -21,7 +23,7 @@ class AlbumsPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: folders,
+      listenable: Listenable.merge([folders, subsonic]),
       builder: (context, _) {
         if (folders.roots.isEmpty) {
           return Scaffold(
@@ -37,13 +39,17 @@ class AlbumsPage extends StatelessWidget {
                     onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const NextcloudConnectPage())),
                     icon: const Icon(Icons.cloud_outlined),
                     label: const Text('Connecter Nextcloud')),
+                OutlinedButton.icon(
+                    onPressed: () => openSubsonic(context),
+                    icon: const Icon(Icons.library_music_outlined),
+                    label: Text(subsonic.isConfigured ? subsonic.displayName : 'Bandcamp ou Subsonic')),
               ],
             ),
           );
         }
         if (folders.roots.length == 1) return FolderPage(path: folders.roots.first, isRoot: true);
         return Scaffold(
-          appBar: AppBar(title: const Text('Albums'), actions: [_menu(context)]),
+          appBar: AppBar(title: const Text('Albums'), actions: actions(context)),
           body: GridView.extent(
             maxCrossAxisExtent: 130,
             padding: const EdgeInsets.all(16),
@@ -57,6 +63,21 @@ class AlbumsPage extends StatelessWidget {
     );
   }
 
+  /// Bandcamp ou serveur Subsonic : la collection si l'on est connecté, sinon l'écran de connexion.
+  static void openSubsonic(BuildContext context) => Navigator.of(context).push(MaterialPageRoute(
+      builder: (_) => subsonic.isConfigured ? const SubsonicLibraryPage() : const SubsonicConnectPage()));
+
+  /// Boutons de la barre des Albums : la collection Bandcamp (une fois connecté) et le menu.
+  static List<Widget> actions(BuildContext context) => [
+        if (subsonic.isConfigured)
+          TextButton.icon(
+            onPressed: () => openSubsonic(context),
+            icon: const Icon(Icons.library_music_outlined, size: 20),
+            label: Text(subsonic.displayName),
+          ),
+        _menu(context),
+      ];
+
   static Widget _menu(BuildContext context) => PopupMenuButton<String>(
         onSelected: (v) async {
           if (v == 'add') {
@@ -64,6 +85,8 @@ class AlbumsPage extends StatelessWidget {
             if (error != null && context.mounted) snack(context, error);
           } else if (v == 'nextcloud') {
             if (context.mounted) Navigator.of(context).push(MaterialPageRoute(builder: (_) => const NextcloudConnectPage()));
+          } else if (v == 'subsonic') {
+            if (context.mounted) openSubsonic(context);
           } else if (v == 'manage') {
             if (context.mounted) Navigator.of(context).push(MaterialPageRoute(builder: (_) => const FoldersManagePage()));
           }
@@ -71,6 +94,7 @@ class AlbumsPage extends StatelessWidget {
         itemBuilder: (_) => const [
           PopupMenuItem(value: 'add', child: Text('Ajouter un dossier')),
           PopupMenuItem(value: 'nextcloud', child: Text('Ajouter Nextcloud')),
+          PopupMenuItem(value: 'subsonic', child: Text('Bandcamp ou Subsonic')),
           PopupMenuItem(value: 'manage', child: Text('Gérer mes dossiers')),
         ],
       );
@@ -96,7 +120,7 @@ class _FolderPageState extends State<FolderPage> {
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: Listenable.merge([folders, player]),
+      listenable: Listenable.merge([folders, player, subsonic]),
       builder: (context, _) {
         final entries = folders.cached(widget.path);
         final title = widget.isRoot ? 'Albums' : FolderLibrary.nameOf(widget.path);
@@ -106,7 +130,7 @@ class _FolderPageState extends State<FolderPage> {
         if (entries.any((e) => e.isAudio)) return _album(folders.album(widget.path, entries));
         final dirs = entries.where((e) => e.isDir).toList();
         return Scaffold(
-          appBar: AppBar(title: Text(title), actions: [if (widget.isRoot) AlbumsPage._menu(context)]),
+          appBar: AppBar(title: Text(title), actions: widget.isRoot ? AlbumsPage.actions(context) : null),
           body: RefreshIndicator(
             onRefresh: () => folders.list(widget.path, refresh: true),
             child: dirs.isEmpty
