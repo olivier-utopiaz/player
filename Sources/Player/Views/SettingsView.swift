@@ -18,6 +18,9 @@ struct AppearanceSettings: View {
 
     var body: some View {
         Form {
+            Section("Langue") {
+                LanguagePicker()
+            }
             Section("Thème du lecteur") {
                 SkinGallery()
                 Text("Le thème habille le grand lecteur (⌘L) et le mini lecteur (⌘⇧M). Tu peux aussi en changer depuis l'icône palette du grand lecteur, ou le menu ••• du mini lecteur.")

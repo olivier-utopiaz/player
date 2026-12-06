@@ -19,3 +19,35 @@ extension Locale {
         return Locale(identifier: lang == "en" ? "en_US" : "fr_FR")
     }
 }
+
+/// Langue de l'interface choisie dans les Réglages de Player : celle du système, ou forcée
+/// en français ou en anglais (utile à un francophone dont le système est en anglais).
+/// Elle s'applique au prochain lancement de Player.
+enum AppLanguage: String, CaseIterable, Identifiable {
+    case system, fr, en
+    var id: String { rawValue }
+
+    /// Nom affiché dans le choix : « Français » et « English » restent dans leur propre langue.
+    var label: String {
+        switch self {
+        case .system: return "Langue du système".loc
+        case .fr: return "Français"
+        case .en: return "English"
+        }
+    }
+
+    /// Choix enregistré (le réglage « AppleLanguages » propre à Player).
+    static var saved: AppLanguage {
+        let domain = Bundle.main.bundleIdentifier.flatMap { UserDefaults.standard.persistentDomain(forName: $0) }
+        guard let first = (domain?["AppleLanguages"] as? [String])?.first else { return .system }
+        return first.hasPrefix("en") ? .en : first.hasPrefix("fr") ? .fr : .system
+    }
+
+    static func save(_ language: AppLanguage) {
+        if language == .system { UserDefaults.standard.removeObject(forKey: "AppleLanguages") }
+        else { UserDefaults.standard.set([language.rawValue], forKey: "AppleLanguages") }
+    }
+
+    /// Langue utilisée en ce moment par l'interface.
+    static var running: AppLanguage { Bundle.main.preferredLocalizations.first == "en" ? .en : .fr }
+}

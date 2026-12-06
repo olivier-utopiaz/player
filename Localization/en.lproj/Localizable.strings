@@ -384,12 +384,17 @@
 "La barre en haut de chaque liste d'albums permet de chercher (album, artiste, style), de filtrer par style et de trier (artiste, titre, année, ajouts récents)." = "The bar at the top of each album list lets you search (album, artist, style), filter by style and sort (artist, title, year, recently added).";
 "La connexion n'a pas été validée à temps. Recommence." = "The connection wasn't confirmed in time. Try again.";
 "La connexion à Plex n'a pas été validée à temps." = "The Plex connection wasn't confirmed in time.";
+"La nouvelle langue s'applique au prochain lancement." = "The new language applies the next time Player opens.";
+"La nouvelle langue s'applique quand tu rouvres Player : ferme‑le depuis le sélecteur d'apps, puis relance‑le." = "The new language applies when you reopen Player: close it from the app switcher, then open it again.";
 "La radio, l'album ou l'épisode en cours, avec lecture et pause." = "The radio, album or episode playing, with play and pause.";
 "La rubrique « Ma bibliothèque » regroupe tes albums préférés, du serveur comme de Plex." = "The “My library” section gathers your favorite albums, from the server as well as from Plex.";
 "Laisse Player ouvert : une alerte te prévient à l'heure prévue." = "Leave Player open: an alert lets you know at the scheduled time.";
 "Laisse Player ouvert ou en arrière‑plan, sans le fermer depuis le sélecteur d'apps, et branche ton iPhone pour la nuit." = "Keep Player open or in the background, without closing it from the app switcher, and plug in your iPhone for the night.";
 "Lance une de tes radios dans Player." = "Starts one of your radios in Player.";
 "Lance une recherche pour voir les images proposées." = "Run a search to see suggested images.";
+"Langue" = "Language";
+"Langue de Player" = "Player language";
+"Langue du système" = "System language";
 "Le Mac doit rester allumé et Player ouvert (il peut rester dans la barre des menus). L'option « Empêcher la mise en veille automatique » l'aide à rester éveillé jusqu'au réveil." = "The Mac must stay on and Player open (it can stay in the menu bar). The “Prevent automatic sleep” option helps it stay awake until the alarm.";
 "Le Mac doit rester allumé, couvercle ouvert pour un portable. Player doit être ouvert (il peut rester dans la barre des menus)." = "The Mac must stay on, with the lid open for a laptop. Player must be open (it can stay in the menu bar).";
 "Le bouton de partage envoie ce que tu écoutes par Messages, Mail, WhatsApp, Slack ou Discord, avec les liens Spotify et Apple Music du titre." = "The share button sends what you're listening to via Messages, Mail, WhatsApp, Slack or Discord, with the Spotify and Apple Music links of the track.";
@@ -497,6 +502,7 @@
 "Ouvrir le dossier des radios" = "Open the radios folder";
 "Ouvrir le grand lecteur" = "Open the full player";
 "Où ranger les copies hors ligne des albums de ta bibliothèque ?" = "Where should offline copies of your library's albums be stored?";
+"Par défaut, Player suit la langue de l'iPhone." = "By default, Player follows the iPhone's language.";
 "Par où commencer ?" = "Where to start?";
 "Parcourir les dossiers" = "Browse folders";
 "Paroles" = "Lyrics";
@@ -579,6 +585,7 @@
 "Rechercher" = "Search";
 "Recherche…" = "Searching…";
 "Reculer de 15 secondes" = "Back 15 seconds";
+"Relancer Player" = "Relaunch Player";
 "Religion et spiritualité" = "Religion & Spirituality";
 "Remettre le son" = "Unmute";
 "Remettre ton temps d'écoute à zéro ?" = "Reset your listening time?";

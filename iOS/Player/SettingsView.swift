@@ -13,6 +13,8 @@ struct SettingsView: View {
     @State private var showAlarm = false
     @ObservedObject private var alarm = AlarmClock.shared
     @Environment(\.dismiss) private var dismiss
+    @State private var language = AppLanguage.saved
+    private let languageAtLaunch = AppLanguage.saved
 
     private var version: String {
         let v = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "?"
@@ -48,6 +50,19 @@ struct SettingsView: View {
                     Text("Réveil et minuteur")
                 } footer: {
                     Text("Le minuteur (lune) se règle depuis le grand lecteur : il arrête la lecture au bout de quelques minutes ou à la fin de l'épisode, avec un fondu.")
+                }
+
+                Section {
+                    Picker("Langue de Player", selection: $language) {
+                        ForEach(AppLanguage.allCases) { Text($0.label).tag($0) }
+                    }
+                    .onChange(of: language) { _, new in AppLanguage.save(new) }
+                } header: {
+                    Text("Langue")
+                } footer: {
+                    Text(language == languageAtLaunch
+                         ? "Par défaut, Player suit la langue de l'iPhone."
+                         : "La nouvelle langue s'applique quand tu rouvres Player : ferme‑le depuis le sélecteur d'apps, puis relance‑le.")
                 }
 
                 Section("Plex") {

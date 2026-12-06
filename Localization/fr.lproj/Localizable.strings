@@ -405,6 +405,8 @@
 "La barre en haut de chaque liste d'albums permet de chercher (album, artiste, style), de filtrer par style et de trier (artiste, titre, année, ajouts récents)." = "La barre en haut de chaque liste d'albums permet de chercher (album, artiste, style), de filtrer par style et de trier (artiste, titre, année, ajouts récents).";
 "La connexion n'a pas été validée à temps. Recommence." = "La connexion n'a pas été validée à temps. Recommence.";
 "La connexion à Plex n'a pas été validée à temps." = "La connexion à Plex n'a pas été validée à temps.";
+"La nouvelle langue s'applique au prochain lancement." = "La nouvelle langue s'applique au prochain lancement.";
+"La nouvelle langue s'applique quand tu rouvres Player : ferme‑le depuis le sélecteur d'apps, puis relance‑le." = "La nouvelle langue s'applique quand tu rouvres Player : ferme‑le depuis le sélecteur d'apps, puis relance‑le.";
 "La radio, l'album ou l'épisode en cours, avec lecture et pause." = "La radio, l'album ou l'épisode en cours, avec lecture et pause.";
 "La rubrique « Ma bibliothèque » regroupe tes albums préférés, du serveur comme de Plex." = "La rubrique « Ma bibliothèque » regroupe tes albums préférés, du serveur comme de Plex.";
 "Label" = "Label";
@@ -412,6 +414,9 @@
 "Laisse Player ouvert ou en arrière‑plan, sans le fermer depuis le sélecteur d'apps, et branche ton iPhone pour la nuit." = "Laisse Player ouvert ou en arrière‑plan, sans le fermer depuis le sélecteur d'apps, et branche ton iPhone pour la nuit.";
 "Lance une de tes radios dans Player." = "Lance une de tes radios dans Player.";
 "Lance une recherche pour voir les images proposées." = "Lance une recherche pour voir les images proposées.";
+"Langue" = "Langue";
+"Langue de Player" = "Langue de Player";
+"Langue du système" = "Langue du système";
 "Le Mac doit rester allumé et Player ouvert (il peut rester dans la barre des menus). L'option « Empêcher la mise en veille automatique » l'aide à rester éveillé jusqu'au réveil." = "Le Mac doit rester allumé et Player ouvert (il peut rester dans la barre des menus). L'option « Empêcher la mise en veille automatique » l'aide à rester éveillé jusqu'au réveil.";
 "Le Mac doit rester allumé, couvercle ouvert pour un portable. Player doit être ouvert (il peut rester dans la barre des menus)." = "Le Mac doit rester allumé, couvercle ouvert pour un portable. Player doit être ouvert (il peut rester dans la barre des menus).";
 "Le bouton de partage envoie ce que tu écoutes par Messages, Mail, WhatsApp, Slack ou Discord, avec les liens Spotify et Apple Music du titre." = "Le bouton de partage envoie ce que tu écoutes par Messages, Mail, WhatsApp, Slack ou Discord, avec les liens Spotify et Apple Music du titre.";
@@ -526,6 +531,7 @@
 "PLAYER · %@" = "PLAYER · %@";
 "PODCAST" = "PODCAST";
 "POWER" = "POWER";
+"Par défaut, Player suit la langue de l'iPhone." = "Par défaut, Player suit la langue de l'iPhone.";
 "Par où commencer ?" = "Par où commencer ?";
 "Parcourir les dossiers" = "Parcourir les dossiers";
 "Paroles" = "Paroles";
@@ -616,6 +622,7 @@
 "Rechercher" = "Rechercher";
 "Recherche…" = "Recherche…";
 "Reculer de 15 secondes" = "Reculer de 15 secondes";
+"Relancer Player" = "Relancer Player";
 "Religion et spiritualité" = "Religion et spiritualité";
 "Remettre le son" = "Remettre le son";
 "Remettre ton temps d'écoute à zéro ?" = "Remettre ton temps d'écoute à zéro ?";
