@@ -26,6 +26,10 @@ class NextcloudAccount {
   String get id => '$login@$server';
   String get davRoot => '$server/remote.php/dav/files/${Uri.encodeComponent(userId)}';
   Map<String, dynamic> toJson() => {'server': server, 'login': login, 'userId': userId};
+
+  /// L'adresse est-elle sur ce serveur ? (pas seulement « commence par » : https://cloud.exemple.fr
+  /// ne doit pas couvrir https://cloud.exemple.fr.autre-site.net, sinon le mot de passe y partirait)
+  bool covers(String url) => url == server || url.startsWith('$server/') || url.startsWith('$server?');
 }
 
 final nextcloud = Nextcloud();
@@ -65,7 +69,7 @@ class Nextcloud {
   /// En-têtes d'authentification pour une adresse d'un serveur connu, sinon null.
   Map<String, String>? headersFor(String url) {
     for (final a in accounts) {
-      if (!url.startsWith(a.server)) continue;
+      if (!a.covers(url)) continue;
       final p = _passwords[a.id];
       if (p == null) continue;
       return {'Authorization': 'Basic ${base64Encode(utf8.encode('${a.login}:$p'))}', 'OCS-APIRequest': 'true'};
@@ -75,7 +79,7 @@ class Nextcloud {
 
   bool owns(String url) => headersFor(url) != null;
 
-  NextcloudAccount? accountFor(String url) => accounts.where((a) => url.startsWith(a.server)).firstOrNull;
+  NextcloudAccount? accountFor(String url) => accounts.where((a) => a.covers(url)).firstOrNull;
 
   /// Contenu d'un dossier (requête PROPFIND, un seul niveau). Null si le serveur ne répond pas.
   Future<List<FolderEntry>?> list(String dirUrl) async {
