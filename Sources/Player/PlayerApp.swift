@@ -40,7 +40,8 @@ struct PlayerApp: App {
                     async let p: Void = podcasts.load()
                     async let x: Void = plex.start()
                     async let l: Void = local.scan()
-                    _ = await (p, x, l)
+                    async let b: Void = SubsonicLibrary.shared.start()
+                    _ = await (p, x, l, b)
                 }
                 .onReceive(store.$stations) { engine.stations = $0 }
         }
