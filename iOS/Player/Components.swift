@@ -240,9 +240,9 @@ struct NotificationHint: View {
             case .notDetermined:
                 if let reason {
                     VStack(alignment: .leading, spacing: 8) {
-                        Label(reason, systemImage: "bell.badge")
+                        Label(reason.loc, systemImage: "bell.badge")
                         if let askTitle, let ask {
-                            Button(askTitle, action: ask).frame(minHeight: 44)
+                            Button(askTitle.loc, action: ask).frame(minHeight: 44)
                         }
                     }
                 }

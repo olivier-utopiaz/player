@@ -135,10 +135,11 @@ struct ContentView: View {
     /// (testeur qui met l'app à jour) ne le voit pas : elle peut le revoir depuis Réglages.
     private func showWelcomeIfNeeded() {
         guard !welcomeSeen else { return }
-        let hasContent = !store.stations.isEmpty
+        // La sélection par défaut, copiée à ce lancement, ne compte pas : c'est une nouvelle installation.
+        let hasContent = !DefaultSelection.installedThisLaunch && (!store.stations.isEmpty
             || FileManager.default.fileExists(atPath: PodcastStore.opml.path)
             || !FolderLibrary.shared.isEmpty
-            || PlexLibrary.shared.isSignedIn
+            || PlexLibrary.shared.isSignedIn)
         if hasContent { welcomeSeen = true } else { router.showWelcome = true }
     }
 }
@@ -368,8 +369,8 @@ private struct WelcomeFeature: View {
                 .frame(width: iconWidth, alignment: typeSize.isAccessibilitySize ? .leading : .center)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 3) {
-                Text(title).font(.headline)
-                Text(text).font(.subheadline).foregroundStyle(.secondary)
+                Text(title.loc).font(.headline)
+                Text(text.loc).font(.subheadline).foregroundStyle(.secondary)
             }
             .fixedSize(horizontal: false, vertical: true)
         }
@@ -462,8 +463,8 @@ private struct WelcomeRowLabel: View {
                 .frame(width: iconWidth, alignment: typeSize.isAccessibilitySize ? .leading : .center)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 3) {
-                Text(title).font(.body.weight(.semibold)).foregroundStyle(Color(.label))
-                Text(text).font(.subheadline).foregroundStyle(Color(.secondaryLabel))
+                Text(title.loc).font(.body.weight(.semibold)).foregroundStyle(Color(.label))
+                Text(text.loc).font(.subheadline).foregroundStyle(Color(.secondaryLabel))
             }
             .multilineTextAlignment(.leading)
             .fixedSize(horizontal: false, vertical: true)
