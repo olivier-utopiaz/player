@@ -33,9 +33,9 @@ struct Lyrics: Equatable {
 
     var sourceLabel: String {
         switch source {
-        case .file: return "Paroles : fichier .lrc"
-        case .embedded: return "Paroles : inscrites dans le fichier"
-        case .lrclib: return "Paroles : LRCLIB"
+        case .file: return String(localized: "Paroles : fichier .lrc")
+        case .embedded: return String(localized: "Paroles : inscrites dans le fichier")
+        case .lrclib: return String(localized: "Paroles : LRCLIB")
         }
     }
 }
@@ -435,9 +435,9 @@ struct LyricsView: View {
     private func message(_ title: String, detail: String?, retry: Bool) -> some View {
         VStack(spacing: 10) {
             Image(systemName: "quote.bubble").font(.system(size: 30)).foregroundStyle(.white.opacity(0.5))
-            Text(title).font(.headline).foregroundStyle(.white)
+            Text(title.loc).font(.headline).foregroundStyle(.white)
             if let detail {
-                Text(detail).font(.callout).foregroundStyle(.white.opacity(0.6)).multilineTextAlignment(.center)
+                Text(detail.loc).font(.callout).foregroundStyle(.white.opacity(0.6)).multilineTextAlignment(.center)
             }
             if retry {
                 Button("Réessayer") { Task { await model.reload(engine.current, engine: engine) } }
