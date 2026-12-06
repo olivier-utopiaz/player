@@ -1,0 +1,2 @@
+/* Textes d'Info.plist (iPhone, iPad), en français. */
+"NSLocalNetworkUsageDescription" = "Player cherche ton serveur Plex sur le réseau de ta maison pour lire tes albums.";

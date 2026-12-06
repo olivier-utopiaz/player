@@ -54,7 +54,7 @@ struct SubsonicAlbumsView: View {
                     AlbumFilterBar(filter: $filter, genres: genres, count: list.count)
                     if lib.loading { ProgressView("Chargement de ta collection…").frame(maxWidth: .infinity).padding(.top, 30) }
                     if !lib.loading && lib.albums.isEmpty {
-                        Notice(text: "Aucun album dans ta collection \(lib.displayName).", symbol: "music.note.list")
+                        Notice(text: String(localized: "Aucun album dans ta collection \(lib.displayName)."), symbol: "music.note.list")
                     }
                     LazyVGrid(columns: subsonicColumns, alignment: .leading, spacing: 22) {
                         ForEach(list) { SubsonicAlbumTile(album: $0) }
@@ -194,7 +194,7 @@ struct SubsonicPlaylistTile: View {
     @ViewState var hover = false
 
     var body: some View {
-        Tile(title: playlist.name, subtitle: playlist.songCount == 1 ? "1 morceau" : "\(playlist.songCount) morceaux", hover: hover) {
+        Tile(title: playlist.name, subtitle: playlist.songCount == 1 ? String(localized: "1 morceau") : String(localized: "\(playlist.songCount) morceaux"), hover: hover) {
             RemoteArtwork(url: playlist.coverArt.flatMap { lib.coverURL($0) }, fallback: playlist.name)
         } accessory: { EmptyView() }
         .contentShape(Rectangle())

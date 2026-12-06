@@ -111,11 +111,11 @@ struct HelpView: View {
                             .frame(width: 38, height: 38)
                             .background(RoundedRectangle(cornerRadius: 9, style: .continuous).fill(Theme.accent.gradient))
                         VStack(alignment: .leading, spacing: 7) {
-                            Text(t.title).font(.system(size: 17, weight: .semibold))
+                            Text(t.title.loc).font(.system(size: 17, weight: .semibold))
                             ForEach(t.lines, id: \.self) { line in
                                 HStack(alignment: .firstTextBaseline, spacing: 8) {
                                     Circle().fill(Theme.accent).frame(width: 5, height: 5)
-                                    Text(line).fixedSize(horizontal: false, vertical: true)
+                                    Text(line.loc).fixedSize(horizontal: false, vertical: true)
                                 }
                             }
                         }

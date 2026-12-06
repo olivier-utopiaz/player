@@ -15,10 +15,12 @@ struct SettingsView: View {
     @ObservedObject private var alarm = AlarmClock.shared
     @ObservedObject private var equalizer = Equalizer.shared
     @Environment(\.dismiss) private var dismiss
+    @State private var language = AppLanguage.saved
+    private let languageAtLaunch = AppLanguage.saved
 
     private var version: String {
         let v = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "?"
-        return "\(v) bêta"
+        return String(localized: "\(v) bêta")
     }
 
     private var equalizerStatus: Text {
@@ -57,9 +59,22 @@ struct SettingsView: View {
                     Text("Le minuteur (lune) se règle depuis le grand lecteur : il arrête la lecture au bout de quelques minutes ou à la fin de l'épisode, avec un fondu.")
                 }
 
+                Section {
+                    Picker("Langue de Player", selection: $language) {
+                        ForEach(AppLanguage.allCases) { Text($0.label).tag($0) }
+                    }
+                    .onChange(of: language) { _, new in AppLanguage.save(new) }
+                } header: {
+                    Text("Langue")
+                } footer: {
+                    Text(language == languageAtLaunch
+                         ? "Par défaut, Player suit la langue de l'iPhone."
+                         : "La nouvelle langue s'applique quand tu rouvres Player : ferme‑le depuis le sélecteur d'apps, puis relance‑le.")
+                }
+
                 Section("Plex") {
                     if plex.isSignedIn {
-                        LabeledContent("Serveur", value: plex.serverName.isEmpty ? "Recherche…" : plex.serverName)
+                        LabeledContent("Serveur", value: plex.serverName.isEmpty ? "Recherche…".loc : plex.serverName)
                         Button(role: .destructive) { plex.signOut() } label: { Label("Se déconnecter de Plex", systemImage: "rectangle.portrait.and.arrow.right") }
                     } else {
                         Button { Task { await plex.signIn() } } label: { Label("Se connecter à Plex", systemImage: "link") }
@@ -82,7 +97,7 @@ struct SettingsView: View {
                 Section {
                     Toggle(isOn: $episodeAlerts) { Label("Nouveaux épisodes", systemImage: "bell.badge") }
                     Stepper(value: $podcasts.keepCount, in: 1...10) {
-                        Label("\(podcasts.keepCount) épisode\(podcasts.keepCount > 1 ? "s" : "") gardé\(podcasts.keepCount > 1 ? "s" : "") par podcast", systemImage: "arrow.down.circle")
+                        Label(podcasts.keepCount > 1 ? "\(podcasts.keepCount) épisodes gardés par podcast" : "1 épisode gardé par podcast", systemImage: "arrow.down.circle")
                     }
                 } header: {
                     Text("Podcasts")

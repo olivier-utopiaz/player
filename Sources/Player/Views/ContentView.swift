@@ -66,7 +66,7 @@ struct ContentView: View {
                     .interactiveDismissDisabled()
             }
             .background(TranslucentBackground())
-            .navigationTitle(title)
+            .navigationTitle(title.loc)
             .searchable(text: $query, placement: .toolbar, prompt: "Radios, albums, podcasts…")
             .toolbar { toolbar }
         }
@@ -94,14 +94,14 @@ struct ContentView: View {
                 Label("Favoris", systemImage: "star.fill").badge(settings.favorites.count).tag(SidebarItem.favorites)
                 Label("Toutes les radios", systemImage: "radio").badge(store.stations.count).tag(SidebarItem.allRadios)
                 ForEach(store.groups.filter { !store.isCountry($0) }, id: \.self) { g in
-                    Label(g, systemImage: "dot.radiowaves.left.and.right").badge(count(g)).tag(SidebarItem.radioGroup(g))
+                    Label(g.loc, systemImage: "dot.radiowaves.left.and.right").badge(count(g)).tag(SidebarItem.radioGroup(g))
                 }
             }
             let countries = store.groups.filter { store.isCountry($0) }
             if !countries.isEmpty {
                 Section("Radios du monde") {
                     ForEach(countries, id: \.self) { g in
-                        Label(g, systemImage: "globe.europe.africa").badge(count(g)).tag(SidebarItem.radioGroup(g))
+                        Label(g.loc, systemImage: "globe.europe.africa").badge(count(g)).tag(SidebarItem.radioGroup(g))
                     }
                 }
             }

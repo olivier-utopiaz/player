@@ -103,7 +103,7 @@ struct RadiosView: View {
             ForEach(store.groups, id: \.self) { group in
                 let items = filtered.filter { $0.group == group }
                 if !items.isEmpty {
-                    Section(group) {
+                    Section(group.loc) {
                         ForEach(items) { row($0) }
                     }
                 }
@@ -151,7 +151,7 @@ struct RadiosView: View {
                     let items = filtered.filter { $0.group == group }
                     if !items.isEmpty {
                         VStack(alignment: .leading, spacing: 10) {
-                            Text(group).font(.title3.weight(.bold)).padding(.horizontal, 16)
+                            Text(group.loc).font(.title3.weight(.bold)).padding(.horizontal, 16)
                             LazyVGrid(columns: [GridItem(.adaptive(minimum: 96), spacing: 14)], spacing: 16) {
                                 ForEach(items) { s in
                                     FavoriteTile(station: s, playing: engine.current?.id == s.url && engine.isPlaying)

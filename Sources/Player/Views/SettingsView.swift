@@ -20,6 +20,9 @@ struct AppearanceSettings: View {
 
     var body: some View {
         Form {
+            Section("Langue") {
+                LanguagePicker()
+            }
             Section("Thème du lecteur") {
                 SkinGallery()
                 Text("Le thème habille le grand lecteur (⌘L) et le mini lecteur (⌘⇧M). Tu peux aussi en changer depuis l'icône palette du grand lecteur, ou le menu ••• du mini lecteur.")
@@ -53,7 +56,7 @@ struct AppearanceSettings: View {
                     .font(.caption).foregroundStyle(.secondary)
             }
             Section("Raccourcis") {
-                LabeledContent("Lecture, pause", value: "Espace")
+                LabeledContent("Lecture, pause", value: "Espace".loc)
                 LabeledContent("Suivant, précédent", value: "⌘→  ⌘←")
                 LabeledContent("Mini lecteur", value: "⌘⇧M")
                 LabeledContent("Mode soirée", value: "⌘⇧F")
@@ -125,7 +128,7 @@ struct LibrarySettings: View {
                 LabeledContent("Place utilisée") {
                     HStack {
                         Text(usage).monospacedDigit().foregroundStyle(.secondary)
-                        Button("Supprimer les copies", role: .destructive) { local.clearOffline(); usage = "0 Mo" }
+                        Button("Supprimer les copies", role: .destructive) { local.clearOffline(); usage = "0 Mo".loc }
                             .disabled(local.offline.isEmpty)
                     }
                 }

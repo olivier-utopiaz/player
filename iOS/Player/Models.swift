@@ -350,12 +350,12 @@ func shortDuration(_ s: Double) -> String {
 /// Date d'épisode comme dans Podcasts : « AUJOURD'HUI », « HIER », « IL Y A 3 JOURS », « 12 NOV. ».
 func episodeDate(_ d: Date) -> String {
     let cal = Calendar.current
-    if cal.isDateInToday(d) { return "AUJOURD'HUI" }
-    if cal.isDateInYesterday(d) { return "HIER" }
+    if cal.isDateInToday(d) { return "AUJOURD'HUI".loc }
+    if cal.isDateInYesterday(d) { return "HIER".loc }
     let days = cal.dateComponents([.day], from: cal.startOfDay(for: d), to: cal.startOfDay(for: Date())).day ?? 0
-    if days > 0 && days < 7 { return "IL Y A \(days) JOURS" }
+    if days > 0 && days < 7 { return String(localized: "IL Y A \(days) JOURS") }
     let f = DateFormatter()
-    f.locale = Locale(identifier: "fr_FR")
+    f.locale = Locale.app
     f.setLocalizedDateFormatFromTemplate(cal.isDate(d, equalTo: Date(), toGranularity: .year) ? "d MMM" : "d MMM yyyy")
     return f.string(from: d).uppercased()
 }

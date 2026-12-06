@@ -1,0 +1,3 @@
+/* Textes d'Info.plist (Mac), en anglais. */
+"NSLocalNetworkUsageDescription" = "Player connects to your Plex server and your Chromecasts on the local network.";
+"NSHumanReadableCopyright" = "© 2026 Olivier (utopiaz.net). Developed with Claude (Anthropic). GNU GPL v3 license.";

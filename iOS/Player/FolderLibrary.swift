@@ -108,11 +108,11 @@ final class FolderLibrary: ObservableObject {
 
     func add(_ url: URL) async {
         guard url.startAccessingSecurityScopedResource() else {
-            message = "Player n'a pas pu ouvrir ce dossier."
+            message = "Player n'a pas pu ouvrir ce dossier.".loc
             return
         }
         guard let bookmark = try? url.bookmarkData(options: [], includingResourceValuesForKeys: nil, relativeTo: nil) else {
-            message = "Player n'a pas pu mémoriser ce dossier."
+            message = "Player n'a pas pu mémoriser ce dossier.".loc
             return
         }
         if folders.contains(where: { roots[$0.id]?.standardizedFileURL == url.standardizedFileURL }) { return }
@@ -205,7 +205,7 @@ final class FolderLibrary: ObservableObject {
         if isRemote(rootID) {
             // Nextcloud injoignable : on garde ce qu'on connaissait déjà.
             guard let fresh = await Nextcloud.list(dir) else {
-                if listings[key] == nil { message = "Ton Nextcloud ne répond pas. Vérifie ta connexion." }
+                if listings[key] == nil { message = "Ton Nextcloud ne répond pas. Vérifie ta connexion.".loc }
                 return listings[key] ?? []
             }
             entries = fresh
@@ -288,7 +288,7 @@ final class FolderLibrary: ObservableObject {
                 replace(rootID: id, prefix: "", with: [album(id, "", entries: top)], onlyRoot: true)
             }
             for entry in top where entry.isDir {
-                scanStatus = "Indexation : \(entry.name)…"
+                scanStatus = String(localized: "Indexation : \(entry.name)…")
                 let dir = root.appendingPathComponent(entry.name)
                 let found = f.isRemote
                     ? await Self.scanRemoteTree(rootID: id, dir: dir, relative: entry.name)
@@ -304,7 +304,7 @@ final class FolderLibrary: ObservableObject {
         }
         saveCache()
         if !folders.isEmpty, albums.isEmpty {
-            message = "Aucun album trouvé. Vérifie que le dossier contient des morceaux, rangés par style, artiste puis album."
+            message = "Aucun album trouvé. Vérifie que le dossier contient des morceaux, rangés par style, artiste puis album.".loc
         }
         await findOnlineCovers()
     }

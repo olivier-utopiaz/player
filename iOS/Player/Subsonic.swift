@@ -86,7 +86,7 @@ final class SubsonicLibrary: ObservableObject {
     /// Nom affiché : « Bandcamp », ou le nom du serveur (Navidrome…).
     var displayName: String {
         if isBandcamp { return "Bandcamp" }
-        return URL(string: server)?.host ?? "Serveur Subsonic"
+        return URL(string: server)?.host ?? String(localized: "Serveur Subsonic")
     }
 
     // MARK: Connexion
@@ -98,7 +98,7 @@ final class SubsonicLibrary: ObservableObject {
         if !s.isEmpty, !s.contains("://") { s = "https://" + s }
         while s.hasSuffix("/") { s.removeLast() }
         if s.hasSuffix("/rest") { s.removeLast(5) }
-        guard URL(string: s)?.host != nil else { return "Adresse du serveur invalide." }
+        guard URL(string: s)?.host != nil else { return String(localized: "Adresse du serveur invalide.") }
         self.server = s
         self.username = username.trimmingCharacters(in: .whitespaces)
         self.password = password
@@ -224,10 +224,10 @@ final class SubsonicLibrary: ObservableObject {
 
         func message(server: String) -> String {
             switch self {
-            case .badLogin: return "\(server) refuse l'identifiant ou le mot de passe."
-            case .unreachable: return "Impossible de joindre \(server). Vérifie l'adresse et ta connexion."
+            case .badLogin: return String(localized: "\(server) refuse l'identifiant ou le mot de passe.")
+            case .unreachable: return String(localized: "Impossible de joindre \(server). Vérifie l'adresse et ta connexion.")
             case .server(_, let m): return "\(server) : \(m)"
-            case .unsupported: return "\(server) ne connaît pas cette fonction."
+            case .unsupported: return String(localized: "\(server) ne connaît pas cette fonction.")
             }
         }
     }
@@ -271,7 +271,7 @@ final class SubsonicLibrary: ObservableObject {
             return await call(method, params, retry: false)
         }
         if errCode == 40 { return .failure(.badLogin) }
-        return .failure(.server(errCode, Self.string(err?["message"]) ?? "erreur inconnue"))
+        return .failure(.server(errCode, Self.string(err?["message"]) ?? String(localized: "erreur inconnue")))
     }
 
     // MARK: Lecture du JSON (les serveurs ne donnent pas tous les mêmes types)
@@ -303,14 +303,14 @@ final class SubsonicLibrary: ObservableObject {
 
     private static func album(_ m: [String: Any]) -> SubsonicAlbum? {
         guard let id = string(m["id"]) else { return nil }
-        return SubsonicAlbum(id: id, title: string(m["name"]) ?? string(m["title"]) ?? string(m["album"]) ?? "Sans titre",
+        return SubsonicAlbum(id: id, title: string(m["name"]) ?? string(m["title"]) ?? string(m["album"]) ?? String(localized: "Sans titre"),
                              artist: string(m["artist"]) ?? "", year: int(m["year"]),
                              coverArt: string(m["coverArt"]), genre: string(m["genre"]), songCount: int(m["songCount"]))
     }
 
     private static func track(_ m: [String: Any], album: SubsonicAlbum?) -> SubsonicTrack? {
         guard let id = string(m["id"]), (m["isDir"] as? Bool) != true else { return nil }
-        return SubsonicTrack(id: id, title: string(m["title"]) ?? "Sans titre",
+        return SubsonicTrack(id: id, title: string(m["title"]) ?? String(localized: "Sans titre"),
                              artist: string(m["artist"]) ?? album?.artist ?? "",
                              album: string(m["album"]) ?? album?.title ?? "",
                              index: int(m["track"]), duration: double(m["duration"]),

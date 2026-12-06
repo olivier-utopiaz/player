@@ -312,7 +312,7 @@ struct NowPlayingView: View {
 
     static func speed(_ r: Float) -> String {
         let f = NumberFormatter()
-        f.locale = Locale(identifier: "fr_FR")
+        f.locale = Locale.app
         f.minimumFractionDigits = 0
         f.maximumFractionDigits = 2
         return (f.string(from: NSNumber(value: r)) ?? "1") + "×"
@@ -347,7 +347,7 @@ struct NowPlayingView: View {
     }
 
     private func shareText(_ t: TrackInfo, _ c: MediaItem) -> String {
-        var text = "🎶 \(t.title) de \(t.artist), entendu sur \(c.title)"
+        var text = String(localized: "🎶 \(t.title) de \(t.artist), entendu sur \(c.title)")
         if let u = t.spotifyURL { text += "\nSpotify : \(u.absoluteString)" }
         if let u = t.appleMusicURL { text += "\nApple Music : \(u.absoluteString)" }
         return text

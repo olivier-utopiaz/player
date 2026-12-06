@@ -74,7 +74,7 @@ struct ChaptersSheet: View {
                                     .foregroundStyle(current ? Color.accentColor : .secondary).frame(width: 28)
                             }
                             VStack(alignment: .leading, spacing: 2) {
-                                Text(c.title.isEmpty ? "Chapitre \(i + 1)" : c.title)
+                                Text(c.title.isEmpty ? String(localized: "Chapitre \(i + 1)") : c.title)
                                     .font(.body.weight(current ? .semibold : .regular)).lineLimit(2)
                                 Text(formatTime(c.start) + (end > c.start ? " · " + shortDuration(end - c.start) : ""))
                                     .font(.caption.monospacedDigit()).foregroundStyle(.secondary)
@@ -117,7 +117,7 @@ struct ChapterLine: View {
             Button(action: action) {
                 HStack(spacing: 6) {
                     Image(systemName: "list.bullet.rectangle.portrait").font(.caption)
-                    Text(c.title.isEmpty ? "Chapitre" : c.title).font(.footnote.weight(.semibold)).lineLimit(1)
+                    Text(c.title.isEmpty ? "Chapitre".loc : c.title).font(.footnote.weight(.semibold)).lineLimit(1)
                     Image(systemName: "chevron.right").font(.caption2.weight(.bold))
                 }
                 .foregroundStyle(.white.opacity(0.8))
