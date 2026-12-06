@@ -12,11 +12,17 @@ struct SettingsView: View {
     @AppStorage("replaygain") private var replayGain = true
     @State private var showAlarm = false
     @ObservedObject private var alarm = AlarmClock.shared
+    @ObservedObject private var equalizer = Equalizer.shared
     @Environment(\.dismiss) private var dismiss
 
     private var version: String {
         let v = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "?"
         return "\(v) bêta"
+    }
+
+    private var equalizerStatus: Text {
+        guard equalizer.enabled else { return Text("Désactivé") }
+        return equalizer.preset.map { Text($0.name) } ?? Text("Personnalisé")
     }
 
     var body: some View {
@@ -79,6 +85,27 @@ struct SettingsView: View {
                     Text("Podcasts")
                 } footer: {
                     Text("Le téléchargement automatique s'active podcast par podcast, depuis son menu •••. Les épisodes écoutés sont retirés de l'iPhone. iOS vérifie les nouveautés quelques fois par jour, même quand Player est fermé.")
+                }
+
+                Section {
+                    NavigationLink {
+                        Form {
+                            Section {
+                                EqualizerView()
+                            } footer: {
+                                Text("S'applique aux albums, aux podcasts et à la plupart des radios. Certaines radios (flux HLS) ne laissent pas modifier leur son.")
+                            }
+                        }
+                        .navigationTitle("Égaliseur")
+                    } label: {
+                        LabeledContent {
+                            equalizerStatus
+                        } label: {
+                            Label("Égaliseur", systemImage: "slider.vertical.3")
+                        }
+                    }
+                } header: {
+                    Text("Son")
                 }
 
                 Section {
