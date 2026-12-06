@@ -199,7 +199,13 @@ jobs:
           ls -la Player-Linux-amd64.snap
       - name: Essayer le snap (installation, lancement, captures d'écran)
         run: |
-          sudo apt-get install -y xvfb imagemagick xdotool
+          sudo apt-get install -y xvfb imagemagick xdotool pulseaudio
+          # Une sortie son factice, pour vérifier que la lecture démarre vraiment
+          export XDG_RUNTIME_DIR=/run/user/$(id -u)
+          sudo mkdir -p "$XDG_RUNTIME_DIR" && sudo chown "$(id -u)" "$XDG_RUNTIME_DIR" && chmod 700 "$XDG_RUNTIME_DIR"
+          pulseaudio --start --exit-idle-time=-1
+          pactl load-module module-null-sink sink_name=essai
+          pactl set-default-sink essai
           sudo snap install --dangerous Player-Linux-amd64.snap
           snap connections utopiaz-player
           mkdir -p captures

@@ -85,16 +85,19 @@
       <caption>Your radio stations, by category or in large tiles</caption>
       <caption xml:lang="fr">Tes radios, par catégorie ou en grandes vignettes</caption>
       <image type="source" width="1180" height="800">https://raw.githubusercontent.com/olivier-utopiaz/player/main/flutter/packaging/linux/screenshots/radios.png</image>
+      <image type="source" width="1180" height="800" xml:lang="fr">https://raw.githubusercontent.com/olivier-utopiaz/player/main/flutter/packaging/linux/screenshots/radios-fr.png</image>
     </screenshot>
     <screenshot>
       <caption>The large player, in the colors of the artwork</caption>
       <caption xml:lang="fr">Le grand lecteur, aux couleurs de la pochette</caption>
       <image type="source" width="1180" height="800">https://raw.githubusercontent.com/olivier-utopiaz/player/main/flutter/packaging/linux/screenshots/now-playing.png</image>
+      <image type="source" width="1180" height="800" xml:lang="fr">https://raw.githubusercontent.com/olivier-utopiaz/player/main/flutter/packaging/linux/screenshots/now-playing-fr.png</image>
     </screenshot>
     <screenshot>
       <caption>Your podcasts, with new and unplayed episodes</caption>
       <caption xml:lang="fr">Tes podcasts, avec les nouveaux épisodes et ceux pas encore écoutés</caption>
       <image type="source" width="1180" height="800">https://raw.githubusercontent.com/olivier-utopiaz/player/main/flutter/packaging/linux/screenshots/podcasts.png</image>
+      <image type="source" width="1180" height="800" xml:lang="fr">https://raw.githubusercontent.com/olivier-utopiaz/player/main/flutter/packaging/linux/screenshots/podcasts-fr.png</image>
     </screenshot>
   </screenshots>
 
