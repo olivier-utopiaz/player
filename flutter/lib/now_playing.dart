@@ -1,5 +1,5 @@
-// Grand lecteur, dans l'esprit de Musique : fond aux couleurs de la pochette, barre fine avec temps écoulé
-// et restant, EN DIRECT pour les radios, vitesse, minuteur, réveil, file d'attente.
+// Full player, in the spirit of Music: background in the artwork's colors, thin bar with elapsed
+// and remaining time, LIVE for radio stations, speed, timer, alarm, queue.
 
 import 'dart:io';
 import 'dart:ui' as ui;
@@ -26,7 +26,7 @@ class NowPlayingPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Échap referme le grand lecteur (les autres raccourcis sont communs à toute l'app).
+    // Escape closes the full player (the other shortcuts are shared by the whole app).
     return CallbackShortcuts(
       bindings: {const SingleActivator(LogicalKeyboardKey.escape): () => Navigator.maybePop(context)},
       child: Focus(autofocus: true, child: _page()),
@@ -40,7 +40,7 @@ class NowPlayingPage extends StatelessWidget {
         final c = player.current;
         final skin = themeSettings.skin;
         final palette = skin.palette;
-        // Thème Player : fond aux couleurs de la pochette. Les autres thèmes ont leurs propres couleurs.
+        // Player theme: background in the artwork's colors. The other themes have their own colors.
         final tint = skin == PlayerSkin.standard ? player.tint : null;
         final top = tint?.$1 ?? palette.background.first;
         final bottom = tint?.$2 ?? palette.background.last;
@@ -52,7 +52,7 @@ class NowPlayingPage extends StatelessWidget {
               duration: const Duration(milliseconds: 600),
               decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [top, bottom])),
               child: Stack(children: [
-                // Halo de la pochette, très flou, derrière tout le lecteur (thème Player).
+                // Artwork halo, very blurred, behind the whole player (Player theme).
                 if (c != null && skin == PlayerSkin.standard)
                   Positioned.fill(
                     child: IgnorePointer(
@@ -85,7 +85,7 @@ class NowPlayingPage extends StatelessWidget {
                   child: c == null
                       ? Center(child: Text(tr.chooseSomething))
                       : LayoutBuilder(builder: (context, box) {
-                          // Grand écran (ordinateur) : pochette à gauche, commandes à droite.
+                          // Large screen (desktop): artwork on the left, controls on the right.
                           final wide = box.maxWidth >= 680 && box.maxWidth > box.maxHeight * 1.1;
                           return wide ? _wideLayout(context, box, c) : _narrowLayout(context, box, c);
                         }),
@@ -110,7 +110,7 @@ class NowPlayingPage extends StatelessWidget {
     );
   }
 
-  /// Téléphone ou fenêtre étroite : une colonne, la pochette prend la place qui reste.
+  /// Phone or narrow window: one column, the artwork takes the remaining space.
   Widget _narrowLayout(BuildContext context, BoxConstraints box, Media c) {
     final width = (box.maxWidth - 48).clamp(200.0, 460.0);
     return Center(
@@ -133,7 +133,7 @@ class NowPlayingPage extends StatelessWidget {
     );
   }
 
-  /// Ordinateur : pochette à gauche, titres et commandes à droite, tout tient dans la fenêtre.
+  /// Desktop: artwork on the left, titles and controls on the right, everything fits in the window.
   Widget _wideLayout(BuildContext context, BoxConstraints box, Media c) {
     final panel = (box.maxWidth * 0.36).clamp(340.0, 460.0);
     var art = box.maxHeight - 120;
@@ -144,7 +144,7 @@ class NowPlayingPage extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 32),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
-          // Les paroles prennent la place de la pochette.
+          // The lyrics take the place of the artwork.
           _showLyrics(c) ? SizedBox(width: art, height: art, child: const LyricsView(fontSize: 26)) : _artwork(art, c),
           const SizedBox(width: 56),
           SizedBox(
@@ -178,15 +178,15 @@ class NowPlayingPage extends StatelessWidget {
         _bottomBar(context, c),
       ];
 
-  /// Paroles affichées à la place de la pochette (morceaux d'album seulement).
+  /// Lyrics shown in place of the artwork (album tracks only).
   bool _showLyrics(Media c) => c.kind == MediaKind.track && lyricsModel.visible.value;
 
-  /// Grande quand ça joue, plus petite en pause, comme dans Musique.
+  /// Large when playing, smaller when paused, as in Music.
   Widget _artwork(double width, Media c) {
     if (width < 80) width = 80;
     final skin = themeSettings.skin;
     if (skin != PlayerSkin.standard) {
-      // Les thèmes habillent la pochette (disque, cassette, façade, néon) ; elle garde sa taille.
+      // Themes dress the artwork (record, cassette, front panel, neon); it keeps its size.
       return SizedBox(
         width: width,
         height: width,
@@ -237,7 +237,7 @@ class NowPlayingPage extends StatelessWidget {
     ]);
     return Row(children: [
       Expanded(
-        // Rétro 2000 et Hi-fi 80 : titre et artiste dans un afficheur lumineux.
+        // Retro 2000 and Hi-fi 80: title and artist on an illuminated display.
         child: skin.hasDisplay
             ? Container(
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
@@ -363,7 +363,7 @@ class NowPlayingPage extends StatelessWidget {
     ]);
   }
 
-  /// Volume de Player (Windows, Linux) ; sur Android, ce sont les boutons du téléphone.
+  /// Player volume (Windows, Linux); on Android, it is the phone's buttons.
   Widget _volume() => Row(children: [
         const Icon(Icons.volume_mute, size: 18, color: Colors.white60),
         Expanded(
@@ -382,7 +382,7 @@ class NowPlayingPage extends StatelessWidget {
       ]);
 
   Widget _bottomBar(BuildContext context, Media c) {
-    // Chaque option porte son nom sous l'icône : rien à deviner.
+    // Each option has its name below the icon: nothing to guess.
     Widget slot(Widget w, [String? label]) => Expanded(
           child: Column(mainAxisSize: MainAxisSize.min, children: [
             w,
@@ -514,7 +514,7 @@ class NowPlayingPage extends StatelessWidget {
   }
 }
 
-/// Barre d'avancement fine, temps écoulé à gauche et restant à droite.
+/// Thin progress bar, elapsed time on the left and remaining on the right.
 class _ScrubBar extends StatefulWidget {
   const _ScrubBar();
 
@@ -572,7 +572,7 @@ class _ScrubBarState extends State<_ScrubBar> {
   }
 }
 
-/// Pour une radio : une barre pleine et la mention EN DIRECT.
+/// For a radio station: a full bar and the LIVE label.
 class _LiveBar extends StatelessWidget {
   const _LiveBar({this.program});
   final String? program;
@@ -613,7 +613,7 @@ class _LiveBar extends StatelessWidget {
 }
 
 
-/// Titre du chapitre en cours, au-dessus de la barre d'avancement.
+/// Title of the current chapter, above the progress bar.
 class _ChapterLine extends StatelessWidget {
   const _ChapterLine();
 

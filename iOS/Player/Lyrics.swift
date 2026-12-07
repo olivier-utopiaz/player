@@ -4,12 +4,12 @@ import SwiftUI
 import Translation
 #endif
 
-// Paroles des morceaux d'album : synchronisées (on suit la ligne chantée et on touche une ligne pour y aller)
-// ou simples. Trois sources, dans l'ordre : le fichier .lrc posé à côté du morceau, les paroles inscrites
-// dans le fichier, puis LRCLIB (lrclib.net, base libre et gratuite, sans compte ni clé).
-// Ce fichier est identique dans la version Mac (Sources/Player/Extras) et iPhone/iPad (iOS/Player).
+// Lyrics of album tracks: synced (we follow the line being sung and tap a line to jump to it)
+// or plain. Three sources, in order: the .lrc file placed next to the track, the lyrics embedded
+// in the file, then LRCLIB (lrclib.net, a free and open database, with no account or key).
+// This file is identical in the Mac version (Sources/Player/Extras) and iPhone/iPad version (iOS/Player).
 
-/// Une ligne de paroles ; `time` est vide pour des paroles non synchronisées.
+/// A line of lyrics; `time` is empty for unsynced lyrics.
 struct LyricLine: Identifiable, Hashable {
     var id: Int
     var time: Double?
@@ -25,7 +25,7 @@ struct Lyrics: Equatable {
     var synced: Bool { lines.contains { $0.time != nil } }
     var plainText: String { lines.map(\.text).joined(separator: "\n") }
 
-    /// Ligne chantée à cette position (un peu d'avance, la position n'arrivant que deux fois par seconde).
+    /// Line being sung at this position (slightly ahead, since the position only arrives twice per second).
     func currentIndex(at position: Double) -> Int? {
         guard synced else { return nil }
         return lines.lastIndex { ($0.time ?? .infinity) <= position + 0.3 }
@@ -40,11 +40,11 @@ struct Lyrics: Equatable {
     }
 }
 
-// MARK: - Format LRC
+// MARK: - LRC format
 
 enum LRC {
-    /// Lit un texte LRC (« [01:23.45] paroles ») ; sans repère de temps, on garde des paroles simples.
-    /// Gère plusieurs repères sur une ligne, la balise [offset:], et le LRC « enrichi » mot à mot (<01:23.45>).
+    /// Reads an LRC text ("[01:23.45] lyrics"); without timestamps, we keep plain lyrics.
+    /// Handles several timestamps on one line, the [offset:] tag, and word-by-word "enhanced" LRC (<01:23.45>).
     static func parse(_ raw: String) -> [LyricLine] {
         let stamp = try! NSRegularExpression(pattern: #"\[(\d{1,3}):(\d{1,2}(?:[.:]\d{1,3})?)\]"#)
         let word = try! NSRegularExpression(pattern: #"<\d{1,3}:\d{1,2}(?:[.:]\d{1,3})?>"#)
@@ -58,7 +58,7 @@ enum LRC {
             let line = rawLine.trimmingCharacters(in: .whitespaces)
             let ns = line as NSString
             let full = NSRange(location: 0, length: ns.length)
-            // Balises d'en-tête : [ar:…], [ti:…], [offset:+200]…
+            // Header tags: [ar:…], [ti:…], [offset:+200]…
             if let m = tag.firstMatch(in: line, range: full) {
                 if ns.substring(with: m.range(at: 1)).lowercased() == "offset",
                    let ms = Double(ns.substring(with: m.range(at: 2)).trimmingCharacters(in: .whitespaces)) {
@@ -77,14 +77,14 @@ enum LRC {
             for m in stamps {
                 let min = Double(ns.substring(with: m.range(at: 1))) ?? 0
                 let sec = Double(ns.substring(with: m.range(at: 2)).replacingOccurrences(of: ":", with: ".")) ?? 0
-                // Un décalage positif fait arriver les paroles plus tôt.
+                // A positive offset makes the lyrics arrive earlier.
                 timed.append((max(0, min * 60 + sec - offset), text))
             }
         }
 
         if !timed.isEmpty {
             let sorted = timed.sorted { $0.0 < $1.0 }
-            // Les lignes vides marquent des pauses : on n'en garde qu'une d'affilée, et pas au début.
+            // Empty lines mark pauses: we keep only one in a row, and none at the start.
             var out: [LyricLine] = []
             for (t, text) in sorted {
                 if text.isEmpty, out.last?.text.isEmpty ?? true { continue }
@@ -93,7 +93,7 @@ enum LRC {
             while out.last?.text.isEmpty == true { out.removeLast() }
             return out
         }
-        // Paroles simples : on retire les lignes vides en tête et en fin.
+        // Plain lyrics: we remove the empty lines at the start and end.
         var lines = plain
         while lines.first?.isEmpty == true { lines.removeFirst() }
         while lines.last?.isEmpty == true { lines.removeLast() }
@@ -101,13 +101,13 @@ enum LRC {
     }
 }
 
-// MARK: - Recherche des paroles
+// MARK: - Lyrics search
 
 enum LyricsFinder {
-    /// Recherche en ligne autorisée (réglage « Chercher les paroles sur internet »).
+    /// Online search allowed ("Search for lyrics on the internet" setting).
     static var onlineEnabled: Bool { UserDefaults.standard.object(forKey: "lyrics-online") as? Bool ?? true }
 
-    /// Artiste et album, tirés du sous-titre « Artiste · Album » des morceaux.
+    /// Artist and album, taken from the tracks' "Artist · Album" subtitle.
     static func artistAlbum(_ item: MediaItem) -> (artist: String, album: String) {
         let parts = item.subtitle.components(separatedBy: " · ")
         if parts.count >= 2 { return (parts[0], parts.dropFirst().joined(separator: " · ")) }
@@ -144,13 +144,13 @@ enum LyricsFinder {
         return fallback
     }
 
-    /// Fichier « Morceau.lrc » à côté de « Morceau.flac » (iCloud Drive : on le télécharge au besoin).
+    /// "Track.lrc" file next to "Track.flac" (iCloud Drive: we download it if needed).
     static func sidecar(for url: URL) async -> String? {
         await Task.detached(priority: .utility) { () -> String? in
             let base = url.deletingPathExtension()
             for ext in ["lrc", "LRC", "txt"] {
                 let candidate = base.appendingPathExtension(ext)
-                // Lecture coordonnée : un fichier resté dans iCloud est rapatrié avant d'être lu.
+                // Coordinated read: a file still in iCloud is brought down before being read.
                 var text: String?
                 var error: NSError?
                 NSFileCoordinator().coordinate(readingItemAt: candidate, options: [], error: &error) { u in
@@ -159,7 +159,7 @@ enum LyricsFinder {
                     }
                 }
                 if let text, !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                    // Un .txt n'est retenu que s'il contient des repères de temps.
+                    // A .txt is only kept if it contains timestamps.
                     if ext == "txt", !text.contains("[0") { continue }
                     return text
                 }
@@ -168,9 +168,9 @@ enum LyricsFinder {
         }.value
     }
 
-    /// Paroles inscrites dans le fichier (MP3 : USLT, M4A : ©lyr, FLAC/Ogg : LYRICS).
+    /// Lyrics embedded in the file (MP3: USLT, M4A: ©lyr, FLAC/Ogg: LYRICS).
     static func embedded(_ url: URL) async -> String? {
-        // Fichiers locaux seulement : inutile de télécharger un morceau distant pour ça.
+        // Local files only: no point downloading a remote track for this.
         guard url.isFileURL else { return nil }
         let asset = AVURLAsset(url: url)
         guard let items = try? await asset.load(.metadata) else { return nil }
@@ -197,7 +197,7 @@ enum LRCLib {
         var syncedLyrics: String?
     }
 
-    /// Réponse gardée en cache, même « rien trouvé », pour ne pas redemander à chaque écoute.
+    /// Response kept in cache, even "nothing found", so as not to ask again on every play.
     private struct Cached: Codable {
         var synced: String?
         var plain: String?
@@ -222,14 +222,14 @@ enum LRCLib {
 
         var cached: Cached?
         if let data = try? Data(contentsOf: file), let c = try? JSONDecoder().decode(Cached.self, from: data) {
-            // « Rien trouvé » est retenté au bout d'une semaine : LRCLIB s'enrichit tout seul.
+            // "Nothing found" is retried after a week: LRCLIB grows on its own.
             if c.synced != nil || c.plain != nil || c.instrumental || Date().timeIntervalSince(c.date) < 7 * 86400 {
                 cached = c
             }
         }
         if cached == nil {
             guard let record = await fetch(artist: artist, album: album, title: title, duration: duration) else {
-                // Erreur réseau : on ne retient rien, on réessaiera.
+                // Network error: we keep nothing, and will try again.
                 return nil
             }
             let c = Cached(synced: record?.syncedLyrics, plain: record?.plainLyrics,
@@ -246,9 +246,9 @@ enum LRCLib {
         return nil
     }
 
-    /// `nil` : erreur réseau ; `.some(nil)` : LRCLIB ne connaît pas ce morceau.
+    /// `nil`: network error; `.some(nil)`: LRCLIB does not know this track.
     private static func fetch(artist: String, album: String, title: String, duration: Double) async -> Record?? {
-        // 1. Correspondance exacte (artiste, titre, album, durée à ±2 s).
+        // 1. Exact match (artist, title, album, duration within ±2 s).
         if !artist.isEmpty {
             var q = [URLQueryItem(name: "artist_name", value: artist), URLQueryItem(name: "track_name", value: title)]
             if !album.isEmpty { q.append(URLQueryItem(name: "album_name", value: album)) }
@@ -260,7 +260,7 @@ enum LRCLib {
             case .some(nil): break
             }
         }
-        // 2. Recherche plus large, sans « (Remastered 2011) » ni « - Live » : on garde la meilleure réponse.
+        // 2. Broader search, without "(Remastered 2011)" or "- Live": we keep the best answer.
         let short = cleaned(title)
         var q = [URLQueryItem(name: "track_name", value: short)]
         if !artist.isEmpty { q.append(URLQueryItem(name: "artist_name", value: artist)) }
@@ -276,7 +276,7 @@ enum LRCLib {
         return .some(best)
     }
 
-    /// `nil` : erreur réseau ; `.some(nil)` : introuvable (404).
+    /// `nil`: network error; `.some(nil)`: not found (404).
     private static func get(_ path: String, _ query: [URLQueryItem]) async -> Data?? {
         var c = URLComponents(string: "https://lrclib.net/api/" + path)!
         c.queryItems = query
@@ -303,9 +303,9 @@ enum LRCLib {
     }
 }
 
-// MARK: - Paroles du morceau en cours
+// MARK: - Lyrics of the current track
 
-/// Garde les paroles du morceau en cours, pour ne pas les rechercher à chaque ouverture du panneau.
+/// Keeps the lyrics of the current track, so they are not searched again every time the panel opens.
 @MainActor
 final class LyricsModel: ObservableObject {
     static let shared = LyricsModel()
@@ -320,7 +320,7 @@ final class LyricsModel: ObservableObject {
         if itemID == item.id, state != .idle { return }
         itemID = item.id
         state = .loading
-        // La durée exacte aide LRCLIB à trouver la bonne version : on l'attend quelques secondes.
+        // The exact duration helps LRCLIB find the right version: we wait a few seconds for it.
         var duration = item.duration ?? 0
         for _ in 0..<10 where duration <= 0 {
             try? await Task.sleep(nanoseconds: 300_000_000)
@@ -331,16 +331,16 @@ final class LyricsModel: ObservableObject {
         if let found { state = .loaded(found) } else { state = .none }
     }
 
-    /// Nouvel essai (après une coupure réseau, ou un .lrc ajouté depuis).
+    /// New attempt (after a network outage, or a .lrc added since).
     func reload(_ item: MediaItem?, engine: AudioEngine) async {
         itemID = nil
         await load(item, engine: engine)
     }
 }
 
-// MARK: - Affichage
+// MARK: - Display
 
-/// Paroles qui défilent avec la musique ; on touche une ligne pour s'y rendre.
+/// Lyrics that scroll with the music; tap a line to go to it.
 struct LyricsView: View {
     @EnvironmentObject private var engine: AudioEngine
     @ObservedObject var clock: PlaybackClock
@@ -393,7 +393,7 @@ struct LyricsView: View {
         let isCurrent = line.id == current
         let past = (current ?? -1) > line.id
         if line.text.isEmpty {
-            // Pause instrumentale : trois points discrets.
+            // Instrumental break: three subtle dots.
             Text("• • •").font(.system(size: fontSize * 0.7, weight: .bold))
                 .foregroundStyle(.white.opacity(isCurrent ? 0.9 : 0.3))
         } else if synced, let t = line.time {
@@ -449,7 +449,7 @@ struct LyricsView: View {
     }
 }
 
-/// Traduction des paroles par le système (macOS 14.4 et iOS 17.4 ou plus récents), sans rien envoyer à Player.
+/// Lyrics translation by the system (macOS 14.4 and iOS 17.4 or later), without sending anything to Player.
 struct TranslateLyrics: ViewModifier {
     let text: String
     @Binding var isPresented: Bool

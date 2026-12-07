@@ -1,10 +1,10 @@
 import SwiftUI
 import PhotosUI
 
-/// Pochettes de podcasts trouvées en ligne : l'annuaire Apple Podcasts d'abord, puis Deezer.
-/// Deux sources gratuites et sans clé ; les grandes images sont demandées directement (1400 px chez Apple).
+/// Podcast covers found online: the Apple Podcasts directory first, then Deezer.
+/// Two free sources with no key; large images are requested directly (1400 px at Apple).
 enum PodcastArt {
-    /// Toutes les propositions, pour le choix manuel.
+    /// All the suggestions, for manual selection.
     static func candidates(_ query: String) async -> [CoverCandidate] {
         let q = query.trimmingCharacters(in: .whitespaces)
         guard !q.isEmpty else { return [] }
@@ -15,7 +15,7 @@ enum PodcastArt {
         return all.filter { seen.insert($0.image).inserted }
     }
 
-    /// La meilleure image trouvée toute seule : un nom qui correspond, Apple puis Deezer.
+    /// The best image found automatically: a matching name, Apple then Deezer.
     static func best(title: String) async -> String? {
         for source in [apple, deezer] as [(String) async -> [CoverCandidate]] {
             if let c = await source(title).first(where: { sameTitle($0.title, title) }) { return c.image }
@@ -50,12 +50,12 @@ enum PodcastArt {
         }
     }
 
-    /// Les images d'Apple existent en plusieurs tailles : il suffit de changer « 600x600bb » dans l'adresse.
+    /// Apple images exist in several sizes: just change "600x600bb" in the URL.
     static func sized(_ url: String, _ side: Int) -> String {
         url.replacingOccurrences(of: #"/\d+x\d+(bb)?\.(jpg|png|webp)$"#, with: "/\(side)x\(side)bb.jpg", options: .regularExpression)
     }
 
-    /// Range une image de la photothèque dans les pochettes personnelles de Player.
+    /// Stores an image from the photo library in Player's custom covers.
     static func store(_ data: Data) -> String? {
         guard let image = UIImage(data: data) else { return nil }
         let side: CGFloat = 1400
@@ -72,7 +72,7 @@ enum PodcastArt {
     }
 }
 
-/// « Changer la pochette » d'un podcast : propositions d'Apple Podcasts et Deezer, photothèque, ou retour à l'image du flux.
+/// "Change the cover" of a podcast: suggestions from Apple Podcasts and Deezer, photo library, or back to the feed's image.
 struct PodcastCoverPicker: View {
     let podcast: Podcast
     @EnvironmentObject private var podcasts: PodcastStore

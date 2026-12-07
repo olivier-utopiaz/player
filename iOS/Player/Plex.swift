@@ -2,7 +2,7 @@ import Foundation
 import Security
 import UIKit
 
-// Repris de la version Mac (Sources/Player/Albums/Plex.swift).
+// Taken from the Mac version (Sources/Player/Albums/Plex.swift).
 
 struct PlexAlbum: Identifiable, Hashable, Codable {
     var id: String          // ratingKey
@@ -23,8 +23,8 @@ struct PlexTrack: Identifiable, Hashable {
     var partKey: String?
 }
 
-/// Ta médiathèque musicale Plex.
-/// Connexion par code (comme une TV) : pas de mot de passe dans l'app.
+/// Your Plex music library.
+/// Sign-in with a code (like a TV): no password in the app.
 @MainActor
 final class PlexLibrary: ObservableObject {
     static let shared = PlexLibrary()
@@ -34,9 +34,9 @@ final class PlexLibrary: ObservableObject {
     @Published private(set) var serverName = ""
     @Published private(set) var albums: [PlexAlbum] = []
     @Published private(set) var loading = false
-    /// « Ma bibliothèque » : les albums que tu ajoutes, gardés sur ton iPhone.
+    /// "My library": the albums you add, kept on your iPhone.
     @Published private(set) var saved: [PlexAlbum] = []
-    /// Pochettes choisies à la main (web ou fichier), par album.
+    /// Covers picked by hand (web or file), per album.
     @Published private(set) var customCovers: [String: String] =
         UserDefaults.standard.dictionary(forKey: "plex-custom-covers") as? [String: String] ?? [:]
 
@@ -59,7 +59,7 @@ final class PlexLibrary: ObservableObject {
         return id
     }()
 
-    /// Morceaux des albums de « Ma bibliothèque », pour les écouter hors ligne sans le serveur.
+    /// Tracks of the "My library" albums, to listen to them offline without the server.
     @Published private(set) var cachedItems: [String: [MediaItem]] = [:]
 
     private init() {
@@ -71,7 +71,7 @@ final class PlexLibrary: ObservableObject {
 
     var isSignedIn: Bool { token != nil }
 
-    // MARK: Connexion
+    // MARK: Connection
 
     func start() async {
         guard token != nil else { state = .signedOut; return }
@@ -135,7 +135,7 @@ final class PlexLibrary: ObservableObject {
         return await get(uri + "/identity", timeout: 4) != nil
     }
 
-    // MARK: Musique
+    // MARK: Music
 
     func loadAlbums() async {
         guard let server else { return }
@@ -176,7 +176,7 @@ final class PlexLibrary: ObservableObject {
         }
     }
 
-    /// Garde la liste des morceaux d'un album, pour le retrouver sans réseau.
+    /// Keeps the track list of an album, to find it without a network.
     func remember(_ items: [MediaItem], for album: PlexAlbum) {
         guard !items.isEmpty else { return }
         cachedItems[album.id] = items
@@ -200,7 +200,7 @@ final class PlexLibrary: ObservableObject {
         UserDefaults.standard.set(customCovers, forKey: "plex-custom-covers")
     }
 
-    // MARK: Ma bibliothèque
+    // MARK: My library
 
     func isSaved(_ a: PlexAlbum) -> Bool { saved.contains { $0.id == a.id } }
 
@@ -209,7 +209,7 @@ final class PlexLibrary: ObservableObject {
         if let data = try? JSONEncoder().encode(saved) { UserDefaults.standard.set(data, forKey: "plex-saved") }
     }
 
-    // MARK: Réseau
+    // MARK: Network
 
     private var headers: [String: String] {
         ["Accept": "application/json", "X-Plex-Product": "Player", "X-Plex-Version": "1.0",
@@ -248,7 +248,7 @@ final class PlexLibrary: ObservableObject {
     }
 }
 
-/// Petit coffre pour le jeton Plex (trousseau de l'iPhone).
+/// Small vault for the Plex token (iPhone keychain).
 enum Keychain {
     private static let service = "net.utopiaz.player"
 

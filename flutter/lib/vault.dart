@@ -1,8 +1,8 @@
-// Coffre des mots de passe (Nextcloud, Subsonic) : le trousseau du système, par flutter_secure_storage.
-// Sous Linux, ce module arrête l'app entière (erreur C++ qu'on ne peut pas rattraper en Dart) quand aucun
-// trousseau n'est joignable : pas de bus de session D-Bus, ou snap sans l'accès « password-manager-service »
-// (que le Snap Store ne branche pas tout seul). On vérifie donc avant de s'en servir ; sinon les mots de
-// passe ne sont gardés que jusqu'à la fermeture de Player.
+// Password vault (Nextcloud, Subsonic): the system keyring, through flutter_secure_storage.
+// On Linux, this module stops the whole app (a C++ error that cannot be caught in Dart) when no
+// keyring is reachable: no D-Bus session bus, or a snap without the "password-manager-service" interface
+// (which the Snap Store does not connect automatically). So we check before using it; otherwise the
+// passwords are only kept until Player is closed.
 
 import 'dart:io';
 
@@ -14,7 +14,7 @@ class Vault {
   static const _storage = FlutterSecureStorage();
   Future<bool>? _usable;
 
-  /// Faux si le trousseau n'est pas joignable (Linux seulement).
+  /// False if the keyring is not reachable (Linux only).
   Future<bool> get usable => _usable ??= _check();
 
   static Future<bool> _check() async {

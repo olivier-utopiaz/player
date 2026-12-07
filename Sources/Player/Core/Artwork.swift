@@ -1,7 +1,7 @@
 import AppKit
 
-/// Pochettes des stations : réutilise le cache Music/Radios/logos de la webapp,
-/// télécharge ce qui manque et garde tout en mémoire.
+/// Station artwork: reuses the webapp's Music/Radios/logos cache,
+/// downloads what is missing and keeps everything in memory.
 actor Artwork {
     static let shared = Artwork()
     private var memory: [String: NSImage] = [:]
@@ -31,8 +31,8 @@ actor Artwork {
         return img
     }
 
-    /// Image distante (pochettes d'albums Plex, de podcasts, de titres) ou locale,
-    /// gardée en mémoire et sur disque comme les logos des radios.
+    /// Remote image (Plex album covers, podcast covers, track covers) or local one,
+    /// kept in memory and on disk like the radio logos.
     func remote(_ src: String) async -> NSImage? {
         if let img = memory[src] { return img }
         if failed.contains(src) { return nil }
@@ -55,7 +55,7 @@ actor Artwork {
         return img
     }
 
-    /// Oublie un échec, pour réessayer (serveur de nouveau connecté).
+    /// Forgets a failure, to try again (server connected again).
     func retryFailures() { failed.removeAll() }
 
     static let imageCache = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]

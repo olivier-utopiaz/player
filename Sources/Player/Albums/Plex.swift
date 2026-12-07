@@ -21,8 +21,8 @@ struct PlexTrack: Identifiable, Hashable {
     var partKey: String?
 }
 
-/// Ta médiathèque musicale Plex.
-/// Connexion par code (comme une TV) : pas de mot de passe dans l'app.
+/// Your Plex music library.
+/// Sign-in with a code (like a TV): no password in the app.
 @MainActor
 final class PlexLibrary: ObservableObject {
     enum State: Equatable { case signedOut, waitingForCode(String), connecting, ready, failed(String) }
@@ -31,9 +31,9 @@ final class PlexLibrary: ObservableObject {
     @Published private(set) var serverName = ""
     @Published private(set) var albums: [PlexAlbum] = []
     @Published private(set) var loading = false
-    /// « Ma bibliothèque » : les albums que tu ajoutes, gardés sur ton Mac.
+    /// "My library": the albums you add, kept on your Mac.
     @Published private(set) var saved: [PlexAlbum] = []
-    /// Pochettes choisies à la main (web ou fichier), par album.
+    /// Covers picked by hand (web or file), per album.
     @Published private(set) var customCovers: [String: String] =
         UserDefaults.standard.dictionary(forKey: "plex-custom-covers") as? [String: String] ?? [:]
 
@@ -63,7 +63,7 @@ final class PlexLibrary: ObservableObject {
 
     var isSignedIn: Bool { token != nil }
 
-    // MARK: Connexion
+    // MARK: Connection
 
     func start() async {
         guard token != nil else { state = .signedOut; return }
@@ -127,7 +127,7 @@ final class PlexLibrary: ObservableObject {
         return await get(uri + "/identity", timeout: 4) != nil
     }
 
-    // MARK: Musique
+    // MARK: Music
 
     func loadAlbums() async {
         guard let server else { return }
@@ -185,7 +185,7 @@ final class PlexLibrary: ObservableObject {
         UserDefaults.standard.set(customCovers, forKey: "plex-custom-covers")
     }
 
-    // MARK: Ma bibliothèque
+    // MARK: My library
 
     func isSaved(_ a: PlexAlbum) -> Bool { saved.contains { $0.id == a.id } }
 
@@ -194,7 +194,7 @@ final class PlexLibrary: ObservableObject {
         if let data = try? JSONEncoder().encode(saved) { UserDefaults.standard.set(data, forKey: "plex-saved") }
     }
 
-    // MARK: Réseau
+    // MARK: Network
 
     private var headers: [String: String] {
         ["Accept": "application/json", "X-Plex-Product": "Player", "X-Plex-Version": "1.0",
@@ -233,7 +233,7 @@ final class PlexLibrary: ObservableObject {
     }
 }
 
-/// Petit coffre pour le jeton Plex (trousseau macOS).
+/// Small vault for the Plex token (macOS keychain).
 enum Keychain {
     private static let service = "net.utopiaz.player"
 

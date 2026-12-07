@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// Grand lecteur, dans l'esprit de Musique et de Podcasts : fond aux couleurs de la pochette,
-/// barre d'avancement avec temps écoulé et restant, vitesse, minuteur, réveil, AirPlay, file d'attente.
+/// Full player, in the spirit of Music and Podcasts: background in the artwork's colors,
+/// progress bar with elapsed and remaining time, speed, timer, alarm, AirPlay, queue.
 struct NowPlayingView: View {
     @EnvironmentObject private var engine: AudioEngine
     @EnvironmentObject private var store: StationStore
@@ -18,9 +18,9 @@ struct NowPlayingView: View {
 
     var body: some View {
         GeometryReader { geo in
-            // iPad à l'horizontale (ou grande fenêtre) : pochette à gauche, commandes à droite.
+            // iPad in landscape (or large window): artwork on the left, controls on the right.
             let wide = geo.size.width > 700 && geo.size.width > geo.size.height * 1.1
-            // Largeur utile fixe : rien ne peut plus déborder de l'écran.
+            // Fixed usable width: nothing can overflow the screen anymore.
             let width = max(0, geo.size.width - 64)
             Group {
                 if let c = engine.current {
@@ -54,7 +54,7 @@ struct NowPlayingView: View {
                 }
             }
         }
-        // Le fond est posé derrière, sans influencer la taille de l'écran.
+        // The background is placed behind, without affecting the screen's size.
         .background { background }
         .preferredColorScheme(.dark)
         .sheet(isPresented: $showQueue) { QueueSheet() }
@@ -64,7 +64,7 @@ struct NowPlayingView: View {
         .sheet(item: $morning) { m in MorningAlbumView(artist: m.artist, album: m.album, song: m.song) }
     }
 
-    /// Titre, barre d'avancement, commandes, volume et barre du bas.
+    /// Title, progress bar, controls, volume and bottom bar.
     @ViewBuilder private func panel(_ c: MediaItem) -> some View {
         VStack(spacing: 0) {
             titles(c)
@@ -85,7 +85,7 @@ struct NowPlayingView: View {
         }
     }
 
-    /// Sur iPad, le lecteur occupe tout l'écran : un bouton pour le refermer.
+    /// On iPad, the player takes up the whole screen: a button to close it.
     private var closeBar: some View {
         HStack {
             Button { dismiss() } label: {
@@ -99,7 +99,7 @@ struct NowPlayingView: View {
         .padding(.horizontal, 24).padding(.top, 12)
     }
 
-    // MARK: Fond
+    // MARK: Background
 
     private var background: some View {
         ZStack {
@@ -109,17 +109,17 @@ struct NowPlayingView: View {
             } else if let s = engine.station {
                 LinearGradient(colors: [StationLogo.tint(for: s.title).opacity(0.6), Color(white: 0.12)], startPoint: .top, endPoint: .bottom)
             }
-            // Un voile sombre en bas, comme dans Musique, pour la lisibilité des commandes.
+            // A dark veil at the bottom, as in Music, so the controls stay readable.
             LinearGradient(colors: [.clear, .black.opacity(0.28)], startPoint: .center, endPoint: .bottom)
         }
         .ignoresSafeArea()
         .animation(.easeInOut(duration: 0.6), value: engine.cover)
     }
 
-    // MARK: Pochette
+    // MARK: Artwork
 
-    /// Grande quand ça joue, plus petite en pause, comme dans Musique.
-    /// Avec les paroles affichées, elles prennent la place de la pochette.
+    /// Large when playing, smaller when paused, as in Music.
+    /// When shown, the lyrics take the place of the artwork.
     @ViewBuilder private func artwork(width: CGFloat, item: MediaItem) -> some View {
         if showLyrics && item.kind == .track {
             LyricsView(clock: engine.clock, fontSize: 26)
@@ -138,7 +138,7 @@ struct NowPlayingView: View {
         }
     }
 
-    // MARK: Titre, favori et menu •••
+    // MARK: Title, favorite and ••• menu
 
     private func titles(_ c: MediaItem) -> some View {
         HStack(alignment: .center, spacing: 18) {
@@ -206,7 +206,7 @@ struct NowPlayingView: View {
         .accessibilityLabel("Plus d'options")
     }
 
-    // MARK: Commandes
+    // MARK: Controls
 
     private func controls(_ c: MediaItem) -> some View {
         let episode = c.kind == .episode
@@ -245,7 +245,7 @@ struct NowPlayingView: View {
         }
     }
 
-    // MARK: Barre du bas, comme dans Musique : trois ou quatre icônes réparties
+    // MARK: Bottom bar, as in Music: three or four evenly spaced icons
 
     private func bottomBar(_ c: MediaItem) -> some View {
         HStack(spacing: 0) {
@@ -353,8 +353,8 @@ struct NowPlayingView: View {
     }
 }
 
-/// Barre d'avancement façon Musique : fine, elle s'épaissit quand on la fait glisser.
-/// Temps écoulé à gauche, temps restant à droite.
+/// Music-style progress bar: thin, it thickens while being dragged.
+/// Elapsed time on the left, remaining time on the right.
 struct ScrubBar: View {
     @ObservedObject var clock: PlaybackClock
     @EnvironmentObject private var engine: AudioEngine
@@ -404,7 +404,7 @@ struct ScrubBar: View {
     }
 }
 
-/// Pour une radio : une barre pleine et la mention EN DIRECT, comme dans Musique.
+/// For a radio station: a full bar and the LIVE label, as in Music.
 struct LiveBar: View {
     var program: String?
 
@@ -425,7 +425,7 @@ struct LiveBar: View {
     }
 }
 
-/// File d'attente : l'album ou la liste en cours, le morceau joué mis en avant.
+/// Queue: the current album or list, with the playing track highlighted.
 struct QueueSheet: View {
     @EnvironmentObject private var engine: AudioEngine
     @Environment(\.dismiss) private var dismiss
@@ -462,7 +462,7 @@ struct QueueSheet: View {
     }
 }
 
-/// Notes de l'épisode en cours.
+/// Notes of the current episode.
 struct EpisodeNotes: View {
     @EnvironmentObject private var engine: AudioEngine
     @Environment(\.dismiss) private var dismiss

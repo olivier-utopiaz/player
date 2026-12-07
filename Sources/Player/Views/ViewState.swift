@@ -1,9 +1,9 @@
 import SwiftUI
 import Combine
 
-/// Remplace @State : sur le SDK de macOS 27, @State est devenu une macro dont le module
-/// n'est livré qu'avec Xcode. Cette version repose sur @StateObject et compile avec les
-/// seuls outils en ligne de commande, sur macOS 14 comme sur les versions suivantes.
+/// Replaces @State: in the macOS 27 SDK, @State became a macro whose module
+/// only ships with Xcode. This version relies on @StateObject and compiles with
+/// the command line tools alone, on macOS 14 as well as later versions.
 @MainActor @propertyWrapper
 struct ViewState<Value>: DynamicProperty {
     final class Box: ObservableObject {

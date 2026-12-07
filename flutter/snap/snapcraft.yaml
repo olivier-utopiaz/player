@@ -1,7 +1,7 @@
-# Player pour le Snap Store (https://snapcraft.io/utopiaz-player).
-# Compilé par GitHub (.github/workflows/flutter.yml, tâche « snap ») avec :
-#   cd flutter && snapcraft pack --destructive-mode   (sur Ubuntu 24.04)
-# Le numéro de version vient de pubspec.yaml : rien à changer ici à chaque version.
+# Player for the Snap Store (https://snapcraft.io/utopiaz-player).
+# Built by GitHub (.github/workflows/flutter.yml, "snap" job) with:
+#   cd flutter && snapcraft pack --destructive-mode   (on Ubuntu 24.04)
+# The version number comes from pubspec.yaml: nothing to change here for each version.
 name: utopiaz-player
 title: Player
 base: core24
@@ -54,13 +54,13 @@ apps:
     plugs:
       - network
       - audio-playback
-      # Dossiers de musique et listes de radios (Documents/Player), clés USB et disques
+      # Music folders and radio lists (Documents/Player), USB drives and disks
       - home
       - removable-media
-      # Mots de passe Nextcloud et Subsonic rangés dans le trousseau
+      # Nextcloud and Subsonic passwords stored in the keyring
       - password-manager-service
     environment:
-      # libmpv (le son) et ses dépendances sont livrées dans le snap
+      # libmpv (the sound) and its dependencies are shipped in the snap
       LD_LIBRARY_PATH: $SNAP/opt/player/lib:$SNAP/usr/lib/x86_64-linux-gnu:$SNAP/usr/lib/x86_64-linux-gnu/blas:$SNAP/usr/lib/x86_64-linux-gnu/lapack:$SNAP/usr/lib/x86_64-linux-gnu/pulseaudio:${LD_LIBRARY_PATH}
 
 parts:
@@ -85,7 +85,7 @@ parts:
       - libmpv2
       - libsecret-1-0
     override-build: |
-      # Même version de Flutter que les autres compilations (flutter.yml)
+      # Same Flutter version as the other builds (flutter.yml)
       FLUTTER_VERSION=3.50.2
       SDK="$CRAFT_PART_SRC/../flutter-sdk"
       [ -x "$SDK/bin/flutter" ] || git clone --depth 1 --branch "$FLUTTER_VERSION" https://github.com/flutter/flutter.git "$SDK"
@@ -110,8 +110,8 @@ parts:
       craftctl set version="$(grep '^version:' pubspec.yaml | sed 's/version: *//; s/+.*//')"
     override-prime: |
       craftctl default
-      # Les bibliothèques déjà fournies par la plateforme GNOME (gtk, librsvg, glib…) sont retirées :
-      # des copies plus anciennes, venues avec libmpv, cassent GTK au lancement.
+      # Libraries already provided by the GNOME platform (gtk, librsvg, glib…) are removed:
+      # older copies, brought in with libmpv, break GTK at launch.
       SDK=/snap/gnome-46-2404-sdk/current
       LIB=usr/lib/x86_64-linux-gnu
       for f in "$CRAFT_PRIME/$LIB"/*.so* ; do

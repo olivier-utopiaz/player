@@ -1,6 +1,6 @@
-// « Mes dossiers » : ta musique dans un dossier de l'ordinateur ou du téléphone
-// (y compris un dossier synchronisé par iCloud pour Windows, Nextcloud, OneDrive ou Google Drive),
-// parcourue dossier par dossier : Style › Artiste › Album.
+// "My folders": your music in a folder on the computer or the phone
+// (including a folder synced by iCloud for Windows, Nextcloud, OneDrive or Google Drive),
+// browsed folder by folder: Genre › Artist › Album.
 
 import 'dart:convert';
 import 'dart:io';
@@ -23,7 +23,7 @@ String _ext(String name) {
   return i < 0 ? '' : name.substring(i + 1).toLowerCase();
 }
 
-/// Un élément d'un dossier : sous-dossier, morceau ou image.
+/// An item in a folder: subfolder, track or image.
 class FolderEntry {
   FolderEntry(this.name, this.isDir);
   final String name;
@@ -32,7 +32,7 @@ class FolderEntry {
   bool get isImage => !isDir && imageExtensions.contains(_ext(name));
 }
 
-/// Un album = un dossier qui contient des morceaux.
+/// An album = a folder that contains tracks.
 class FolderAlbum {
   FolderAlbum({required this.path, required this.title, required this.artist, this.genre, required this.tracks, this.cover});
   final String path;
@@ -43,7 +43,7 @@ class FolderAlbum {
   final String? cover;
 }
 
-/// « 01 - Titre.mp3 » devient « Titre ».
+/// "01 - Title.mp3" becomes "Title".
 String trackTitle(String file) {
   final i = file.lastIndexOf('.');
   final base = i < 0 ? file : file.substring(0, i);
@@ -59,7 +59,7 @@ class FolderLibrary extends ChangeNotifier {
   final Map<String, String> covers = {};
   final Set<String> _lookups = {};
 
-  /// Pochettes choisies à la main, par dossier d'album.
+  /// Covers picked by hand, per album folder.
   Map<String, String> coverOverrides = {};
 
   void setCoverOverride(String path, String src) {
@@ -81,7 +81,7 @@ class FolderLibrary extends ChangeNotifier {
   }
 
   static String sep = Platform.pathSeparator;
-  /// Dossier Nextcloud (adresse WebDAV) plutôt que dossier de l'appareil.
+  /// Nextcloud folder (WebDAV address) rather than a folder on the device.
   static bool isRemote(String path) => path.startsWith('http');
   static String join(String a, String b) {
     if (isRemote(a)) return a.endsWith('/') ? '$a${Uri.encodeComponent(b)}' : '$a/${Uri.encodeComponent(b)}';
@@ -102,10 +102,10 @@ class FolderLibrary extends ChangeNotifier {
     }
   }
 
-  /// Choisir un dossier de musique.
+  /// Choose a music folder.
   Future<String?> pick() async {
     if (Platform.isAndroid) {
-      // Android : accès aux morceaux et aux pochettes du téléphone.
+      // Android: access to the phone's tracks and covers.
       final statuses = await [Permission.audio, Permission.photos, Permission.storage].request();
       if (!statuses.values.any((s) => s.isGranted || s.isLimited)) {
         return tr.musicPermissionDenied;
@@ -132,7 +132,7 @@ class FolderLibrary extends ChangeNotifier {
 
   List<FolderEntry>? cached(String path) => _listings[path];
 
-  /// Liste un seul dossier (sans descendre dans les sous-dossiers).
+  /// Lists a single folder (without going down into subfolders).
   Future<List<FolderEntry>> list(String path, {bool refresh = false}) async {
     if (!refresh && _listings[path] != null) return _listings[path]!;
     if (isRemote(path)) {
@@ -157,11 +157,11 @@ class FolderLibrary extends ChangeNotifier {
     return out;
   }
 
-  /// L'album correspondant à un dossier qui contient des morceaux : Style › Artiste › Album › (CD 1).
+  /// The album matching a folder that contains tracks: Genre › Artist › Album › (CD 1).
   FolderAlbum album(String path, List<FolderEntry> entries) {
     final remote = isRemote(path);
     final parts = path.split(RegExp(r'[\\/]')).where((p) => p.isNotEmpty).map((p) => remote ? Uri.decodeComponent(p) : p).toList();
-    // On ne lit le classement qu'à l'intérieur du dossier choisi.
+    // We only read the hierarchy inside the chosen folder.
     final root = roots.where((r) => path.startsWith(r)).fold<String>('', (a, b) => b.length > a.length ? b : a);
     final rootDepth = root.split(RegExp(r'[\\/]')).where((p) => p.isNotEmpty).length;
     final inside = parts.length > rootDepth ? parts.sublist(rootDepth) : <String>[];
@@ -199,7 +199,7 @@ class FolderLibrary extends ChangeNotifier {
           )
       ];
 
-  /// Pochette d'un dossier affiché en vignette : on n'ouvre ce dossier qu'au moment où la vignette apparaît.
+  /// Cover of a folder shown as a thumbnail: we only open that folder when the thumbnail appears.
   String? cover(String path) {
     final o = coverOverrides[path];
     if (o != null) return o;

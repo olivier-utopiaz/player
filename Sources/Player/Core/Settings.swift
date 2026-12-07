@@ -9,7 +9,7 @@ enum Theme {
     ]
 }
 
-/// Réglages de l'app, gardés dans les préférences macOS.
+/// App settings, kept in the macOS preferences.
 @MainActor
 final class AppSettings: ObservableObject {
     static let shared = AppSettings()
@@ -21,10 +21,10 @@ final class AppSettings: ObservableObject {
     }
     @Published var visualizer: Bool { didSet { d.set(visualizer, forKey: "visualizer") } }
     @Published var miniOnTop: Bool { didSet { d.set(miniOnTop, forKey: "miniOnTop") } }
-    /// Thème du grand lecteur et du mini lecteur.
+    /// Theme of the full player and the mini player.
     @Published var skin: PlayerSkin { didSet { d.set(skin.rawValue, forKey: "skin") } }
     @Published private(set) var favorites: [String] { didSet { d.set(favorites, forKey: "favorites") } }
-    /// L'accueil (autorisations, premiers pas) a été vu.
+    /// The welcome screens (permissions, first steps) have been seen.
     @Published var onboarded: Bool { didSet { d.set(onboarded, forKey: "onboarded") } }
 
     private init() {
@@ -43,7 +43,7 @@ final class AppSettings: ObservableObject {
         if let i = favorites.firstIndex(of: s.url) { favorites.remove(at: i) } else { favorites.append(s.url) }
     }
 
-    /// Favoris reçus des autres appareils.
+    /// Favorites received from the other devices.
     func setFavorites(_ list: [String]) {
         if list != favorites { favorites = list }
     }
@@ -53,7 +53,7 @@ final class AppSettings: ObservableObject {
     }
 }
 
-/// Notifications « nouveau titre ».
+/// "New song" notifications.
 @MainActor
 enum Notifier {
     static func ask() {
@@ -69,7 +69,7 @@ enum Notifier {
     }
 }
 
-/// Fenêtres et feuilles ouvertes depuis n'importe quelle vue.
+/// Windows and sheets opened from any view.
 @MainActor
 final class UIState: ObservableObject {
     enum Sheet: Identifiable {

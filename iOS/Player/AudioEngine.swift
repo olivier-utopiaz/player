@@ -9,8 +9,8 @@ final class PlaybackClock: ObservableObject {
     @Published var position: Double = 0
 }
 
-/// Moteur de lecture unique : radios, morceaux Plex et épisodes de podcasts.
-/// Lecture en arrière-plan, écran verrouillé, AirPlay, fichiers hors ligne.
+/// Single playback engine: radio stations, Plex tracks and podcast episodes.
+/// Background playback, lock screen, AirPlay, offline files.
 @MainActor
 final class AudioEngine: ObservableObject {
     static let shared = AudioEngine()
@@ -25,33 +25,33 @@ final class AudioEngine: ObservableObject {
     @Published private(set) var queue: [MediaItem] = []
     @Published private(set) var queueIndex = 0
     @Published private(set) var duration: Double = 0
-    /// Arrêt programmé : heure de fin, ou nil.
+    /// Sleep timer: end time, or nil.
     @Published private(set) var sleepAt: Date?
-    /// Minuteur « à la fin de l'épisode ou du morceau ».
+    /// Timer "at the end of the episode or track".
     @Published private(set) var sleepAtEnd = false
-    /// Vitesse de lecture des podcasts (1 = normale).
+    /// Podcast playback speed (1 = normal).
     @Published private(set) var rate: Float = UserDefaults.standard.object(forKey: "podcast-rate") as? Float ?? 1
-    /// Deux couleurs tirées de la pochette, pour le fond du grand lecteur.
+    /// Two colors taken from the artwork, for the full player's background.
     @Published private(set) var tint: (top: Color, bottom: Color)?
-    /// La position change deux fois par seconde : elle a son propre objet observé.
+    /// The position changes twice per second: it has its own observed object.
     let clock = PlaybackClock()
     private(set) var position: Double {
         get { clock.position }
         set { if clock.position != newValue { clock.position = newValue } }
     }
 
-    /// Liste des stations, pour passer de l'une à l'autre.
+    /// List of stations, to switch from one to the next.
     var stations: [Station] = []
     var isLive: Bool { current?.kind == .radio }
     var station: Station? { current?.station }
 
-    /// File de lecture : le morceau suivant d'un album est chargé à l'avance, pour un enchaînement sans blanc.
+    /// Play queue: the next track of an album is loaded in advance, for gapless playback.
     let player = AVQueuePlayer()
     private var currentAVItem: AVPlayerItem?
     private var nextPrepared: (index: Int, item: AVPlayerItem, gain: Float)?
-    /// Chapitres de l'épisode en cours.
+    /// Chapters of the current episode.
     @Published private(set) var chapters: [Chapter] = []
-    /// Temps gagné en raccourcissant les silences, en secondes, depuis toujours.
+    /// Time saved by shortening silences, in seconds, all time.
     @Published private(set) var silenceSaved: Double = UserDefaults.standard.double(forKey: "silence-saved")
     @Published private(set) var skipSilence = UserDefaults.standard.bool(forKey: "skip-silence")
     @Published private(set) var voiceBoost = UserDefaults.standard.bool(forKey: "voice-boost")
@@ -75,7 +75,7 @@ final class AudioEngine: ObservableObject {
         setupRemoteCommands()
         startListeningClock()
         AudioProcessor.shared.onSilence = { [weak self] silent in Task { @MainActor in self?.silenceChanged(silent) } }
-        _ = Equalizer.shared // réglages de l'égaliseur envoyés au traitement du son dès le lancement
+        _ = Equalizer.shared // equalizer settings sent to the audio processing at launch
         let nc = NotificationCenter.default
         nc.addObserver(forName: .AVPlayerItemDidPlayToEndTime, object: nil, queue: .main) { [weak self] n in
             let item = n.object as? AVPlayerItem
@@ -90,12 +90,12 @@ final class AudioEngine: ObservableObject {
         }
         nc.addObserver(forName: AVAudioSession.routeChangeNotification, object: nil, queue: .main) { [weak self] n in
             let reason = (n.userInfo?[AVAudioSessionRouteChangeReasonKey] as? UInt).flatMap { AVAudioSession.RouteChangeReason(rawValue: $0) }
-            // Casque débranché : on coupe, comme Musique.
+            // Headphones unplugged: we stop, like Music.
             if reason == .oldDeviceUnavailable { Task { @MainActor in if self?.isPlaying == true { self?.pause() } } }
         }
     }
 
-    /// Compte le temps d'écoute pour « Ton année en musique ».
+    /// Counts listening time for "Your year in music".
     private func startListeningClock() {
         Task {
             while true {
@@ -111,7 +111,7 @@ final class AudioEngine: ObservableObject {
         try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .default, policy: .longFormAudio)
     }
 
-    // MARK: Lancer une lecture
+    // MARK: Starting playback
 
     func restoreLastStation() {
         guard current == nil, let url = UserDefaults.standard.string(forKey: "last"),
@@ -126,7 +126,7 @@ final class AudioEngine: ObservableObject {
         start(.radio(s))
     }
 
-    /// Lit une liste (album, épisodes) à partir de l'élément `index`.
+    /// Plays a list (album, episodes) starting from item `index`.
     func play(_ items: [MediaItem], from index: Int = 0) {
         guard items.indices.contains(index) else { return }
         queue = items; queueIndex = index
@@ -197,7 +197,7 @@ final class AudioEngine: ObservableObject {
         }
     }
 
-    /// Adresse à lire : fichier hors ligne, flux de radio, fichier du nuage (récupéré d'abord) ou lien direct.
+    /// URL to play: offline file, radio stream, cloud file (fetched first) or direct link.
     private func resolveURL(_ item: MediaItem, link: String) async -> URL? {
         if let local = Downloads.shared.localURL(for: item.id) { return local }
         if item.kind == .radio { return await StreamResolver.resolve(link) }
@@ -210,12 +210,12 @@ final class AudioEngine: ObservableObject {
     private func makeItem(_ url: URL, kind: MediaKind) -> AVPlayerItem {
         let it: AVPlayerItem
         if let headers = Nextcloud.headers(for: url) {
-            // Nextcloud : lecture en direct, avec l'authentification du compte.
+            // Nextcloud: live playback, with the account's authentication.
             it = AVPlayerItem(asset: AVURLAsset(url: url, options: ["AVURLAssetHTTPHeaderFieldsKey": headers]))
         } else {
             it = AVPlayerItem(url: url)
         }
-        // Qualité de voix préservée en lecture accélérée.
+        // Voice quality preserved when playing faster.
         if kind == .episode { it.audioTimePitchAlgorithm = .spectral }
         return it
     }
@@ -228,7 +228,7 @@ final class AudioEngine: ObservableObject {
                 Task { @MainActor in
                     guard let self, self.playToken == token else { return }
                     if status == .failed {
-                        // Beaucoup de radios sont passées en https : on retente une fois avant d'abandonner.
+                        // Many radio stations have moved to https: we try once more before giving up.
                         if item.kind == .radio, link.hasPrefix("http://") {
                             self.start(item, streamURL: "https://" + link.dropFirst(7))
                         } else {
@@ -248,7 +248,7 @@ final class AudioEngine: ObservableObject {
         ]
     }
 
-    /// Égaliseur pour tout, volume harmonisé (ReplayGain) pour les morceaux, voix renforcée et silences pour les épisodes.
+    /// Equalizer for everything, normalized volume (ReplayGain) for tracks, voice boost and silence skipping for episodes.
     private func configureProcessing(for item: MediaItem, avItem: AVPlayerItem) {
         let p = AudioProcessor.shared
         p.reset()
@@ -273,8 +273,8 @@ final class AudioEngine: ObservableObject {
         }
     }
 
-    /// Prépare le morceau suivant de l'album : il démarre sans blanc à la fin de celui-ci.
-    /// Pour un dossier dans le nuage, il est récupéré pendant l'écoute.
+    /// Prepares the next track of the album: it starts with no gap at the end of this one.
+    /// For a folder in the cloud, it is fetched while listening.
     private func prepareNext(token: UUID) {
         guard queueIndex + 1 < queue.count, !sleepAtEnd else { return }
         let index = queueIndex + 1
@@ -299,7 +299,7 @@ final class AudioEngine: ObservableObject {
         }
     }
 
-    /// Le morceau suivant, déjà chargé, vient de prendre le relais.
+    /// The next track, already loaded, has just taken over.
     private func adopt(_ n: (index: Int, item: AVPlayerItem, gain: Float)) {
         let token = UUID()
         playToken = token
@@ -321,7 +321,7 @@ final class AudioEngine: ObservableObject {
         prepareNext(token: token)
     }
 
-    // MARK: Silences et voix
+    // MARK: Silences and voice
 
     func setSkipSilence(_ on: Bool) {
         skipSilence = on
@@ -338,7 +338,7 @@ final class AudioEngine: ObservableObject {
 
     private var silenceRate: Float { min(3, max(2, rate * 2)) }
 
-    /// Pendant un silence, l'épisode file à grande vitesse ; on compte le temps gagné.
+    /// During a silence, the episode runs at high speed; we count the time saved.
     private func silenceChanged(_ silent: Bool) {
         if silent {
             guard skipSilence, isPlaying, current?.kind == .episode else { return }
@@ -353,7 +353,7 @@ final class AudioEngine: ObservableObject {
         }
     }
 
-    // MARK: Commandes
+    // MARK: Controls
 
     func togglePlay() {
         if isPlaying {
@@ -377,7 +377,7 @@ final class AudioEngine: ObservableObject {
         updateNowPlaying()
     }
 
-    /// Une radio en direct ne se met pas en pause : on coupe, et on reprend au direct.
+    /// A live radio does not pause: we stop it, and resume at the live point.
     func stop() {
         saveProgress(force: true)
         playToken = UUID()
@@ -456,7 +456,7 @@ final class AudioEngine: ObservableObject {
         guard let raw = info?[AVAudioSessionInterruptionTypeKey] as? UInt,
               let type = AVAudioSession.InterruptionType(rawValue: raw) else { return }
         if type == .began {
-            // Appel, alarme, Siri : on s'arrête et on note qu'il faudra peut-être reprendre.
+            // Call, alarm, Siri: we stop and note that we may need to resume.
             resumeAfterInterruption = isPlaying
             if isPlaying { pause() }
         } else {
@@ -466,15 +466,15 @@ final class AudioEngine: ObservableObject {
         }
     }
 
-    // MARK: Arrêt programmé
+    // MARK: Sleep timer
 
-    /// Arrête la lecture à la fin de l'épisode ou du morceau en cours.
+    /// Stops playback at the end of the current episode or track.
     func sleepAtEndOfItem() {
         sleepTask?.cancel()
         sleepAt = nil
         player.volume = 1
         sleepAtEnd = true
-        // Le morceau suivant ne doit pas démarrer.
+        // The next track must not start.
         if let n = nextPrepared { player.remove(n.item); nextPrepared = nil }
     }
 
@@ -486,7 +486,7 @@ final class AudioEngine: ObservableObject {
         let end = Date().addingTimeInterval(Double(minutes) * 60)
         sleepAt = end
         sleepTask = Task {
-            // Fondu sur les 30 dernières secondes.
+            // Fade over the last 30 seconds.
             let fadeStart = end.addingTimeInterval(-30)
             try? await Task.sleep(nanoseconds: UInt64(max(0, fadeStart.timeIntervalSinceNow) * 1_000_000_000))
             for i in 0..<30 {
@@ -501,7 +501,7 @@ final class AudioEngine: ObservableObject {
         }
     }
 
-    // MARK: Vitesse et volume
+    // MARK: Speed and volume
 
     func setRate(_ r: Float) {
         rate = r
@@ -512,7 +512,7 @@ final class AudioEngine: ObservableObject {
         updateNowPlaying()
     }
 
-    /// Monte le volume doucement (réveil).
+    /// Raises the volume gently (alarm).
     func rampVolume(over seconds: Double) {
         Task {
             let steps = 45
@@ -524,14 +524,14 @@ final class AudioEngine: ObservableObject {
         }
     }
 
-    // MARK: Titre et pochette
+    // MARK: Title and artwork
 
     private func setCover(_ img: UIImage?) {
         cover = img
         tint = img.flatMap { Self.colors(of: $0) }
     }
 
-    /// Couleur moyenne du haut et du bas de la pochette, assombrie pour garder le texte lisible.
+    /// Average color of the top and bottom of the artwork, darkened to keep the text readable.
     private static let ciContext = CIContext(options: [.workingColorSpace: NSNull()])
     private static func colors(of img: UIImage) -> (top: Color, bottom: Color)? {
         guard let ci = CIImage(image: img) else { return nil }
@@ -546,7 +546,7 @@ final class AudioEngine: ObservableObject {
                 .getHue(&h, saturation: &sat, brightness: &b, alpha: &a)
             return Color(hue: h, saturation: min(1, sat * 1.1), brightness: min(b, 0.55))
         }
-        // CoreImage compte les y depuis le bas.
+        // CoreImage counts y from the bottom.
         guard let top = average(CGRect(x: e.minX, y: e.midY, width: e.width, height: e.height / 2)),
               let bottom = average(CGRect(x: e.minX, y: e.minY, width: e.width, height: e.height / 2)) else { return nil }
         return (top, bottom)
@@ -568,7 +568,7 @@ final class AudioEngine: ObservableObject {
         let text = raw.trimmingCharacters(in: .whitespacesAndNewlines)
         var artist = "", title = ""
         if let r = text.range(of: #"text="[^"]*""#, options: .regularExpression) {
-            // Format iHeart (Power 105.1, Hot 97…) : « Artiste - text="Titre" song_spot="M" … »
+            // iHeart format (Power 105.1, Hot 97…): "Artist - text="Title" song_spot="M" …"
             title = String(text[r].dropFirst(6).dropLast())
             artist = String(text[..<r.lowerBound]).trimmingCharacters(in: .whitespaces)
             if artist.hasSuffix("-") { artist = String(artist.dropLast()) }
@@ -585,7 +585,7 @@ final class AudioEngine: ObservableObject {
         artist = artist.trimmingCharacters(in: .whitespaces)
         title = title.trimmingCharacters(in: .whitespaces)
         let name = s.cleanTitle.lowercased()
-        // Pas de titre exploitable (jingle, nom de la station, pub) : on affiche la station.
+        // No usable title (jingle, station name, ad): we show the station.
         guard !artist.isEmpty, !title.isEmpty, artist.lowercased() != name, title.lowercased() != name,
               !title.contains("=\""), !artist.contains("=\"") else { setTrack(nil); return }
         setTrack(TrackInfo(artist: artist.capitalizedIfShouting, title: title.capitalizedIfShouting, coverURL: nil))
@@ -622,7 +622,7 @@ final class AudioEngine: ObservableObject {
         }
     }
 
-    // MARK: Écran verrouillé, Centre de contrôle, écouteurs
+    // MARK: Lock screen, Control Center, headphones
 
     private func setupRemoteCommands() {
         let c = MPRemoteCommandCenter.shared()
@@ -671,13 +671,13 @@ final class AudioEngine: ObservableObject {
         WidgetSync.shared.update()
     }
 
-    /// Hors du fil principal : iOS peut demander l'image depuis un autre fil.
+    /// Off the main thread: iOS may ask for the image from another thread.
     nonisolated private static func artwork(_ img: UIImage) -> MPMediaItemArtwork {
         MPMediaItemArtwork(boundsSize: img.size) { _ in img }
     }
 }
 
-/// Pochette d'un titre entendu à la radio, via l'annuaire d'Apple Music.
+/// Artwork of a song heard on the radio, through the Apple Music directory.
 enum CoverFinder {
     static func cover(artist: String, title: String) async -> String? {
         var c = URLComponents(string: "https://itunes.apple.com/search")!
@@ -691,7 +691,7 @@ enum CoverFinder {
     }
 }
 
-/// Reçoit les métadonnées ICY (« Artiste - Titre ») du flux.
+/// Receives the stream's ICY metadata ("Artist - Title").
 final class MetadataBridge: NSObject, AVPlayerItemMetadataOutputPushDelegate {
     var onTitle: ((String) -> Void)?
 
@@ -713,7 +713,7 @@ final class MetadataBridge: NSObject, AVPlayerItemMetadataOutputPushDelegate {
     }
 }
 
-/// Transforme un lien .pls / .m3u en lien de flux direct.
+/// Turns a .pls / .m3u link into a direct stream link.
 enum StreamResolver {
     static func resolve(_ link: String) async -> URL? {
         guard let url = URL(string: link) else { return nil }
@@ -730,7 +730,7 @@ enum StreamResolver {
     }
 }
 
-/// Titre en cours des stations Radio France (FIP et ses webradios, Mouv', Inter…).
+/// Current title of Radio France stations (FIP and its webradios, Mouv', Inter…).
 enum RadioFrance {
     private static let ids: [String: Int] = [
         "franceinter": 1, "franceinfo": 2, "francemusique": 4, "franceculture": 5, "mouv": 6, "fip": 7,

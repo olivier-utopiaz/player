@@ -10,7 +10,7 @@
     <key>CFBundleIconFile</key><string>AppIcon</string>
     <key>CFBundleShortVersionString</key><string>1.6</string>
     <key>CFBundleVersion</key><string>8</string>
-    <!-- Français si le système est en français, sinon anglais (textes dans Localization/). -->
+    <!-- French if the system is in French, English otherwise (texts in Localization/). -->
     <key>CFBundleDevelopmentRegion</key><string>en</string>
     <key>CFBundleLocalizations</key>
     <array>
@@ -21,7 +21,7 @@
     <key>LSApplicationCategoryType</key><string>public.app-category.music</string>
     <key>NSHighResolutionCapable</key><true/>
     <key>NSHumanReadableCopyright</key><string>© 2026 Olivier (utopiaz.net). Développé avec Claude (Anthropic). Licence GNU GPL v3.</string>
-    <!-- Beaucoup de radios diffusent encore en http, et Plex répond en local. -->
+    <!-- Many radio stations still stream over http, and Plex answers on the local network. -->
     <key>NSAppTransportSecurity</key>
     <dict>
         <key>NSAllowsArbitraryLoads</key><true/>

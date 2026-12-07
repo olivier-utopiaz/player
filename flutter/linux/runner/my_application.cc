@@ -1,4 +1,4 @@
-// Fenêtre de Player sous Linux (gardée dans le dépôt ; « flutter create » ne la remplace pas).
+// Player's window on Linux (kept in the repository; "flutter create" does not replace it).
 #include "my_application.h"
 
 #include <flutter_linux/flutter_linux.h>
@@ -27,8 +27,8 @@ static void my_application_activate(GApplication* application) {
   GtkWindow* window =
       GTK_WINDOW(gtk_application_window_new(GTK_APPLICATION(application)));
 
-  // Barre de titre intégrée (GNOME, Zorin, Ubuntu) ; ailleurs (Mint, KDE…),
-  // la barre habituelle du gestionnaire de fenêtres.
+  // Integrated title bar (GNOME, Zorin, Ubuntu); elsewhere (Mint, KDE…),
+  // the window manager's usual title bar.
   gboolean use_header_bar = TRUE;
 #ifdef GDK_WINDOWING_X11
   GdkScreen* screen = gtk_window_get_screen(window);
@@ -47,13 +47,13 @@ static void my_application_activate(GApplication* application) {
     gtk_window_set_title(window, "Player");
   }
 
-  // Taille confortable au premier lancement, et minimum pour que le lecteur reste lisible.
+  // Comfortable size on first launch, and a minimum so the player stays readable.
   gtk_window_set_default_size(window, 1180, 800);
   GdkGeometry hints;
   hints.min_width = 720;
   hints.min_height = 560;
   gtk_window_set_geometry_hints(window, nullptr, &hints, GDK_HINT_MIN_SIZE);
-  // Même nom que l'identifiant de l'app : c'est ainsi que les paquets (Flatpak, Snap, .deb) installent l'icône.
+  // Same name as the app ID: this is how the packages (Flatpak, Snap, .deb) install the icon.
   gtk_window_set_icon_name(window, "net.utopiaz.player");
 
   g_autoptr(FlDartProject) project = fl_dart_project_new();

@@ -1,7 +1,7 @@
 import AVFoundation
 import SwiftUI
 
-/// Un chapitre d'épisode : début (en secondes), titre, image et lien éventuels.
+/// An episode chapter: start (in seconds), title, and optional image and link.
 struct Chapter: Codable, Hashable, Identifiable {
     var start: Double
     var title: String
@@ -11,7 +11,7 @@ struct Chapter: Codable, Hashable, Identifiable {
 }
 
 enum Chapters {
-    /// Chapitres d'un épisode : ceux du flux (Podlove ou Podcasting 2.0), sinon ceux du fichier.
+    /// Chapters of an episode: those from the feed (Podlove or Podcasting 2.0), otherwise those from the file.
     static func load(for item: MediaItem, asset: AVAsset?) async -> [Chapter] {
         if let list = item.chapters, !list.isEmpty { return list }
         if let src = item.chaptersURL, let data = await Artwork.download(src), let list = parseJSON(data), !list.isEmpty { return list }
@@ -19,7 +19,7 @@ enum Chapters {
         return []
     }
 
-    /// Format JSON de Podcasting 2.0 : {"chapters": [{"startTime": 0, "title": "…", "img": "…", "url": "…"}]}
+    /// Podcasting 2.0 JSON format: {"chapters": [{"startTime": 0, "title": "…", "img": "…", "url": "…"}]}
     static func parseJSON(_ data: Data) -> [Chapter]? {
         guard let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
               let list = json["chapters"] as? [[String: Any]] else { return nil }
@@ -31,7 +31,7 @@ enum Chapters {
         .sorted { $0.start < $1.start }
     }
 
-    /// Chapitres inscrits dans le fichier (AAC, M4A).
+    /// Chapters written in the file (AAC, M4A).
     static func embedded(_ asset: AVAsset) async -> [Chapter] {
         guard let locales = try? await asset.load(.availableChapterLocales), !locales.isEmpty,
               let groups = try? await asset.loadChapterMetadataGroups(withTitleLocale: locales[0], containingItemsWithCommonKeys: [.commonKeyTitle])

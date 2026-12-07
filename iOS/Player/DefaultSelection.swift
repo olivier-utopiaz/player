@@ -1,15 +1,15 @@
 import Foundation
 
-/// Sélection de radios et de podcasts proposée au tout premier lancement (Resources/Defaults,
-/// commune à Player Mac, iPhone/iPad et à la version Flutter). Chacun la modifie ensuite à son goût.
-/// Fichier identique dans Sources/Player/Core et iOS/Player.
+/// Selection of radio stations and podcasts offered on the very first launch (Resources/Defaults,
+/// shared by Player for Mac, iPhone/iPad and the Flutter version). Everyone then changes it to their liking.
+/// Identical file in Sources/Player/Core and iOS/Player.
 @MainActor
 enum DefaultSelection {
     private static let doneKey = "selection-par-defaut-traitee"
     private static let stationsKey = "selection-par-defaut-radios"
     private static let podcastsKey = "selection-par-defaut-podcasts"
 
-    /// Vrai si la sélection vient d'être copiée pendant ce lancement : l'app vient d'être installée.
+    /// True if the selection was just copied during this launch: the app has just been installed.
     private(set) static var installedThisLaunch = false
 
     #if os(macOS)
@@ -20,14 +20,14 @@ enum DefaultSelection {
     private static var podcastsFile: URL { PodcastStore.opml }
     #endif
 
-    /// À appeler avant de lire les radios ou les podcasts. Ne fait quelque chose qu'une seule fois,
-    /// et seulement si l'appareil n'a encore ni radios ni podcasts : jamais par-dessus des données existantes.
+    /// Call before reading the radio stations or podcasts. Only does something once,
+    /// and only if the device has no radio stations and no podcasts yet: never on top of existing data.
     static func installIfNeeded() {
         let d = UserDefaults.standard
         guard !d.bool(forKey: doneKey) else { return }
         d.set(true, forKey: doneKey)
         #if os(macOS)
-        // Mac déjà utilisé (accueil vu) : même avec des listes vides, on n'ajoute rien.
+        // Mac already in use (welcome screens seen): even with empty lists, we add nothing.
         guard !d.bool(forKey: "onboarded") else { return }
         #endif
         let fm = FileManager.default
@@ -50,9 +50,9 @@ enum DefaultSelection {
         installedThisLaunch = true
     }
 
-    /// Les listes sont encore exactement la sélection par défaut (rien ajouté, retiré ni mis en favori).
-    /// À la première synchro, un tel appareil compte comme vide : il récupère les listes des autres
-    /// appareils sans y mêler la sélection par défaut.
+    /// The lists are still exactly the default selection (nothing added, removed or favorited).
+    /// On the first sync, such a device counts as empty: it gets the lists from the other
+    /// devices without mixing in the default selection.
     static func isUntouched(_ s: SyncSnapshot) -> Bool {
         let d = UserDefaults.standard
         guard let st = d.stringArray(forKey: stationsKey), let po = d.stringArray(forKey: podcastsKey) else { return false }

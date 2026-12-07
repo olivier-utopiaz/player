@@ -1,5 +1,5 @@
-# Compile Player pour Android (APK), Windows (zip) et Linux (.deb, AppImage) sur les
-# serveurs de GitHub, puis publie les fichiers dans la version bêta « Android, Windows et Linux ».
+# Builds Player for Android (APK), Windows (zip) and Linux (.deb, AppImage) on GitHub's
+# servers, then publishes the files in the "Android, Windows and Linux" beta release.
 name: Android, Windows et Linux
 
 on:
@@ -10,9 +10,9 @@ on:
       - ".github/workflows/flutter.yml"
   workflow_dispatch:
 
-# Sécurité : chaque brique GitHub (uses:) est figée sur l'empreinte d'un commit précis, Flutter sur
-# une version précise, les paquets Dart par pubspec.lock (empreintes vérifiées) et les outils AppImage
-# par leur empreinte SHA-256. Pour mettre à jour, changer la version ET l'empreinte ensemble.
+# Security: each GitHub building block (uses:) is pinned to the hash of a specific commit, Flutter to
+# a specific version, Dart packages by pubspec.lock (verified hashes) and the AppImage tools
+# by their SHA-256 hash. To update, change the version AND the hash together.
 permissions:
   contents: write
 
@@ -21,9 +21,9 @@ defaults:
     working-directory: flutter
 
 jobs:
-  # Numéro de version : celui de pubspec.yaml. La fiche des boutiques Linux (metainfo) doit avoir la même
-  # version en tête de ses <releases>. Une version qui n'a pas encore son tag flutter-vX.Y.Z est « nouvelle » :
-  # elle est publiée comme version à part sur GitHub et envoyée en stable sur le Snap Store.
+  # Version number: the one in pubspec.yaml. The Linux store listing (metainfo) must have the same
+  # version at the top of its <releases>. A version that does not have its flutter-vX.Y.Z tag yet is "new":
+  # it is published as a separate release on GitHub and pushed to stable on the Snap Store.
   version:
     runs-on: ubuntu-24.04
     outputs:
@@ -76,11 +76,11 @@ jobs:
         run: |
           flutter create --org net.utopiaz --project-name player --platforms android .
           rm -rf test
-          # permission_handler demande de compiler avec Android 37 (la cible reste inchangée)
+          # permission_handler requires compiling against Android 37 (the target stays unchanged)
           sed -i 's/compileSdk = flutter.compileSdkVersion/compileSdk = 37/' android/app/build.gradle.kts
           grep -n "compileSdk" android/app/build.gradle.kts
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37" > /dev/null || true
-          # Les alertes (flutter_local_notifications) demandent la « désucrage » des bibliothèques Java
+          # Alerts (flutter_local_notifications) require "desugaring" of the Java libraries
           python3 - <<'P'
           p = 'android/app/build.gradle.kts'
           s = open(p).read()
@@ -114,10 +114,10 @@ jobs:
         run: |
           flutter create --org net.utopiaz --project-name player --platforms windows .
           rm -rf test
-          # Nom de la fenêtre et de l'app
+          # Window and app name
           sed -i 's/L"player"/L"Player"/' windows/runner/main.cpp
           sed -i 's/"player"/"Player"/g' windows/runner/Runner.rc
-          # Le module d'alertes pour Windows utilise une ancienne extension C++ que Visual Studio 2026 refuse par défaut
+          # The Windows alerts module uses an old C++ extension that Visual Studio 2026 rejects by default
           sed -i '/^project(/a add_compile_definitions(_SILENCE_EXPERIMENTAL_COROUTINE_DEPRECATION_WARNINGS)' windows/CMakeLists.txt
           grep -n "SILENCE" windows/CMakeLists.txt
       - run: flutter pub get --enforce-lockfile
@@ -140,8 +140,8 @@ jobs:
             flutter/Player-Windows-Store.msix
 
   linux:
-    # Ubuntu 22.04 : les paquets fonctionnent ainsi sur les distributions un peu plus anciennes
-    # (Debian 12, Mint 21, Zorin 17) comme sur les récentes.
+    # Ubuntu 22.04: this way the packages work on slightly older distributions
+    # (Debian 12, Mint 21, Zorin 17) as well as on recent ones.
     runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
@@ -160,7 +160,7 @@ jobs:
         run: |
           flutter create --org net.utopiaz --project-name player --platforms linux .
           rm -rf test
-          # La fenêtre (taille, barre de titre, icône) vient du dépôt : flutter create ne la remplace pas.
+          # The window (size, title bar, icon) comes from the repository: flutter create does not replace it.
           grep -q "gtk_header_bar_new" linux/runner/my_application.cc
       - run: flutter pub get --enforce-lockfile
       - run: flutter build linux --release
@@ -168,7 +168,7 @@ jobs:
         working-directory: .
         run: |
           mkdir -p /tmp/appimage-tools && cd /tmp/appimage-tools
-          # Versions fixées, et empreintes vérifiées : un fichier modifié arrête la compilation.
+          # Pinned versions and verified hashes: a modified file stops the build.
           curl -fsSL -o linuxdeploy https://github.com/linuxdeploy/linuxdeploy/releases/download/1-alpha-20251107-1/linuxdeploy-x86_64.AppImage
           curl -fsSL -o appimagetool https://github.com/AppImage/appimagetool/releases/download/1.9.1/appimagetool-x86_64.AppImage
           echo "c20cd71e3a4e3b80c3483cef793cda3f4e990aca14014d23c544ca3ce1270b4d  linuxdeploy" | sha256sum -c -
@@ -185,9 +185,9 @@ jobs:
             flutter/Player-Linux-x86_64.AppImage
             flutter/Player-Linux-x86_64.tar.gz
 
-  # Snap Store : le snap est compilé à chaque fois, puis essayé (installé et lancé, avec une capture d'écran
-  # en anglais et en français). Il n'est envoyé au Snap Store que depuis main, si le secret
-  # SNAPCRAFT_STORE_CREDENTIALS existe : canal edge à chaque fois, et stable pour une nouvelle version.
+  # Snap Store: the snap is built every time, then tried out (installed and launched, with a screenshot
+  # in English and in French). It is only uploaded to the Snap Store from main, if the
+  # SNAPCRAFT_STORE_CREDENTIALS secret exists: edge channel every time, and stable for a new version.
   snap:
     needs: version
     runs-on: ubuntu-24.04
@@ -205,7 +205,7 @@ jobs:
       - name: Essayer le snap (installation, lancement, captures d'écran)
         run: |
           sudo apt-get install -y xvfb imagemagick xdotool pulseaudio
-          # Une sortie son factice, pour vérifier que la lecture démarre vraiment
+          # A dummy audio output, to check that playback really starts
           export XDG_RUNTIME_DIR=/run/user/$(id -u)
           sudo mkdir -p "$XDG_RUNTIME_DIR" && sudo chown "$(id -u)" "$XDG_RUNTIME_DIR" && chmod 700 "$XDG_RUNTIME_DIR"
           pulseaudio --start --exit-idle-time=-1
@@ -254,7 +254,7 @@ jobs:
 
   release:
     needs: [version, android, windows, linux]
-    # On ne publie que depuis main (les essais sur une autre branche s'arrêtent à la compilation).
+    # We only publish from main (test runs on another branch stop after the build).
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     defaults:
@@ -294,8 +294,8 @@ jobs:
 
             Un bug, une idée ? Raconte‑le dans les [issues](https://github.com/olivier-utopiaz/player/issues).
 
-      # Nouvelle version (pubspec.yaml) : tag flutter-vX.Y.Z et version publiée à part, avec ses nouveautés
-      # tirées de la fiche (metainfo). C'est ce tag que suivent les boutiques.
+      # New version (pubspec.yaml): flutter-vX.Y.Z tag and a separate release, with its release notes
+      # taken from the listing (metainfo). The stores follow this tag.
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         if: needs.version.outputs.new == 'true'
         with:

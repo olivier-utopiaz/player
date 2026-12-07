@@ -2,14 +2,14 @@ import SwiftUI
 import UIKit
 import WidgetKit
 
-/// Tient les widgets à jour : favoris, logo, lecture en cours.
+/// Keeps the widgets up to date: favorites, logo, now playing.
 @MainActor
 final class WidgetSync {
     static let shared = WidgetSync()
     private var pending: Task<Void, Never>?
     private var lastWritten: WidgetBridge.Snapshot?
 
-    /// Regroupe les changements rapprochés en une seule mise à jour.
+    /// Groups close changes into a single update.
     func update() {
         pending?.cancel()
         pending = Task {
@@ -66,7 +66,7 @@ final class WidgetSync {
         }
     }
 
-    /// Même teinte que les vignettes sans logo de l'app.
+    /// Same hue as the app's thumbnails without a logo.
     private static func hue(for name: String) -> Double {
         let hues: [Double] = [0.93, 0.08, 0.78, 0.66, 0.5, 0.0, 0.6, 0.42]
         let n = name.unicodeScalars.reduce(0) { ($0 &* 31 &+ Int($1.value)) & 0xFFFF }

@@ -1,5 +1,5 @@
-// Modèles et formats partagés avec Player Mac et iPhone :
-// playlists XSPF (VLC) et M3U, annuaire radio-browser.info, flux RSS et OPML.
+// Models and formats shared with Player for Mac and iPhone:
+// XSPF (VLC) and M3U playlists, radio-browser.info directory, RSS feeds and OPML.
 
 import 'dart:convert';
 
@@ -19,13 +19,13 @@ class Station {
   String style;
   String image;
 
-  /// Nom sans la mention technique « (AAC 192k) », « (MP3 128k) »…
+  /// Name without the technical mention "(AAC 192k)", "(MP3 128k)"…
   String get cleanTitle => title.replaceAll(RegExp(r'\s*\((AAC|MP3)[^)]*\)', caseSensitive: false), '');
 
-  /// « Angleterre · Soul » ou « FIP ».
+  /// "Angleterre · Soul" or "FIP".
   String get subtitle => style.isEmpty ? group : '$group · $style';
 
-  /// Initiales pour les vignettes sans logo.
+  /// Initials for thumbnails without a logo.
   String get initials {
     final words = cleanTitle.split(RegExp(r'[^\p{L}\p{N}]+', unicode: true)).where((w) => w.isNotEmpty).take(2);
     return words.map((w) => w.substring(0, 1)).join().toUpperCase();
@@ -34,7 +34,7 @@ class Station {
   bool get hasLogo => image.startsWith('http');
 }
 
-// MARK: Réseau
+// MARK: Network
 
 class Net {
   static const _agent = 'Mozilla/5.0 Player/1.0';
@@ -49,7 +49,7 @@ class Net {
     }
   }
 
-  /// L'adresse répond-elle encore ? (HEAD, sans télécharger l'image)
+  /// Does the URL still respond? (HEAD, without downloading the image)
   static Future<bool> alive(String url) async {
     try {
       final r = await http.head(Uri.parse(url), headers: {'User-Agent': _agent}).timeout(const Duration(seconds: 12));
@@ -82,7 +82,7 @@ class Playlists {
 
   static String esc(String s) => _esc(s);
 
-  /// Même format que Player Mac : l'annotation « groupe · style » porte le classement.
+  /// Same format as Player for Mac: the "group · genre" annotation carries the classification.
   static String writeXspf(List<Station> list, String title) {
     final b = StringBuffer()
       ..writeln('<?xml version="1.0" encoding="UTF-8"?>')
@@ -133,7 +133,7 @@ class Playlists {
     }
   }
 
-  /// Lecteur M3U étendu : #EXTINF (titre, tvg-logo, group-title) et #EXTGRP.
+  /// Extended M3U reader: #EXTINF (title, tvg-logo, group-title) and #EXTGRP.
   static List<Station> parseM3u(String text) {
     final out = <Station>[];
     var title = '', logo = '', group = 'Importées';
@@ -163,7 +163,7 @@ class Playlists {
   }
 }
 
-// MARK: Annuaire mondial radio-browser.info
+// MARK: Worldwide radio-browser.info directory
 
 class RadioResult {
   RadioResult(this.name, this.url, this.favicon, this.country, this.tags, this.codec, this.bitrate);
@@ -228,7 +228,7 @@ class RadioBrowser {
   }
 }
 
-// MARK: Titre en cours
+// MARK: Current title
 
 class TrackInfo {
   TrackInfo(this.artist, this.title, [this.coverUrl]);
@@ -247,14 +247,14 @@ class TrackInfo {
 }
 
 extension Shouting on String {
-  /// « THE BEACH BOYS » devient « The Beach Boys ».
+  /// "THE BEACH BOYS" becomes "The Beach Boys".
   String get unshout {
     if (this != toUpperCase() || length <= 3) return this;
     return split(' ').map((w) => w.isEmpty ? w : w[0] + w.substring(1).toLowerCase()).join(' ');
   }
 }
 
-/// Pochette d'un titre entendu à la radio, via l'annuaire d'Apple Music.
+/// Artwork of a song heard on the radio, through the Apple Music directory.
 class CoverFinder {
   static Future<String?> cover(String artist, String title) async {
     final uri = Uri.https('itunes.apple.com', '/search', {'term': '$artist $title', 'entity': 'song', 'limit': '1'});
@@ -266,7 +266,7 @@ class CoverFinder {
   }
 }
 
-/// Titre en cours des stations Radio France (FIP et ses webradios, Mouv', Inter…).
+/// Current title of Radio France stations (FIP and its webradios, Mouv', Inter…).
 class RadioFrance {
   static const _ids = {
     'franceinter': 1, 'franceinfo': 2, 'francemusique': 4, 'franceculture': 5, 'mouv': 6, 'fip': 7,
@@ -279,7 +279,7 @@ class RadioFrance {
     return m == null ? null : _ids[m.group(1)];
   }
 
-  /// Renvoie (titre, émission, délai avant la prochaine mise à jour en secondes).
+  /// Returns (title, show, delay before the next update in seconds).
   static Future<(TrackInfo?, String?, int)> now(int id) async {
     final json = await Net.getJson('https://api.radiofrance.fr/livemeta/live/$id/transistor_musical_player');
     final now = json is Map ? json['now'] : null;
@@ -309,7 +309,7 @@ class Podcast {
   String feedUrl;
   String author;
   String? artwork;
-  /// Catégorie annoncée par le flux (balise itunes:category), en anglais le plus souvent.
+  /// Category announced by the feed (itunes:category tag), usually in English.
   String? category;
   List<Episode> episodes;
   bool loaded = false;
@@ -322,12 +322,12 @@ class Episode {
   final DateTime? date;
   final Duration? duration;
   final String? artwork;
-  /// Chapitres : fichier JSON (Podcasting 2.0) ou liste du flux (Podlove).
+  /// Chapters: JSON file (Podcasting 2.0) or list in the feed (Podlove).
   final String? chaptersUrl;
   final List<Chapter>? chapters;
   String get id => audioUrl;
 
-  /// Le même épisode avec une autre pochette (celle choisie pour son podcast).
+  /// The same episode with another cover (the one chosen for its podcast).
   Episode withArtwork(String? image) => Episode(title: title, audioUrl: audioUrl, date: date, duration: duration, summary: summary,
       artwork: image, podcastTitle: podcastTitle, chaptersUrl: chaptersUrl, chapters: chapters);
 }
@@ -404,7 +404,7 @@ class Feeds {
     'jul': 7, 'aug': 8, 'sep': 9, 'oct': 10, 'nov': 11, 'dec': 12,
   };
 
-  /// Dates RSS : « Tue, 03 Dec 2026 06:00:00 +0100 » ou « … GMT ».
+  /// RSS dates: "Tue, 03 Dec 2026 06:00:00 +0100" or "… GMT".
   static DateTime? _date(String? s) {
     if (s == null || s.isEmpty) return null;
     final iso = DateTime.tryParse(s);
@@ -443,12 +443,12 @@ class Feeds {
       .trim();
 }
 
-/// Album ou dossier de musique : Apple Music, puis Deezer, puis MusicBrainz (Cover Art Archive).
+/// Album or music folder: Apple Music, then Deezer, then MusicBrainz (Cover Art Archive).
 class AlbumCoverFinder {
   static Future<String?> cover(String artist, String album) => CoverSearch.best(artist, album);
 }
 
-/// « 45 min », « 1 h 12 ».
+/// "45 min", "1 h 12".
 String shortDuration(Duration d) {
   final m = (d.inSeconds / 60).round();
   if (m < 1) return '< 1 min';
@@ -456,7 +456,7 @@ String shortDuration(Duration d) {
   return m % 60 == 0 ? '${m ~/ 60} h' : '${m ~/ 60} h ${(m % 60).toString().padLeft(2, '0')}';
 }
 
-/// Date d'épisode comme dans Podcasts : « AUJOURD'HUI », « HIER », « IL Y A 3 JOURS », « 12 NOV. » (ou en anglais).
+/// Episode date as in Podcasts: "AUJOURD'HUI", "HIER", "IL Y A 3 JOURS", "12 NOV." (or in English).
 String episodeDate(DateTime d) {
   final local = d.toLocal();
   final now = DateTime.now();

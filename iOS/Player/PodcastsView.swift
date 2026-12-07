@@ -1,7 +1,7 @@
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// Image distante (pochette d'album, de podcast, d'épisode), avec un dégradé en attendant.
+/// Remote image (album, podcast or episode cover), with a gradient while waiting.
 struct CoverImage: View {
     let url: String?
     var size: CGFloat = 56
@@ -28,7 +28,7 @@ struct CoverImage: View {
     }
 }
 
-/// Bouton de téléchargement pour l'écoute hors ligne.
+/// Download button for offline listening.
 struct DownloadButton: View {
     let items: [MediaItem]
     @ObservedObject private var downloads = Downloads.shared
@@ -68,20 +68,20 @@ struct PodcastsView: View {
     @State private var theme: String?
     @ObservedObject private var router = AppRouter.shared
 
-    /// Les podcasts de la thématique choisie (ou tous).
+    /// Podcasts of the chosen topic (or all of them).
     private var shown: [Podcast] {
         guard let theme else { return podcasts.podcasts }
         return podcasts.podcasts.filter { podcasts.theme(of: $0) == theme }
     }
 
-    /// Épisodes commencés, à reprendre.
+    /// Started episodes, to resume.
     private var inProgress: [Episode] {
         shown.flatMap { $0.episodes.prefix(30) }
             .filter { EpisodeProgress.isInProgress($0.id) }
             .sorted { ($0.date ?? .distantPast) > ($1.date ?? .distantPast) }
     }
 
-    /// Nouveaux épisodes pas encore écoutés.
+    /// New episodes not played yet.
     private var fresh: [Episode] {
         let latest = shown.flatMap { $0.episodes.prefix(5) }.sorted { ($0.date ?? .distantPast) > ($1.date ?? .distantPast) }
         return Array(latest.filter { !EpisodeProgress.isPlayed($0.id) && !EpisodeProgress.isInProgress($0.id) }.prefix(40))
@@ -164,9 +164,9 @@ struct PodcastsView: View {
                 }
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 96), spacing: 14)], spacing: 14) {
                     ForEach(shown) { p in
-                        // Des gestes par vignette (et non des liens ou un menu contextuel) : dans une liste, toute la grille
-                        // forme une seule ligne. Les liens s'ouvraient tous, et le menu contextuel soulevait la grille entière.
-                        // Toucher ouvre le podcast ; un appui long ouvre directement le choix de la pochette.
+                        // Gestures per thumbnail (rather than links or a context menu): in a list, the whole grid
+                        // forms a single row. All the links opened, and the context menu lifted the entire grid.
+                        // Tapping opens the podcast; a long press opens the cover choice directly.
                         ShowTile(podcast: p)
                             .contentShape(Rectangle())
                             .onTapGesture { opened = p.feedURL }
@@ -203,7 +203,7 @@ struct SectionTitle: View {
     }
 }
 
-/// Pochette d'un podcast, avec le nombre d'épisodes récents pas encore écoutés.
+/// Podcast cover, with the number of recent episodes not yet played.
 struct ShowTile: View {
     let podcast: Podcast
     @ObservedObject private var progress = ProgressSignal.shared
@@ -234,7 +234,7 @@ struct ShowTile: View {
     }
 }
 
-/// Carte « Reprendre » : pochette, titre, temps restant.
+/// "Resume" card: cover, title, remaining time.
 struct ResumeCard: View {
     let episode: Episode
     @EnvironmentObject private var engine: AudioEngine
@@ -260,8 +260,8 @@ struct ResumeCard: View {
     }
 }
 
-/// Un épisode, présenté comme dans l'app Podcasts : date, titre, résumé,
-/// et un bouton qui dit combien de temps il reste à écouter.
+/// An episode, presented as in the Podcasts app: date, title, summary,
+/// and a button that says how much listening time is left.
 struct EpisodeRow: View {
     let episode: Episode
     var showPodcast = false
@@ -316,7 +316,7 @@ struct EpisodeRow: View {
     }
 }
 
-/// Bouton de lecture d'un épisode : « ▶ 45 min », « ◔ 12 min restantes », « ✓ Écouté ».
+/// Episode play button: "▶ 45 min", "◔ 12 min restantes", "✓ Écouté".
 struct PlayPill: View {
     let episode: Episode
     @EnvironmentObject private var engine: AudioEngine
@@ -355,7 +355,7 @@ struct PlayPill: View {
     }
 }
 
-/// Petit anneau d'avancement, comme dans Podcasts.
+/// Small progress ring, as in Podcasts.
 struct ProgressRing: View {
     let fraction: Double
     var body: some View {
@@ -472,7 +472,7 @@ struct PodcastDetail: View {
     }
 }
 
-/// Recherche dans l'annuaire d'Apple Podcasts.
+/// Search in the Apple Podcasts directory.
 struct PodcastSearch: View {
     @EnvironmentObject private var podcasts: PodcastStore
     @Environment(\.dismiss) private var dismiss
@@ -526,7 +526,7 @@ struct PodcastSearch: View {
 }
 
 
-/// Choisir la thématique d'un podcast : une existante, une proposée, ou une nouvelle.
+/// Choose a podcast's topic: an existing one, a suggested one, or a new one.
 struct ThemePicker: View {
     let podcast: Podcast
     @EnvironmentObject private var podcasts: PodcastStore

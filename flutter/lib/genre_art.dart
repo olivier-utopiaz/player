@@ -1,4 +1,4 @@
-// Vignettes graphiques des dossiers sans pochette (styles de musique) : une palette et une icône par style.
+// Graphic thumbnails for folders without a cover (music genres): one palette and one icon per genre.
 
 import 'package:flutter/material.dart';
 

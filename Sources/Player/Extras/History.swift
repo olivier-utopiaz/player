@@ -2,7 +2,7 @@ import AppKit
 import SwiftUI
 import UserNotifications
 
-/// Un morceau entendu à la radio.
+/// A song heard on the radio.
 struct HeardTrack: Identifiable, Codable, Hashable {
     var id = UUID()
     var artist: String
@@ -21,8 +21,8 @@ struct JournalDay: Identifiable {
     var id: Date { day }
 }
 
-/// Journal des titres entendus à la radio, et artistes suivis :
-/// Player prévient quand l'un d'eux passe sur une de tes radios favorites.
+/// Log of songs heard on the radio, and followed artists:
+/// Player lets you know when one of them is played on one of your favorite stations.
 @MainActor
 final class History: ObservableObject {
     static let shared = History()
@@ -45,9 +45,9 @@ final class History: ObservableObject {
            let list = try? JSONDecoder().decode([HeardTrack].self, from: data) { heard = list }
     }
 
-    // MARK: Journal
+    // MARK: Log
 
-    /// Appelé par le lecteur à chaque nouveau titre d'une radio.
+    /// Called by the player for each new song on a radio station.
     func record(_ t: TrackInfo, on s: Station) {
         if let i = heard.indices.first, heard[i].artist == t.artist, heard[i].title == t.title, heard[i].stationURL == s.url {
             if heard[i].coverURL == nil, let c = t.coverURL { heard[i].coverURL = c; scheduleSave() }
@@ -59,7 +59,7 @@ final class History: ObservableObject {
         scheduleSave()
     }
 
-    /// La pochette arrive souvent quelques secondes après le titre.
+    /// The artwork often arrives a few seconds after the title.
     func attachCover(_ src: String, to t: TrackInfo) {
         guard let i = heard.prefix(3).firstIndex(where: { $0.artist == t.artist && $0.title == t.title }),
               heard[i].coverURL == nil else { return }
@@ -77,7 +77,7 @@ final class History: ObservableObject {
         scheduleSave()
     }
 
-    /// Le journal regroupé par jour, du plus récent au plus ancien.
+    /// The log grouped by day, from newest to oldest.
     func days(matching query: String) -> [JournalDay] {
         let q = Self.normalize(query)
         let list = q.isEmpty ? heard : heard.filter {
@@ -104,7 +104,7 @@ final class History: ObservableObject {
         }
     }
 
-    // MARK: Artistes suivis
+    // MARK: Followed artists
 
     func isFollowed(_ artist: String) -> Bool { followedKey(for: artist) != nil }
 
@@ -124,7 +124,7 @@ final class History: ObservableObject {
         UserDefaults.standard.set(followed, forKey: "followed-artists")
     }
 
-    /// « Daft Punk » suit aussi « Daft Punk feat. Pharrell Williams ».
+    /// "Daft Punk" also follows "Daft Punk feat. Pharrell Williams".
     private func followedKey(for artist: String) -> String? {
         let a = Self.normalize(artist)
         return followed.first { f in
@@ -138,10 +138,10 @@ final class History: ObservableObject {
             .trimmingCharacters(in: .whitespaces)
     }
 
-    // MARK: Alertes
+    // MARK: Alerts
 
-    /// Surveille le titre en cours de tes radios favorites Radio France (FIP et ses webradios, Inter, Mouv'…),
-    /// tant que Player est ouvert ou joue en arrière‑plan.
+    /// Watches the current song on your favorite Radio France stations (FIP and its webradios, Inter, Mouv'…),
+    /// as long as Player is open or playing in the background.
     func startWatching() {
         watchTask?.cancel()
         guard !followed.isEmpty else { return }
@@ -175,7 +175,7 @@ final class History: ObservableObject {
     }
 }
 
-/// Affiche les alertes d'artistes même quand Player est ouvert, et lance la radio quand on touche l'alerte.
+/// Shows artist alerts even when Player is open, and starts the station when the alert is tapped.
 final class NotificationRouter: NSObject, UNUserNotificationCenterDelegate {
     static let shared = NotificationRouter()
     static let artistCategory = "artiste-a-la-radio"
@@ -207,7 +207,7 @@ final class NotificationRouter: NSObject, UNUserNotificationCenterDelegate {
     }
 }
 
-/// Accès aux objets de l'app depuis les alertes et les tâches de fond (ils sont créés par PlayerApp).
+/// Access to the app's objects from alerts and background tasks (they are created by PlayerApp).
 @MainActor
 enum Hub {
     static weak var engine: AudioEngine?

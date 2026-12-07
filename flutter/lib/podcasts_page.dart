@@ -1,5 +1,5 @@
-// Onglet Podcasts, dans l'esprit de l'app Podcasts : Reprendre, épisodes écoutés ou non,
-// temps restant, nouveaux épisodes, thématiques.
+// Podcasts tab, in the spirit of the Podcasts app: Resume, played or unplayed episodes,
+// remaining time, new episodes, topics.
 
 import 'package:flutter/material.dart';
 
@@ -91,7 +91,7 @@ class _PodcastsPageState extends State<PodcastsPage> {
   }
 }
 
-/// Pochette d'un podcast, avec le nombre d'épisodes récents pas encore écoutés.
+/// Podcast cover, with the number of recent episodes not yet played.
 class ShowTile extends StatelessWidget {
   const ShowTile(this.podcast, {super.key});
   final Podcast podcast;
@@ -129,7 +129,7 @@ class ShowTile extends StatelessWidget {
   }
 }
 
-/// Carte « Reprendre » : pochette, titre, temps restant.
+/// "Resume" card: cover, title, remaining time.
 class ResumeCard extends StatelessWidget {
   const ResumeCard(this.episode, {super.key});
   final Episode episode;
@@ -163,7 +163,7 @@ class ResumeCard extends StatelessWidget {
   }
 }
 
-/// Un épisode, comme dans l'app Podcasts : date, titre, résumé, et un bouton qui dit combien de temps il reste.
+/// An episode, as in the Podcasts app: date, title, summary, and a button that says how much time is left.
 class EpisodeTile extends StatelessWidget {
   const EpisodeTile(this.episode, {super.key, this.showPodcast = false});
   final Episode episode;

@@ -1,4 +1,4 @@
-// Onglet Albums : « Mes dossiers », parcourus dossier par dossier (Style › Artiste › Album), sans attente.
+// Albums tab: "My folders", browsed folder by folder (Genre › Artist › Album), with no waiting.
 
 import 'package:flutter/material.dart';
 
@@ -63,11 +63,11 @@ class AlbumsPage extends StatelessWidget {
     );
   }
 
-  /// Bandcamp ou serveur Subsonic : la collection si l'on est connecté, sinon l'écran de connexion.
+  /// Bandcamp or Subsonic server: the collection if signed in, otherwise the sign-in screen.
   static void openSubsonic(BuildContext context) => Navigator.of(context).push(MaterialPageRoute(
       builder: (_) => subsonic.isConfigured ? const SubsonicLibraryPage() : const SubsonicConnectPage()));
 
-  /// Boutons de la barre des Albums : la collection Bandcamp (une fois connecté) et le menu.
+  /// Albums bar buttons: the Bandcamp collection (once signed in) and the menu.
   static List<Widget> actions(BuildContext context) => [
         if (subsonic.isConfigured)
           TextButton.icon(
@@ -101,7 +101,7 @@ class AlbumsPage extends StatelessWidget {
       );
 }
 
-/// Un dossier : ses sous-dossiers en vignettes, ou l'album s'il contient des morceaux.
+/// A folder: its subfolders as thumbnails, or the album if it contains tracks.
 class FolderPage extends StatefulWidget {
   const FolderPage({super.key, required this.path, this.isRoot = false});
   final String path;
@@ -248,7 +248,7 @@ class _FolderPageState extends State<FolderPage> {
     );
   }
 
-  /// Formats présents dans l'album, d'après les fichiers : « FLAC », « MP3 et FLAC »…
+  /// Formats present in the album, based on the files: "FLAC", "MP3 et FLAC"…
   String _formats(FolderAlbum a) {
     final set = <String>{};
     for (final t in a.tracks) {
@@ -272,7 +272,7 @@ class _FolderPageState extends State<FolderPage> {
       );
 }
 
-/// Vignette d'un dossier : la pochette s'il s'agit d'un album, sinon une couleur et le nom.
+/// Folder thumbnail: the cover if it is an album, otherwise a color and the name.
 class FolderTile extends StatelessWidget {
   const FolderTile({super.key, required this.path});
   final String path;

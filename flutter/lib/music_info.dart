@@ -1,5 +1,5 @@
-// Pochettes, date de sortie et crédits d'un album, depuis trois bases en ligne gratuites et sans compte :
-// l'annuaire d'Apple Music, Deezer, et MusicBrainz avec Cover Art Archive.
+// Covers, release date and credits of an album, from three free online databases that need no account:
+// the Apple Music directory, Deezer, and MusicBrainz with Cover Art Archive.
 
 import 'dart:async';
 import 'dart:convert';
@@ -16,10 +16,10 @@ import 'nextcloud.dart';
 import 'stores.dart';
 import 'ui.dart';
 
-// MARK: Noms de dossiers nettoyés
+// MARK: Cleaned-up folder names
 
 class NameCleaner {
-  /// « Guardians.of.the.Galaxy.Deluxe [FLAC] (2014) » devient « Guardians of the Galaxy ».
+  /// "Guardians.of.the.Galaxy.Deluxe [FLAC] (2014)" becomes "Guardians of the Galaxy".
   static String album(String s) {
     var t = s;
     if (!t.contains(' ') && (t.contains('.') || t.contains('_'))) t = t.replaceAll('.', ' ').replaceAll('_', ' ');
@@ -33,7 +33,7 @@ class NameCleaner {
     return t.replaceAll(RegExp(r'^[\s\-–()]+|[\s\-–()]+$'), '');
   }
 
-  /// « B.O », « OST », « Soundtrack » ne sont pas des artistes : on cherche alors par titre seul.
+  /// "B.O", "OST", "Soundtrack" are not artists: we then search by title only.
   static bool isSoundtrack(String artist) {
     final n = normalize(artist).replaceAll('.', '');
     return const ['bo', 'ost', 'soundtrack', 'bande originale', 'bande son', 'musique de film', 'b o', 'compilation', 'various', 'various artists', 'va']
@@ -48,7 +48,7 @@ bool sameTitle(String a, String b) {
   return x.isNotEmpty && (x == y || x.contains(y) || y.contains(x));
 }
 
-// MARK: Pochettes
+// MARK: Covers
 
 class CoverCandidate {
   CoverCandidate(this.image, this.thumb, this.source, this.title, this.artist, this.year);
@@ -108,7 +108,7 @@ class CoverSearch {
   }
 }
 
-// MARK: MusicBrainz (une requête par seconde au plus)
+// MARK: MusicBrainz (at most one request per second)
 
 class MbRelease {
   MbRelease(this.id, this.title, this.artist, this.date, this.score);
@@ -153,7 +153,7 @@ class MusicBrainz {
       _get('release/$id', {'inc': 'artist-credits+labels+recordings+artist-rels+recording-level-rels+work-rels+work-level-rels+release-groups'});
 }
 
-// MARK: Date de sortie et crédits
+// MARK: Release date and credits
 
 class Credit {
   Credit(this.group, this.role, this.name, this.tracks);
@@ -168,7 +168,7 @@ class Credit {
 
   int get order => const {'Production': 0, 'Écriture': 1, 'Musiciens': 2, 'Son': 3, 'Pochette': 4}[group] ?? 5;
 
-  /// Groupe et rôle sont enregistrés en français (cache .albums-infos.json) : traduits ici pour l'affichage.
+  /// Group and role are saved in French (.albums-infos.json cache): translated here for display.
   String get groupLabel => switch (group) {
         'Production' => tr.creditGroupProduction,
         'Écriture' => tr.creditGroupWriting,
@@ -422,7 +422,7 @@ class AlbumFactsStore extends ChangeNotifier {
     return null;
   }
 
-  /// Nom anglais (celui de MusicBrainz) d'un instrument enregistré en français.
+  /// English name (MusicBrainz's) of an instrument saved in French.
   static String instrumentInEnglish(String french) => _english[french] ?? french;
   static final _english = {for (final e in _french.entries) e.value: e.key};
 
@@ -438,7 +438,7 @@ class AlbumFactsStore extends ChangeNotifier {
       };
 }
 
-// MARK: Enregistrer une pochette dans le dossier de l'album
+// MARK: Saving a cover in the album folder
 
 Future<bool> saveCover(String imageUrl, FolderAlbum a, {required bool toFolder}) async {
   var shown = imageUrl;
@@ -463,9 +463,9 @@ Future<bool> saveCover(String imageUrl, FolderAlbum a, {required bool toFolder})
   return true;
 }
 
-// MARK: Écrans
+// MARK: Screens
 
-/// Sortie de l'album et crédits, sous la liste des morceaux.
+/// Album release and credits, below the track list.
 class CreditsSection extends StatefulWidget {
   const CreditsSection({super.key, required this.artist, required this.title});
   final String artist, title;
@@ -551,7 +551,7 @@ class _CreditsSectionState extends State<CreditsSection> {
   }
 }
 
-/// Choix manuel de la pochette parmi Apple Music, Deezer et MusicBrainz.
+/// Manual choice of the cover among Apple Music, Deezer and MusicBrainz.
 class CoverPickerPage extends StatefulWidget {
   const CoverPickerPage({super.key, required this.album});
   final FolderAlbum album;
@@ -651,10 +651,10 @@ class _CoverPickerPageState extends State<CoverPickerPage> {
   }
 }
 
-// MARK: Pochettes de podcasts
+// MARK: Podcast covers
 
-/// Pochettes de podcasts trouvées en ligne : l'annuaire Apple Podcasts d'abord, puis Deezer.
-/// Deux sources gratuites et sans clé ; les grandes images sont demandées directement (1400 px chez Apple).
+/// Podcast covers found online: the Apple Podcasts directory first, then Deezer.
+/// Two free sources with no key; large images are requested directly (1400 px at Apple).
 class PodcastArt {
   static Future<List<CoverCandidate>> candidates(String query) async {
     final q = query.trim();
@@ -664,7 +664,7 @@ class PodcastArt {
     return [for (final l in r) ...l].where((c) => seen.add(c.image)).toList();
   }
 
-  /// La meilleure image trouvée toute seule : un nom qui correspond, Apple puis Deezer.
+  /// The best image found automatically: a matching name, Apple then Deezer.
   static Future<String?> best(String title) async {
     for (final source in [apple, deezer]) {
       final hit = (await source(title)).where((c) => sameTitle(c.title, title)).firstOrNull;
@@ -673,7 +673,7 @@ class PodcastArt {
     return null;
   }
 
-  /// Les images d'Apple existent en plusieurs tailles : il suffit de changer « 600x600bb » dans l'adresse.
+  /// Apple images exist in several sizes: just change "600x600bb" in the URL.
   static String sized(String url, int side) =>
       url.replaceFirst(RegExp(r'/\d+x\d+(bb)?\.(jpg|png|webp)$'), '/${side}x${side}bb.jpg');
 
@@ -702,7 +702,7 @@ class PodcastArt {
     ];
   }
 
-  /// Copie une image choisie sur l'appareil dans les pochettes personnelles de Player.
+  /// Copies an image picked on the device into Player's custom covers.
   static Future<String?> store(String path) async {
     final ext = path.split('.').last.toLowerCase();
     if (!['jpg', 'jpeg', 'png', 'webp', 'gif', 'bmp', 'heic'].contains(ext)) return null;
@@ -719,7 +719,7 @@ class PodcastArt {
   }
 }
 
-/// « Changer la pochette » d'un podcast : Apple Podcasts et Deezer, une image de l'appareil, ou l'image du flux.
+/// "Change the cover" of a podcast: Apple Podcasts and Deezer, an image from the device, or the feed's image.
 class PodcastCoverPage extends StatefulWidget {
   const PodcastCoverPage({super.key, required this.podcast});
   final Podcast podcast;
@@ -823,10 +823,10 @@ class _PodcastCoverPageState extends State<PodcastCoverPage> {
   }
 }
 
-// MARK: Logos de radios
+// MARK: Radio logos
 
-/// Logos de radios trouvés en ligne, comme sur Mac : l'annuaire radio-browser.info, puis les podcasts
-/// d'Apple (les radios y publient souvent leurs émissions, avec leur logo).
+/// Radio logos found online, as on Mac: the radio-browser.info directory, then Apple's
+/// podcasts (stations often publish their shows there, with their logo).
 class RadioLogoSearch {
   static Future<List<CoverCandidate>> candidates(String query) async {
     final q = query.trim();
@@ -843,8 +843,8 @@ class RadioLogoSearch {
   }
 }
 
-/// Choisir le logo d'une radio : recherche en ligne, image de l'appareil, ou retirer le logo.
-/// Rend l'adresse choisie ('' pour retirer), ou null si on a annulé.
+/// Choose a station's logo: online search, image from the device, or remove the logo.
+/// Returns the chosen URL ('' to remove), or null if cancelled.
 class RadioLogoPage extends StatefulWidget {
   const RadioLogoPage({super.key, required this.name, this.current = ''});
   final String name, current;

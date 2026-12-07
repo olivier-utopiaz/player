@@ -1,9 +1,9 @@
-// Langue de l'interface : celle du système (français si le système est en français,
-// anglais sinon), ou celle choisie dans les Réglages.
+// Interface language: the system's (French if the system is in French,
+// English otherwise), or the one chosen in the Settings.
 //
-// Textes : lib/l10n/app_fr.arb (modèle) et app_en.arb, compilés par `flutter gen-l10n`.
-// Dans le code : `tr.nomDuTexte` (marche partout, même hors des widgets).
-// Les données enregistrées (groupes, thématiques…) restent en français : `trData(valeur)` à l'affichage.
+// Texts: lib/l10n/app_fr.arb (template) and app_en.arb, compiled by `flutter gen-l10n`.
+// In the code: `tr.textName` (works everywhere, even outside widgets).
+// Saved data (groups, topics…) stays in French: `trData(value)` when displayed.
 
 import 'dart:ui' show Locale, PlatformDispatcher;
 
@@ -18,15 +18,15 @@ export 'package:intl/intl.dart' show DateFormat, NumberFormat;
 
 export 'app_localizations.dart';
 
-/// Choix possibles dans les Réglages.
+/// Choices available in the Settings.
 enum AppLanguage { system, fr, en }
 
 const _key = 'language';
 
-/// Langue choisie (system = suivre le système). Les écrans se reconstruisent quand elle change.
+/// Chosen language (system = follow the system). The screens rebuild when it changes.
 final appLanguage = ValueNotifier<AppLanguage>(AppLanguage.system);
 
-/// À appeler au démarrage, avant le premier texte affiché.
+/// Call at startup, before the first text is displayed.
 Future<void> loadLanguage() async {
   final prefs = await SharedPreferences.getInstance();
   appLanguage.value = AppLanguage.values.where((l) => l.name == prefs.getString(_key)).firstOrNull ?? AppLanguage.system;
@@ -45,7 +45,7 @@ Future<void> setLanguage(AppLanguage l) async {
   appLanguage.value = l;
 }
 
-/// Langue affichée : français ou anglais.
+/// Displayed language: French or English.
 Locale get appLocale => switch (appLanguage.value) {
       AppLanguage.fr => const Locale('fr'),
       AppLanguage.en => const Locale('en'),
@@ -54,7 +54,7 @@ Locale get appLocale => switch (appLanguage.value) {
 
 AppLocalizations? _cache;
 
-/// Textes de l'interface dans la langue affichée.
+/// Interface texts in the displayed language.
 AppLocalizations get tr {
   final l = appLocale;
   final c = _cache;
@@ -62,7 +62,7 @@ AppLocalizations get tr {
   return _cache = lookupAppLocalizations(l);
 }
 
-/// Traduit à l'affichage une valeur enregistrée en français (groupes de radios, thématiques de podcasts).
+/// Translates, when displayed, a value saved in French (radio groups, podcast topics).
 String trData(String stored) => switch (stored) {
       'Radios' => tr.dataRadios,
       'Mes ajouts' => tr.dataMyAdditions,

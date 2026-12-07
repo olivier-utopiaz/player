@@ -1,5 +1,5 @@
-// Player pour Android, Windows et Linux : radios, albums et podcasts.
-// Logiciel libre sous licence GNU GPL v3, créé par Olivier avec Claude (Anthropic).
+// Player for Android, Windows and Linux: radio stations, albums and podcasts.
+// Free software under the GNU GPL v3 license, created by Olivier with Claude (Anthropic).
 
 import 'dart:async';
 import 'dart:io';
@@ -28,10 +28,10 @@ import 'ui.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await loadLanguage();
-  // Linux et Windows : la lecture passe par mpv (media_kit), avec l'égaliseur.
+  // Linux and Windows: playback goes through mpv (media_kit), with the equalizer.
   if (Platform.isLinux || Platform.isWindows) MpvAudio.ensureInitialized();
   if (Platform.isAndroid) {
-    // Lecture en arrière-plan, notification et écran verrouillé.
+    // Background playback, notification and lock screen.
     await JustAudioBackground.init(
       androidNotificationChannelId: 'net.utopiaz.player.audio',
       androidNotificationChannelName: tr.playback,
@@ -41,11 +41,11 @@ Future<void> main() async {
   await initStorage();
   themeSettings.load();
   await installDefaultSelection();
-  // Réglages de l'égaliseur repris dès le lancement (Linux, Windows : avant que le lecteur soit créé).
+  // Equalizer settings restored at launch (Linux, Windows: before the player is created).
   unawaited(equalizer.apply());
   await stations.load();
   await nextcloud.load();
-  // Bandcamp ou serveur Subsonic : connexion en arrière-plan, sans retarder l'ouverture.
+  // Bandcamp or Subsonic server: connects in the background, without delaying startup.
   unawaited(subsonic.load());
   folders.load();
   downloads.load();
@@ -59,12 +59,12 @@ Future<void> main() async {
   HardwareKeyboard.instance.addHandler(_shortcuts);
   runApp(const PlayerApp());
   await podcasts.load();
-  // Nouveaux épisodes : vérifiés toutes les deux heures tant que Player est ouvert.
+  // New episodes: checked every two hours as long as Player is open.
   Timer.periodic(const Duration(hours: 2), (_) => podcasts.refresh());
 }
 
-/// Raccourcis sur ordinateur : Espace = lecture/pause, Ctrl+↑/↓ = volume.
-/// Rien ne se passe quand on écrit dans un champ de texte.
+/// Desktop shortcuts: Space = play/pause, Ctrl+↑/↓ = volume.
+/// Nothing happens while typing in a text field.
 bool _shortcuts(KeyEvent e) {
   if (e is! KeyDownEvent && e is! KeyRepeatEvent) return false;
   if (!(Platform.isLinux || Platform.isWindows)) return false;
@@ -87,7 +87,7 @@ bool _shortcuts(KeyEvent e) {
   return false;
 }
 
-/// On a touché une alerte : on lance la radio ou l'épisode concerné.
+/// An alert was tapped: we start the station or episode concerned.
 void _open(String payload) {
   final parts = payload.split('|');
   if (parts.first == 'radio' && parts.length > 1) {
@@ -102,8 +102,8 @@ void _open(String payload) {
 class PlayerApp extends StatelessWidget {
   const PlayerApp({super.key});
 
-  /// Thème commun, clair ou sombre (selon le système ou le choix fait dans Thèmes), à la couleur
-  /// du thème choisi : coins arrondis, barres discrètes, transitions en fondu sur ordinateur.
+  /// Shared theme, light or dark (following the system or the choice made in Themes), in the color
+  /// of the chosen theme: rounded corners, subtle bars, fade transitions on desktop.
   static ThemeData _theme(Brightness b, Color accent) {
     final scheme = ColorScheme.fromSeed(seedColor: accent, brightness: b);
     return ThemeData(
@@ -134,7 +134,7 @@ class PlayerApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Langue choisie dans les Réglages : tout se reconstruit dans la nouvelle langue, sans relancer.
+    // Language chosen in the Settings: everything rebuilds in the new language, without restarting.
     return ListenableBuilder(
       listenable: Listenable.merge([appLanguage, themeSettings]),
       builder: (context, child) => MaterialApp(

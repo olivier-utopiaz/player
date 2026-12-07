@@ -1,6 +1,6 @@
 import AppKit
 
-/// Arrêt programmé : coupe la lecture après un délai, avec un fondu sur les 30 dernières secondes.
+/// Sleep timer: stops playback after a delay, with a fade over the last 30 seconds.
 @MainActor
 final class SleepTimer: ObservableObject {
     static let shared = SleepTimer()
@@ -32,7 +32,7 @@ final class SleepTimer: ObservableObject {
         }
     }
 
-    /// S'arrête à la fin du morceau ou de l'épisode en cours.
+    /// Stops at the end of the current track or episode.
     func startEndOfTrack() {
         cancel()
         endOfTrack = true
@@ -68,21 +68,21 @@ final class SleepTimer: ObservableObject {
     }
 }
 
-/// Réglages du réveil, gardés dans les préférences.
+/// Alarm settings, kept in the preferences.
 struct AlarmConfig: Codable, Equatable {
     var enabled = false
     var hour = 7
     var minute = 30
-    /// Jours (1 = dimanche … 7 = samedi, comme le calendrier). Vide : une seule fois.
+    /// Days (1 = Sunday … 7 = Saturday, like the calendar). Empty: only once.
     var days: Set<Int> = [2, 3, 4, 5, 6]
-    /// Radio choisie (son adresse). Vide : la première des favoris, sinon la dernière écoutée.
+    /// Chosen station (its URL). Empty: the first favorite, otherwise the last one played.
     var stationURL = ""
     var volume: Float = 0.6
     var gradual = true
     var keepAwake = true
 }
 
-/// Réveil en musique : lance une radio à l'heure dite, avec un volume qui monte doucement.
+/// Music alarm: starts a radio station at the set time, with the volume rising gently.
 @MainActor
 final class AlarmClock: ObservableObject {
     static let shared = AlarmClock()
@@ -114,7 +114,7 @@ final class AlarmClock: ObservableObject {
 
     private func reschedule() {
         nextFire = config.enabled ? Self.next(after: Date(), config: config) : nil
-        // Empêche la mise en veille automatique tant qu'un réveil est prévu (le Mac doit rester allumé).
+        // Prevents automatic sleep while an alarm is scheduled (the Mac must stay on).
         if config.enabled && config.keepAwake {
             if activity == nil {
                 activity = ProcessInfo.processInfo.beginActivity(options: [.idleSystemSleepDisabled],
@@ -139,12 +139,12 @@ final class AlarmClock: ObservableObject {
 
     private func check() {
         guard let fire = nextFire, Date() >= fire else { return }
-        // Un réveil manqué de plus de 10 minutes (Mac en veille) ne sonne pas en retard.
+        // An alarm missed by more than 10 minutes (Mac asleep) does not ring late.
         if Date().timeIntervalSince(fire) < 600 { ring() }
         if config.days.isEmpty { config.enabled = false } else { reschedule() }
     }
 
-    /// Sonne maintenant (sert aussi au bouton « Tester »).
+    /// Rings now (also used by the "Test" button).
     func ring() {
         guard let engine else { return }
         let station = engine.stations.first { $0.url == config.stationURL }
@@ -159,7 +159,7 @@ final class AlarmClock: ObservableObject {
         NSApp.activate(ignoringOtherApps: true)
         Notifier.post(title: "Bonjour ! ☀️".loc, body: String(localized: "Réveil en musique avec \(station.cleanTitle)"))
         guard config.gradual else { return }
-        // Le volume monte en 90 secondes.
+        // The volume rises over 90 seconds.
         let start = Date()
         ramp = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] t in
             MainActor.assumeIsolated {
@@ -183,7 +183,7 @@ final class AlarmClock: ObservableObject {
     }
 }
 
-/// Permet au menu de la barre des menus d'ouvrir une feuille dans la fenêtre principale.
+/// Lets the menu bar menu open a sheet in the main window.
 @MainActor
 enum UIStateBridge {
     static weak var ui: UIState?

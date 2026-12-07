@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Accueil du premier lancement : ce que fait Player, les autorisations demandées et pourquoi, les premiers pas.
+/// First launch welcome screens: what Player does, the permissions requested and why, the first steps.
 struct WelcomeView: View {
     @EnvironmentObject private var settings: AppSettings
     @EnvironmentObject private var local: LocalLibrary
@@ -148,7 +148,7 @@ struct WelcomeView: View {
         dismiss()
     }
 
-    /// Ferme l'accueil, puis lance l'action (une feuille ne peut pas en ouvrir une autre).
+    /// Closes the welcome screens, then runs the action (a sheet cannot open another one).
     private func after(_ action: @escaping @MainActor () -> Void) {
         finish()
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { MainActor.assumeIsolated { action() } }

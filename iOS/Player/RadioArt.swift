@@ -2,8 +2,8 @@ import SwiftUI
 import PhotosUI
 import UniformTypeIdentifiers
 
-/// Logos de radios trouvés en ligne : l'annuaire des radios (radio-browser.info), puis l'annuaire
-/// Apple Podcasts, où les radios publient leurs émissions avec leur logo en grand.
+/// Radio logos found online: the radio directory (radio-browser.info), then the Apple
+/// Podcasts directory, where stations publish their shows with their logo in large size.
 enum RadioArt {
     static func candidates(_ query: String) async -> [CoverCandidate] {
         let q = query.trimmingCharacters(in: .whitespaces)
@@ -19,7 +19,7 @@ enum RadioArt {
         return out.filter { seen.insert($0.image).inserted }
     }
 
-    /// Lit une image choisie dans l'app Fichiers et la range dans les pochettes personnelles de Player.
+    /// Reads an image chosen in the Files app and stores it in Player's custom covers.
     static func store(file url: URL) -> String? {
         let scoped = url.startAccessingSecurityScopedResource()
         defer { if scoped { url.stopAccessingSecurityScopedResource() } }
@@ -28,10 +28,10 @@ enum RadioArt {
     }
 }
 
-/// « Changer le logo » d'une radio : propositions en ligne, photothèque, app Fichiers, ou sans logo.
+/// "Change the logo" of a radio station: online suggestions, photo library, Files app, or no logo.
 struct RadioLogoPicker: View {
     let station: Station
-    /// L'image choisie (nil : revenir aux initiales de la radio).
+    /// The chosen image (nil: go back to the station's initials).
     let onChoose: (String?) -> Void
     @Environment(\.dismiss) private var dismiss
     @State private var candidates: [CoverCandidate]?

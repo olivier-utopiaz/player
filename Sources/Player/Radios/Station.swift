@@ -1,6 +1,6 @@
 import Foundation
 
-/// Une station de radio, telle que décrite dans la playlist XSPF (format de VLC).
+/// A radio station, as described in the XSPF playlist (VLC's format).
 struct Station: Identifiable, Hashable, Codable {
     var title: String
     var url: String
@@ -10,19 +10,19 @@ struct Station: Identifiable, Hashable, Codable {
 
     var id: String { url }
 
-    /// Nom sans la mention technique « (AAC 192k) », « (MP3 128k) »…
+    /// Name without the technical mention "(AAC 192k)", "(MP3 128k)"…
     var cleanTitle: String {
         title.replacingOccurrences(of: #"\s*\((AAC|MP3)[^)]*\)"#, with: "",
                                    options: [.regularExpression, .caseInsensitive])
     }
 
-    /// Nom court pour les vignettes sans pochette.
+    /// Short name for thumbnails without artwork.
     var shortTitle: String {
         cleanTitle.replacingOccurrences(of: "France Musique - ", with: "")
     }
 }
 
-/// Emplacements des radios, partagés avec VLC (Musique › Radios).
+/// Radio station locations, shared with VLC (Musique › Radios).
 enum Paths {
     static let radios = FileManager.default.homeDirectoryForCurrentUser
         .appendingPathComponent("Music/Radios", isDirectory: true)
@@ -33,8 +33,8 @@ enum Paths {
             .appendingPathComponent(playlist.deletingPathExtension().lastPathComponent + ".avant-player.xspf")
     }
 
-    /// La playlist utilisée : celle choisie, sinon radios.xspf, sinon la playlist XSPF déjà présente
-    /// dans Musique › Radios. Au tout premier lancement, radios.xspf reçoit la sélection par défaut.
+    /// The playlist in use: the chosen one, otherwise radios.xspf, otherwise the XSPF playlist already present
+    /// in Musique › Radios. On the very first launch, radios.xspf receives the default selection.
     static var playlist: URL {
         let d = UserDefaults.standard
         if let p = d.string(forKey: "playlist-path") { return URL(fileURLWithPath: p) }
@@ -49,7 +49,7 @@ enum Paths {
     }
 }
 
-/// Mêmes règles que la webapp, pour réutiliser les logos déjà téléchargés dans Music/Radios/logos.
+/// Same rules as the webapp, to reuse the logos already downloaded in Music/Radios/logos.
 enum Naming {
     static func slug(_ s: String) -> String {
         let folded = String(String.UnicodeScalarView(
@@ -59,7 +59,7 @@ enum Naming {
         return dashed.trimmingCharacters(in: CharacterSet(charactersIn: "-"))
     }
 
-    /// djb2 identique à la fonction hsh() de la webapp.
+    /// djb2, identical to the webapp's hsh() function.
     static func hash(_ s: String) -> String {
         var h: UInt32 = 5381
         for scalar in s.unicodeScalars {

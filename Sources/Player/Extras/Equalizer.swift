@@ -1,12 +1,12 @@
 import SwiftUI
 
-/// Égaliseur : 10 bandes réglables ou mode simple (graves, médiums, aigus), avec des préréglages.
-/// Les réglages sont gardés dans les préférences et envoyés au traitement du son en direct.
+/// Equalizer: 10 adjustable bands or simple mode (bass, mids, treble), with presets.
+/// The settings are kept in the preferences and sent to the live audio processing.
 @MainActor
 final class Equalizer: ObservableObject {
     static let shared = Equalizer()
     static let range: ClosedRange<Double> = -12...12
-    /// Étiquettes des 10 bandes (31 Hz à 16 kHz).
+    /// Labels of the 10 bands (31 Hz to 16 kHz).
     static let labels = ["31", "62", "125", "250", "500", "1k", "2k", "4k", "8k", "16k"]
 
     enum Mode: String, CaseIterable, Identifiable {
@@ -36,7 +36,7 @@ final class Equalizer: ObservableObject {
         Preset(id: "night", name: "Écoute à faible volume", gains: [5, 4, 2, 0, 0, 0, 0, 1, 3, 4]),
     ]
 
-    /// Part de chaque bande prise par les curseurs du mode simple.
+    /// Share of each band taken by the simple mode sliders.
     private static let bassWeights: [Double] = [1, 1, 0.8, 0.4, 0.1, 0, 0, 0, 0, 0]
     private static let midWeights: [Double] = [0, 0, 0.1, 0.4, 0.8, 1, 0.8, 0.4, 0.1, 0]
     private static let trebleWeights: [Double] = [0, 0, 0, 0, 0, 0.1, 0.4, 0.8, 1, 1]
@@ -49,7 +49,7 @@ final class Equalizer: ObservableObject {
     @Published private(set) var bass: Double
     @Published private(set) var mid: Double
     @Published private(set) var treble: Double
-    /// Préréglage choisi (nil = réglage personnel).
+    /// Chosen preset (nil = custom setting).
     @Published private(set) var presetID: String?
 
     private init() {
@@ -67,7 +67,7 @@ final class Equalizer: ObservableObject {
 
     var preset: Preset? { Self.presets.first { $0.id == presetID } }
 
-    /// Ce qui est vraiment appliqué, bande par bande.
+    /// What is actually applied, band by band.
     var effectiveGains: [Double] {
         guard mode == .simple else { return bands }
         return (0..<10).map { i in
@@ -78,7 +78,7 @@ final class Equalizer: ObservableObject {
 
     func choose(_ p: Preset) {
         bands = p.gains
-        // En mode simple, on donne aux trois curseurs la couleur du préréglage.
+        // In simple mode, the three sliders are given the preset's color.
         bass = (p.gains[0] + p.gains[1] + p.gains[2]) / 3
         mid = (p.gains[4] + p.gains[5] + p.gains[6]) / 3
         treble = (p.gains[7] + p.gains[8] + p.gains[9]) / 3
@@ -118,7 +118,7 @@ final class Equalizer: ObservableObject {
     }
 }
 
-/// Réglages de l'égaliseur, pour les Réglages du Mac et de l'iPhone.
+/// Equalizer settings, for the Mac and iPhone Settings.
 struct EqualizerView: View {
     @ObservedObject var eq = Equalizer.shared
 
@@ -166,7 +166,7 @@ struct EqualizerView: View {
         }
     }
 
-    /// Dix curseurs verticaux, de 31 Hz à 16 kHz.
+    /// Ten vertical sliders, from 31 Hz to 16 kHz.
     private var bands: some View {
         HStack(alignment: .bottom, spacing: 4) {
             ForEach(0..<10, id: \.self) { i in

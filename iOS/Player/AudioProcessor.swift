@@ -2,24 +2,24 @@ import AVFoundation
 import MediaToolbox
 import os
 
-/// Traitement du son en direct, branché sur chaque morceau ou épisode :
-/// égaliseur, gain ReplayGain (volume harmonisé), voix renforcée et repérage des silences.
-/// Une seule instance, jamais libérée : le fil audio peut l'appeler sans risque.
+/// Live audio processing, attached to each track or episode:
+/// equalizer, ReplayGain gain (normalized volume), voice boost and silence detection.
+/// A single instance, never released: the audio thread can call it safely.
 final class AudioProcessor {
     static let shared = AudioProcessor()
 
-    /// Gain fixe (ReplayGain), en multiplicateur. 1 = inchangé.
+    /// Fixed gain (ReplayGain), as a multiplier. 1 = unchanged.
     var gain: Float = 1
-    /// Voix renforcée : compresse la dynamique et remonte les passages faibles (podcasts).
+    /// Voice boost: compresses the dynamics and raises quiet passages (podcasts).
     var voiceBoost = false
-    /// Repère les silences de plus d'un tiers de seconde.
+    /// Detects silences longer than a third of a second.
     var detectSilence = false
-    /// Appelé sur le fil principal quand un silence commence ou finit.
+    /// Called on the main thread when a silence starts or ends.
     var onSilence: ((Bool) -> Void)?
-    /// Élément en cours de lecture : l'égaliseur s'y branche s'il est activé en pleine écoute.
+    /// Item currently playing: the equalizer attaches to it if turned on while listening.
     weak var playingItem: AVPlayerItem?
 
-    // Égaliseur : réglages écrits par l'app, lus par le fil audio (verrou non bloquant côté audio).
+    // Equalizer: settings written by the app, read by the audio thread (non-blocking lock on the audio side).
     static let eqBandCount = 10
     private let eqLock: UnsafeMutablePointer<os_unfair_lock> = {
         let l = UnsafeMutablePointer<os_unfair_lock>.allocate(capacity: 1)
@@ -29,12 +29,12 @@ final class AudioProcessor {
     private let eqGains = UnsafeMutablePointer<Float>.allocate(capacity: AudioProcessor.eqBandCount)
     private var eqOn = false
     private var eqVersion = 0
-    /// L'égaliseur est actif (et pas à plat) : le traitement doit être branché, même sans ReplayGain.
+    /// The equalizer is active (and not flat): the processing must be attached, even without ReplayGain.
     private(set) var equalizerActive = false
 
     private init() { eqGains.initialize(repeating: 0, count: Self.eqBandCount) }
 
-    /// Nouveaux réglages de l'égaliseur, en dB par bande (nil = éteint).
+    /// New equalizer settings, in dB per band (nil = off).
     func setEqualizer(_ gains: [Float]?) {
         let active = gains.map { g in g.contains { abs($0) >= 0.05 } } ?? false
         os_unfair_lock_lock(eqLock)
@@ -43,13 +43,13 @@ final class AudioProcessor {
         eqVersion &+= 1
         os_unfair_lock_unlock(eqLock)
         equalizerActive = active
-        // Activé en pleine écoute : on branche le traitement sur ce qui joue, s'il ne l'est pas déjà.
+        // Turned on while listening: we attach the processing to what is playing, if it is not already.
         if active, let item = playingItem, item.audioMix == nil {
             Task { await attach(to: item) }
         }
     }
 
-    /// Copie les réglages pour un branchement, si le verrou est libre (jamais d'attente sur le fil audio).
+    /// Copies the settings for an attachment, if the lock is free (never waits on the audio thread).
     fileprivate func readEqualizer(into state: TapState) -> Bool {
         guard os_unfair_lock_trylock(eqLock) else { return false }
         defer { os_unfair_lock_unlock(eqLock) }
@@ -88,7 +88,7 @@ final class AudioProcessor {
         let perBuffer = Int(buffers[0].mDataByteSize) / MemoryLayout<Float>.size
         let n = min(perBuffer, frames * max(1, Int(buffers[0].mNumberChannels)))
 
-        // Niveau moyen du bloc (avant traitement), pour les silences et la voix renforcée.
+        // Average level of the block (before processing), for silences and voice boost.
         var sum: Float = 0
         for c in channels { for i in 0..<n { sum += c[i] * c[i] } }
         let rms = (sum / Float(n * channels.count)).squareRoot()
@@ -106,7 +106,7 @@ final class AudioProcessor {
             target *= state.preamp
         }
         if voiceBoost {
-            // Enveloppe lente : on vise un niveau constant, sans dépasser x4.
+            // Slow envelope: we aim for a constant level, without exceeding x4.
             envelope = envelope == 0 ? rms : envelope * 0.97 + rms * 0.03
             let wanted: Float = envelope > 0.004 ? min(4, max(0.7, 0.12 / envelope)) : boostGain
             boostGain += (wanted - boostGain) * 0.05
@@ -115,7 +115,7 @@ final class AudioProcessor {
         guard abs(target - 1) > 0.001 else { return }
         for c in channels {
             for i in 0..<n {
-                // Limiteur doux : jamais de saturation.
+                // Soft limiter: never any clipping.
                 let v = c[i] * target
                 let a = abs(v)
                 c[i] = a <= 0.8 ? v : (v > 0 ? 1 : -1) * (0.8 + 0.2 * tanh((a - 0.8) / 0.2))
@@ -123,16 +123,16 @@ final class AudioProcessor {
         }
     }
 
-    // MARK: Branchement sur un élément de lecture
+    // MARK: Attaching to a player item
 
-    /// Ajoute le traitement à un morceau, un épisode ou une radio.
-    /// Sans effet sur les flux HLS (certaines radios) : AVFoundation n'y donne pas accès au son.
+    /// Adds the processing to a track, an episode or a radio station.
+    /// No effect on HLS streams (some radio stations): AVFoundation does not give access to the audio there.
     func attach(to item: AVPlayerItem) async {
         if await MainActor.run(body: { item.audioMix != nil }) { return }
         guard let track = try? await item.asset.loadTracks(withMediaType: .audio).first else { return }
         var callbacks = MTAudioProcessingTapCallbacks(
             version: kMTAudioProcessingTapCallbacksVersion_0,
-            // Chaque branchement a son propre état de filtres (deux morceaux enchaînés ne se mélangent pas).
+            // Each attachment has its own filter state (two tracks played back to back do not get mixed).
             clientInfo: UnsafeMutableRawPointer(Unmanaged.passRetained(TapState(processor: self)).toOpaque()),
             init: { _, clientInfo, storage in storage.pointee = clientInfo },
             finalize: { tap in
@@ -162,7 +162,7 @@ final class AudioProcessor {
         await MainActor.run { item.audioMix = mix }
     }
 
-    /// Lit le gain ReplayGain du fichier (album de préférence), en multiplicateur.
+    /// Reads the file's ReplayGain gain (album preferred), as a multiplier.
     static func replayGain(of asset: AVAsset) async -> Float? {
         guard let items = try? await asset.load(.metadata) else { return nil }
         var album: Float?, track: Float?
@@ -180,13 +180,13 @@ final class AudioProcessor {
     }
 }
 
-// MARK: Égaliseur 10 bandes
+// MARK: 10-band equalizer
 
-/// État d'un branchement : format du son et filtres de l'égaliseur (un jeu par canal).
-/// Tout est alloué à la création : le fil audio n'alloue jamais de mémoire.
+/// State of an attachment: audio format and equalizer filters (one set per channel).
+/// Everything is allocated at creation: the audio thread never allocates memory.
 fileprivate final class TapState {
     static let maxChannels = 8
-    /// Fréquences centrales des 10 bandes (Hz), une par octave.
+    /// Center frequencies of the 10 bands (Hz), one per octave.
     static let frequencies: [Float] = [31, 62, 125, 250, 500, 1_000, 2_000, 4_000, 8_000, 16_000]
 
     let processor: AudioProcessor
@@ -197,10 +197,10 @@ fileprivate final class TapState {
     var needsCoefficients = true
     var preamp: Float = 1
     let gains = UnsafeMutablePointer<Float>.allocate(capacity: AudioProcessor.eqBandCount)
-    /// Coefficients b0, b1, b2, a1, a2 de chaque bande.
+    /// Coefficients b0, b1, b2, a1, a2 of each band.
     private let coeffs = UnsafeMutablePointer<Float>.allocate(capacity: AudioProcessor.eqBandCount * 5)
     private let used = UnsafeMutablePointer<Bool>.allocate(capacity: AudioProcessor.eqBandCount)
-    /// Mémoire des filtres (z1, z2) par canal et par bande.
+    /// Filter memory (z1, z2) per channel and per band.
     private let memory = UnsafeMutablePointer<Float>.allocate(capacity: TapState.maxChannels * AudioProcessor.eqBandCount * 2)
 
     init(processor: AudioProcessor) {
@@ -222,7 +222,7 @@ fileprivate final class TapState {
         needsCoefficients = true
     }
 
-    /// Filtres en cloche (formules RBJ), largeur d'une octave.
+    /// Peaking filters (RBJ formulas), one octave wide.
     func updateCoefficients() {
         needsCoefficients = false
         var maxBoost: Float = 0
@@ -245,11 +245,11 @@ fileprivate final class TapState {
             c[4] = (1 - alpha / a) / a0
             used[b] = true
         }
-        // Pré-atténuation : les bandes remontées ne font pas saturer le son.
+        // Pre-attenuation: boosted bands do not make the sound clip.
         preamp = powf(10, -maxBoost * 0.75 / 20)
     }
 
-    /// Passe chaque canal dans les 10 filtres (gère les sons entrelacés ou non).
+    /// Runs each channel through the 10 filters (handles interleaved or non-interleaved audio).
     func equalize(_ buffers: UnsafeMutableAudioBufferListPointer, frames: Int) {
         var channelBase = 0
         for buffer in buffers {
@@ -272,7 +272,7 @@ fileprivate final class TapState {
                         data[i] = y
                         i += chans
                     }
-                    // Évite les nombres minuscules (dénormaux) qui ralentissent le calcul.
+                    // Avoids tiny numbers (denormals) that slow down the computation.
                     m[0] = abs(z1) < 1e-15 ? 0 : z1
                     m[1] = abs(z2) < 1e-15 ? 0 : z2
                 }

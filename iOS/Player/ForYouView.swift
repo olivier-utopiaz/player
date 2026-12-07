@@ -1,8 +1,8 @@
 import Charts
 import SwiftUI
 
-/// Onglet « Pour toi » : ton année en musique, l'album du matin, le journal des titres
-/// entendus à la radio et les artistes que tu suis.
+/// "For you" tab: your year in music, the morning album, the log of songs
+/// heard on the radio and the artists you follow.
 struct ForYouView: View {
     @EnvironmentObject private var engine: AudioEngine
     @ObservedObject private var history = History.shared
@@ -37,7 +37,7 @@ struct ForYouView: View {
         }
     }
 
-    // MARK: Entendu à la radio
+    // MARK: Heard on the radio
 
     private var heardSection: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -63,7 +63,7 @@ struct ForYouView: View {
         }
     }
 
-    // MARK: Enregistrements
+    // MARK: Recordings
 
     @ObservedObject private var recorder = Recorder.shared
 
@@ -92,7 +92,7 @@ struct ForYouView: View {
         .buttonStyle(.plain)
     }
 
-    // MARK: Artistes suivis
+    // MARK: Followed artists
 
     private var followedSection: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -113,16 +113,16 @@ struct ForYouView: View {
                     }
                 }
                 .scrollClipDisabled()
-                // Après un refus : comment réactiver les alertes des artistes suivis.
+                // After a refusal: how to turn the followed artists' alerts back on.
                 NotificationHint().font(.footnote).foregroundStyle(.secondary)
             }
         }
     }
 }
 
-// MARK: Cartes
+// MARK: Cards
 
-/// La carte d'ouverture : heures d'écoute de l'année et un petit graphique par mois.
+/// The opening card: listening hours for the year and a small chart per month.
 struct YearCard: View {
     @ObservedObject private var stats = ListeningStats.shared
     private var year: String { String(Calendar.current.component(.year, from: Date())) }
@@ -179,7 +179,7 @@ struct YearCard: View {
     }
 }
 
-/// D'où vient l'album du matin : l'album en cours, ou l'album du titre qui passe à la radio.
+/// Where the morning album comes from: the current album, or the album of the song playing on the radio.
 struct MorningSource: Identifiable {
     var artist: String
     var album: String?
@@ -259,9 +259,9 @@ struct ArtistBubble: View {
     }
 }
 
-// MARK: Journal
+// MARK: Log
 
-/// Une ligne du journal : pochette, titre, artiste, station et heure.
+/// A log line: artwork, title, artist, station and time.
 struct HeardRow: View {
     let track: HeardTrack
     @Environment(\.openURL) private var openURL
@@ -428,7 +428,7 @@ struct FollowedView: View {
     }
 }
 
-// MARK: Ton année en musique
+// MARK: Your year in music
 
 struct StatsView: View {
     @ObservedObject private var stats = ListeningStats.shared
@@ -529,7 +529,7 @@ struct StatTile: View {
     }
 }
 
-/// Un classement : grand numéro, image, nom et temps.
+/// A ranking: large number, image, name and time.
 struct RankList: View {
     let title: String
     let ranks: [ListeningStats.Rank]
@@ -562,7 +562,7 @@ struct RankList: View {
     }
 }
 
-/// L'image à partager : format vertical, comme une story.
+/// The image to share: vertical format, like a story.
 struct ShareStatsCard: View {
     let period: ListeningStats.Period
     @ObservedObject private var stats = ListeningStats.shared

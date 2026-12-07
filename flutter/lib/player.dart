@@ -1,5 +1,5 @@
-// Moteur de lecture : radios en direct, épisodes de podcasts et morceaux de tes dossiers.
-// Sur Android, la lecture continue en arrière-plan avec la notification et l'écran verrouillé.
+// Playback engine: live radio stations, podcast episodes and tracks from your folders.
+// On Android, playback continues in the background with the notification and the lock screen.
 
 import 'dart:async';
 import 'dart:io';
@@ -42,7 +42,7 @@ class Media {
   bool get isLocal => !url.startsWith('http');
 }
 
-/// Image d'une pochette : adresse web ou fichier du disque.
+/// Cover image: web URL or file on disk.
 ImageProvider? imageFor(String? src) {
   if (src == null || src.isEmpty) return null;
   if (src.startsWith('http')) return NetworkImage(src, headers: nextcloud.headersFor(src));
@@ -53,7 +53,7 @@ ImageProvider? imageFor(String? src) {
 
 final player = PlayerService();
 
-/// Sur Android : voix renforcée (amplificateur du système). L'égaliseur est dans equalizer.dart.
+/// On Android: voice boost (system amplifier). The equalizer is in equalizer.dart.
 final _enhancer = Platform.isAndroid ? AndroidLoudnessEnhancer() : null;
 
 class PlayerService extends ChangeNotifier {
@@ -79,13 +79,13 @@ class PlayerService extends ChangeNotifier {
 
   final _p = AudioPlayer(
       audioPipeline: _enhancer == null ? null : AudioPipeline(androidAudioEffects: [_enhancer!, if (androidEqualizer != null) androidEqualizer!]));
-  /// Album en cours lu comme une liste continue : les morceaux s'enchaînent sans blanc.
+  /// Current album played as a continuous list: tracks play back to back with no gap.
   bool _playlist = false;
-  /// Chapitres de l'épisode en cours.
+  /// Chapters of the current episode.
   List<Chapter> chapters = [];
   bool get skipSilence => prefs.getBool('skip-silence') ?? false;
   bool get voiceBoost => prefs.getBool('voice-boost') ?? false;
-  /// Ces deux effets n'existent que sur Android.
+  /// These two effects only exist on Android.
   bool get hasEffects => Platform.isAndroid;
   Media? current;
   List<Media> queue = [];
@@ -99,7 +99,7 @@ class PlayerService extends ChangeNotifier {
   DateTime? sleepAt;
   bool sleepAtEnd = false;
   double volume = 1;
-  /// Deux couleurs tirées de la pochette, pour le fond du grand lecteur.
+  /// Two colors taken from the artwork, for the full player's background.
   (Color, Color)? tint;
   final position = ValueNotifier<Duration>(Duration.zero);
   final duration = ValueNotifier<Duration?>(null);
@@ -134,7 +134,7 @@ class PlayerService extends ChangeNotifier {
 
   Future<void> playEpisode(Episode e) => playQueue([Media.episode(e)]);
 
-  /// Lit une liste (album, épisode) à partir de l'élément `start`.
+  /// Plays a list (album, episode) starting from item `start`.
   Future<void> playQueue(List<Media> items, [int start = 0]) async {
     if (start < 0 || start >= items.length) return;
     queue = items;
@@ -170,7 +170,7 @@ class PlayerService extends ChangeNotifier {
     return AudioSource.uri(Uri.parse(url), headers: nextcloud.headersFor(url), tag: tag);
   }
 
-  /// Un album entier, chargé d'un coup : enchaînement sans blanc entre les morceaux.
+  /// A whole album, loaded at once: gapless playback between tracks.
   Future<void> _startPlaylist(int start) async {
     _saveProgress(true);
     final token = ++_token;
@@ -219,8 +219,8 @@ class PlayerService extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Raccourcir les silences et voix renforcée : pour les épisodes, sur Android.
-  /// L'égaliseur d'Android, lui, ne se règle qu'une fois le son chargé : on le reprend ici.
+  /// Shorten silences and voice boost: for episodes, on Android.
+  /// Android's equalizer, however, can only be set once the audio is loaded: we apply it again here.
   Future<void> _applyEffects(MediaKind kind) async {
     if (!Platform.isAndroid) return;
     unawaited(equalizer.apply());
@@ -251,7 +251,7 @@ class PlayerService extends ChangeNotifier {
     isLoading = true;
     isPlaying = true;
     _setCurrent(m);
-    // Lancé dès maintenant : avec mpv, le chargement d'un flux mort peut ne jamais rendre la main.
+    // Started right away: with mpv, loading a dead stream may never return.
     if (link == null) _watch(token, m);
     final url = link ?? m.url;
     try {
@@ -277,7 +277,7 @@ class PlayerService extends ChangeNotifier {
       if (m.station != null) _startLiveInfo(m.station!, token);
     } catch (e) {
       if (token != _token) return;
-      // Beaucoup de radios sont passées en https : on retente une fois avant d'abandonner.
+      // Many radio stations have moved to https: we try once more before giving up.
       if (m.kind == MediaKind.radio && url.startsWith('http://')) {
         return _start(m, link: 'https://${url.substring(7)}');
       }
@@ -288,15 +288,15 @@ class PlayerService extends ChangeNotifier {
     }
   }
 
-  /// Sous Linux et Windows (mpv), un flux injoignable n'envoie pas d'erreur : au bout de 15 secondes
-  /// sans son alors qu'on a demandé la lecture, on le dit, pour pouvoir réessayer.
+  /// On Linux and Windows (mpv), an unreachable stream does not send an error: after 15 seconds
+  /// without sound while playback was requested, we say so, so the user can retry.
   int _userStops = 0;
 
   void _watch(int token, Media m) {
     final stops = _userStops;
     Future.delayed(const Duration(seconds: 15), () {
       if (_token - token > 1 || error != null || stops != _userStops || current?.id != m.id) return;
-      // Le son avance : tout va bien, quel que soit l'état annoncé.
+      // The audio is progressing: all is well, whatever the reported state.
       if (_p.position > const Duration(seconds: 1)) return;
       if (_p.playing && _p.processingState == ProcessingState.ready) return;
       error = tr.notResponding(m.title);
@@ -307,7 +307,7 @@ class PlayerService extends ChangeNotifier {
     });
   }
 
-  /// Transforme un lien .pls / .m3u en lien de flux direct.
+  /// Turns a .pls / .m3u link into a direct stream link.
   Future<String> _resolve(String link, MediaKind kind) async {
     if (kind != MediaKind.radio) return link;
     final lower = Uri.tryParse(link)?.path.toLowerCase() ?? '';
@@ -347,7 +347,7 @@ class PlayerService extends ChangeNotifier {
     }
   }
 
-  // MARK: Commandes
+  // MARK: Controls
 
   Future<void> toggle() async {
     if (isPlaying) {
@@ -375,7 +375,7 @@ class PlayerService extends ChangeNotifier {
     await _p.pause();
   }
 
-  /// Une radio en direct ne se met pas en pause : on coupe, et on reprend au direct.
+  /// A live radio does not pause: we stop it, and resume at the live point.
   Future<void> stop() async {
     _userStops++;
     _saveProgress(true);
@@ -445,9 +445,9 @@ class PlayerService extends ChangeNotifier {
     EpisodeProgress.save(c.id, position.value, total);
   }
 
-  // MARK: Minuteur
+  // MARK: Timer
 
-  /// Arrête la lecture à la fin de l'épisode ou du morceau en cours.
+  /// Stops playback at the end of the current episode or track.
   void sleepAtEndOfItem() {
     _sleepTimer?.cancel();
     sleepAt = null;
@@ -479,13 +479,13 @@ class PlayerService extends ChangeNotifier {
         await _p.setVolume(volume);
         notifyListeners();
       } else if (left <= 30) {
-        // Fondu sur les 30 dernières secondes.
+        // Fade over the last 30 seconds.
         await _p.setVolume(volume * left / 30);
       }
     });
   }
 
-  /// Monte le volume doucement (réveil).
+  /// Raises the volume gently (alarm).
   Future<void> rampVolume(Duration over) async {
     const steps = 45;
     for (var i = 1; i <= steps; i++) {
@@ -494,7 +494,7 @@ class PlayerService extends ChangeNotifier {
     }
   }
 
-  // MARK: Couleurs de la pochette
+  // MARK: Artwork colors
 
   Future<void> _updateTint() async {
     final src = coverUrl;
@@ -516,7 +516,7 @@ class PlayerService extends ChangeNotifier {
     } catch (_) {}
   }
 
-  // MARK: Titre en cours
+  // MARK: Current title
 
   void _icy(String? raw) {
     final s = current?.station;
@@ -525,7 +525,7 @@ class PlayerService extends ChangeNotifier {
     var artist = '', title = '';
     final m = RegExp(r'text="([^"]*)"').firstMatch(text);
     if (m != null) {
-      // Format iHeart : « Artiste - text="Titre" song_spot="M" … »
+      // iHeart format: "Artist - text="Title" song_spot="M" …"
       title = m.group(1)!;
       artist = text.substring(0, m.start).trim();
       if (artist.endsWith('-')) artist = artist.substring(0, artist.length - 1);

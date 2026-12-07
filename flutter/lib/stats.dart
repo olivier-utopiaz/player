@@ -1,4 +1,4 @@
-// Temps d'écoute, rangé par jour. Tout reste sur l'appareil : Player n'envoie rien.
+// Listening time, stored by day. Everything stays on the device: Player sends nothing.
 
 import 'dart:async';
 import 'dart:convert';
@@ -76,7 +76,7 @@ class ListeningStats extends ChangeNotifier {
       final m = jsonDecode(_file.readAsStringSync()) as Map;
       m.forEach((k, v) => _entries[k as String] = ListenEntry.fromJson(Map<String, dynamic>.from(v as Map)));
     } catch (_) {}
-    // Toutes les 15 secondes, on compte l'écoute en cours.
+    // Every 15 seconds, we count the current listening.
     Timer.periodic(const Duration(seconds: 15), (_) {
       final c = player.current;
       if (c != null && player.isPlaying && !player.isLoading && player.error == null) add(15, c);
@@ -142,7 +142,7 @@ class ListeningStats extends ChangeNotifier {
     return l.take(limit).toList();
   }
 
-  /// Temps passé sur un album, depuis toujours.
+  /// Time spent on an album, all time.
   double listened(String album, String artist) => _entries.values
       .where((e) => e.kind == MediaKind.track && e.name == album && (artist.isEmpty || e.artist == artist))
       .fold(0, (a, e) => a + e.seconds);
@@ -159,7 +159,7 @@ class ListeningStats extends ChangeNotifier {
   }
 
 
-  /// Heures d'écoute par jour (7 jours), par semaine (mois) ou par mois (année).
+  /// Listening hours per day (7 days), per week (month) or per month (year).
   List<Bucket> buckets(Period p) {
     final starts = <DateTime>[];
     final labels = <String>[];

@@ -1,23 +1,23 @@
 import AppKit
 import UniformTypeIdentifiers
 
-/// Lit la playlist XSPF de VLC (et de la webapp) pour en tirer les stations.
+/// Reads VLC's (and the webapp's) XSPF playlist to get the stations from it.
 @MainActor
 final class StationStore: ObservableObject {
     @Published private(set) var stations: [Station] = []
     @Published private(set) var loadError: String?
     @Published private(set) var saveError: String?
-    /// Nom de la playlist, repris du fichier (VLC l'affiche).
+    /// Playlist name, taken from the file (VLC displays it).
     private var playlistTitle = "Mes radios"
 
-    /// Groupes dans l'ordre de la playlist.
+    /// Groups in playlist order.
     var groups: [String] {
         var seen: [String] = []
         for s in stations where !seen.contains(s.group) { seen.append(s.group) }
         return seen
     }
 
-    /// Un groupe « pays » a des styles (ex. Angleterre · Soul).
+    /// A "country" group has genres (e.g. Angleterre · Soul).
     func isCountry(_ group: String) -> Bool {
         stations.contains { $0.group == group && !$0.style.isEmpty }
     }
@@ -29,9 +29,9 @@ final class StationStore: ObservableObject {
     }
 
     func load() {
-        // Tout premier lancement : la sélection de radios et de podcasts par défaut est copiée.
+        // Very first launch: the default selection of radio stations and podcasts is copied.
         DefaultSelection.installIfNeeded()
-        // Pas de playlist (sélection par défaut absente ou déjà traitée) : la liste est vide.
+        // No playlist (default selection missing or already handled): the list is empty.
         guard FileManager.default.fileExists(atPath: Paths.playlist.path) else {
             stations = []; loadError = nil; return
         }
@@ -51,7 +51,7 @@ final class StationStore: ObservableObject {
         }
     }
 
-    // MARK: Ajouter, modifier, supprimer
+    // MARK: Add, edit, delete
 
     func add(_ s: Station) {
         stations.removeAll { $0.url == s.url }
@@ -71,14 +71,14 @@ final class StationStore: ObservableObject {
         save()
     }
 
-    /// Remplace toute la liste (synchro avec les autres appareils).
+    /// Replaces the whole list (sync with the other devices).
     func replaceAll(_ list: [Station]) {
         guard list != stations else { return }
         stations = list
         save()
     }
 
-    /// Importe une playlist de radios (.xspf de VLC, .m3u ou .m3u8). Renvoie le nombre de radios ajoutées.
+    /// Imports a radio playlist (VLC .xspf, .m3u or .m3u8). Returns the number of stations added.
     @discardableResult
     func importPlaylist() -> Int {
         let panel = NSOpenPanel()
@@ -106,7 +106,7 @@ final class StationStore: ObservableObject {
         return added
     }
 
-    /// Réécrit la playlist XSPF (VLC, webapp) et la M3U, stations regroupées par catégorie puis style.
+    /// Rewrites the XSPF playlist (VLC, webapp) and the M3U, with stations grouped by category then genre.
     private func save() {
         var ordered: [Station] = []
         for g in groups {
@@ -131,7 +131,7 @@ final class StationStore: ObservableObject {
     }
 }
 
-/// Écrit les playlists dans le même format que celles d'origine.
+/// Writes the playlists in the same format as the original ones.
 enum PlaylistWriter {
     static func esc(_ s: String) -> String {
         s.replacingOccurrences(of: "&", with: "&amp;").replacingOccurrences(of: "<", with: "&lt;")
@@ -199,7 +199,7 @@ enum PlaylistWriter {
     }
 }
 
-/// Lecteur XSPF minimal : location, title, annotation (« groupe · style »), image.
+/// Minimal XSPF reader: location, title, annotation ("group · genre"), image.
 final class XSPFParser: NSObject, XMLParserDelegate {
     private var result: [Station] = []
     private var current: [String: String]?
@@ -245,7 +245,7 @@ final class XSPFParser: NSObject, XMLParserDelegate {
     }
 }
 
-/// Lecteur M3U étendu : #EXTINF (titre, tvg-logo, group-title) et #EXTGRP.
+/// Extended M3U reader: #EXTINF (title, tvg-logo, group-title) and #EXTGRP.
 enum M3UParser {
     static func parse(_ text: String) -> [Station] {
         var out: [Station] = []

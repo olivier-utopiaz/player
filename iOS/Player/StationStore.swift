@@ -1,13 +1,13 @@
 import Foundation
 import SwiftUI
 
-/// Les radios de l'utilisateur, enregistrées dans Fichiers › Sur mon iPhone › Player › radios.xspf.
-/// Au premier lancement, elle contient la sélection par défaut (Resources/Defaults), que chacun modifie à son goût.
+/// The user's radio stations, saved in Files › On My iPhone › Player › radios.xspf.
+/// On first launch, it contains the default selection (Resources/Defaults), which everyone changes to their liking.
 @MainActor
 final class StationStore: ObservableObject {
     static let shared = StationStore()
     @Published private(set) var stations: [Station] = []
-    /// Radios favorites, dans l'ordre choisi.
+    /// Favorite radio stations, in the chosen order.
     @Published private(set) var favorites: [String] = []
     @Published var message: String?
     private var playlistTitle = "Mes radios"
@@ -21,7 +21,7 @@ final class StationStore: ObservableObject {
         favorites = UserDefaults.standard.stringArray(forKey: "favorites") ?? []
     }
 
-    /// Groupes dans l'ordre de la playlist.
+    /// Groups in playlist order.
     var groups: [String] {
         var seen: [String] = []
         for s in stations where !seen.contains(s.group) { seen.append(s.group) }
@@ -30,7 +30,7 @@ final class StationStore: ObservableObject {
 
     var favoriteStations: [Station] { favorites.compactMap { url in stations.first { $0.url == url } } }
 
-    /// Charge les radios une seule fois (utile quand Siri lance une radio sans ouvrir l'app).
+    /// Loads the radio stations only once (useful when Siri starts a station without opening the app).
     func loaded() -> StationStore {
         if !didLoad { load() }
         return self
@@ -38,7 +38,7 @@ final class StationStore: ObservableObject {
 
     func load() {
         didLoad = true
-        // Tout premier lancement : la sélection de radios et de podcasts par défaut est copiée.
+        // Very first launch: the default selection of radio stations and podcasts is copied.
         DefaultSelection.installIfNeeded()
         guard let data = try? Data(contentsOf: Self.file) else { stations = []; return }
         let parsed = XSPFParser.parse(data)
@@ -49,7 +49,7 @@ final class StationStore: ObservableObject {
 
     func contains(_ url: String) -> Bool { stations.contains { $0.url == url } }
 
-    // MARK: Ajouter, modifier, supprimer
+    // MARK: Add, edit, delete
 
     func add(_ s: Station) {
         stations.removeAll { $0.url == s.url }
@@ -70,14 +70,14 @@ final class StationStore: ObservableObject {
         save()
     }
 
-    /// Remplace toute la liste (synchro avec les autres appareils).
+    /// Replaces the whole list (sync with the other devices).
     func replaceAll(_ list: [Station]) {
         guard list != stations else { return }
         stations = list
         save()
     }
 
-    /// Favoris reçus des autres appareils.
+    /// Favorites received from the other devices.
     func setFavorites(_ list: [String]) {
         guard list != favorites else { return }
         favorites = list
@@ -91,7 +91,7 @@ final class StationStore: ObservableObject {
 
     func isFavorite(_ s: Station) -> Bool { favorites.contains(s.url) }
 
-    /// Réordonner les favoris (glisser dans la liste).
+    /// Reorder favorites (drag in the list).
     func moveFavorites(from source: IndexSet, to destination: Int) {
         var list = favoriteStations.map(\.url)
         list.move(fromOffsets: source, toOffset: destination)
@@ -110,9 +110,9 @@ final class StationStore: ObservableObject {
         UserDefaults.standard.set(favorites, forKey: "favorites")
     }
 
-    // MARK: Importer
+    // MARK: Import
 
-    /// Importe des playlists (.xspf de VLC ou de Player Mac, .m3u, .m3u8). Renvoie le nombre de radios ajoutées.
+    /// Imports playlists (.xspf from VLC or Player for Mac, .m3u, .m3u8). Returns the number of stations added.
     @discardableResult
     func importFiles(_ urls: [URL]) -> Int {
         var added = 0
@@ -138,7 +138,7 @@ final class StationStore: ObservableObject {
         return added
     }
 
-    /// Réécrit la playlist, stations regroupées par catégorie puis style (même format que Player Mac).
+    /// Rewrites the playlist, with stations grouped by category then genre (same format as Player for Mac).
     private func save() {
         var ordered: [Station] = []
         for g in groups {

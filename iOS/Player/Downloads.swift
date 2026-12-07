@@ -1,14 +1,14 @@
 import Foundation
 
-/// Morceaux et épisodes copiés dans l'iPhone, pour les écouter sans réseau.
-/// Les fichiers sont rangés dans l'app (pas dans iCloud) ; l'index retient lequel correspond à quoi.
+/// Tracks and episodes copied to the iPhone, to listen to them without a network.
+/// The files are stored in the app (not in iCloud); the index remembers which one matches what.
 @MainActor
 final class Downloads: ObservableObject {
     static let shared = Downloads()
 
-    /// id du média → nom du fichier.
+    /// media id → file name.
     @Published private(set) var files: [String: String] = [:]
-    /// id du média → avancement (0…1) des téléchargements en cours.
+    /// media id → progress (0…1) of the downloads in progress.
     @Published private(set) var progress: [String: Double] = [:]
     @Published private(set) var lastError: String?
 
@@ -19,7 +19,7 @@ final class Downloads: ObservableObject {
         let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
         var url = base.appendingPathComponent("Hors ligne", isDirectory: true)
         try? FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
-        // Pas de sauvegarde iCloud pour ces fichiers : ils se retéléchargent.
+        // No iCloud backup for these files: they can be downloaded again.
         var values = URLResourceValues()
         values.isExcludedFromBackup = true
         try? url.setResourceValues(values)
@@ -28,7 +28,7 @@ final class Downloads: ObservableObject {
 
     private init() {
         files = UserDefaults.standard.dictionary(forKey: key) as? [String: String] ?? [:]
-        // Oublie les fichiers disparus.
+        // Forgets files that have disappeared.
         files = files.filter { FileManager.default.fileExists(atPath: Self.folder.appendingPathComponent($0.value).path) }
     }
 
@@ -41,7 +41,7 @@ final class Downloads: ObservableObject {
     func isDownloaded(_ id: String) -> Bool { localURL(for: id) != nil }
     func isDownloading(_ id: String) -> Bool { progress[id] != nil }
 
-    /// Télécharge une liste (un album, un épisode), un fichier après l'autre.
+    /// Downloads a list (an album, an episode), one file after another.
     func download(_ items: [MediaItem]) {
         let todo = items.filter { $0.kind != .radio && !isDownloaded($0.id) && !isDownloading($0.id) }
         for item in todo { progress[item.id] = 0 }
@@ -59,7 +59,7 @@ final class Downloads: ObservableObject {
         defer { progress[item.id] = nil; tasks[item.id] = nil }
         guard let url = URL(string: item.streamURL) else { return }
         if url.isFileURL {
-            // Morceau d'un dossier (iCloud Drive, Nextcloud…) : on le récupère puis on le copie dans l'app.
+            // Track from a folder (iCloud Drive, Nextcloud…): we fetch it then copy it into the app.
             let name = Naming.hash(item.id) + "-" + String(item.id.count) + "." + (url.pathExtension.isEmpty ? "mp3" : url.pathExtension)
             let dest = Self.folder.appendingPathComponent(name)
             let ok = await Task.detached { () -> Bool in
@@ -106,7 +106,7 @@ final class Downloads: ObservableObject {
         save()
     }
 
-    /// Place occupée par les fichiers hors ligne, en octets.
+    /// Space used by the offline files, in bytes.
     var totalSize: Int64 {
         files.values.reduce(0) { total, name in
             let attrs = try? FileManager.default.attributesOfItem(atPath: Self.folder.appendingPathComponent(name).path)

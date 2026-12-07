@@ -11,12 +11,12 @@ dependencies:
     sdk: flutter
   flutter_localizations:
     sdk: flutter
-  # Traduction (gen-l10n) : même version que celle imposée par flutter_localizations.
+  # Translation (gen-l10n): same version as the one required by flutter_localizations.
   intl: 0.20.3
   just_audio: ^0.10.0
   just_audio_background: ^0.0.1-beta.15
-  # Linux et Windows : lecture par mpv (media_kit), branchée sur just_audio par lib/mpv_audio.dart
-  # (repris de just_audio_media_kit pour pouvoir y brancher l'égaliseur).
+  # Linux and Windows: playback through mpv (media_kit), attached to just_audio by lib/mpv_audio.dart
+  # (taken from just_audio_media_kit so the equalizer can be attached to it).
   just_audio_platform_interface: ^4.6.0
   media_kit: ^1.2.6
   media_kit_libs_linux: any
@@ -41,12 +41,12 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
-  # Sélection de radios et de podcasts copiée au tout premier lancement : copie de Resources/Defaults
-  # (commune avec Player Mac et iPhone). Après une modification là-bas, recopier les deux fichiers ici.
+  # Selection of radio stations and podcasts copied on the very first launch: copy of Resources/Defaults
+  # (shared with Player for Mac and iPhone). After a change there, copy both files here again.
   assets:
     - assets/defaults/radios.xspf
     - assets/defaults/podcasts.opml
-  # Textes de l'interface : lib/l10n/app_fr.arb (modèle) et app_en.arb, voir l10n.yaml.
+  # Interface texts: lib/l10n/app_fr.arb (template) and app_en.arb, see l10n.yaml.
   generate: true
 
 flutter_launcher_icons:
@@ -59,8 +59,8 @@ flutter_launcher_icons:
     image_path: "assets/icon-rounded.png"
     icon_size: 256
 
-# Paquet MSIX pour le Microsoft Store. Avant de l'envoyer au Store, remplace identity_name, publisher
-# et publisher_display_name par les valeurs données par l'Espace partenaires (Identité du produit).
+# MSIX package for the Microsoft Store. Before submitting it to the Store, replace identity_name, publisher
+# and publisher_display_name with the values given by Partner Center (Product identity).
 msix_config:
   display_name: Player
   publisher_display_name: Olivier

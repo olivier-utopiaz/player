@@ -25,10 +25,10 @@ struct Episode: Identifiable, Hashable {
     var chapters: [Chapter]? = nil
 }
 
-/// Tes podcasts, rangés dans un fichier OPML (Musique › Podcasts), lisible par toutes les apps de podcasts.
+/// Your podcasts, stored in an OPML file (Musique › Podcasts), readable by every podcast app.
 @MainActor
 final class PodcastStore: ObservableObject {
-    /// Le fichier choisi, sinon podcasts.opml, sinon l'OPML déjà présent dans Musique › Podcasts.
+    /// The chosen file, otherwise podcasts.opml, otherwise the OPML already present in Musique › Podcasts.
     static var opml: URL {
         let d = UserDefaults.standard
         if let p = d.string(forKey: "podcasts-path") { return URL(fileURLWithPath: p) }
@@ -46,7 +46,7 @@ final class PodcastStore: ObservableObject {
     @Published private(set) var podcasts: [Podcast] = []
     @Published private(set) var loading = false
     @Published private(set) var error: String?
-    /// La liste des abonnements a été lue (la synchro attend ce moment).
+    /// The subscription list has been read (the sync waits for this moment).
     private(set) var listLoaded = false
 
     var latest: [Episode] {
@@ -55,7 +55,7 @@ final class PodcastStore: ObservableObject {
 
     func load() async {
         DefaultSelection.installIfNeeded()
-        // Pas encore d'abonnements.
+        // No subscriptions yet.
         guard let data = try? Data(contentsOf: Self.opml) else { podcasts = []; error = nil; listLoaded = true; return }
         podcasts = OPMLParser.parse(data).map(withCustomArtwork)
         listLoaded = true
@@ -73,11 +73,11 @@ final class PodcastStore: ObservableObject {
         await repairArtwork()
     }
 
-    // MARK: Alertes de nouveaux épisodes
+    // MARK: New episode alerts
 
     private static var knownFile: URL { LibraryPaths.support.appendingPathComponent("episodes-connus.json") }
 
-    /// Compare aux épisodes déjà connus : une alerte par nouveauté. Un podcast tout juste ajouté n'en déclenche pas.
+    /// Compares with the episodes already known: one alert per new item. A podcast that was just added does not trigger any.
     func checkNewEpisodes() {
         var known = (try? Data(contentsOf: Self.knownFile)).flatMap { try? JSONDecoder().decode([String: [String]].self, from: $0) } ?? [:]
         let alerts = UserDefaults.standard.object(forKey: "episode-alerts") as? Bool ?? true
@@ -101,7 +101,7 @@ final class PodcastStore: ObservableObject {
         if let data = try? JSONEncoder().encode(known) { try? data.write(to: Self.knownFile, options: .atomic) }
     }
 
-    // MARK: Abonnements
+    // MARK: Subscriptions
 
     func subscribe(title: String, feedURL: String) async {
         guard !podcasts.contains(where: { $0.feedURL == feedURL }) else { return }
@@ -124,7 +124,7 @@ final class PodcastStore: ObservableObject {
         await reload(feedURL)
     }
 
-    /// Abonnements reçus des autres appareils : garde les flux déjà chargés, charge les nouveaux.
+    /// Subscriptions received from the other devices: keeps the feeds already loaded, loads the new ones.
     func applySync(_ list: [SyncPodcast]) async {
         let current = podcasts.map { SyncPodcast(title: $0.title, feedURL: $0.feedURL) }
         guard list != current else { return }
@@ -139,7 +139,7 @@ final class PodcastStore: ObservableObject {
         if !fresh.isEmpty { await repairArtwork() }
     }
 
-    /// Importe une liste OPML (exportée d'une autre app de podcasts).
+    /// Imports an OPML list (exported from another podcast app).
     func importOPML() async {
         let panel = NSOpenPanel()
         panel.allowedContentTypes = ["opml", "xml"].compactMap { UTType(filenameExtension: $0) }
@@ -153,22 +153,22 @@ final class PodcastStore: ObservableObject {
         for p in fresh { await reload(p.feedURL) }
     }
 
-    // MARK: Image personnalisée
+    // MARK: Custom image
 
     private var customArtwork: [String: String] {
         get { UserDefaults.standard.dictionary(forKey: "podcast-artwork") as? [String: String] ?? [:] }
         set { UserDefaults.standard.set(newValue, forKey: "podcast-artwork") }
     }
 
-    /// Pochettes retrouvées en ligne quand le flux n'en donne pas, ou que son lien ne répond plus.
+    /// Covers found online when the feed does not provide one, or its link no longer responds.
     private var foundArtwork: [String: String] {
         get { UserDefaults.standard.dictionary(forKey: "podcast-artwork-found") as? [String: String] ?? [:] }
         set { UserDefaults.standard.set(newValue, forKey: "podcast-artwork-found") }
     }
-    /// Flux déjà vérifiés pendant cette session.
+    /// Feeds already checked during this session.
     private var checkedArtwork = Set<String>()
 
-    /// Applique la pochette choisie (ou retrouvée) au podcast et aux épisodes qui reprenaient celle du flux.
+    /// Applies the chosen (or found) cover to the podcast and to the episodes that used the feed's cover.
     private func withCustomArtwork(_ p: Podcast) -> Podcast {
         guard let own = customArtwork[p.feedURL] ?? foundArtwork[p.feedURL] else { return p }
         var p = p
@@ -180,7 +180,7 @@ final class PodcastStore: ObservableObject {
         return p
     }
 
-    /// Image choisie à la main ; nil revient à celle du flux.
+    /// Image picked by hand; nil goes back to the feed's image.
     func setArtwork(_ p: Podcast, _ url: String?) {
         customArtwork[p.feedURL] = url
         if url == nil { foundArtwork[p.feedURL] = nil; checkedArtwork.insert(p.feedURL) }
@@ -188,7 +188,7 @@ final class PodcastStore: ObservableObject {
         if url != nil { podcasts[i] = withCustomArtwork(podcasts[i]) } else { Task { await reload(p.feedURL) } }
     }
 
-    /// Flux sans image, ou image qui ne s'affiche plus : Player en cherche une dans Apple Podcasts puis Deezer.
+    /// Feed without an image, or an image that no longer displays: Player looks for one in Apple Podcasts then Deezer.
     private func repairArtwork() async {
         for p in podcasts where p.loaded && customArtwork[p.feedURL] == nil && foundArtwork[p.feedURL] == nil
             && !checkedArtwork.contains(p.feedURL) {
@@ -234,7 +234,7 @@ enum FeedLoader {
     static func load(_ p: Podcast) async -> Podcast? {
         guard let data = await Artwork.download(p.feedURL) else { return nil }
         var out = RSSParser.parse(data, podcastTitle: p.title)
-        // Le nom choisi dans l'app (OPML) prime sur celui du flux.
+        // The name chosen in the app (OPML) takes precedence over the feed's.
         if !p.title.isEmpty, p.title != p.feedURL { out.title = p.title }
         out.feedURL = p.feedURL
         out.loaded = true
@@ -255,7 +255,7 @@ final class OPMLParser: NSObject, XMLParserDelegate {
     }
 }
 
-/// Lecteur RSS de podcast (RSS 2.0 + balises iTunes).
+/// Podcast RSS reader (RSS 2.0 + iTunes tags).
 final class RSSParser: NSObject, XMLParserDelegate {
     fileprivate var chapters: [Chapter] = []
     private var podcast = Podcast(title: "", feedURL: "")
@@ -347,7 +347,7 @@ final class RSSParser: NSObject, XMLParserDelegate {
     }
 }
 
-/// Un podcast trouvé dans l'annuaire d'Apple Podcasts.
+/// A podcast found in the Apple Podcasts directory.
 struct PodcastResult: Identifiable, Hashable {
     var id: String { feedURL }
     var title: String

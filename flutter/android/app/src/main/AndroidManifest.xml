@@ -1,14 +1,14 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
-    <!-- Écouter les radios et les podcasts -->
+    <!-- Listen to radio stations and podcasts -->
     <uses-permission android:name="android.permission.INTERNET" />
-    <!-- Continuer la lecture écran éteint, avec la notification de lecture -->
+    <!-- Keep playing with the screen off, with the playback notification -->
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
-    <!-- Lire ta musique (Mes dossiers) : morceaux et pochettes -->
+    <!-- Play your music (My folders): tracks and covers -->
     <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" />
     <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
@@ -60,7 +60,7 @@
             android:value="2" />
     </application>
 
-    <!-- Ouvrir Spotify, Apple Music, GitHub ou Discord -->
+    <!-- Open Spotify, Apple Music, GitHub or Discord -->
     <queries>
         <intent>
             <action android:name="android.intent.action.VIEW" />

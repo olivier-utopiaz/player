@@ -2,20 +2,20 @@ import Foundation
 import Security
 import SwiftUI
 
-/// Un compte Nextcloud. Le mot de passe d'application (créé par Nextcloud lors de la connexion,
-/// révocable à tout moment depuis Nextcloud) est rangé dans le trousseau de l'iPhone.
+/// A Nextcloud account. The app password (created by Nextcloud at sign-in,
+/// revocable at any time from Nextcloud) is stored in the iPhone's keychain.
 struct NextcloudAccount: Codable, Hashable, Identifiable {
     var server: String      // https://cloud.exemple.fr
     var loginName: String
     var userID: String
     var id: String { loginName + "@" + server }
-    /// Racine WebDAV des fichiers de l'utilisateur.
+    /// WebDAV root of the user's files.
     var davRoot: URL? { URL(string: server)?.appendingPathComponent("remote.php/dav/files").appendingPathComponent(userID) }
 }
 
-/// Lecture en direct depuis Nextcloud (WebDAV) : rien n'est téléchargé avant l'écoute.
+/// Live playback from Nextcloud (WebDAV): nothing is downloaded before listening.
 enum Nextcloud {
-    // MARK: Comptes
+    // MARK: Accounts
 
     private static let lock = NSLock()
     nonisolated(unsafe) private static var cache: [NextcloudAccount: String]?
@@ -41,7 +41,7 @@ enum Nextcloud {
         lock.lock(); cache = nil; lock.unlock()
     }
 
-    /// En-tête d'authentification pour une adresse d'un serveur Nextcloud connu, sinon nil.
+    /// Authentication header for a URL of a known Nextcloud server, otherwise nil.
     static func headers(for url: URL) -> [String: String]? {
         lock.lock()
         if cache == nil {
@@ -62,7 +62,7 @@ enum Nextcloud {
 
     static func owns(_ url: URL) -> Bool { headers(for: url) != nil }
 
-    /// Télécharge un petit fichier (pochette) avec l'authentification.
+    /// Downloads a small file (cover) with authentication.
     static func download(_ url: URL) async -> Data? {
         var req = URLRequest(url: url, timeoutInterval: 30)
         headers(for: url)?.forEach { req.setValue($1, forHTTPHeaderField: $0) }
@@ -71,7 +71,7 @@ enum Nextcloud {
         return data
     }
 
-    /// Envoie un fichier sur Nextcloud (pochette enregistrée dans le dossier de l'album).
+    /// Uploads a file to Nextcloud (cover saved in the album folder).
     static func upload(_ data: Data, to url: URL) async -> Bool {
         var req = URLRequest(url: url, timeoutInterval: 60)
         req.httpMethod = "PUT"
@@ -81,7 +81,7 @@ enum Nextcloud {
         return ((resp as? HTTPURLResponse)?.statusCode ?? 500) < 300
     }
 
-    // MARK: Dossiers (WebDAV PROPFIND)
+    // MARK: Folders (WebDAV PROPFIND)
 
     static func list(_ dir: URL) async -> [FolderEntry]? {
         var url = dir
@@ -115,7 +115,7 @@ enum Nextcloud {
         return out.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
     }
 
-    // MARK: Connexion sans saisir de mot de passe (Login Flow v2)
+    // MARK: Sign-in without typing a password (Login Flow v2)
 
     struct Pending { var loginURL: URL; var pollURL: URL; var token: String }
 
@@ -143,7 +143,7 @@ enum Nextcloud {
         return Pending(loginURL: login, pollURL: endpoint, token: token)
     }
 
-    /// Attend que la connexion soit validée dans Safari (20 minutes au plus).
+    /// Waits for the sign-in to be confirmed in Safari (20 minutes at most).
     static func waitForLogin(_ p: Pending) async throws -> NextcloudAccount {
         let deadline = Date().addingTimeInterval(20 * 60)
         while Date() < deadline {
@@ -168,7 +168,7 @@ enum Nextcloud {
         throw NextcloudError.timeout
     }
 
-    /// L'identifiant WebDAV peut différer du nom de connexion (connexion par e-mail).
+    /// The WebDAV user ID can differ from the login name (sign-in by email).
     private static func userID(server: String, login: String, password: String) async -> String? {
         guard let url = URL(string: server + "/ocs/v1.php/cloud/user?format=json") else { return nil }
         var req = URLRequest(url: url, timeoutInterval: 20)
@@ -192,7 +192,7 @@ enum NextcloudError: LocalizedError {
     }
 }
 
-/// Lit la réponse WebDAV : une entrée par fichier ou dossier.
+/// Reads the WebDAV response: one entry per file or folder.
 private final class DAVParser: NSObject, XMLParserDelegate {
     struct Response { var href = ""; var isCollection = false }
     var responses: [Response] = []
@@ -213,7 +213,7 @@ private final class DAVParser: NSObject, XMLParserDelegate {
     }
 }
 
-/// Trousseau de l'iPhone : seul Player peut lire ce qu'il y range.
+/// iPhone keychain: only Player can read what it stores there.
 enum NextcloudKeychain {
     private static let service = "net.utopiaz.player.nextcloud"
 
@@ -241,9 +241,9 @@ enum NextcloudKeychain {
     }
 }
 
-// MARK: Écran de connexion
+// MARK: Sign-in screen
 
-/// Connexion à Nextcloud : l'adresse du serveur, puis validation dans Safari, puis choix du dossier de musique.
+/// Sign-in to Nextcloud: the server address, then confirmation in Safari, then choice of the music folder.
 struct NextcloudConnectView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.openURL) private var openURL
@@ -342,7 +342,7 @@ struct NextcloudConnectView: View {
     }
 }
 
-/// Choix du dossier de musique sur Nextcloud, dossier par dossier.
+/// Choice of the music folder on Nextcloud, folder by folder.
 struct NextcloudPicker: View {
     let account: NextcloudAccount
     let rel: String

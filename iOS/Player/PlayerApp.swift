@@ -34,7 +34,7 @@ struct PlayerApp: App {
                     WidgetSync.shared.update()
                     History.shared.startWatching()
                     Task { await podcasts.load() }
-                    // Index construit une seule fois ; ensuite, mise à jour à la demande (menu •••).
+                    // Index built only once; afterwards, updated on demand (••• menu).
                     if !folders.isEmpty, folders.albums.isEmpty { Task { await folders.scan() } }
                     Task { await SubsonicLibrary.shared.start() }
                     await plex.start()
@@ -52,7 +52,7 @@ struct PlayerApp: App {
                     PlayerShortcuts.updateAppShortcutParameters()
                 }
         }
-        // Nouveaux épisodes vérifiés en arrière-plan, quelques fois par jour selon iOS.
+        // New episodes checked in the background, a few times a day as iOS allows.
         .backgroundTask(.appRefresh(PlayerApp.refreshID)) {
             await PodcastStore.shared.backgroundRefresh()
             await PlayerApp.scheduleRefresh()
@@ -68,7 +68,7 @@ struct PlayerApp: App {
     }
 }
 
-/// Le grand lecteur : en feuille sur iPhone, en plein écran sur iPad.
+/// The full player: as a sheet on iPhone, full screen on iPad.
 struct PlayerPresentation: ViewModifier {
     @Binding var isPresented: Bool
 
@@ -81,7 +81,7 @@ struct PlayerPresentation: ViewModifier {
     }
 }
 
-/// Sur iPad (iOS 18 et plus), les onglets deviennent une barre latérale qu'on peut afficher ou masquer.
+/// On iPad (iOS 18 and later), the tabs become a sidebar that can be shown or hidden.
 struct SidebarTabs: ViewModifier {
     func body(content: Content) -> some View {
         if #available(iOS 18.0, *) { content.tabViewStyle(.sidebarAdaptable) } else { content }
@@ -131,11 +131,11 @@ struct ContentView: View {
         }
     }
 
-    /// L'accueil s'affiche une seule fois. Une personne qui a déjà des radios, des podcasts ou des albums
-    /// (testeur qui met l'app à jour) ne le voit pas : elle peut le revoir depuis Réglages.
+    /// The welcome screens are shown only once. Someone who already has radio stations, podcasts or albums
+    /// (a tester updating the app) does not see them: they can see them again from Settings.
     private func showWelcomeIfNeeded() {
         guard !welcomeSeen else { return }
-        // La sélection par défaut, copiée à ce lancement, ne compte pas : c'est une nouvelle installation.
+        // The default selection, copied at this launch, does not count: it is a new install.
         let hasContent = !DefaultSelection.installedThisLaunch && (!store.stations.isEmpty
             || FileManager.default.fileExists(atPath: PodcastStore.opml.path)
             || !FolderLibrary.shared.isEmpty
@@ -144,14 +144,14 @@ struct ContentView: View {
     }
 }
 
-// MARK: - Accueil
+// MARK: - Welcome
 
 enum AppTab: Hashable { case radios, podcasts, albums, search, forYou }
 
-/// Les actions qu'on peut lancer depuis l'accueil. Chacune ouvre l'écran qui existe déjà dans son onglet.
+/// The actions that can be started from the welcome screens. Each one opens the screen that already exists in its tab.
 enum StartAction: Hashable { case importRadios, addFolder, connectNextcloud, connectPlex, searchPodcast, importOPML }
 
-/// Onglet affiché, accueil, et action à lancer quand l'onglet concerné apparaît.
+/// Displayed tab, welcome screens, and the action to run when the tab concerned appears.
 @MainActor final class AppRouter: ObservableObject {
     static let shared = AppRouter()
     static let welcomeKey = "accueil-vu"
@@ -162,8 +162,8 @@ enum StartAction: Hashable { case importRadios, addFolder, connectNextcloud, con
     private var queued: StartAction?
     private var replayAfterSettings = false
 
-    /// Ferme l'accueil sur un onglet. L'action part une fois l'accueil refermé
-    /// (une présentation ne peut pas en ouvrir une autre tant qu'elle se ferme).
+    /// Closes the welcome screens on a tab. The action runs once the welcome screens are closed
+    /// (a presentation cannot open another one while it is closing).
     func finishWelcome(on tab: AppTab = .radios, then action: StartAction? = nil) {
         UserDefaults.standard.set(true, forKey: Self.welcomeKey)
         self.tab = tab
@@ -171,19 +171,19 @@ enum StartAction: Hashable { case importRadios, addFolder, connectNextcloud, con
         showWelcome = false
     }
 
-    /// Appelé quand l'accueil a fini de se fermer.
+    /// Called when the welcome screens have finished closing.
     func welcomeClosed() {
         guard let action = queued else { return }
         queued = nil
-        // iOS appelle onDismiss avant la toute fin de l'animation : on laisse un court instant
-        // pour que le sélecteur de fichiers ou la feuille puisse s'ouvrir.
+        // iOS calls onDismiss before the very end of the animation: we wait a brief moment
+        // so that the file picker or the sheet can open.
         Task {
             try? await Task.sleep(for: .milliseconds(400))
             pending = action
         }
     }
 
-    /// « Revoir l'accueil » : il s'ouvre quand la feuille des Réglages a fini de se fermer.
+    /// "See the welcome screens again": they open once the Settings sheet has finished closing.
     func replayWelcome() { replayAfterSettings = true }
 
     func settingsClosed() {
@@ -192,7 +192,7 @@ enum StartAction: Hashable { case importRadios, addFolder, connectNextcloud, con
         showWelcome = true
     }
 
-    /// Prend l'action si c'est celle attendue : la vue qui la reçoit l'exécute avec son propre état.
+    /// Takes the action if it is the expected one: the view that receives it runs it with its own state.
     func take(_ action: StartAction) -> Bool {
         guard pending == action else { return false }
         pending = nil
@@ -200,7 +200,7 @@ enum StartAction: Hashable { case importRadios, addFolder, connectNextcloud, con
     }
 }
 
-/// Accueil du premier lancement, en trois écrans : ce que fait Player, ta vie privée, par où commencer.
+/// First launch welcome, in three screens: what Player does, your privacy, where to start.
 struct WelcomeView: View {
     @ObservedObject private var router = AppRouter.shared
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -283,7 +283,7 @@ struct WelcomeView: View {
     }
 }
 
-/// Écran 1 : ce que fait Player.
+/// Screen 1: what Player does.
 private struct WelcomeIntroPage: View {
     @ScaledMetric(relativeTo: .largeTitle) private var iconSize: CGFloat = 88
 
@@ -321,7 +321,7 @@ private struct WelcomeIntroPage: View {
     }
 }
 
-/// Icône de l'app, lue dans le paquet ; un symbole si elle est introuvable.
+/// App icon, read from the bundle; a symbol if it cannot be found.
 struct AppIconImage: View {
     let size: CGFloat
 
@@ -358,7 +358,7 @@ private struct WelcomeFeature: View {
     @ScaledMetric(relativeTo: .title2) private var iconWidth: CGFloat = 36
 
     var body: some View {
-        // Aux très grandes tailles de texte, l'icône passe au‑dessus pour laisser toute la largeur au texte.
+        // At very large text sizes, the icon moves above so the text gets the full width.
         let layout = typeSize.isAccessibilitySize
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
             : AnyLayout(HStackLayout(alignment: .top, spacing: 16))
@@ -378,7 +378,7 @@ private struct WelcomeFeature: View {
     }
 }
 
-/// Écran 2 : ta vie privée. Aucune demande d'autorisation ici : on explique seulement.
+/// Screen 2: your privacy. No permission request here: we only explain.
 private struct WelcomePrivacyPage: View {
     var body: some View {
         List {
@@ -443,8 +443,8 @@ private struct WelcomeRow: View {
     }
 }
 
-/// Icône et deux lignes de texte d'une rangée de l'accueil. Aux très grandes tailles de texte,
-/// l'icône passe au‑dessus du texte pour qu'il garde toute la largeur (un Label la mettait en ligne avec le titre).
+/// Icon and two lines of text of a welcome row. At very large text sizes,
+/// the icon moves above the text so it keeps the full width (a Label put it inline with the title).
 private struct WelcomeRowLabel: View {
     let symbol: String
     let title: String
@@ -473,7 +473,7 @@ private struct WelcomeRowLabel: View {
     }
 }
 
-/// Écran 3 : par où commencer. Chaque choix ferme l'accueil et ouvre l'écran qui existe déjà.
+/// Screen 3: where to start. Each choice closes the welcome screens and opens the screen that already exists.
 private struct WelcomeStartPage: View {
     @ObservedObject private var router = AppRouter.shared
 

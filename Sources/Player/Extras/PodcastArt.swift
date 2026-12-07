@@ -1,9 +1,9 @@
 import Foundation
 
-/// Pochettes de podcasts trouvées en ligne : l'annuaire Apple Podcasts d'abord, puis Deezer.
-/// Deux sources gratuites et sans clé ; les grandes images sont demandées directement (1400 px chez Apple).
+/// Podcast covers found online: the Apple Podcasts directory first, then Deezer.
+/// Two free sources with no key; large images are requested directly (1400 px at Apple).
 enum PodcastArt {
-    /// Toutes les propositions, pour le choix manuel.
+    /// All the suggestions, for manual selection.
     static func candidates(_ query: String) async -> [CoverResult] {
         let q = query.trimmingCharacters(in: .whitespaces)
         guard !q.isEmpty else { return [] }
@@ -14,7 +14,7 @@ enum PodcastArt {
         }
     }
 
-    /// La meilleure image trouvée toute seule : un nom qui correspond, Apple puis Deezer.
+    /// The best image found automatically: a matching name, Apple then Deezer.
     static func best(title: String) async -> String? {
         for source in [apple, deezer] as [(String) async -> [Hit]] {
             if let h = await source(title).first(where: { sameTitle($0.title, title) }) { return h.image }
@@ -57,7 +57,7 @@ enum PodcastArt {
         }
     }
 
-    /// Les images d'Apple existent en plusieurs tailles : il suffit de changer « 600x600bb » dans l'adresse.
+    /// Apple images exist in several sizes: just change "600x600bb" in the URL.
     static func sized(_ url: String, _ side: Int) -> String {
         url.replacingOccurrences(of: #"/\d+x\d+(bb)?\.(jpg|png|webp)$"#, with: "/\(side)x\(side)bb.jpg", options: .regularExpression)
     }

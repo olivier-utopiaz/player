@@ -1,18 +1,18 @@
 import Foundation
 
-// Traduction de l'interface : le texte français sert de clé, et la traduction anglaise
-// est dans Localization/en.lproj/Localizable.strings (même fichier pour Mac, iPhone et iPad).
-// Les textes écrits directement dans Text("…"), Button("…"), Label("…")… sont traduits
-// tout seuls par SwiftUI. Pour un texte passé dans une variable, on utilise `.loc` ;
-// pour un texte avec des valeurs, String(localized: "Lien invalide pour \(titre).").
+// Interface translation: the French text is the key, and the English translation
+// is in Localization/en.lproj/Localizable.strings (same file for Mac, iPhone and iPad).
+// Texts written directly in Text("…"), Button("…"), Label("…")… are translated
+// automatically by SwiftUI. For a text passed in a variable, use `.loc`;
+// for a text with values, String(localized: "Lien invalide pour \(titre).").
 extension String {
-    /// Ce texte dans la langue de l'app (ou tel quel s'il n'a pas de traduction).
+    /// This text in the app's language (or as is if it has no translation).
     var loc: String { Bundle.main.localizedString(forKey: self, value: nil, table: nil) }
 }
 
 extension Locale {
-    /// Réglages régionaux pour les dates et les nombres, accordés à la langue de l'app :
-    /// ceux du système s'ils sont dans la même langue, sinon français ou anglais par défaut.
+    /// Regional settings for dates and numbers, matched to the app's language:
+    /// the system's if they are in the same language, otherwise French or English by default.
     static var app: Locale {
         let lang = Bundle.main.preferredLocalizations.first ?? "fr"
         if Locale.current.language.languageCode?.identifier == lang { return .current }
@@ -20,14 +20,14 @@ extension Locale {
     }
 }
 
-/// Langue de l'interface choisie dans les Réglages de Player : celle du système, ou forcée
-/// en français ou en anglais (utile à un francophone dont le système est en anglais).
-/// Elle s'applique au prochain lancement de Player.
+/// Interface language chosen in Player's Settings: the system's, or forced
+/// to French or English (useful for a French speaker whose system is in English).
+/// It applies the next time Player is launched.
 enum AppLanguage: String, CaseIterable, Identifiable {
     case system, fr, en
     var id: String { rawValue }
 
-    /// Nom affiché dans le choix : « Français » et « English » restent dans leur propre langue.
+    /// Name shown in the picker: "Français" and "English" stay in their own language.
     var label: String {
         switch self {
         case .system: return "Langue du système".loc
@@ -36,7 +36,7 @@ enum AppLanguage: String, CaseIterable, Identifiable {
         }
     }
 
-    /// Choix enregistré (le réglage « AppleLanguages » propre à Player).
+    /// Saved choice (Player's own "AppleLanguages" setting).
     static var saved: AppLanguage {
         let domain = Bundle.main.bundleIdentifier.flatMap { UserDefaults.standard.persistentDomain(forName: $0) }
         guard let first = (domain?["AppleLanguages"] as? [String])?.first else { return .system }
@@ -48,6 +48,6 @@ enum AppLanguage: String, CaseIterable, Identifiable {
         else { UserDefaults.standard.set([language.rawValue], forKey: "AppleLanguages") }
     }
 
-    /// Langue utilisée en ce moment par l'interface.
+    /// Language currently used by the interface.
     static var running: AppLanguage { Bundle.main.preferredLocalizations.first == "en" ? .en : .fr }
 }

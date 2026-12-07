@@ -1,6 +1,6 @@
 import SwiftUI
 
-// Écrans Bandcamp / Subsonic du Mac : connexion, albums, playlists.
+// Bandcamp / Subsonic screens on the Mac: sign-in, albums, playlists.
 
 private let subsonicColumns = [GridItem(.adaptive(minimum: 160, maximum: 220), spacing: 20)]
 
@@ -66,7 +66,7 @@ struct SubsonicAlbumsView: View {
     }
 }
 
-/// Connexion à Bandcamp (ou à un autre serveur Subsonic, comme Navidrome).
+/// Sign-in to Bandcamp (or to another Subsonic server, such as Navidrome).
 struct SubsonicConnectForm: View {
     @ObservedObject private var lib = SubsonicLibrary.shared
     @Environment(\.openURL) private var openURL
@@ -264,7 +264,7 @@ struct SubsonicPlaylistDetail: View {
     }
 }
 
-/// Réglages : état de la connexion Bandcamp / Subsonic.
+/// Settings: Bandcamp / Subsonic connection state.
 struct SubsonicSettingsSection: View {
     @ObservedObject private var lib = SubsonicLibrary.shared
 
@@ -288,7 +288,7 @@ struct SubsonicSettingsSection: View {
     }
 }
 
-/// Entrée de la barre latérale : « Bandcamp » ou le nom du serveur Subsonic.
+/// Sidebar entry: "Bandcamp" or the Subsonic server's name.
 struct SubsonicSidebarLabel: View {
     @ObservedObject private var lib = SubsonicLibrary.shared
     var body: some View {

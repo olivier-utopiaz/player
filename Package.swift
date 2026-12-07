@@ -1,5 +1,5 @@
 // swift-tools-version:5.10
-// Player : lecteur radio (puis albums et podcasts) pour macOS 14 Sonoma et versions suivantes.
+// Player: radio player (then albums and podcasts) for macOS 14 Sonoma and later.
 import PackageDescription
 
 let package = Package(

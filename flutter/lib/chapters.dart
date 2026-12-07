@@ -1,4 +1,4 @@
-// Chapitres d'épisode : donnés par le flux (Podlove) ou par un fichier JSON (Podcasting 2.0).
+// Episode chapters: given by the feed (Podlove) or by a JSON file (Podcasting 2.0).
 
 import 'package:flutter/material.dart';
 
@@ -34,7 +34,7 @@ class Chapters {
     return out;
   }
 
-  /// « 00:01:23.456 » (Podlove) en durée.
+  /// "00:01:23.456" (Podlove) to a duration.
   static Duration? parse(String? s) {
     if (s == null || s.isEmpty) return null;
     final parts = s.split(':').map((p) => double.tryParse(p.trim())).toList();
@@ -55,7 +55,7 @@ class Chapters {
   }
 }
 
-/// Liste des chapitres de l'épisode en cours : on touche pour y aller.
+/// List of chapters of the current episode: tap to go to one.
 Future<void> showChapters(BuildContext context) => showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,

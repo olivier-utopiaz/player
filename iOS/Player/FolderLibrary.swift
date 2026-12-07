@@ -1,12 +1,12 @@
 import Foundation
 
-/// Un dossier de musique choisi dans l'app Fichiers : iCloud Drive, Nextcloud, kDrive, Google Drive, OneDrive…
-/// Player garde un signet pour y revenir à chaque lancement, sans redemander.
+/// A music folder chosen in the Files app: iCloud Drive, Nextcloud, kDrive, Google Drive, OneDrive…
+/// Player keeps a bookmark to get back to it at every launch, without asking again.
 struct MusicFolder: Codable, Identifiable, Hashable {
     var id: String
     var name: String
     var bookmark: Data
-    /// Dossier Nextcloud lu en direct : son adresse WebDAV, et le compte utilisé.
+    /// Nextcloud folder read live: its WebDAV address, and the account used.
     var remote: String?
     var account: String?
 
@@ -14,12 +14,12 @@ struct MusicFolder: Codable, Identifiable, Hashable {
 }
 
 struct FolderTrack: Codable, Hashable {
-    /// Chemin relatif au dossier choisi, par exemple « Artiste/Album/01 Titre.mp3 ».
+    /// Path relative to the chosen folder, for example "Artist/Album/01 Title.mp3".
     var path: String
     var title: String
 }
 
-/// Un élément d'un dossier : sous-dossier, morceau ou image.
+/// An item in a folder: subfolder, track or image.
 struct FolderEntry: Codable, Hashable {
     var name: String
     var isDir: Bool
@@ -28,7 +28,7 @@ struct FolderEntry: Codable, Hashable {
     var isImage: Bool { FolderLibrary.imageExtensions.contains(ext) }
 }
 
-/// Un endroit dans un dossier de musique, pour la navigation.
+/// A place in a music folder, for navigation.
 struct FolderPath: Hashable {
     var rootID: String
     var rel: String
@@ -40,19 +40,19 @@ struct SavedListings: Codable {
     var covers: [String: String]
 }
 
-/// Un album = un dossier qui contient des morceaux. Rangement attendu : Style › Artiste › Album
-/// (ou simplement Artiste › Album).
+/// An album = a folder that contains tracks. Expected layout: Genre › Artist › Album
+/// (or simply Artist › Album).
 struct FolderAlbum: Codable, Hashable, Identifiable {
     var rootID: String
     var path: String
     var title: String
     var artist: String
-    /// Style de musique : le dossier au-dessus de l'artiste (Hip-Hop, Jazz, Reggae…).
+    /// Music genre: the folder above the artist (Hip-Hop, Jazz, Reggae…).
     var genre: String?
     var tracks: [FolderTrack]
-    /// Image trouvée dans le dossier de l'album (cover.jpg, folder.jpg…), en chemin relatif.
+    /// Image found in the album folder (cover.jpg, folder.jpg…), as a relative path.
     var cover: String?
-    /// Pochette trouvée en ligne quand le dossier n'en a pas.
+    /// Cover found online when the folder has none.
     var onlineCover: String?
 
     var id: String { rootID + "/" + path }
@@ -85,7 +85,7 @@ final class FolderLibrary: ObservableObject {
         resolveRoots()
     }
 
-    /// Rouvre l'accès aux dossiers choisis (signets de sécurité d'iOS).
+    /// Reopens access to the chosen folders (iOS security-scoped bookmarks).
     private func resolveRoots() {
         var changed = false
         for (i, f) in folders.enumerated() {
@@ -104,7 +104,7 @@ final class FolderLibrary: ObservableObject {
 
     var isEmpty: Bool { folders.isEmpty }
 
-    // MARK: Ajouter, retirer
+    // MARK: Add, remove
 
     func add(_ url: URL) async {
         guard url.startAccessingSecurityScopedResource() else {
@@ -120,12 +120,12 @@ final class FolderLibrary: ObservableObject {
         folders.append(f)
         roots[f.id] = url
         saveFolders()
-        // Le dossier s'ouvre tout de suite ; l'indexation pour la recherche se fait en arrière-plan.
+        // The folder opens right away; indexing for search happens in the background.
         await list(f.id, "")
         Task { await scan() }
     }
 
-    /// Ajoute un dossier de Nextcloud, lu en direct.
+    /// Adds a Nextcloud folder, read live.
     func addRemote(account: NextcloudAccount, rel: String) async {
         guard let base = account.davRoot else { return }
         let url = rel.isEmpty ? base : base.appendingPathComponent(rel)
@@ -154,11 +154,11 @@ final class FolderLibrary: ObservableObject {
         saveListings()
     }
 
-    // MARK: Navigation dossier par dossier (instantanée)
+    // MARK: Folder-by-folder navigation (instant)
 
-    /// Contenu des dossiers déjà ouverts, gardé en mémoire et sur le disque : rouvrir un dossier est immédiat.
+    /// Contents of folders already opened, kept in memory and on disk: reopening a folder is instant.
     @Published private(set) var listings: [String: [FolderEntry]] = [:]
-    /// Pochettes trouvées pour un dossier d'album (fichier du dossier ou annuaire en ligne).
+    /// Covers found for an album folder (file in the folder or online directory).
     @Published private(set) var folderCovers: [String: String] = [:]
     private var coverLookups: Set<String> = []
 
@@ -195,7 +195,7 @@ final class FolderLibrary: ObservableObject {
 
     func cached(_ rootID: String, _ rel: String) -> [FolderEntry]? { listings[rootID + "/" + rel] }
 
-    /// Liste un seul dossier (sans descendre dans les sous-dossiers).
+    /// Lists a single folder (without going down into subfolders).
     @discardableResult
     func list(_ rootID: String, _ rel: String, refresh: Bool = false) async -> [FolderEntry] {
         let key = rootID + "/" + rel
@@ -203,7 +203,7 @@ final class FolderLibrary: ObservableObject {
         guard let dir = url(rootID, rel) else { return [] }
         let entries: [FolderEntry]
         if isRemote(rootID) {
-            // Nextcloud injoignable : on garde ce qu'on connaissait déjà.
+            // Nextcloud unreachable: we keep what we already knew.
             guard let fresh = await Nextcloud.list(dir) else {
                 if listings[key] == nil { message = "Ton Nextcloud ne répond pas. Vérifie ta connexion.".loc }
                 return listings[key] ?? []
@@ -222,7 +222,7 @@ final class FolderLibrary: ObservableObject {
         var out: [FolderEntry] = []
         for item in items {
             var name = item.lastPathComponent
-            // iCloud Drive : un fichier pas encore téléchargé s'appelle « .Titre.mp3.icloud ».
+            // iCloud Drive: a file not downloaded yet is named ".Title.mp3.icloud".
             if name.hasPrefix("."), name.hasSuffix(".icloud") { name = String(name.dropFirst().dropLast(7)) }
             else if name.hasPrefix(".") { continue }
             let isDir = (try? item.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) ?? false
@@ -234,7 +234,7 @@ final class FolderLibrary: ObservableObject {
         return out.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
     }
 
-    /// Fabrique l'album correspondant à un dossier qui contient des morceaux.
+    /// Builds the album matching a folder that contains tracks.
     func album(_ rootID: String, _ rel: String, entries: [FolderEntry]) -> FolderAlbum {
         var a = Self.newAlbum(rootID: rootID, relative: rel, rootName: roots[rootID]?.lastPathComponent ?? "")
         let prefix = rel.isEmpty ? "" : rel + "/"
@@ -248,7 +248,7 @@ final class FolderLibrary: ObservableObject {
         return a
     }
 
-    /// Pochette d'un dossier affiché en vignette : on ouvre ce seul dossier, au moment où la vignette apparaît.
+    /// Cover of a folder shown as a thumbnail: we open only that folder, when the thumbnail appears.
     func cover(_ rootID: String, _ rel: String) -> String? {
         let key = rootID + "/" + rel
         if let c = folderCovers[key] { return c.isEmpty ? nil : c }
@@ -269,12 +269,12 @@ final class FolderLibrary: ObservableObject {
         return nil
     }
 
-    // MARK: Indexation (pour la recherche et « Tous les albums »)
+    // MARK: Indexing (for search and "All albums")
 
     @Published private(set) var scanStatus: String?
 
-    /// Parcourt tous les dossiers en arrière-plan, style par style : les albums apparaissent au fur et à mesure.
-    /// Les morceaux ne sont pas téléchargés pour ça.
+    /// Goes through all folders in the background, genre by genre: albums appear as they are found.
+    /// Tracks are not downloaded for this.
     func scan() async {
         guard !scanning else { return }
         scanning = true
@@ -283,7 +283,7 @@ final class FolderLibrary: ObservableObject {
             guard let root = roots[f.id] else { continue }
             let id = f.id
             let top = await list(id, "", refresh: true)
-            // Morceaux posés directement dans le dossier choisi.
+            // Tracks placed directly in the chosen folder.
             if top.contains(where: { !$0.isDir && $0.isAudio }) {
                 replace(rootID: id, prefix: "", with: [album(id, "", entries: top)], onlyRoot: true)
             }
@@ -295,7 +295,7 @@ final class FolderLibrary: ObservableObject {
                     : await Task.detached { Self.scanTree(rootID: id, dir: dir, relative: entry.name) }.value
                 replace(rootID: id, prefix: entry.name, with: found, onlyRoot: false)
             }
-            // Dossiers disparus.
+            // Folders that have disappeared.
             let names = Set(top.filter(\.isDir).map(\.name))
             albums.removeAll { a in
                 guard a.rootID == id, let first = a.path.split(separator: "/").first else { return false }
@@ -309,7 +309,7 @@ final class FolderLibrary: ObservableObject {
         await findOnlineCovers()
     }
 
-    /// Remplace les albums d'une branche par ceux qui viennent d'être trouvés, et met l'écran à jour tout de suite.
+    /// Replaces the albums of a branch with those just found, and updates the screen right away.
     private func replace(rootID: String, prefix: String, with found: [FolderAlbum], onlyRoot: Bool) {
         let previous = Dictionary(albums.map { ($0.id, $0.onlineCover) }, uniquingKeysWith: { a, _ in a })
         albums.removeAll { a in
@@ -344,7 +344,7 @@ final class FolderLibrary: ObservableObject {
         return albums
     }
 
-    /// Même parcours, sur Nextcloud : une requête par dossier, sans rien télécharger.
+    /// Same walk, on Nextcloud: one request per folder, without downloading anything.
     nonisolated private static func scanRemoteTree(rootID: String, dir: URL, relative: String) async -> [FolderAlbum] {
         var albums: [FolderAlbum] = []
         var stack: [(URL, String, Int)] = [(dir, relative, 1)]
@@ -368,11 +368,11 @@ final class FolderLibrary: ObservableObject {
         return albums
     }
 
-    /// Style › Artiste › Album › (CD 1) : on lit le classement à partir du dossier de l'album.
+    /// Genre › Artist › Album › (CD 1): we read the hierarchy starting from the album folder.
     nonisolated static func newAlbum(rootID: String, relative: String, rootName: String) -> FolderAlbum {
         var parts = relative.split(separator: "/").map(String.init)
         var title = parts.popLast() ?? rootName
-        // Album en plusieurs disques : « Album/CD 1 » devient « Album (CD 1) ».
+        // Multi-disc album: "Album/CD 1" becomes "Album (CD 1)".
         if title.range(of: #"^(cd|disc|disque|disk)\s*\d+$"#, options: [.regularExpression, .caseInsensitive]) != nil,
            let album = parts.popLast() {
             title = "\(album) (\(title))"
@@ -382,19 +382,19 @@ final class FolderLibrary: ObservableObject {
         return FolderAlbum(rootID: rootID, path: relative, title: title, artist: artist, genre: genre, tracks: [])
     }
 
-    /// Les styles présents, dans l'ordre alphabétique.
+    /// The genres present, in alphabetical order.
     var genres: [String] {
         Array(Set(albums.compactMap(\.genre))).sorted { $0.localizedCaseInsensitiveCompare($1) == .orderedAscending }
     }
 
-    /// « 01 - Titre.mp3 » devient « Titre ».
+    /// "01 - Title.mp3" becomes "Title".
     nonisolated static func trackTitle(_ file: String) -> String {
         let base = (file as NSString).deletingPathExtension
         let cleaned = base.replacingOccurrences(of: #"^\d{1,3}([\s._-]+|$)"#, with: "", options: .regularExpression)
         return cleaned.trimmingCharacters(in: .whitespaces).isEmpty ? base : cleaned
     }
 
-    /// Pochettes manquantes : on les cherche dans l'annuaire d'Apple Music.
+    /// Missing covers: we look for them in the Apple Music directory.
     private func findOnlineCovers() async {
         let missing = albums.filter { $0.cover == nil && $0.onlineCover == nil }.prefix(60)
         for a in missing {
@@ -405,9 +405,9 @@ final class FolderLibrary: ObservableObject {
         if !missing.isEmpty { saveCache() }
     }
 
-    // MARK: Lecture
+    // MARK: Playback
 
-    /// Pochettes choisies à la main, par album.
+    /// Covers picked by hand, per album.
     @Published private(set) var coverOverrides: [String: String] =
         UserDefaults.standard.dictionary(forKey: "cover-overrides") as? [String: String] ?? [:]
 
@@ -428,8 +428,8 @@ final class FolderLibrary: ObservableObject {
         }
     }
 
-    /// Récupère un fichier depuis le nuage (iCloud, Nextcloud, Drive…) avant de le lire ou de le copier.
-    /// Pour iCloud Drive, on demande explicitement le téléchargement et on attend qu'il soit terminé.
+    /// Fetches a file from the cloud (iCloud, Nextcloud, Drive…) before playing or copying it.
+    /// For iCloud Drive, we explicitly request the download and wait for it to finish.
     nonisolated static func materialize(_ url: URL, timeout: TimeInterval = 300) -> URL? {
         let keys: Set<URLResourceKey> = [.isUbiquitousItemKey, .ubiquitousItemDownloadingStatusKey]
         if let v = try? url.resourceValues(forKeys: keys), v.isUbiquitousItem == true,
@@ -443,7 +443,7 @@ final class FolderLibrary: ObservableObject {
                 if (try? fresh.resourceValues(forKeys: [.ubiquitousItemDownloadingStatusKey]))?.ubiquitousItemDownloadingStatus == .current { break }
             }
         }
-        // Les autres services (Nextcloud, kDrive, Drive, OneDrive) se téléchargent pendant cette lecture coordonnée.
+        // The other services (Nextcloud, kDrive, Drive, OneDrive) download during this coordinated read.
         var result: URL?
         var error: NSError?
         NSFileCoordinator().coordinate(readingItemAt: url, options: [], error: &error) { ready in
@@ -457,7 +457,7 @@ final class FolderLibrary: ObservableObject {
         return try? Data(contentsOf: ready)
     }
 
-    /// Pochette choisie dans « Changer la pochette » : gardée pour Player, et si demandé enregistrée en cover.jpg dans le dossier.
+    /// Cover chosen in "Change the cover": kept for Player, and if requested saved as cover.jpg in the folder.
     func setCover(_ src: String, for a: FolderAlbum, saveToFolder: Bool) async -> Bool {
         var shown = src
         if saveToFolder, let dir = url(a.rootID, a.path) {
@@ -494,7 +494,7 @@ final class FolderLibrary: ObservableObject {
         return true
     }
 
-    // MARK: Enregistrement
+    // MARK: Saving
 
     private func saveFolders() {
         if let data = try? JSONEncoder().encode(folders) { UserDefaults.standard.set(data, forKey: "music-folders") }
@@ -505,7 +505,7 @@ final class FolderLibrary: ObservableObject {
     }
 }
 
-/// Pochette d'un album : Apple Music, puis Deezer, puis MusicBrainz (Cover Art Archive).
+/// Album cover: Apple Music, then Deezer, then MusicBrainz (Cover Art Archive).
 enum AlbumCoverFinder {
     static func cover(artist: String, album: String) async -> String? {
         await CoverSearch.best(artist: artist, album: album)

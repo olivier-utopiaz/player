@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Fabrique les paquets Linux de Player à partir de « flutter build linux --release » :
-#   Player-Linux-amd64.deb         pour Debian, Ubuntu, Mint, Zorin, Pop!_OS, elementary…
-#   Player-Linux-x86_64.AppImage   pour toutes les autres distributions
-#   Player-Linux-x86_64.tar.gz     le dossier brut
-# À lancer depuis le dossier flutter/, avec VERSION dans l'environnement (ex. 0.4.0).
-# Les outils AppImage (linuxdeploy, appimagetool) sont fournis par la compilation GitHub
-# dans $TOOLS ; sans eux, SKIP_APPIMAGE=1 ne fabrique que le .deb et l'archive.
+# Builds Player's Linux packages from "flutter build linux --release":
+#   Player-Linux-amd64.deb         for Debian, Ubuntu, Mint, Zorin, Pop!_OS, elementary…
+#   Player-Linux-x86_64.AppImage   for all other distributions
+#   Player-Linux-x86_64.tar.gz     the raw folder
+# Run from the flutter/ folder, with VERSION in the environment (e.g. 0.4.0).
+# The AppImage tools (linuxdeploy, appimagetool) are provided by the GitHub build
+# in $TOOLS; without them, SKIP_APPIMAGE=1 only builds the .deb and the archive.
 set -euo pipefail
 
 VERSION="${VERSION:-0.1.0}"
@@ -18,12 +18,12 @@ OUT="${OUT:-$PWD}"
 
 [ -x "$BUNDLE/player" ] || { echo "Compile d'abord : flutter build linux --release"; exit 1; }
 
-# --- Archive brute ---------------------------------------------------------
+# --- Raw archive -----------------------------------------------------------
 rm -rf /tmp/Player && cp -r "$BUNDLE" /tmp/Player
 tar -C /tmp -czf "$OUT/Player-Linux-x86_64.tar.gz" Player
 
-# --- Paquet .deb -----------------------------------------------------------
-# libmpv est chargée au lancement (pas liée), d'où la dépendance déclarée ici.
+# --- .deb package ----------------------------------------------------------
+# libmpv is loaded at launch (not linked), hence the dependency declared here.
 DEB=/tmp/player-deb
 rm -rf "$DEB"
 mkdir -p "$DEB/DEBIAN" "$DEB/opt/player" "$DEB/usr/bin" \
@@ -31,9 +31,9 @@ mkdir -p "$DEB/DEBIAN" "$DEB/opt/player" "$DEB/usr/bin" \
 cp -r "$BUNDLE"/. "$DEB/opt/player/"
 ln -s /opt/player/player "$DEB/usr/bin/player"
 cp "$HERE/$APP_ID.desktop" "$DEB/usr/share/applications/$APP_ID.desktop"
-# Fiche pour les logithèques (Logiciels de GNOME, Discover…), la même que pour Flathub et le Snap Store.
+# Listing for software centers (GNOME Software, Discover…), the same as for Flathub and the Snap Store.
 cp "$HERE/$APP_ID.metainfo.xml" "$DEB/usr/share/metainfo/$APP_ID.metainfo.xml"
-# Icône en plusieurs tailles, nommée comme l'identifiant de l'app.
+# Icon in several sizes, named like the app ID.
 for S in 64 128 256 512; do
   mkdir -p "$DEB/usr/share/icons/hicolor/${S}x${S}/apps"
   convert "$ICON" -resize ${S}x${S} "$DEB/usr/share/icons/hicolor/${S}x${S}/apps/$APP_ID.png" 2>/dev/null \
@@ -66,14 +66,14 @@ dpkg-deb --root-owner-group --build "$DEB" "$OUT/Player-Linux-amd64.deb"
 
 [ "${SKIP_APPIMAGE:-0}" = 1 ] && { ls -la "$OUT"/Player-Linux-*; exit 0; }
 
-# --- AppImage : embarque libmpv et ses dépendances, pour les autres distributions ---
+# --- AppImage: bundles libmpv and its dependencies, for the other distributions ---
 export APPIMAGE_EXTRACT_AND_RUN=1
 APP=/tmp/Player.AppDir
 rm -rf "$APP"
 mkdir -p "$APP/usr/share/player"
 cp -r "$BUNDLE"/. "$APP/usr/share/player/"
 MPV=$(ls /usr/lib/x86_64-linux-gnu/libmpv.so.[0-9] | head -1)
-# linuxdeploy ne sert qu'à rassembler libmpv et ses dépendances dans usr/lib.
+# linuxdeploy is only used to gather libmpv and its dependencies in usr/lib.
 "$TOOLS/linuxdeploy" --appdir "$APP" --library "$MPV"
 rm -f "$APP/AppRun"
 cp "$HERE/$APP_ID.desktop" "$APP/$APP_ID.desktop"
