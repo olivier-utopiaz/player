@@ -132,6 +132,25 @@ jobs:
         run: |
           dart run msix:create --build-windows false
           cp build/windows/x64/runner/Release/*.msix Player-Windows-Store.msix
+      - name: Vérifier l'identité du paquet Store
+        shell: bash
+        run: |
+          # The Store rejects a package whose identity differs from Partner Center (msix_config in pubspec.yaml).
+          python - <<'PY'
+          import re, zipfile
+          m = zipfile.ZipFile('Player-Windows-Store.msix').read('AppxManifest.xml').decode('utf-8')
+          for tag in re.findall(r'<Identity[^>]*>|<DisplayName>[^<]*|<PublisherDisplayName>[^<]*|<Resource Language="[^"]*"', m):
+              print(tag)
+          cfg = open('pubspec.yaml', encoding='utf-8').read()
+          want = {k: re.search(r'^  ' + k + r': *(.+)$', cfg, re.M).group(1).strip()
+                  for k in ('identity_name', 'publisher', 'publisher_display_name', 'msix_version')}
+          checks = [f'Name="{want["identity_name"]}"', f'Publisher="{want["publisher"]}"',
+                    f'<PublisherDisplayName>{want["publisher_display_name"]}<', f'Version="{want["msix_version"]}"']
+          missing = [c for c in checks if c not in m]
+          if missing:
+              raise SystemExit('Identité du paquet incorrecte : ' + ', '.join(missing))
+          print('Identité conforme à Partner Center')
+          PY
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: Player-Windows

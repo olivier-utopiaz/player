@@ -59,13 +59,14 @@ flutter_launcher_icons:
     image_path: "assets/icon-rounded.png"
     icon_size: 256
 
-# MSIX package for the Microsoft Store. Before submitting it to the Store, replace identity_name, publisher
-# and publisher_display_name with the values given by Partner Center (Product identity).
+# MSIX package for the Microsoft Store. The identity comes from Partner Center (Player-Utopiaz >
+# Product identity, Store ID 9MWGK5K09JQR): the Store rejects a package whose identity_name, publisher or
+# publisher_display_name differ, and display_name must be the name reserved there.
 msix_config:
-  display_name: Player
-  publisher_display_name: Olivier
-  identity_name: Utopiaz.Player
-  publisher: CN=Utopiaz
+  display_name: Player-Utopiaz
+  publisher_display_name: Utopiaz.Net
+  identity_name: Utopiaz.Net.Player-Utopiaz
+  publisher: CN=D109EA1B-F7BD-43D9-9A6F-233FDDF4C890
   msix_version: 1.6.0.0
   logo_path: assets/icon.png
   capabilities: internetClient, musicLibrary
