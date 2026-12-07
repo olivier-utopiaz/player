@@ -125,6 +125,21 @@
   </provides>
 
   <releases>
+    <release version="1.8.0" date="2026-12-08" type="stable">
+      <url type="details">https://github.com/olivier-utopiaz/player/releases/tag/flutter-v1.8.0</url>
+      <description>
+        <p>Mini player and a look closer to Windows 11.</p>
+        <p xml:lang="fr">Mini lecteur et un style plus proche de Windows 11.</p>
+        <ul>
+          <li>Mini player on Windows and Linux: a small window with the cover, the quality and the playback buttons, which can stay above the other windows (Ctrl+Shift+M)</li>
+          <li xml:lang="fr">Mini lecteur sous Windows et Linux : une petite fenêtre avec la pochette, la qualité et les boutons de lecture, qui peut rester au-dessus des autres fenêtres (Ctrl+Maj+M)</li>
+          <li>Windows: title bar in the app's colors, Segoe UI Variable font and Windows 11 roundings</li>
+          <li xml:lang="fr">Windows : barre de titre aux couleurs de l'app, police Segoe UI Variable et arrondis de Windows 11</li>
+          <li>Large windows: navigation pane with the names beside the icons</li>
+          <li xml:lang="fr">Grandes fenêtres : volet de navigation avec les noms à côté des icônes</li>
+        </ul>
+      </description>
+    </release>
     <release version="1.7.0" date="2026-12-08" type="stable">
       <url type="details">https://github.com/olivier-utopiaz/player/releases/tag/flutter-v1.7.0</url>
       <description>

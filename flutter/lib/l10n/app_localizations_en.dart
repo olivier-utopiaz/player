@@ -1584,7 +1584,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get welcomeMoreTextDesktop =>
-      'Themes, equalizer, lyrics, music alarm, radio recording and covers to pick on the internet or on your drive.';
+      'Themes, equalizer, lyrics, always-on-top mini player, music alarm, radio recording and covers to pick on the internet or on your drive.';
 
   @override
   String get welcomeMoreTextAndroid =>
@@ -1667,4 +1667,24 @@ class AppLocalizationsEn extends AppLocalizations {
   String soundQuality(String quality) {
     return 'Sound quality: $quality';
   }
+
+  @override
+  String get miniPlayer => 'Mini player';
+
+  @override
+  String get miniPlayerShortcut => 'Mini player (Ctrl+Shift+M)';
+
+  @override
+  String get miniPlayerHelp =>
+      'A small window with the cover and the playback buttons. Ctrl+Shift+M to go there and back.';
+
+  @override
+  String get alwaysOnTop => 'Always on top';
+
+  @override
+  String get alwaysOnTopHelp =>
+      'The mini player stays above the other windows.';
+
+  @override
+  String get backToBigWindow => 'Back to the big window (Esc)';
 }

@@ -8,6 +8,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import 'albums_page.dart';
 import 'alarm.dart';
+import 'desktop_window.dart';
 import 'equalizer.dart';
 import 'for_you.dart';
 import 'l10n/l10n.dart';
@@ -286,6 +287,8 @@ class _HomeState extends State<Home> {
     final pages = const [RadiosPage(), PodcastsPage(), AlbumsPage(), SearchPage(), ForYouPage()];
     return LayoutBuilder(builder: (context, box) {
       final wide = box.maxWidth >= 720;
+      // Large window: navigation pane with the names beside the icons, as in Windows 11 apps.
+      final extended = box.maxWidth >= 1100;
       final body = IndexedStack(index: _tab, children: pages);
       if (wide) {
         // Desktop: sidebar on a tinted background, content in a rounded panel,
@@ -298,12 +301,15 @@ class _HomeState extends State<Home> {
               backgroundColor: Colors.transparent,
               selectedIndex: _tab,
               onDestinationSelected: (i) => setState(() => _tab = i),
-              labelType: NavigationRailLabelType.all,
+              labelType: extended ? NavigationRailLabelType.none : NavigationRailLabelType.all,
+              extended: extended,
+              minExtendedWidth: 220,
               minWidth: 88,
               groupAlignment: -0.9,
               leading: Padding(
                 padding: const EdgeInsets.only(top: 12, bottom: 20),
-                child: Container(
+                child: Row(mainAxisSize: MainAxisSize.min, children: [
+                  Container(
                   width: 44,
                   height: 44,
                   decoration: BoxDecoration(
@@ -317,6 +323,11 @@ class _HomeState extends State<Home> {
                   ),
                   child: const Icon(Icons.graphic_eq_rounded, color: Colors.white, size: 26),
                 ),
+                  if (extended) ...[
+                    const SizedBox(width: 12),
+                    SizedBox(width: 120, child: Text('Player', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700))),
+                  ],
+                ]),
               ),
               destinations: [
                 for (final d in _destinations)
@@ -327,9 +338,9 @@ class _HomeState extends State<Home> {
               trailing: Padding(
                 padding: const EdgeInsets.only(bottom: 16),
                 child: Column(mainAxisSize: MainAxisSize.min, children: [
-                  if (Equalizer.supported) _RailButton(icon: Icons.equalizer, label: tr.equalizer, page: () => const EqualizerPage()),
-                  _RailButton(icon: Icons.palette_outlined, label: tr.themes, page: () => const ThemesPage()),
-                  _RailButton(icon: Icons.settings_outlined, label: tr.settings, page: () => const SettingsPage()),
+                  if (Equalizer.supported) _RailButton(icon: Icons.equalizer, label: tr.equalizer, extended: extended, page: () => const EqualizerPage()),
+                  _RailButton(icon: Icons.palette_outlined, label: tr.themes, extended: extended, page: () => const ThemesPage()),
+                  _RailButton(icon: Icons.settings_outlined, label: tr.settings, extended: extended, page: () => const SettingsPage()),
                 ]),
               ),
             ),
@@ -349,7 +360,7 @@ class _HomeState extends State<Home> {
               ),
             ),
           ]),
-          bottomNavigationBar: const MiniPlayer(floating: true),
+          bottomNavigationBar: MiniPlayer(floating: true, inset: extended ? 220 : 88),
         );
       }
       return Scaffold(
@@ -371,9 +382,12 @@ class _HomeState extends State<Home> {
 
 /// Button at the bottom of the sidebar: icon and name, opens a page.
 class _RailButton extends StatelessWidget {
-  const _RailButton({required this.icon, required this.label, required this.page});
+  const _RailButton({required this.icon, required this.label, required this.page, this.extended = false});
   final IconData icon;
   final String label;
+
+  /// Wide navigation pane: icon and name side by side.
+  final bool extended;
   final Widget Function() page;
 
   @override
@@ -384,7 +398,18 @@ class _RailButton extends StatelessWidget {
       child: InkWell(
         borderRadius: BorderRadius.circular(12),
         onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => page())),
-        child: SizedBox(
+        child: extended
+            ? SizedBox(
+                width: 196,
+                height: 44,
+                child: Row(children: [
+                  const SizedBox(width: 16),
+                  Icon(icon, color: scheme.onSurfaceVariant),
+                  const SizedBox(width: 12),
+                  Expanded(child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 14))),
+                ]),
+              )
+            : SizedBox(
           width: 76,
           child: Padding(
             padding: const EdgeInsets.symmetric(vertical: 6),
@@ -419,7 +444,10 @@ class SettingsButton extends StatelessWidget {
 // MARK: Mini player
 
 class MiniPlayer extends StatelessWidget {
-  const MiniPlayer({super.key, this.floating = false});
+  const MiniPlayer({super.key, this.floating = false, this.inset = 88});
+
+  /// Left margin on desktop: the width of the navigation pane.
+  final double inset;
 
   /// On desktop: rounded card with a shadow, with the volume.
   final bool floating;
@@ -498,6 +526,12 @@ class MiniPlayer extends StatelessWidget {
                       child: Slider(value: player.volume, onChanged: player.setVolume),
                     ),
                   ],
+                  if (floating && desktopWindow.available)
+                    IconButton(
+                      tooltip: tr.miniPlayerShortcut,
+                      icon: const Icon(Icons.picture_in_picture_alt_rounded, size: 20),
+                      onPressed: desktopWindow.enterMini,
+                    ),
                   if (floating)
                     IconButton(
                       tooltip: tr.fullPlayer,
@@ -512,7 +546,7 @@ class MiniPlayer extends StatelessWidget {
         if (!floating) return card;
         return Container(
           color: scheme.surfaceContainerHigh,
-          padding: const EdgeInsets.fromLTRB(88, 8, 8, 8),
+          padding: EdgeInsets.fromLTRB(inset, 8, 8, 8),
           child: card,
         );
       },
@@ -531,7 +565,7 @@ class SettingsPage extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(title: Text(tr.settings)),
       body: ListenableBuilder(
-        listenable: Listenable.merge([alarm, podcasts, downloads, equalizer, subsonic, themeSettings]),
+        listenable: Listenable.merge([alarm, podcasts, downloads, equalizer, subsonic, themeSettings, desktopWindow]),
         builder: (context, _) => ListView(children: [
           SectionHeader(tr.appearance),
           ListTile(
@@ -541,6 +575,22 @@ class SettingsPage extends StatelessWidget {
             trailing: const Icon(Icons.chevron_right),
             onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ThemesPage())),
           ),
+          if (desktopWindow.available) ...[
+            ListTile(
+              leading: const Icon(Icons.picture_in_picture_alt_rounded),
+              title: Text(tr.miniPlayer),
+              subtitle: Text(tr.miniPlayerHelp),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: desktopWindow.enterMini,
+            ),
+            SwitchListTile(
+              secondary: const Icon(Icons.push_pin_outlined),
+              title: Text(tr.alwaysOnTop),
+              subtitle: Text(tr.alwaysOnTopHelp),
+              value: desktopWindow.onTop,
+              onChanged: desktopWindow.setOnTop,
+            ),
+          ],
           SectionHeader(tr.language),
           ListTile(
             leading: const Icon(Icons.translate),

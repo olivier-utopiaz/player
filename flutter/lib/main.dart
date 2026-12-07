@@ -10,6 +10,7 @@ import 'package:just_audio_background/just_audio_background.dart';
 
 import 'alarm.dart';
 import 'audio_quality.dart';
+import 'desktop_window.dart';
 import 'equalizer.dart';
 import 'folders.dart';
 import 'history.dart';
@@ -40,6 +41,8 @@ Future<void> main() async {
     );
   }
   await initStorage();
+  // Windows and Linux: Windows 11 title bar and mini player.
+  await desktopWindow.init();
   themeSettings.load();
   await installDefaultSelection();
   // Equalizer settings restored at launch (Linux, Windows: before the player is created).
@@ -74,6 +77,11 @@ bool _shortcuts(KeyEvent e) {
   final focus = FocusManager.instance.primaryFocus?.context;
   if (focus != null && (focus.widget is EditableText || focus.findAncestorWidgetOfExactType<EditableText>() != null)) return false;
   final ctrl = HardwareKeyboard.instance.isControlPressed;
+  // Ctrl+Shift+M: mini player, and back.
+  if (ctrl && HardwareKeyboard.instance.isShiftPressed && e.logicalKey == LogicalKeyboardKey.keyM && e is KeyDownEvent && desktopWindow.available) {
+    desktopWindow.toggleMini();
+    return true;
+  }
   if (e.logicalKey == LogicalKeyboardKey.space && e is KeyDownEvent && !ctrl) {
     if (player.current == null) return false;
     player.toggle();
@@ -109,9 +117,22 @@ class PlayerApp extends StatelessWidget {
   /// of the chosen theme: rounded corners, subtle bars, fade transitions on desktop.
   static ThemeData _theme(Brightness b, Color accent) {
     final scheme = ColorScheme.fromSeed(seedColor: accent, brightness: b);
+    // Windows 11: its font (Segoe UI Variable) and its smaller roundings on buttons and fields.
+    final win = Platform.isWindows;
+    final controlShape = win ? WidgetStatePropertyAll(RoundedRectangleBorder(borderRadius: BorderRadius.circular(6))) : null;
     return ThemeData(
       colorScheme: scheme,
       useMaterial3: true,
+      fontFamily: win ? 'Segoe UI Variable Text' : null,
+      fontFamilyFallback: win ? const ['Segoe UI'] : null,
+      filledButtonTheme: FilledButtonThemeData(style: ButtonStyle(shape: controlShape)),
+      outlinedButtonTheme: OutlinedButtonThemeData(style: ButtonStyle(shape: controlShape)),
+      textButtonTheme: TextButtonThemeData(style: ButtonStyle(shape: controlShape)),
+      searchBarTheme: win ? SearchBarThemeData(shape: controlShape, elevation: const WidgetStatePropertyAll(0)) : null,
+      inputDecorationTheme: win ? const InputDecorationTheme(border: OutlineInputBorder(borderRadius: BorderRadius.all(Radius.circular(6)))) : null,
+      menuTheme: win ? MenuThemeData(style: MenuStyle(shape: WidgetStatePropertyAll(RoundedRectangleBorder(borderRadius: BorderRadius.circular(8))))) : null,
+      popupMenuTheme: win ? PopupMenuThemeData(shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8))) : null,
+      tooltipTheme: win ? TooltipThemeData(waitDuration: const Duration(milliseconds: 500), decoration: BoxDecoration(color: scheme.inverseSurface, borderRadius: BorderRadius.circular(4))) : null,
       visualDensity: VisualDensity.standard,
       appBarTheme: AppBarTheme(backgroundColor: scheme.surface, scrolledUnderElevation: 0, centerTitle: false),
       listTileTheme: ListTileThemeData(shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
@@ -150,6 +171,21 @@ class PlayerApp extends StatelessWidget {
         supportedLocales: AppLocalizations.supportedLocales,
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         home: Home(key: ValueKey(appLocale)),
+        // Windows and Linux: the mini player replaces the window's content (the app stays as it was
+        // underneath); Windows: title bar drawn by Player above every screen.
+        builder: (context, child) => ListenableBuilder(
+          listenable: desktopWindow,
+          builder: (context, _) {
+            final main = DesktopWindow.customTitleBar && desktopWindow.available
+                ? Column(children: [const PlayerTitleBar(), Expanded(child: child!)])
+                : child!;
+            if (!desktopWindow.available) return main;
+            return IndexedStack(index: desktopWindow.mini ? 1 : 0, children: [
+              main,
+              if (desktopWindow.mini) Overlay(initialEntries: [OverlayEntry(builder: (_) => const MiniWindow())]) else const SizedBox.shrink(),
+            ]);
+          },
+        ),
       ),
     );
   }

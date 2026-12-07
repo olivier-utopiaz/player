@@ -2804,7 +2804,7 @@ abstract class AppLocalizations {
   /// No description provided for @welcomeMoreTextDesktop.
   ///
   /// In fr, this message translates to:
-  /// **'Thèmes, égaliseur, paroles, réveil en musique, enregistrement des radios et pochettes à choisir sur internet ou sur ton disque.'**
+  /// **'Thèmes, égaliseur, paroles, mini lecteur toujours au premier plan, réveil en musique, enregistrement des radios et pochettes à choisir sur internet ou sur ton disque.'**
   String get welcomeMoreTextDesktop;
 
   /// No description provided for @welcomeMoreTextAndroid.
@@ -2950,6 +2950,42 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Qualité du son : {quality}'**
   String soundQuality(String quality);
+
+  /// No description provided for @miniPlayer.
+  ///
+  /// In fr, this message translates to:
+  /// **'Mini lecteur'**
+  String get miniPlayer;
+
+  /// No description provided for @miniPlayerShortcut.
+  ///
+  /// In fr, this message translates to:
+  /// **'Mini lecteur (Ctrl+Maj+M)'**
+  String get miniPlayerShortcut;
+
+  /// No description provided for @miniPlayerHelp.
+  ///
+  /// In fr, this message translates to:
+  /// **'Une petite fenêtre avec la pochette et les boutons de lecture. Ctrl+Maj+M pour y aller et revenir.'**
+  String get miniPlayerHelp;
+
+  /// No description provided for @alwaysOnTop.
+  ///
+  /// In fr, this message translates to:
+  /// **'Toujours au premier plan'**
+  String get alwaysOnTop;
+
+  /// No description provided for @alwaysOnTopHelp.
+  ///
+  /// In fr, this message translates to:
+  /// **'Le mini lecteur reste au-dessus des autres fenêtres.'**
+  String get alwaysOnTopHelp;
+
+  /// No description provided for @backToBigWindow.
+  ///
+  /// In fr, this message translates to:
+  /// **'Revenir à la grande fenêtre (Échap)'**
+  String get backToBigWindow;
 }
 
 class _AppLocalizationsDelegate

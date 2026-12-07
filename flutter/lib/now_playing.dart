@@ -10,6 +10,7 @@ import 'package:flutter/services.dart';
 import 'alarm.dart';
 import 'audio_quality.dart';
 import 'chapters.dart';
+import 'desktop_window.dart';
 import 'equalizer.dart';
 import 'for_you.dart';
 import 'history.dart';
@@ -104,6 +105,20 @@ class NowPlayingPage extends StatelessWidget {
                     ),
                   ),
                 ),
+                // Windows and Linux: switch to the small window that stays above the others.
+                if (desktopWindow.available)
+                  Positioned(
+                    top: 8,
+                    right: 8,
+                    child: SafeArea(
+                      child: IconButton(
+                        tooltip: tr.miniPlayerShortcut,
+                        color: Colors.white,
+                        icon: const Icon(Icons.picture_in_picture_alt_rounded, size: 24),
+                        onPressed: desktopWindow.enterMini,
+                      ),
+                    ),
+                  ),
               ]),
             ),
           ),
