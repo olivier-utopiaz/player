@@ -1,13 +1,13 @@
-// Lecture par mpv (media_kit) sous Linux, avec l'égaliseur.
+// Playback through mpv (media_kit) on Linux, with the equalizer.
 //
-// D'après just_audio_media_kit 2.1.0 (https://github.com/Pato05/just_audio_media_kit, domaine public,
-// licence Unlicense). Le paquet ne donne pas accès au lecteur mpv qu'il crée : impossible d'y brancher un
-// égaliseur. Ce fichier reprend donc son lecteur (_MpvPlayer) presque tel quel, avec trois changements :
-// - option « pitch » coupée : la vitesse des podcasts passe par la propriété « speed » de mpv, qui garde
-//   la hauteur du son, et la chaîne de filtres « af » reste libre ;
-// - setAudioFilter() pose la chaîne de filtres de l'égaliseur ;
-// - pas de journal (paquet logging) ni de messages de mpv dans la console.
-// Pour suivre une nouvelle version du paquet, comparer _MpvPlayer à son fichier mediakit_player.dart.
+// Based on just_audio_media_kit 2.1.0 (https://github.com/Pato05/just_audio_media_kit, public domain,
+// Unlicense). The package does not give access to the mpv player it creates: no way to attach an
+// equalizer to it. So this file takes its player (_MpvPlayer) almost as is, with three changes:
+// - "pitch" option turned off: podcast speed goes through mpv's "speed" property, which keeps
+//   the pitch, and the "af" filter chain stays free;
+// - setAudioFilter() sets the equalizer's filter chain;
+// - no log (logging package) and no mpv messages in the console.
+// To follow a new version of the package, compare _MpvPlayer with its mediakit_player.dart file.
 
 import 'dart:async';
 
@@ -15,21 +15,21 @@ import 'package:flutter/services.dart' show PlatformException;
 import 'package:just_audio_platform_interface/just_audio_platform_interface.dart';
 import 'package:media_kit/media_kit.dart';
 
-/// Moteur de lecture de just_audio fondé sur mpv. Une seule chaîne de filtres pour tous les lecteurs.
+/// just_audio playback engine based on mpv. A single filter chain for all players.
 class MpvAudio extends JustAudioPlatform {
   MpvAudio._();
 
   static final _players = <String, _MpvPlayer>{};
   static String _filter = '';
 
-  /// À appeler au lancement, avant de créer un AudioPlayer.
+  /// Call at launch, before creating an AudioPlayer.
   static void ensureInitialized() {
     MediaKit.ensureInitialized();
     JustAudioPlatform.instance = MpvAudio._();
   }
 
-  /// Filtres audio de mpv (syntaxe de l'option --af), appliqués à tous les lecteurs, y compris
-  /// pendant la lecture. Chaîne vide : aucun filtre.
+  /// mpv audio filters (--af option syntax), applied to all players, including
+  /// during playback. Empty chain: no filter.
   static Future<void> setAudioFilter(String filter) async {
     _filter = filter;
     await Future.wait(_players.values.map((p) => p.setAudioFilter(filter)));
@@ -49,7 +49,7 @@ class MpvAudio extends JustAudioPlatform {
 
   @override
   Future<DisposePlayerResponse> disposePlayer(DisposePlayerRequest request) async {
-    // disposePlayer peut être appelé deux fois : le second appel ne trouve plus rien.
+    // disposePlayer can be called twice: the second call finds nothing left.
     final player = _players.remove(request.id);
     await player?.release();
     return DisposePlayerResponse();
@@ -64,7 +64,7 @@ class MpvAudio extends JustAudioPlatform {
   }
 }
 
-/// Un lecteur just_audio branché sur un [Player] de media_kit (mpv).
+/// A just_audio player attached to a media_kit [Player] (mpv).
 class _MpvPlayer extends AudioPlayerPlatform {
   static const kErrorCode = 1;
 
@@ -107,8 +107,8 @@ class _MpvPlayer extends AudioPlayerPlatform {
   _MpvPlayer(super.id) {
     _player = Player(
         configuration: PlayerConfiguration(
-      // Changement : pas de « pitch ». La vitesse passe par la propriété « speed » de mpv (hauteur
-      // conservée par mpv lui-même) et la chaîne de filtres « af » reste libre pour l'égaliseur.
+      // Change: no "pitch". Speed goes through mpv's "speed" property (pitch
+      // preserved by mpv itself) and the "af" filter chain stays free for the equalizer.
       pitch: false,
       protocolWhitelist: const ['udp', 'rtp', 'tcp', 'tls', 'data', 'file', 'http', 'https', 'crypto'],
       title: 'Player',
@@ -338,14 +338,14 @@ class _MpvPlayer extends AudioPlayerPlatform {
     return _player.setRate(request.speed).then((_) => SetSpeedResponse());
   }
 
-  /// Changement d'après l'original : chaîne de filtres audio de mpv (égaliseur), vide pour aucun filtre.
+  /// Change from the original: mpv audio filter chain (equalizer), empty for no filter.
   Future<void> setAudioFilter(String filter) async {
     await ready();
     final platform = _player.platform;
     if (platform is NativePlayer) await platform.setProperty('af', filter);
   }
 
-  /// Player ne change jamais la hauteur du son (option « pitch » coupée).
+  /// Player never changes the pitch ("pitch" option turned off).
   @override
   Future<SetPitchResponse> setPitch(SetPitchRequest request) async => SetPitchResponse();
 

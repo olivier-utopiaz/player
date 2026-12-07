@@ -1,3 +1,3 @@
-// Numéro de version affiché dans les Réglages. Le même que dans pubspec.yaml (la CI le vérifie),
-// et le même sur toutes les plateformes de Player (Mac, iPhone/iPad, Android, Windows, Linux).
+// Version number shown in the Settings. The same as in pubspec.yaml (the CI checks it),
+// and the same on all of Player's platforms (Mac, iPhone/iPad, Android, Windows, Linux).
 const appVersion = '1.6.0';

@@ -1,7 +1,7 @@
 import SwiftUI
 import AVKit
 
-/// Pochette de ce qui joue.
+/// Artwork of what is playing.
 struct NowArtwork: View {
     @EnvironmentObject private var engine: AudioEngine
 
@@ -26,7 +26,7 @@ struct NowArtwork: View {
     }
 }
 
-/// Fond flou tiré de la pochette.
+/// Blurred background taken from the artwork.
 struct Backdrop: View {
     @EnvironmentObject private var engine: AudioEngine
     var blur: CGFloat = 80
@@ -47,8 +47,8 @@ struct Backdrop: View {
     }
 }
 
-/// Fond transparent qui déplace la fenêtre quand on le fait glisser.
-/// Entièrement en SwiftUI, pour rester sous les boutons et les textes.
+/// Transparent background that moves the window when dragged.
+/// Entirely in SwiftUI, so it stays below the buttons and texts.
 struct WindowDragBackground: View {
     final class DragState { var mouse = NSPoint.zero; var origin = NSPoint.zero; var window: NSWindow? }
     @ViewState var state = DragState()
@@ -99,7 +99,7 @@ struct NowLines {
     }
 }
 
-// MARK: - Sorties audio : AirPlay et Chromecast
+// MARK: - Audio outputs: AirPlay and Chromecast
 
 struct AirPlayButton: NSViewRepresentable {
     let player: AVPlayer
@@ -156,7 +156,7 @@ struct OutputButtons: View {
     }
 }
 
-/// Bandeau « diffusion sur… » quand le son part ailleurs.
+/// "Playing on…" banner when the sound goes elsewhere.
 struct CastBanner: View {
     @EnvironmentObject private var cast: CastManager
     var body: some View {
@@ -173,7 +173,7 @@ struct CastBanner: View {
     }
 }
 
-// MARK: - Barre de lecture
+// MARK: - Playback bar
 
 struct NowPlayingBar: View {
     @EnvironmentObject private var engine: AudioEngine
@@ -236,7 +236,7 @@ struct NowPlayingBar: View {
     }
 }
 
-// MARK: - Boutons de fenêtre (plein écran, retour)
+// MARK: - Window buttons (full screen, back)
 
 struct WindowButtons: View {
     @Environment(\.openWindow) private var openWindow
@@ -265,7 +265,7 @@ struct WindowButtons: View {
     }
 }
 
-// MARK: - Grand lecteur
+// MARK: - Full player
 
 struct PlayerWindowView: View {
     @EnvironmentObject private var engine: AudioEngine
@@ -278,7 +278,7 @@ struct PlayerWindowView: View {
     @AppStorage("show-lyrics") private var showLyrics = false
 
     private var showsQueue: Bool { engine.context != nil || engine.queue.count > 1 }
-    /// Paroles affichées : seulement pour un morceau d'album.
+    /// Lyrics shown: only for an album track.
     private var lyricsOn: Bool { showLyrics && engine.current?.kind == .track }
 
     var body: some View {
@@ -291,7 +291,7 @@ struct PlayerWindowView: View {
         }
         .environment(\.colorScheme, .dark)
         .onChange(of: settings.skin) { _, skin in
-            // Retour au style d'origine : la fenêtre reprend sa grande taille, en gardant le haut en place.
+            // Back to the original style: the window returns to its large size, keeping its top in place.
             guard skin == .standard,
                   let w = NSApp.windows.first(where: { $0.identifier?.rawValue.hasPrefix("player") == true }) else { return }
             var f = w.frame
@@ -307,12 +307,12 @@ struct PlayerWindowView: View {
         })
     }
 
-    /// Le lecteur d'origine, aux couleurs de la pochette.
+    /// The original player, in the artwork's colors.
     private var standard: some View {
         GeometryReader { geo in
             let suggestions = Recommender.suggestions(engine: engine, local: local, plex: plex, stations: store.stations)
             let showSuggestions = !suggestions.items.isEmpty && geo.size.height > 700
-            // La pochette s'adapte à la hauteur de la fenêtre, pour que tout tienne sans déborder.
+            // The artwork adapts to the window height, so that everything fits without overflowing.
             let reserved: CGFloat = 330 + (showSuggestions ? 215 : 0) + (settings.visualizer ? 40 : 0)
             let art = min(340, max(140, geo.size.height - reserved))
 
@@ -366,7 +366,7 @@ struct PlayerWindowView: View {
     private func controls(art: CGFloat, lyricsInPlace: Bool = false) -> some View {
         VStack(spacing: 0) {
             if lyricsInPlace {
-                // Fenêtre étroite : les paroles prennent la place de la pochette.
+                // Narrow window: the lyrics take the place of the artwork.
                 LyricsView(clock: engine.clock, fontSize: 20, alignment: .center)
                     .frame(width: 400, height: art)
                     .mask(LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .black, location: 0.12),
@@ -415,7 +415,7 @@ struct PlayerWindowView: View {
     }
 }
 
-/// Paroles du morceau, à la place de la liste des morceaux.
+/// Lyrics of the track, instead of the track list.
 struct LyricsPanel: View {
     @EnvironmentObject private var engine: AudioEngine
 
@@ -432,7 +432,7 @@ struct LyricsPanel: View {
     }
 }
 
-/// Liste des morceaux de l'album (ou des épisodes) et ajout à la bibliothèque.
+/// List of the album's tracks (or episodes) and adding to the library.
 struct QueuePanel: View {
     @EnvironmentObject private var engine: AudioEngine
     @EnvironmentObject private var local: LocalLibrary
@@ -537,7 +537,7 @@ struct QueueRow: View {
     }
 }
 
-// MARK: - Suggestions façon Plexamp
+// MARK: - Plexamp-style suggestions
 
 struct Suggestion: Identifiable {
     let id: String
@@ -652,7 +652,7 @@ struct SuggestionTile: View {
     }
 }
 
-// MARK: - Mini lecteur (façon Apple Music)
+// MARK: - Mini player (Apple Music style)
 
 struct MiniPlayerView: View {
     @EnvironmentObject private var engine: AudioEngine
@@ -660,7 +660,7 @@ struct MiniPlayerView: View {
     @Environment(\.openWindow) private var openWindow
     @Environment(\.dismissWindow) private var dismissWindow
     @ViewState var hover = false
-    /// Hauteur de la barre de titre (cachée) que macOS garde en haut de la fenêtre.
+    /// Height of the (hidden) title bar that macOS keeps at the top of the window.
     @ViewState var titlebar: CGFloat = 0
 
     var body: some View {
@@ -671,8 +671,8 @@ struct MiniPlayerView: View {
         .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
         .environment(\.colorScheme, .dark)
         .onHover { h in withAnimation(.easeOut(duration: 0.15)) { hover = h } }
-        // macOS ajoute la barre de titre à la hauteur demandée, d'où la bande vide en bas.
-        // On demande donc 128 points moins cette barre, et le lecteur déborde vers le haut, à la place de la barre.
+        // macOS adds the title bar to the requested height, hence the empty strip at the bottom.
+        // So we ask for 128 points minus that bar, and the player overflows upward, in place of the bar.
         .frame(width: 330, height: max(40, 128 - titlebar), alignment: .bottom)
         .background(WindowConfigurator { w in
             let bar = w.frame.height - w.contentLayoutRect.height
@@ -682,7 +682,7 @@ struct MiniPlayerView: View {
             w.titlebarAppearsTransparent = true
             w.titlebarSeparatorStyle = .none
             w.isMovableByWindowBackground = true
-            // La fenêtre gardait la hauteur de l'ancienne barre de titre : on la ramène à celle du mini lecteur, en gardant le haut en place.
+            // The window kept the height of the old title bar: we bring it back to the mini player's height, keeping its top in place.
             let size = NSSize(width: 330, height: 128)
             if w.frame.size != size {
                 var f = w.frame
@@ -694,7 +694,7 @@ struct MiniPlayerView: View {
             w.isOpaque = false
             w.backgroundColor = .clear
             w.hasShadow = true
-            // Comme Apple Music : les boutons de fenêtre n'apparaissent qu'au survol, sur la pochette.
+            // Like Apple Music: the window buttons only appear on hover, over the artwork.
             for b in [NSWindow.ButtonType.closeButton, .miniaturizeButton, .zoomButton] {
                 w.standardWindowButton(b)?.isHidden = !hover
             }
@@ -703,7 +703,7 @@ struct MiniPlayerView: View {
         })
     }
 
-    /// Le mini lecteur d'origine.
+    /// The original mini player.
     private var standard: some View {
         VStack(spacing: 0) {
             HStack(spacing: 10) {
@@ -785,7 +785,7 @@ struct MiniPlayerView: View {
     }
 }
 
-/// Bouton de transport sans cercle, comme dans Apple Music.
+/// Transport button without a circle, as in Apple Music.
 struct MiniButton: View {
     let symbol: String
     var size: CGFloat
@@ -806,7 +806,7 @@ struct MiniButton: View {
     }
 }
 
-/// Barre de temps du mini lecteur : écoulé à gauche, restant à droite.
+/// Mini player time bar: elapsed on the left, remaining on the right.
 struct MiniTimeline: View {
     @ObservedObject var engine: AudioEngine
     @ObservedObject var clock: PlaybackClock
@@ -843,7 +843,7 @@ struct MiniProgress: View {
     }
 }
 
-// MARK: - Mode soirée
+// MARK: - Evening mode
 
 struct PartyView: View {
     @EnvironmentObject private var engine: AudioEngine
@@ -927,7 +927,7 @@ struct PartyView: View {
     }
 }
 
-/// Passe la fenêtre du mode soirée en plein écran une seule fois, à l'ouverture.
+/// Switches the evening mode window to full screen once only, when it opens.
 struct PartyFullScreen: NSViewRepresentable {
     final class Coordinator { var done = false }
     func makeCoordinator() -> Coordinator { Coordinator() }

@@ -1,14 +1,14 @@
-// Client Subsonic : Bandcamp (ta collection achetée, API ouverte en bêta en juillet 2026),
-// Navidrome, Gonic, Airsonic… Même comportement que Player Mac et iPhone (Subsonic.swift).
+// Subsonic client: Bandcamp (your purchased collection, API opened in beta in July 2026),
+// Navidrome, Gonic, Airsonic… Same behavior as Player for Mac and iPhone (Subsonic.swift).
 //
-// Particularités de Bandcamp, mesurées sur le vrai serveur
-// (https://github.com/cenobitedk/bandcamp-subsonic-spec) :
-// - connexion par jeton seulement (t = md5(mot de passe + sel)) ;
-// - « ping » ne vérifie pas le mot de passe : on teste avec getMusicFolders ;
-// - un mauvais identifiant donne une erreur HTTP 500 vide ;
-// - suffixe .view obligatoire pour getPlaylist ;
-// - les identifiants ont un préfixe (a: album, t: morceau seul, pl: playlist) ;
-// - le flux est un MP3 servi par redirection, la pochette aussi.
+// Bandcamp quirks, measured on the real server
+// (https://github.com/cenobitedk/bandcamp-subsonic-spec):
+// - token authentication only (t = md5(password + salt));
+// - "ping" does not check the password: we test with getMusicFolders;
+// - a wrong username gives an empty HTTP 500 error;
+// - the .view suffix is required for getPlaylist;
+// - IDs have a prefix (a: album, t: single track, pl: playlist);
+// - the stream is an MP3 served through a redirect, and so is the cover.
 
 import 'dart:convert';
 import 'dart:math';
@@ -49,7 +49,7 @@ class SubsonicPlaylist {
 
 enum SubsonicState { signedOut, connecting, ready, failed }
 
-/// Erreur d'un appel, avec le message à montrer.
+/// Error from a call, with the message to show.
 class SubsonicError {
   const SubsonicError(this.kind, [this.detail = '']);
   final SubsonicErrorKind kind;
@@ -70,7 +70,7 @@ final subsonic = SubsonicLibrary();
 class SubsonicLibrary extends ChangeNotifier {
   static const bandcampServer = 'https://bandcamp.com/api/subsonic';
 
-  /// Page des réglages fan de Bandcamp, où l'on crée l'identifiant Subsonic.
+  /// Bandcamp fan settings page, where the Subsonic credentials are created.
   static final bandcampSettings = Uri.parse('https://bandcamp.com/settings?pane=fan');
 
 
@@ -82,26 +82,26 @@ class SubsonicLibrary extends ChangeNotifier {
 
   String? _password;
 
-  /// Un sel par lancement : les adresses des pochettes restent les mêmes et se mettent en cache.
+  /// One salt per launch: cover URLs stay the same and get cached.
   String _salt = _newSalt();
 
   String get server => prefs.getString('subsonic-server') ?? '';
   String get username => prefs.getString('subsonic-user') ?? '';
 
-  /// Certains serveurs (LDAP) refusent le jeton : on passe alors au mot de passe chiffré en hexadécimal.
+  /// Some servers (LDAP) refuse the token: we then fall back to the hex-encoded password.
   bool get _plainAuth => prefs.getBool('subsonic-plain-auth') ?? false;
 
   bool get isConfigured => server.isNotEmpty && username.isNotEmpty && _password != null;
   bool get isBandcamp => Uri.tryParse(server)?.host.endsWith('bandcamp.com') ?? false;
 
-  /// Nom affiché : « Bandcamp », ou le nom du serveur (Navidrome…).
+  /// Display name: "Bandcamp", or the server name (Navidrome…).
   String get displayName {
     if (isBandcamp) return 'Bandcamp';
     final host = Uri.tryParse(server)?.host ?? '';
     return host.isEmpty ? tr.subsonicServer : host;
   }
 
-  /// Au lancement : relit le mot de passe du coffre, puis se connecte en arrière-plan.
+  /// At launch: reads the password from the vault again, then connects in the background.
   Future<void> load() async {
     if (server.isEmpty || username.isEmpty) return;
     try {
@@ -110,9 +110,9 @@ class SubsonicLibrary extends ChangeNotifier {
     if (isConfigured) start();
   }
 
-  // MARK: Connexion
+  // MARK: Connection
 
-  /// Enregistre les identifiants puis se connecte. Renvoie un message d'erreur, ou null si tout va bien.
+  /// Saves the credentials then connects. Returns an error message, or null if all is well.
   Future<String?> connect({required String server, required String username, required String password}) async {
     var s = server.trim();
     if (s.isNotEmpty && !s.contains('://')) s = 'https://$s';
@@ -137,7 +137,7 @@ class SubsonicLibrary extends ChangeNotifier {
       return;
     }
     _setState(SubsonicState.connecting);
-    // ping ne vérifie pas le mot de passe chez Bandcamp : getMusicFolders, si.
+    // ping does not check the password on Bandcamp: getMusicFolders does.
     final (_, err) = await _call('getMusicFolders');
     if (err != null) {
       _setState(SubsonicState.failed, err.message(displayName));
@@ -162,7 +162,7 @@ class SubsonicLibrary extends ChangeNotifier {
     notifyListeners();
   }
 
-  // MARK: Albums et playlists
+  // MARK: Albums and playlists
 
   Future<void> loadAlbums() async {
     loading = true;
@@ -208,7 +208,7 @@ class SubsonicLibrary extends ChangeNotifier {
     return _list((r!['playlist'] as Map?)?['entry']).map((m) => _track(m, null)).whereType<SubsonicTrack>().toList();
   }
 
-  /// Morceaux prêts à jouer. Le sous-titre « Artiste · Album » sert aussi à chercher les paroles.
+  /// Tracks ready to play. The "Artist · Album" subtitle is also used to search for lyrics.
   List<Media> items(List<SubsonicTrack> tracks) => [
         for (final t in tracks)
           if (streamUrl(t) case final url?)
@@ -229,12 +229,12 @@ class SubsonicLibrary extends ChangeNotifier {
 
   String? artworkUrl(SubsonicAlbum a, {int size = 400}) => coverUrl(a.coverArt ?? a.id, size: size);
 
-  /// Page Bandcamp de l'album (une recherche : l'API ne donne pas l'adresse de la page).
-  /// Il n'y a pas d'API d'achat : on ouvre la page, l'achat se fait chez Bandcamp.
+  /// Bandcamp page of the album (a search: the API does not give the page address).
+  /// There is no purchase API: we open the page, and the purchase happens on Bandcamp.
   static Uri bandcampPage(String artist, String album) =>
       Uri.https('bandcamp.com', '/search', {'q': '$artist $album'.trim(), 'item_type': 'a'});
 
-  // MARK: Réseau
+  // MARK: Network
 
   Uri? _url(String method, {Map<String, String> params = const {}, bool json = true}) {
     final password = _password;
@@ -271,7 +271,7 @@ class SubsonicLibrary extends ChangeNotifier {
     } catch (_) {}
     final body = json is Map ? json['subsonic-response'] : null;
     if (body is! Map<String, dynamic>) {
-      // Bandcamp : HTTP 500 vide = mauvais identifiants ; {"error": true} = fonction absente.
+      // Bandcamp: empty HTTP 500 = wrong credentials; {"error": true} = missing feature.
       final code = r.statusCode;
       if (code == 401 || code == 403 || (code >= 500 && r.bodyBytes.isEmpty)) return (null, const SubsonicError(SubsonicErrorKind.badLogin));
       if (json is Map && json['error'] != null) return (null, const SubsonicError(SubsonicErrorKind.unsupported));
@@ -280,7 +280,7 @@ class SubsonicLibrary extends ChangeNotifier {
     if (body['status'] == 'ok') return (body, null);
     final err = body['error'] is Map ? body['error'] as Map : const {};
     final code = _int(err['code']) ?? 0;
-    // 41 : le serveur ne prend pas les jetons. On réessaie avec le mot de passe chiffré.
+    // 41: the server does not accept tokens. We retry with the encoded password.
     if (code == 41 && retry && !_plainAuth) {
       await prefs.setBool('subsonic-plain-auth', true);
       return _call(method, params, false);
@@ -289,14 +289,14 @@ class SubsonicLibrary extends ChangeNotifier {
     return (null, SubsonicError(SubsonicErrorKind.server, _string(err['message']) ?? tr.unknownError));
   }
 
-  // MARK: Lecture du JSON (les serveurs ne donnent pas tous les mêmes types)
+  // MARK: JSON parsing (servers do not all return the same types)
 
   static String _newSalt() {
     final r = Random.secure();
     return List.generate(8, (_) => r.nextInt(16).toRadixString(16)).join();
   }
 
-  /// Une liste Subsonic peut être un tableau, ou un objet seul chez certains serveurs.
+  /// A Subsonic list can be an array, or a single object on some servers.
   static List<Map<String, dynamic>> _list(dynamic any) {
     if (any is List) return any.whereType<Map>().map(Map<String, dynamic>.from).toList();
     if (any is Map) return [Map<String, dynamic>.from(any)];

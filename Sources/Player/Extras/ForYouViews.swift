@@ -2,8 +2,8 @@ import AVFoundation
 import AppKit
 import SwiftUI
 
-// Rubrique « Pour toi » de Player Mac : ton écoute, le journal des titres entendus à la radio,
-// les artistes suivis, les enregistrements et l'album du matin.
+// "For you" section of Player for Mac: your listening, the log of songs heard on the radio,
+// followed artists, recordings and the morning album.
 
 private let violet = Color(red: 0.36, green: 0.16, blue: 0.85)
 private let rose = Color(red: 0.93, green: 0.2, blue: 0.45)
@@ -20,14 +20,14 @@ private extension MediaKind {
     }
 }
 
-/// Fond de carte discret, en clair comme en sombre.
+/// Subtle card background, in light and dark mode.
 private struct CardBackground: ViewModifier {
     func body(content: Content) -> some View {
         content.background(Color.primary.opacity(0.05), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
     }
 }
 
-// MARK: Ton écoute
+// MARK: Your listening
 
 struct ListeningView: View {
     @ObservedObject private var stats = ListeningStats.shared
@@ -97,7 +97,7 @@ struct ListeningView: View {
         .shadow(color: violet.opacity(0.3), radius: 18, y: 10)
     }
 
-    /// Barres empilées par type d'écoute, dessinées à la main.
+    /// Bars stacked by type of listening, drawn by hand.
     private var chart: some View {
         let buckets = Dictionary(grouping: stats.buckets(period), by: \.label)
         let labels = stats.buckets(period).map(\.label).reduce(into: [String]()) { if !$0.contains($1) { $0.append($1) } }
@@ -182,7 +182,7 @@ struct ArtistCircle: View {
     }
 }
 
-// MARK: Journal des titres et artistes suivis
+// MARK: Song log and followed artists
 
 struct JournalView: View {
     @ObservedObject private var history = History.shared
@@ -294,7 +294,7 @@ struct JournalView: View {
     }
 }
 
-// MARK: Enregistrements
+// MARK: Recordings
 
 struct RecordingsView: View {
     @ObservedObject private var recorder = Recorder.shared
@@ -413,7 +413,7 @@ struct ScheduleRecordingView: View {
     }
 }
 
-// MARK: Album du matin
+// MARK: Morning album
 
 struct MorningSource: Identifiable, Equatable {
     var artist: String
@@ -559,7 +559,7 @@ struct MorningAlbumView: View {
     }
 }
 
-/// L'affiche : pochette, mention « Album du matin », titre, artiste et date du jour.
+/// The poster: cover, "Morning album" label, title, artist and today's date.
 struct MorningPoster: View {
     let title: String
     let artist: String
@@ -600,9 +600,9 @@ struct MorningPoster: View {
     }
 }
 
-// MARK: Boutons du lecteur : vitesse et effets, et menu •••
+// MARK: Player buttons: speed and effects, and ••• menu
 
-/// Vitesse de lecture, silences raccourcis, voix renforcée et chapitres (épisodes).
+/// Playback speed, shortened silences, voice boost and chapters (episodes).
 struct PodcastControls: View {
     @EnvironmentObject private var engine: AudioEngine
     var size: CGFloat = 13
@@ -644,7 +644,7 @@ struct PodcastControls: View {
     }
 }
 
-/// Titre du chapitre en cours, sous le titre de l'épisode.
+/// Title of the current chapter, below the episode title.
 struct ChapterLabel: View {
     @EnvironmentObject private var engine: AudioEngine
     @ObservedObject var clock: PlaybackClock
@@ -657,7 +657,7 @@ struct ChapterLabel: View {
     }
 }
 
-/// Menu ••• : album du matin, suivre l'artiste, enregistrer.
+/// ••• menu: morning album, follow the artist, record.
 struct MoreActionsMenu: View {
     @EnvironmentObject private var engine: AudioEngine
     @EnvironmentObject private var ui: UIState
@@ -699,7 +699,7 @@ struct MoreActionsMenu: View {
     }
 }
 
-// MARK: Crédits et informations d'un album
+// MARK: Credits and information about an album
 
 struct AlbumExtrasView: View {
     let title: String
@@ -782,9 +782,9 @@ private extension View {
     }
 }
 
-// MARK: Informations dans le grand lecteur : année, qualité du flux, crédits
+// MARK: Information in the full player: year, stream quality, credits
 
-/// Sous le titre du grand lecteur : année et label de l'album, qualité et codec, bouton « Crédits ».
+/// Below the full player's title: year and label of the album, quality and codec, "Credits" button.
 struct NowInfoRow: View {
     @EnvironmentObject private var engine: AudioEngine
     @ObservedObject private var facts = AlbumFactsStore.shared
@@ -792,7 +792,7 @@ struct NowInfoRow: View {
     @ViewState var stream: TrackTech? = nil
     @ViewState var showCredits = false
 
-    /// Artiste et album du morceau en cours (« Artiste · Album »).
+    /// Artist and album of the current track ("Artist · Album").
     private var album: (artist: String, title: String)? {
         guard let c = engine.current, c.kind == .track else { return nil }
         let parts = c.subtitle.components(separatedBy: " · ")
@@ -833,7 +833,7 @@ struct NowInfoRow: View {
         .task(id: engine.current?.id) { await refresh() }
     }
 
-    /// Lit le format du flux en cours (radio, épisode) ; pour un morceau, son fichier.
+    /// Reads the format of the current stream (radio, episode); for a track, its file.
     private func refresh() async {
         stream = nil
         guard let c = engine.current else { return }
@@ -842,7 +842,7 @@ struct NowInfoRow: View {
             if let a = album { facts.load(artist: a.artist, title: a.title) }
             return
         }
-        // Le flux met quelques secondes à livrer son format et son débit.
+        // The stream takes a few seconds to deliver its format and bitrate.
         for _ in 0..<6 {
             try? await Task.sleep(nanoseconds: 2_000_000_000)
             guard engine.current?.id == c.id, let item = engine.player.currentItem,
@@ -868,7 +868,7 @@ struct InfoPill: View {
 }
 
 extension TrackTech {
-    /// Format et débit d'un flux en cours de lecture (radio, épisode). Le flux met quelques secondes à les livrer.
+    /// Format and bitrate of a stream being played (radio, episode). The stream takes a few seconds to deliver them.
     @MainActor static func stream(of item: AVPlayerItem) -> TrackTech? {
         var t = TrackTech(duration: 0, codec: "", sampleRate: 0, bits: 0, bitrate: 0)
         if let f = item.tracks.compactMap({ $0.assetTrack }).first.flatMap({ track -> CMFormatDescription? in

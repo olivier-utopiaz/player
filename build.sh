@@ -1,19 +1,19 @@
 #!/bin/zsh
-# Fabrique Player.app à partir des sources, avec les seuls outils en ligne de commande d'Apple.
-# Usage : ./build.sh          (puis l'app est dans build/Player.app)
-#         ./build.sh install  (copie aussi l'app dans /Applications)
+# Builds Player.app from the sources, with only Apple's command line tools.
+# Usage: ./build.sh          (the app is then in build/Player.app)
+#        ./build.sh install  (also copies the app to /Applications)
 set -euo pipefail
 cd "$(dirname "$0")"
 
-# Les fichiers de compilation vont sur le SSD s'il gère les liens symboliques (APFS, Mac OS étendu),
-# sinon dans le cache de l'utilisateur.
+# Build files go on the SSD if it supports symbolic links (APFS, Mac OS Extended),
+# otherwise in the user's cache.
 SCRATCH=".build"
 if ! ln -sf . .linktest 2>/dev/null; then SCRATCH="$HOME/Library/Caches/Player-build"; fi
 rm -f .linktest 2>/dev/null || true
 
 mkdir -p build
 LOG="build/compilation.log"
-# Les chemins de ce Mac (dossier du projet) ne sont pas gardés dans l'app.
+# This Mac's paths (project folder) are not kept in the app.
 PRIVACY=(-Xswiftc -file-prefix-map -Xswiftc "$(pwd)=.")
 echo "▶ Compilation (Apple silicon)…"
 if ! swift build -c release --scratch-path "$SCRATCH" --triple arm64-apple-macosx14.0 "${PRIVACY[@]}" > "$LOG" 2>&1; then
@@ -21,7 +21,7 @@ if ! swift build -c release --scratch-path "$SCRATCH" --triple arm64-apple-macos
   echo "❌ Compilation impossible : le détail est dans $LOG"
   exit 1
 fi
-# Les deux compilations écrivent au même endroit : on met chaque binaire de côté aussitôt.
+# Both builds write to the same place: we set each binary aside right away.
 STAGE="$(mktemp -d)"
 BIN_ARM="$(swift build -c release --scratch-path "$SCRATCH" --triple arm64-apple-macosx14.0 "${PRIVACY[@]}" --show-bin-path)/Player"
 cp "$BIN_ARM" "$STAGE/Player-arm64"
@@ -38,8 +38,8 @@ else
   echo "  (version Intel ignorée)"
 fi
 
-# L'app est assemblée et signée sur le disque interne : sur un SSD en exFAT, macOS ajoute
-# des fichiers « ._ » que la signature refuse.
+# The app is assembled and signed on the internal disk: on an exFAT SSD, macOS adds
+# "._" files that the signature rejects.
 APP="$STAGE/Player.app"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 if [[ -n "$INTEL" ]] && lipo -create "$STAGE/Player-arm64" "$INTEL" -output "$APP/Contents/MacOS/Player"; then
@@ -49,15 +49,15 @@ else
   echo "  app Apple silicon : $(lipo -archs "$APP/Contents/MacOS/Player")"
 fi
 cp Resources/Info.plist "$APP/Contents/Info.plist"
-# Traductions (français, anglais) : textes communs avec l'iPhone dans Localization/<langue>.lproj,
-# textes d'Info.plist propres au Mac dans Resources/<langue>.lproj.
+# Translations (French, English): texts shared with the iPhone in Localization/<language>.lproj,
+# Mac-specific Info.plist texts in Resources/<language>.lproj.
 for LPROJ in Localization/*.lproj; do
   mkdir -p "$APP/Contents/Resources/${LPROJ:t}"
   cp "$LPROJ/Localizable.strings" "Resources/${LPROJ:t}/InfoPlist.strings" "$APP/Contents/Resources/${LPROJ:t}/"
 done
-# Sélection de radios et de podcasts copiée au tout premier lancement (commune avec l'iPhone et Flutter).
+# Selection of radio stations and podcasts copied on the very first launch (shared with the iPhone and Flutter).
 cp Resources/Defaults/radios.xspf Resources/Defaults/podcasts.opml "$APP/Contents/Resources/"
-# Retire les symboles de débogage, qui contiennent les chemins des fichiers de compilation.
+# Strips the debug symbols, which contain the paths of the build files.
 strip -S "$APP/Contents/MacOS/Player" 2>/dev/null || true
 
 echo "▶ Icône…"

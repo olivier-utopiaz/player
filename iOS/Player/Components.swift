@@ -3,7 +3,7 @@ import MediaPlayer
 import SwiftUI
 import UserNotifications
 
-/// Logo d'une station, ou ses initiales sur un dégradé quand il n'y en a pas.
+/// A station's logo, or its initials on a gradient when there is none.
 struct StationLogo: View {
     let station: Station
     var size: CGFloat = 48
@@ -29,7 +29,7 @@ struct StationLogo: View {
         .task(id: station.image) { image = await Artwork.shared.image(for: station) }
     }
 
-    /// Couleur stable tirée du nom.
+    /// Stable color derived from the name.
     static func tint(for name: String) -> Color {
         let palette: [Color] = [.pink, .orange, .purple, .indigo, .teal, .red, .blue, .mint]
         let n = name.unicodeScalars.reduce(0) { ($0 &* 31 &+ Int($1.value)) & 0xFFFF }
@@ -37,7 +37,7 @@ struct StationLogo: View {
     }
 }
 
-/// Bouton AirPlay du système (enceintes, Apple TV, HomePod).
+/// System AirPlay button (speakers, Apple TV, HomePod).
 struct AirPlayButton: UIViewRepresentable {
     var tint: UIColor = .label
 
@@ -52,13 +52,13 @@ struct AirPlayButton: UIViewRepresentable {
     func updateUIView(_ v: AVRoutePickerView, context: Context) { v.tintColor = tint }
 }
 
-/// Volume du système, dessiné comme dans Musique : une barre fine, sans gros curseur.
+/// System volume, drawn as in Music: a thin bar, with no big knob.
 struct VolumeSlider: UIViewRepresentable {
     func makeUIView(context: Context) -> MPVolumeView {
         let v = MPVolumeView(frame: .zero)
         v.setMinimumVolumeSliderImage(Self.track(alpha: 0.75), for: .normal)
         v.setMaximumVolumeSliderImage(Self.track(alpha: 0.22), for: .normal)
-        // Curseur invisible mais assez grand pour être attrapé du doigt.
+        // Invisible slider but large enough to be grabbed with a finger.
         v.setVolumeThumbImage(Self.clearThumb, for: .normal)
         v.setVolumeThumbImage(Self.clearThumb, for: .highlighted)
         return v
@@ -82,7 +82,7 @@ struct VolumeSlider: UIViewRepresentable {
     }()
 }
 
-/// Pochette de ce qui joue : titre en cours, sinon logo de la radio ou pochette de l'album.
+/// Artwork of what is playing: current song, otherwise the station's logo or the album cover.
 struct NowPlayingArt: View {
     @EnvironmentObject private var engine: AudioEngine
     var size: CGFloat
@@ -101,7 +101,7 @@ struct NowPlayingArt: View {
     }
 }
 
-/// Barre de lecture en bas de l'écran.
+/// Playback bar at the bottom of the screen.
 struct MiniPlayer: View {
     @EnvironmentObject private var engine: AudioEngine
     @Binding var showPlayer: Bool
@@ -149,7 +149,7 @@ struct MiniPlayer: View {
     }
 }
 
-/// Fine barre d'avancement sous le mini lecteur.
+/// Thin progress bar below the mini player.
 struct MiniProgress: View {
     @ObservedObject var clock: PlaybackClock
     @EnvironmentObject private var engine: AudioEngine
@@ -166,7 +166,7 @@ struct MiniProgress: View {
     }
 }
 
-/// Roue dentée des Réglages, en haut à gauche de chaque onglet : on y importe, connecte Plex et gère le hors ligne.
+/// Settings gear, at the top left of each tab: this is where you import, connect Plex and manage offline files.
 struct SettingsButton: View {
     @State private var showSettings = false
 
@@ -179,8 +179,8 @@ struct SettingsButton: View {
 
 // MARK: - Notifications
 
-/// Libellé « Suivre l'artiste » des menus. Tant que les notifications n'ont pas été demandées,
-/// un sous-titre dit pourquoi Player va les demander.
+/// "Follow the artist" label in the menus. As long as notifications have not been requested,
+/// a subtitle says why Player is going to ask for them.
 struct FollowLabel: View {
     let artist: String
     let followed: Bool
@@ -199,7 +199,7 @@ struct FollowLabel: View {
     }
 }
 
-/// État de l'autorisation des notifications, pour expliquer avant de demander, et après un refus.
+/// State of the notification permission, to explain before asking, and after a refusal.
 @MainActor final class NotificationPermission: ObservableObject {
     static let shared = NotificationPermission()
     @Published private(set) var status: UNAuthorizationStatus = .notDetermined
@@ -212,8 +212,8 @@ struct FollowLabel: View {
         status = await UNUserNotificationCenter.current().notificationSettings().authorizationStatus
     }
 
-    /// Demande l'autorisation au moment où une fonction en a besoin (réveil, alertes d'un podcast,
-    /// artiste suivi, enregistrement programmé), puis met l'état à jour.
+    /// Asks for permission at the moment a feature needs it (alarm, podcast alerts,
+    /// followed artist, scheduled recording), then updates the state.
     nonisolated static func request(_ options: UNAuthorizationOptions = [.alert, .sound]) {
         UNUserNotificationCenter.current().requestAuthorization(options: options) { _, _ in
             Task { @MainActor in await NotificationPermission.shared.refresh() }
@@ -221,12 +221,12 @@ struct FollowLabel: View {
     }
 }
 
-/// Une phrase qui dit pourquoi Player va demander les notifications, juste avant que la fonction les demande ;
-/// si elles ont été refusées, comment les activer dans Réglages.
+/// A sentence that says why Player is going to ask for notifications, just before the feature asks for them;
+/// if they were refused, how to turn them on in Settings.
 struct NotificationHint: View {
-    /// Pourquoi Player en a besoin ici. Sans phrase, le rappel n'apparaît qu'après un refus.
+    /// Why Player needs them here. Without a sentence, the reminder only appears after a refusal.
     var reason: String?
-    /// Bouton facultatif qui lance la fonction (et donc la demande), par exemple « Autoriser ».
+    /// Optional button that starts the feature (and therefore the request), for example "Autoriser".
     var askTitle: String?
     var ask: (() -> Void)?
 

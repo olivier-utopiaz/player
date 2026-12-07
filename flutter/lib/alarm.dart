@@ -1,5 +1,5 @@
-// Réveil en musique : heure, jours, radio, volume progressif.
-// Il sonne tant que Player est ouvert (ou en arrière-plan sur Android, s'il n'a pas été fermé par le système).
+// Music alarm: time, days, station, gradual volume.
+// It rings as long as Player is open (or in the background on Android, if the system has not closed it).
 
 import 'dart:async';
 import 'dart:convert';
@@ -17,7 +17,7 @@ class AlarmClock extends ChangeNotifier {
   bool enabled = false;
   int hour = 7;
   int minute = 0;
-  /// Jours de la semaine (1 = lundi … 7 = dimanche). Vide : une seule fois.
+  /// Days of the week (1 = Monday … 7 = Sunday). Empty: only once.
   Set<int> days = {1, 2, 3, 4, 5};
   String? stationUrl;
   bool gradual = true;
@@ -98,7 +98,7 @@ class AlarmClock extends ChangeNotifier {
 class AlarmPage extends StatelessWidget {
   const AlarmPage({super.key});
 
-  /// Jours de la semaine, du lundi au dimanche, en une lettre (le 1er janvier 2024 était un lundi).
+  /// Days of the week, Monday to Sunday, as one letter (January 1, 2024 was a Monday).
   static List<(int, String)> get _days => [for (var d = 1; d <= 7; d++) (d, DateFormat.EEEEE().format(DateTime(2024, 1, d)))];
 
   @override

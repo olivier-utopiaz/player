@@ -1,14 +1,14 @@
 import SwiftUI
 import AVFoundation
 
-// Thèmes du lecteur : chaque thème habille le grand lecteur et le mini lecteur à sa façon,
-// pour retrouver le plaisir des lecteurs « à skins » d'autrefois.
+// Player themes: each theme dresses the full player and the mini player in its own way,
+// to bring back the fun of the "skinnable" players of the past.
 
 fileprivate func rgb(_ v: UInt32) -> Color {
     Color(red: Double((v >> 16) & 0xFF) / 255, green: Double((v >> 8) & 0xFF) / 255, blue: Double(v & 0xFF) / 255)
 }
 
-/// Les thèmes proposés dans Réglages et dans le menu du lecteur.
+/// The themes offered in Settings and in the player menu.
 enum PlayerSkin: String, CaseIterable, Identifiable {
     case standard, retro, hifi, cassette, vinyl, neon
 
@@ -82,7 +82,7 @@ enum PlayerSkin: String, CaseIterable, Identifiable {
         }
     }
 
-    /// Les thèmes dont les infos s'affichent dans un afficheur, plutôt qu'en titres.
+    /// The themes whose information is shown on a display, rather than as titles.
     var hasDisplay: Bool { self == .retro || self == .hifi }
 }
 
@@ -91,14 +91,14 @@ struct SkinPalette {
     var panel: Color
     var edgeLight: Color
     var edgeDark: Color
-    /// Fond de l'afficheur, et sa couleur d'écriture.
+    /// Display background, and its text color.
     var display: Color
     var lcd: Color
     var accent: Color
-    /// Textes sur le fond de la fenêtre.
+    /// Texts on the window background.
     var text: Color
     var secondary: Color
-    /// Textes sur la façade (panneau) du lecteur.
+    /// Texts on the player's front panel.
     var ink: Color
     var buttonTop: Color
     var buttonBottom: Color
@@ -106,7 +106,7 @@ struct SkinPalette {
     var design: Font.Design
 }
 
-// MARK: - Qualité du son en cours, pour les afficheurs
+// MARK: - Current sound quality, for the displays
 
 @MainActor
 final class NowTech: ObservableObject {
@@ -140,7 +140,7 @@ final class NowTech: ObservableObject {
         }
     }
 
-    /// Débit en kbit/s, calculé pour les fichiers sans perte.
+    /// Bitrate in kbit/s, computed for lossless files.
     var kbps: String {
         guard let t = tech else { return "---" }
         if t.bitrate > 0 { return String(Int((t.bitrate / 1000).rounded())) }
@@ -154,13 +154,13 @@ final class NowTech: ObservableObject {
     }
 }
 
-// MARK: - Briques communes
+// MARK: - Shared building blocks
 
 fileprivate func lcdFont(_ size: CGFloat, weight: Font.Weight = .semibold) -> Font {
     .system(size: size, weight: weight, design: .monospaced)
 }
 
-/// Fond de la fenêtre, propre à chaque thème.
+/// Window background, specific to each theme.
 struct SkinBackground: View {
     let skin: PlayerSkin
 
@@ -170,7 +170,7 @@ struct SkinBackground: View {
             LinearGradient(colors: p.background, startPoint: .top, endPoint: .bottom)
             switch skin {
             case .hifi:
-                // Reflets brossés.
+                // Brushed reflections.
                 Canvas { g, size in
                     var y: CGFloat = 0
                     while y < size.height {
@@ -181,7 +181,7 @@ struct SkinBackground: View {
             case .neon:
                 NeonGrid()
             case .vinyl:
-                // Veines du bois.
+                // Wood grain.
                 Canvas { g, size in
                     for i in 0..<28 {
                         let y = size.height * CGFloat(i) / 28
@@ -194,7 +194,7 @@ struct SkinBackground: View {
                     }
                 }
             case .cassette:
-                // Bandes années 70.
+                // 70s stripes.
                 VStack(spacing: 0) {
                     Spacer()
                     ForEach(0..<3, id: \.self) { i in
@@ -208,7 +208,7 @@ struct SkinBackground: View {
     }
 }
 
-/// Grille de perspective façon années 80, pour le thème Néon.
+/// 80s-style perspective grid, for the Neon theme.
 struct NeonGrid: View {
     var body: some View {
         Canvas { g, size in
@@ -231,7 +231,7 @@ struct NeonGrid: View {
     }
 }
 
-/// Façade en relief.
+/// Raised front panel.
 struct SkinPanel: View {
     let skin: PlayerSkin
     var corner: CGFloat = 8
@@ -258,7 +258,7 @@ struct SkinPanel: View {
     }
 }
 
-/// Afficheur à cristaux liquides (ou fluorescent).
+/// Liquid crystal (or fluorescent) display.
 struct LCDBox<Content: View>: View {
     let skin: PlayerSkin
     @ViewBuilder var content: Content
@@ -276,7 +276,7 @@ struct LCDBox<Content: View>: View {
     }
 }
 
-/// Texte qui défile quand il est trop long, comme sur les afficheurs d'autrefois.
+/// Text that scrolls when it is too long, like on the displays of the past.
 struct Marquee: View {
     let text: String
     var size: CGFloat = 13
@@ -314,7 +314,7 @@ struct Marquee: View {
     }
 }
 
-/// Heure de lecture en gros chiffres, avec les segments éteints en fond.
+/// Playback time in large digits, with the unlit segments in the background.
 struct LCDClock: View {
     @ObservedObject var engine: AudioEngine
     @ObservedObject var clock: PlaybackClock
@@ -334,13 +334,13 @@ struct LCDClock: View {
         .monospacedDigit()
     }
 
-    /// En pause, les chiffres pâlissent.
+    /// When paused, the digits fade.
     private var paused: Bool { engine.current != nil && !engine.isPlaying }
 
     private func padded(_ s: String) -> String { s.count == 4 ? "0" + s : s }
 }
 
-/// Spectre en barres, vert vers rouge, avec des crêtes qui retombent.
+/// Bar spectrum, green to red, with peaks that fall back down.
 struct SkinSpectrum: View {
     var active: Bool
     var bars = 20
@@ -365,7 +365,7 @@ struct SkinSpectrum: View {
                         g.fill(Path(CGRect(x: CGFloat(i) * w + 1, y: y, width: w - 2, height: segment - 1)), with: .color(color))
                         y -= segment
                     }
-                    // Crête.
+                    // Peak.
                     let peak = max(h, CGFloat(abs(sin(t * 0.9 + x * 0.4))) * size.height * 0.9)
                     if active {
                         g.fill(Path(CGRect(x: CGFloat(i) * w + 1, y: size.height - peak, width: w - 2, height: 1.5)),
@@ -378,7 +378,7 @@ struct SkinSpectrum: View {
     }
 }
 
-/// Vumètre à aiguille.
+/// Needle VU meter.
 struct VUMeter: View {
     var active: Bool
     var phase: Double = 0
@@ -394,7 +394,7 @@ struct VUMeter: View {
                 let center = CGPoint(x: size.width / 2, y: size.height * 0.95)
                 let radius = min(size.width * 0.48, size.height * 0.85)
                 let start = Angle.degrees(-140), end = Angle.degrees(-40)
-                // Graduations.
+                // Scale marks.
                 for i in 0...10 {
                     let f = Double(i) / 10
                     let a = CGFloat(start.radians + (end.radians - start.radians) * f)
@@ -410,7 +410,7 @@ struct VUMeter: View {
                 var red = Path()
                 red.addArc(center: center, radius: radius * 0.92, startAngle: .degrees(-65), endAngle: end, clockwise: false)
                 g.stroke(red, with: .color(.red), lineWidth: 3)
-                // Aiguille.
+                // Needle.
                 let a = CGFloat(start.radians + (end.radians - start.radians) * level)
                 var needle = Path()
                 needle.move(to: center)
@@ -432,10 +432,10 @@ struct VUMeter: View {
     }
 }
 
-/// Bobine de cassette.
+/// Cassette reel.
 struct Reel: View {
     var angle: Double
-    var tape: CGFloat  // de 0 à 1 : quantité de bande enroulée
+    var tape: CGFloat  // from 0 to 1: amount of tape wound
     let color: Color
 
     var body: some View {
@@ -457,7 +457,7 @@ struct Reel: View {
     }
 }
 
-/// Une cassette dont l'étiquette porte la pochette et le titre.
+/// A cassette whose label shows the artwork and the title.
 struct CassetteView: View {
     @EnvironmentObject private var engine: AudioEngine
     let width: CGFloat
@@ -479,13 +479,13 @@ struct CassetteBody: View {
         let spinning = engine.isPlaying && !engine.isLoading
         ZStack {
             SkinPanel(skin: .cassette, corner: width * 0.04)
-            // Vis.
+            // Screws.
             ForEach(0..<4, id: \.self) { i in
                 Circle().fill(rgb(0x8C8890)).frame(width: width * 0.025, height: width * 0.025)
                     .offset(x: CGFloat(i % 2 == 0 ? -1 : 1) * width * 0.46, y: CGFloat(i < 2 ? -1 : 1) * h * 0.43)
             }
             VStack(spacing: 0) {
-                // Étiquette.
+                // Label.
                 ZStack(alignment: .topLeading) {
                     RoundedRectangle(cornerRadius: 6).fill(p.display)
                     VStack(spacing: 0) {
@@ -517,7 +517,7 @@ struct CassetteBody: View {
                 }
                 .frame(height: h * 0.44)
                 .overlay(alignment: .bottom) {
-                    // Fenêtre et bobines.
+                    // Window and reels.
                     ZStack {
                         Capsule().fill(rgb(0x18161A))
                         Capsule().fill(.white.opacity(0.06)).padding(3)
@@ -536,7 +536,7 @@ struct CassetteBody: View {
                 .padding(.horizontal, width * 0.06)
                 .padding(.top, h * 0.09)
                 Spacer(minLength: 0)
-                // Le bas trapézoïdal de la cassette.
+                // The trapezoidal bottom of the cassette.
                 TrapezoidShape()
                     .fill(rgb(0x232025))
                     .overlay(TrapezoidShape().stroke(rgb(0x5E5A60), lineWidth: 1))
@@ -564,7 +564,7 @@ struct TrapezoidShape: Shape {
     }
 }
 
-/// Une platine : le disque tourne à 33 tours, le bras se pose pendant l'écoute.
+/// A turntable: the record spins at 33 rpm, the tonearm sets down while playing.
 struct TurntableView: View {
     @EnvironmentObject private var engine: AudioEngine
     let size: CGFloat
@@ -614,7 +614,7 @@ struct Record: View {
                     r += max(1.5, s.width * 0.008)
                 }
             }
-            // Reflet.
+            // Reflection.
             Circle().fill(AngularGradient(colors: [.clear, .white.opacity(0.12), .clear, .clear, .white.opacity(0.08), .clear],
                                           center: .center))
             NowArtwork()
@@ -644,7 +644,7 @@ struct Tonearm: View {
     }
 }
 
-/// Pochette entourée de néons.
+/// Artwork surrounded by neon lights.
 struct NeonArtwork: View {
     @EnvironmentObject private var engine: AudioEngine
     let size: CGFloat
@@ -661,7 +661,7 @@ struct NeonArtwork: View {
     }
 }
 
-// MARK: - Boutons et curseurs
+// MARK: - Buttons and sliders
 
 struct SkinButtonStyle: ButtonStyle {
     let skin: PlayerSkin
@@ -681,7 +681,7 @@ struct SkinButtonStyle: ButtonStyle {
             .contentShape(Rectangle())
     }
 
-    /// Couleur de la touche lecture.
+    /// Color of the play key.
     private var highlightColor: Color {
         let p = skin.palette
         switch skin {
@@ -725,7 +725,7 @@ struct SkinButtonStyle: ButtonStyle {
     }
 }
 
-/// Précédent, lecture, pause, arrêt, suivant, à la façon du thème.
+/// Previous, play, pause, stop, next, in the theme's style.
 struct SkinTransport: View {
     @EnvironmentObject private var engine: AudioEngine
     let skin: PlayerSkin
@@ -764,11 +764,11 @@ struct SkinTransport: View {
         }
     }
 
-    /// Les thèmes aux boutons ronds mettent la lecture en valeur.
+    /// Themes with round buttons highlight play.
     private var big: Bool { skin == .vinyl || skin == .neon || skin == .hifi }
 }
 
-/// Curseur en relief : une glissière et un bouton.
+/// Raised slider: a track and a knob.
 struct SkinSlider: View {
     let skin: PlayerSkin
     var value: Double
@@ -831,7 +831,7 @@ struct SkinSlider: View {
     }
 }
 
-/// Barre de progression du thème, avec le temps écoulé et la durée.
+/// The theme's progress bar, with the elapsed time and the duration.
 struct SkinSeek: View {
     @EnvironmentObject private var engine: AudioEngine
     let skin: PlayerSkin
@@ -907,7 +907,7 @@ struct SkinVolume: View {
     }
 }
 
-/// Petit interrupteur texte (aléatoire, répétition), façon touches d'afficheur.
+/// Small text toggle (shuffle, repeat), in the style of display keys.
 struct SkinToggle: View {
     let skin: PlayerSkin
     let title: String
@@ -927,7 +927,7 @@ struct SkinToggle: View {
     }
 }
 
-/// Titres sous le décor, pour les thèmes sans afficheur.
+/// Titles below the decor, for themes without a display.
 struct SkinTitles: View {
     @EnvironmentObject private var engine: AudioEngine
     let skin: PlayerSkin
@@ -955,7 +955,7 @@ struct SkinTitles: View {
     }
 }
 
-/// Actions secondaires, communes à tous les thèmes.
+/// Secondary actions, shared by all themes.
 struct SkinExtras: View {
     var body: some View {
         HStack(spacing: 4) {
@@ -969,7 +969,7 @@ struct SkinExtras: View {
     }
 }
 
-/// Liste de lecture façon afficheur : un double‑clic lance le morceau.
+/// Display-style playlist: a double-click starts the track.
 struct SkinPlaylist: View {
     @EnvironmentObject private var engine: AudioEngine
     let skin: PlayerSkin
@@ -1028,7 +1028,7 @@ struct PlaylistLine: View {
     }
 }
 
-/// Choix du thème, depuis le lecteur.
+/// Theme choice, from the player.
 struct SkinMenu: View {
     @EnvironmentObject private var settings: AppSettings
     var size: CGFloat = 13
@@ -1047,7 +1047,7 @@ struct SkinMenu: View {
     }
 }
 
-// MARK: - Grand lecteur habillé
+// MARK: - Themed full player
 
 struct SkinnedPlayerView: View {
     let skin: PlayerSkin
@@ -1056,10 +1056,10 @@ struct SkinnedPlayerView: View {
     @ObservedObject private var tech = NowTech.shared
 
     private var showsQueue: Bool { engine.context != nil || engine.queue.count > 1 }
-    /// Rétro 2000 empile sa liste sous l'afficheur ; les autres thèmes la mettent à droite.
+    /// Retro 2000 stacks its list below the display; the other themes put it on the right.
     private var sidePlaylist: Bool { showsQueue && skin != .retro }
 
-    /// Taille de la fenêtre pour chaque thème : juste ce qu'il faut, sans vide autour.
+    /// Window size for each theme: just what is needed, with no empty space around it.
     static func size(_ skin: PlayerSkin, queue: Bool) -> CGSize {
         let side: CGFloat = queue && skin != .retro ? 400 : 0
         switch skin {
@@ -1158,7 +1158,7 @@ struct SkinnedPlayerView: View {
     }
 }
 
-/// Fenêtre principale du thème Rétro 2000 : afficheur, spectre, débit, curseurs et touches.
+/// Main window of the Retro 2000 theme: display, spectrum, bitrate, sliders and keys.
 struct RetroMainPanel: View {
     @EnvironmentObject private var engine: AudioEngine
     @ObservedObject private var tech = NowTech.shared
@@ -1227,7 +1227,7 @@ struct RetroMainPanel: View {
     }
 }
 
-/// Barre de titre striée, façon fenêtre d'autrefois.
+/// Striped title bar, in the style of old windows.
 struct TitleStrip: View {
     let skin: PlayerSkin
     let title: String
@@ -1267,7 +1267,7 @@ struct LCDField: View {
     }
 }
 
-/// Façade du thème Hi‑fi 80 : deux vumètres, l'afficheur bleu et les touches alu.
+/// Front panel of the Hi-fi 80 theme: two VU meters, the blue display and the aluminum keys.
 struct HifiFaceplate: View {
     @EnvironmentObject private var engine: AudioEngine
     @ObservedObject private var tech = NowTech.shared
@@ -1327,7 +1327,7 @@ struct HifiFaceplate: View {
     }
 }
 
-// MARK: - Mini lecteur habillé
+// MARK: - Themed mini player
 
 struct SkinnedMiniView: View {
     let skin: PlayerSkin
@@ -1439,7 +1439,7 @@ struct SkinnedMiniView: View {
     }
 }
 
-// MARK: - Choix dans les Réglages
+// MARK: - Choice in the Settings
 
 struct SkinGallery: View {
     @EnvironmentObject private var settings: AppSettings

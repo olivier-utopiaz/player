@@ -1,4 +1,4 @@
-// Onglet Radios : favoris en vignettes, liste ou grille par catégorie, recherche dans l'annuaire mondial.
+// Radios tab: favorites as thumbnails, list or grid by category, search in the worldwide directory.
 
 import 'package:flutter/material.dart';
 
@@ -29,7 +29,7 @@ class _RadiosPageState extends State<RadiosPage> {
 
   void _add() => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const StationEditor()));
 
-  /// Chercher une radio dans l'annuaire mondial, comme « Chercher une radio » sur Mac.
+  /// Search for a radio station in the worldwide directory, like "Find a radio station" on Mac.
   void _searchWeb([String? q]) =>
       Navigator.of(context).push(MaterialPageRoute(builder: (_) => SearchPage(initialQuery: q, standalone: true)));
 
@@ -99,7 +99,7 @@ class _RadiosPageState extends State<RadiosPage> {
               children.addAll(items.map((s) => StationTile(s)));
             }
           }
-          // Rien dans mes radios : proposer de chercher sur le web.
+          // Nothing in my stations: offer to search the web.
           if (q.isNotEmpty && filtered.isEmpty) {
             children.add(Padding(
               padding: const EdgeInsets.all(24),
@@ -122,7 +122,7 @@ class _RadiosPageState extends State<RadiosPage> {
   }
 }
 
-/// Une radio en vignette : grand logo et nom (favoris et mode grille).
+/// A radio station as a thumbnail: large logo and name (favorites and grid mode).
 class StationCard extends StatelessWidget {
   const StationCard(this.station, {super.key});
   final Station station;
@@ -155,7 +155,7 @@ class StationCard extends StatelessWidget {
   }
 }
 
-/// Organiser les favoris : glisser pour changer l'ordre.
+/// Organize favorites: drag to change the order.
 class FavoritesPage extends StatelessWidget {
   const FavoritesPage({super.key});
 
@@ -362,15 +362,15 @@ class _StationEditorState extends State<StationEditor> {
   }
 }
 
-// MARK: Recherche de radios
+// MARK: Radio search
 
 class SearchPage extends StatefulWidget {
   const SearchPage({super.key, this.initialQuery, this.standalone = false});
 
-  /// Recherche lancée dès l'ouverture (depuis le filtre de Radios).
+  /// Search started as soon as it opens (from the Radios filter).
   final String? initialQuery;
 
-  /// Ouverte par-dessus Radios (bouton de retour), plutôt que comme onglet.
+  /// Opened on top of Radios (back button), rather than as a tab.
   final bool standalone;
 
   @override

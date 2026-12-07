@@ -1,13 +1,13 @@
 import Foundation
 import SwiftUI
 
-// Pochettes, date de sortie et crédits d'un album, depuis trois bases en ligne gratuites et sans compte :
-// l'annuaire d'Apple Music, Deezer, et MusicBrainz avec Cover Art Archive (la base libre de référence).
+// Covers, release date and credits of an album, from three free online databases that need no account:
+// the Apple Music directory, Deezer, and MusicBrainz with Cover Art Archive (the reference open database).
 
-// MARK: Noms de dossiers nettoyés
+// MARK: Cleaned-up folder names
 
 enum NameCleaner {
-    /// « Guardians.of.the.Galaxy.Deluxe [FLAC] (2014) » devient « Guardians of the Galaxy ».
+    /// "Guardians.of.the.Galaxy.Deluxe [FLAC] (2014)" becomes "Guardians of the Galaxy".
     static func album(_ s: String) -> String {
         var t = s
         if !t.contains(" "), t.contains(".") || t.contains("_") {
@@ -22,7 +22,7 @@ enum NameCleaner {
             .trimmingCharacters(in: CharacterSet(charactersIn: " -–()"))
     }
 
-    /// « B.O », « OST », « Soundtrack » ne sont pas des artistes : on cherche alors par titre seul.
+    /// "B.O", "OST", "Soundtrack" are not artists: we then search by title only.
     static func isSoundtrack(_ artist: String) -> Bool {
         let n = History.normalize(artist).replacingOccurrences(of: ".", with: "")
         return ["bo", "ost", "soundtrack", "bande originale", "bande son", "musique de film", "b o", "compilation", "various", "various artists", "va"].contains(n)
@@ -31,13 +31,13 @@ enum NameCleaner {
     static func artist(_ s: String) -> String { isSoundtrack(s) ? "" : s }
 }
 
-/// Deux titres désignent-ils le même album ?
+/// Do two titles refer to the same album?
 func sameTitle(_ a: String, _ b: String) -> Bool {
     let x = History.normalize(NameCleaner.album(a)), y = History.normalize(NameCleaner.album(b))
     return !x.isEmpty && (x == y || x.contains(y) || y.contains(x))
 }
 
-// MARK: Pochettes
+// MARK: Covers
 
 struct CoverCandidate: Identifiable, Hashable {
     var image: String
@@ -50,7 +50,7 @@ struct CoverCandidate: Identifiable, Hashable {
 }
 
 enum CoverCascade {
-    /// Toutes les propositions des trois bases, pour le choix manuel.
+    /// All the suggestions from the three databases, for manual selection.
     static func candidates(artist: String, album: String) async -> [CoverCandidate] {
         let a = NameCleaner.artist(artist), t = NameCleaner.album(album)
         async let apple = Self.apple(a, t)
@@ -61,7 +61,7 @@ enum CoverCascade {
         return all.filter { seen.insert($0.image).inserted }
     }
 
-    /// La meilleure pochette trouvée automatiquement : un titre qui correspond, dans l'ordre Apple, Deezer, MusicBrainz.
+    /// The best cover found automatically: a matching title, in the order Apple, Deezer, MusicBrainz.
     static func best(artist: String, album: String) async -> String? {
         let a = NameCleaner.artist(artist), t = NameCleaner.album(album)
         for source in [apple, deezer, musicBrainz] as [(String, String) async -> [CoverCandidate]] {
@@ -114,7 +114,7 @@ enum CoverCascade {
 
 // MARK: MusicBrainz
 
-/// MusicBrainz demande une requête par seconde au plus, et un nom d'application identifiable.
+/// MusicBrainz asks for at most one request per second, and an identifiable application name.
 actor MusicBrainz {
     static let shared = MusicBrainz()
     private var last = Date.distantPast
@@ -153,13 +153,13 @@ actor MusicBrainz {
     }
 }
 
-// MARK: Date de sortie et crédits
+// MARK: Release date and credits
 
 struct Credit: Codable, Hashable, Identifiable {
     var group: String
     var role: String
     var name: String
-    /// Numéros des morceaux concernés ; vide pour tout l'album.
+    /// Numbers of the tracks concerned; empty for the whole album.
     var tracks: [Int]
     var id: String { group + role + name }
 }
@@ -171,7 +171,7 @@ struct AlbumFacts: Codable {
     var credits: [Credit] = []
     var fetched = Date()
 
-    /// « 16 février 2018 », ou l'année seule.
+    /// "16 février 2018", or the year alone.
     var releaseText: String? {
         guard let d = releaseDate, !d.isEmpty else { return nil }
         let f = DateFormatter(); f.locale = Locale(identifier: "en_US_POSIX"); f.dateFormat = "yyyy-MM-dd"
@@ -219,11 +219,11 @@ final class AlbumFactsStore: ObservableObject {
         let a = NameCleaner.artist(artist), t = NameCleaner.album(title)
         var out = AlbumFacts()
         let releases = await MusicBrainz.shared.searchReleases(artist: a, album: t, limit: 8)
-        // La sortie la plus ancienne parmi les bonnes correspondances : date d'origine.
+        // The oldest release among the good matches: original date.
         let good = releases.filter { $0.score >= 80 && sameTitle($0.title, t) }
         let ordered = good.sorted { ($0.date.isEmpty ? "9999" : $0.date) < ($1.date.isEmpty ? "9999" : $1.date) }
         out.releaseDate = ordered.first?.date
-        // Pour les crédits, on interroge les sorties dans l'ordre, jusqu'à en trouver une renseignée.
+        // For the credits, we query the releases in order, until we find one that has them.
         for r in (good.sorted { $0.score > $1.score }).prefix(3) {
             guard let json = await MusicBrainz.shared.lookup(r.id) else { continue }
             let credits = parseCredits(json)
@@ -235,7 +235,7 @@ final class AlbumFactsStore: ObservableObject {
             if !credits.isEmpty { out.credits = credits; break }
         }
         if out.releaseDate == nil || out.releaseDate?.isEmpty == true {
-            // Sinon, la date de l'annuaire d'Apple Music.
+            // Otherwise, the date from the Apple Music directory.
             out.releaseDate = await appleDate(a, t)
         }
         return out
@@ -251,7 +251,7 @@ final class AlbumFactsStore: ObservableObject {
         return (r["releaseDate"] as? String).map { String($0.prefix(10)) }
     }
 
-    // Lecture des relations MusicBrainz : production, son, musiciens, écriture, pochette.
+    // Reads MusicBrainz relationships: production, sound, musicians, writing, artwork.
 
     private static func parseCredits(_ json: [String: Any]) -> [Credit] {
         var map: [String: Credit] = [:]
@@ -280,7 +280,7 @@ final class AlbumFactsStore: ObservableObject {
                 }
             }
         }
-        // Un crédit présent sur tous les morceaux vaut pour tout l'album.
+        // A credit present on every track applies to the whole album.
         let list = map.values.map { c -> Credit in
             var c = c
             if c.tracks.contains(-1) || (trackCount > 1 && c.tracks.count == trackCount) { c.tracks = [] } else { c.tracks.sort() }
@@ -289,7 +289,7 @@ final class AlbumFactsStore: ObservableObject {
         return list.sorted { ($0.groupOrder, $0.tracks.isEmpty ? 0 : 1, -$0.tracks.count, $0.name) < ($1.groupOrder, $1.tracks.isEmpty ? 0 : 1, -$1.tracks.count, $1.name) }
     }
 
-    /// Relation MusicBrainz → (rubrique, rôle en français).
+    /// MusicBrainz relationship → (section, role in French).
     private static func translate(_ type: String, attributes: [String]) -> (String, String)? {
         let attr = attributes.filter { !["additional", "guest", "solo", "co", "assistant", "executive"].contains($0) }
         let prefix = attributes.contains("assistant") ? "Assistant ".loc : attributes.contains("co") ? "Co‑" : attributes.contains("executive") ? "" : ""
@@ -342,7 +342,7 @@ final class AlbumFactsStore: ObservableObject {
 extension Credit {
     var groupOrder: Int { ["Production": 0, "Écriture": 1, "Musiciens": 2, "Son": 3, "Pochette": 4][group] ?? 5 }
 
-    /// « Titres 1, 3 et 5 », ou rien pour tout l'album.
+    /// "Titres 1, 3 et 5", or nothing for the whole album.
     var tracksText: String? {
         guard !tracks.isEmpty else { return nil }
         let list = tracks.map(String.init)

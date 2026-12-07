@@ -2,7 +2,7 @@ import AVFoundation
 import AppKit
 import MediaPlayer
 
-/// Ce que l'app sait jouer : une radio en direct, un morceau d'album (Plex) ou un épisode de podcast.
+/// What the app can play: a live radio station, an album track (Plex) or a podcast episode.
 enum MediaKind: String, Codable, Equatable { case radio, track, episode }
 
 struct MediaItem: Identifiable, Equatable {
@@ -14,7 +14,7 @@ struct MediaItem: Identifiable, Equatable {
     var artworkURL: String?
     var station: Station?
     var duration: Double?
-    /// Chapitres d'un épisode, donnés par le flux ou par un fichier JSON.
+    /// Chapters of an episode, given by the feed or by a JSON file.
     var chapters: [Chapter]? = nil
     var chaptersURL: String? = nil
 
@@ -28,14 +28,14 @@ final class PlaybackClock: ObservableObject {
     @Published var position: Double = 0
 }
 
-/// D'où vient la file de lecture : sert au grand lecteur (liste des morceaux, suggestions).
+/// Where the play queue comes from: used by the full player (track list, suggestions).
 enum PlayContext: Equatable {
     case localAlbum(String)
     case plexAlbum(PlexAlbum)
     case podcast(String)
 }
 
-/// Titre en cours d'une radio, quand la station le transmet.
+/// Current title of a radio station, when the station sends it.
 struct TrackInfo: Equatable {
     var artist: String
     var title: String
@@ -55,14 +55,14 @@ enum Links {
     }
 }
 
-/// Moteur de lecture unique pour les trois rubriques : AVPlayer, Centre de contrôle, touches multimédia.
+/// Single playback engine for the three sections: AVPlayer, Control Center, media keys.
 @MainActor
 final class AudioEngine: ObservableObject {
     @Published private(set) var current: MediaItem?
     @Published private(set) var isPlaying = false
     @Published private(set) var isLoading = false
-    /// La position change deux fois par seconde : elle a son propre objet observé,
-    /// pour que seules les barres de progression se redessinent.
+    /// The position changes twice per second: it has its own observed object,
+    /// so that only the progress bars are redrawn.
     let clock = PlaybackClock()
     private(set) var position: Double {
         get { clock.position }
@@ -78,11 +78,11 @@ final class AudioEngine: ObservableObject {
     @Published private(set) var context: PlayContext?
     @Published private(set) var repeatMode: RepeatMode = .off
     @Published private(set) var shuffled = false
-    /// Arrêt programmé « à la fin du morceau ».
+    /// Sleep timer "at the end of the track".
     var stopAfterCurrent = false
-    /// Chromecast choisi : la lecture part dessus au lieu des haut-parleurs du Mac.
+    /// Chromecast selected: playback goes to it instead of the Mac's speakers.
     var cast: CastManager?
-    /// Vrai quand l'élément en cours part sur le Chromecast.
+    /// True when the current item is playing on the Chromecast.
     private var castingCurrent = false
     @Published var volume: Float = 0.8 {
         didSet {
@@ -92,18 +92,18 @@ final class AudioEngine: ObservableObject {
         }
     }
 
-    /// Liste des stations, pour passer de l'une à l'autre.
+    /// List of stations, to switch from one to the next.
     var stations: [Station] = []
     var isLive: Bool { current?.kind == .radio }
     var station: Station? { current?.station }
 
-    /// File de lecture : le morceau suivant d'un album est chargé à l'avance, pour un enchaînement sans blanc.
+    /// Play queue: the next track of an album is loaded in advance, for gapless playback.
     let player = AVQueuePlayer()
     private var currentAVItem: AVPlayerItem?
     private var nextPrepared: (index: Int, item: AVPlayerItem, gain: Float)?
-    /// Chapitres de l'épisode en cours.
+    /// Chapters of the current episode.
     @Published private(set) var chapters: [Chapter] = []
-    /// Vitesse de lecture des podcasts.
+    /// Podcast playback speed.
     @Published private(set) var rate: Float = UserDefaults.standard.object(forKey: "podcast-rate") as? Float ?? 1
     @Published private(set) var silenceSaved: Double = UserDefaults.standard.double(forKey: "silence-saved")
     @Published private(set) var skipSilence = UserDefaults.standard.bool(forKey: "skip-silence")
@@ -133,8 +133,8 @@ final class AudioEngine: ObservableObject {
         setupRemoteCommands()
         Hub.engine = self
         AudioProcessor.shared.onSilence = { [weak self] silent in Task { @MainActor in self?.silenceChanged(silent) } }
-        _ = Equalizer.shared // réglages de l'égaliseur envoyés au traitement du son dès le lancement
-        // Temps d'écoute, pour « Ton écoute ».
+        _ = Equalizer.shared // equalizer settings sent to the audio processing at launch
+        // Listening time, for "Your listening".
         Task {
             while true {
                 try? await Task.sleep(nanoseconds: 15_000_000_000)
@@ -145,7 +145,7 @@ final class AudioEngine: ObservableObject {
         }
     }
 
-    // MARK: Lancer une lecture
+    // MARK: Starting playback
 
     func restoreLastStation() {
         guard current == nil, let url = UserDefaults.standard.string(forKey: "last"),
@@ -159,26 +159,26 @@ final class AudioEngine: ObservableObject {
         start(.radio(s))
     }
 
-    /// Lit une liste (album, épisodes) à partir de l'élément `index`.
+    /// Plays a list (album, episodes) starting from item `index`.
     func play(_ items: [MediaItem], from index: Int = 0, context: PlayContext? = nil) {
         guard items.indices.contains(index) else { return }
         queue = items; queueIndex = index; self.context = context; shuffled = false
         start(items[index])
     }
 
-    /// Met en pause (ou coupe une radio en direct), sans rien relancer.
+    /// Pauses (or stops a live radio), without restarting anything.
     func pause() {
         if isPlaying { togglePlay() }
     }
 
-    /// Saute à un morceau de la file.
+    /// Jumps to a track in the queue.
     func jump(to index: Int) {
         guard queue.indices.contains(index) else { return }
         queueIndex = index
         start(queue[index])
     }
 
-    /// Relance ce qui joue, après un changement de sortie (Chromecast ou Mac).
+    /// Restarts what is playing, after an output change (Chromecast or Mac).
     func restartCurrent() {
         guard let c = current, isPlaying else { return }
         if c.kind != .radio { EpisodeProgress.save(position, duration: duration, for: c.id) }
@@ -217,7 +217,7 @@ final class AudioEngine: ObservableObject {
                 return
             }
             let avItem = AVPlayerItem(url: url)
-            // Qualité de voix préservée en lecture accélérée.
+            // Voice quality preserved when playing faster.
             if item.kind == .episode { avItem.audioTimePitchAlgorithm = .spectral }
             if item.kind == .radio {
                 let output = AVPlayerItemMetadataOutput(identifiers: nil)
@@ -229,7 +229,7 @@ final class AudioEngine: ObservableObject {
                     Task { @MainActor in
                         guard let self, self.playToken == token else { return }
                         if it.status == .failed {
-                            // Beaucoup de radios sont passées en https : on retente une fois avant d'abandonner.
+                            // Many radio stations have moved to https: we try once more before giving up.
                             if item.streamURL.hasPrefix("http://") {
                                 var secure = item
                                 secure.streamURL = "https://" + item.streamURL.dropFirst(7)
@@ -272,7 +272,7 @@ final class AudioEngine: ObservableObject {
         }
     }
 
-    // MARK: Commandes
+    // MARK: Controls
 
     func togglePlay() {
         if let cast, castingCurrent, cast.isCasting, current != nil, cast.hasMedia {
@@ -290,7 +290,7 @@ final class AudioEngine: ObservableObject {
         }
     }
 
-    /// Une radio en direct ne se met pas en pause : on coupe, et on reprend au direct.
+    /// A live radio does not pause: we stop it, and resume at the live point.
     func stop() {
         if let cast, castingCurrent, cast.isCasting { cast.stopMedia() }
         saveProgress(force: true)
@@ -348,9 +348,9 @@ final class AudioEngine: ObservableObject {
         else { isPlaying = false; position = 0; updateNowPlaying() }
     }
 
-    // MARK: Enchaînement sans blanc, volume harmonisé, effets
+    // MARK: Gapless playback, normalized volume, effects
 
-    /// Égaliseur pour tout, volume harmonisé (ReplayGain) pour les morceaux, voix renforcée et silences pour les épisodes.
+    /// Equalizer for everything, normalized volume (ReplayGain) for tracks, voice boost and silence skipping for episodes.
     private func configureProcessing(for item: MediaItem, avItem: AVPlayerItem) {
         let p = AudioProcessor.shared
         p.reset()
@@ -375,7 +375,7 @@ final class AudioEngine: ObservableObject {
         }
     }
 
-    /// Prépare le morceau suivant de l'album : il démarre sans blanc à la fin de celui-ci.
+    /// Prepares the next track of the album: it starts with no gap at the end of this one.
     private func prepareNext(token: UUID) {
         guard queueIndex + 1 < queue.count, !stopAfterCurrent, repeatMode != .one, !castingCurrent else { return }
         let index = queueIndex + 1
@@ -398,7 +398,7 @@ final class AudioEngine: ObservableObject {
         }
     }
 
-    /// Le morceau suivant, déjà chargé, vient de prendre le relais.
+    /// The next track, already loaded, has just taken over.
     private func adopt(_ n: (index: Int, item: AVPlayerItem, gain: Float)) {
         let token = UUID()
         playToken = token
@@ -449,7 +449,7 @@ final class AudioEngine: ObservableObject {
 
     private var silenceRate: Float { min(3, max(2, rate * 2)) }
 
-    /// Pendant un silence, l'épisode file à grande vitesse ; on compte le temps gagné.
+    /// During a silence, the episode runs at high speed; we count the time saved.
     private func silenceChanged(_ silent: Bool) {
         if silent {
             guard skipSilence, isPlaying, current?.kind == .episode, !castingCurrent else { return }
@@ -463,7 +463,7 @@ final class AudioEngine: ObservableObject {
         }
     }
 
-    // MARK: Aléatoire et répétition
+    // MARK: Shuffle and repeat
 
     enum RepeatMode { case off, all, one }
 
@@ -475,7 +475,7 @@ final class AudioEngine: ObservableObject {
         }
     }
 
-    /// Mélange la suite de la file (le morceau en cours reste en tête).
+    /// Shuffles the rest of the queue (the current track stays first).
     func toggleShuffle() {
         guard queue.count > 1 else { shuffled = false; return }
         shuffled.toggle()
@@ -485,7 +485,7 @@ final class AudioEngine: ObservableObject {
         queue = head + rest
     }
 
-    /// Avancement renvoyé par le Chromecast.
+    /// Progress reported by the Chromecast.
     func castProgress(_ seconds: Double, finished: Bool) {
         guard castingCurrent, let c = current, c.kind != .radio else { return }
         if seconds.isFinite, seconds > 0 { position = seconds }
@@ -513,7 +513,7 @@ final class AudioEngine: ObservableObject {
         EpisodeProgress.save(position, duration: duration, for: c.id)
     }
 
-    // MARK: Titre et pochette
+    // MARK: Title and artwork
 
     private func loadItemArtwork(_ item: MediaItem, token: UUID) {
         Task {
@@ -531,7 +531,7 @@ final class AudioEngine: ObservableObject {
         let text = raw.trimmingCharacters(in: .whitespacesAndNewlines)
         var artist = "", title = ""
         if let r = text.range(of: #"text="[^"]*""#, options: .regularExpression) {
-            // Format iHeart (Power 105.1, Hot 97…) : « Artiste - text="Titre" song_spot="M" … »
+            // iHeart format (Power 105.1, Hot 97…): "Artist - text="Title" song_spot="M" …"
             title = String(text[r].dropFirst(6).dropLast())
             artist = String(text[..<r.lowerBound]).trimmingCharacters(in: .whitespaces)
             if artist.hasSuffix("-") { artist = String(artist.dropLast()) }
@@ -548,7 +548,7 @@ final class AudioEngine: ObservableObject {
         artist = artist.trimmingCharacters(in: .whitespaces)
         title = title.trimmingCharacters(in: .whitespaces)
         let name = s.cleanTitle.lowercased()
-        // Pas de titre exploitable (jingle, nom de la station, pub) : on affiche la station.
+        // No usable title (jingle, station name, ad): we show the station.
         guard !artist.isEmpty, !title.isEmpty, artist.lowercased() != name, title.lowercased() != name,
               !title.contains("=\""), !artist.contains("=\"") else { setTrack(nil); return }
         setTrack(TrackInfo(artist: artist.capitalizedIfShouting, title: title.capitalizedIfShouting, coverURL: nil))
@@ -588,7 +588,7 @@ final class AudioEngine: ObservableObject {
         }
     }
 
-    // MARK: Centre de contrôle et touches multimédia
+    // MARK: Control Center and media keys
 
     private func setupRemoteCommands() {
         let c = MPRemoteCommandCenter.shared()
@@ -622,7 +622,7 @@ final class AudioEngine: ObservableObject {
     }
 }
 
-/// Pochette d'un titre entendu à la radio, via l'annuaire d'Apple Music.
+/// Artwork of a song heard on the radio, through the Apple Music directory.
 enum CoverFinder {
     static func cover(artist: String, title: String) async -> String? {
         var c = URLComponents(string: "https://itunes.apple.com/search")!
@@ -636,7 +636,7 @@ enum CoverFinder {
     }
 }
 
-/// Position de lecture des épisodes, pour reprendre là où on s'était arrêté.
+/// Playback position of episodes, to resume where we left off.
 enum EpisodeProgress {
     private static let key = "episodeProgress"
     private static var all: [String: [Double]] {
@@ -653,7 +653,7 @@ enum EpisodeProgress {
     static func isPlayed(_ id: String) -> Bool { all[id]?.last == -1 }
 }
 
-/// Reçoit les métadonnées ICY (« Artiste - Titre ») du flux.
+/// Receives the stream's ICY metadata ("Artist - Title").
 final class MetadataBridge: NSObject, AVPlayerItemMetadataOutputPushDelegate {
     var onTitle: ((String) -> Void)?
 
@@ -675,7 +675,7 @@ final class MetadataBridge: NSObject, AVPlayerItemMetadataOutputPushDelegate {
     }
 }
 
-/// Transforme un lien .pls / .m3u en lien de flux direct.
+/// Turns a .pls / .m3u link into a direct stream link.
 enum StreamResolver {
     static func resolve(_ link: String) async -> URL? {
         guard let url = URL(string: link) else { return nil }
@@ -692,7 +692,7 @@ enum StreamResolver {
     }
 }
 
-/// Titre en cours des stations Radio France (FIP et ses webradios, Mouv', Inter…).
+/// Current title of Radio France stations (FIP and its webradios, Mouv', Inter…).
 enum RadioFrance {
     private static let ids: [String: Int] = [
         "franceinter": 1, "franceinfo": 2, "francemusique": 4, "franceculture": 5, "mouv": 6, "fip": 7,
@@ -727,7 +727,7 @@ enum RadioFrance {
 }
 
 extension String {
-    /// « THE BEACH BOYS » devient « The Beach Boys ».
+    /// "THE BEACH BOYS" becomes "The Beach Boys".
     var capitalizedIfShouting: String { self == uppercased() && count > 3 ? localizedCapitalized : self }
 }
 

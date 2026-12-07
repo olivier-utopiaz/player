@@ -1,7 +1,7 @@
-// Paroles des morceaux d'album : synchronisées (la ligne chantée suit la musique, on touche une ligne pour y aller)
-// ou simples. Trois sources, dans l'ordre : le fichier .lrc posé à côté du morceau (dossier ou Nextcloud),
-// puis LRCLIB (lrclib.net, base libre et gratuite, sans compte ni clé). Des paroles synchronisées passent
-// toujours avant des paroles simples. Même comportement que Player Mac et iPhone (Lyrics.swift).
+// Lyrics of album tracks: synced (the line being sung follows the music, tap a line to go to it)
+// or plain. Sources, in order: the .lrc file placed next to the track (folder or Nextcloud),
+// then LRCLIB (lrclib.net, a free and open database, with no account or key). Synced lyrics always
+// come before plain lyrics. Same behavior as Player for Mac and iPhone (Lyrics.swift).
 
 import 'dart:convert';
 import 'dart:io';
@@ -16,7 +16,7 @@ import 'nextcloud.dart';
 import 'player.dart';
 import 'stores.dart';
 
-/// Une ligne de paroles ; `time` est nul pour des paroles non synchronisées.
+/// A line of lyrics; `time` is null for unsynced lyrics.
 class LyricLine {
   const LyricLine(this.id, this.time, this.text);
   final int id;
@@ -34,7 +34,7 @@ class Lyrics {
 
   bool get synced => lines.any((l) => l.time != null);
 
-  /// Ligne chantée à cette position (avec un peu d'avance, pour ne pas paraître en retard).
+  /// Line being sung at this position (slightly ahead, so as not to seem late).
   int? currentIndex(Duration position) {
     if (!synced) return null;
     final at = position + const Duration(milliseconds: 300);
@@ -51,15 +51,15 @@ class Lyrics {
       };
 }
 
-// MARK: Format LRC
+// MARK: LRC format
 
 class Lrc {
   static final _stamp = RegExp(r'\[(\d{1,3}):(\d{1,2}(?:[.:]\d{1,3})?)\]');
   static final _word = RegExp(r'<\d{1,3}:\d{1,2}(?:[.:]\d{1,3})?>');
   static final _tag = RegExp(r'^\[([a-zA-Z#]+):(.*)\]\s*$');
 
-  /// Lit un texte LRC (« [01:23.45] paroles ») ; sans repère de temps, on garde des paroles simples.
-  /// Gère plusieurs repères sur une ligne, la balise [offset:] et le LRC « enrichi » mot à mot (<01:23.45>).
+  /// Reads an LRC text ("[01:23.45] lyrics"); without timestamps, we keep plain lyrics.
+  /// Handles several timestamps on one line, the [offset:] tag and word-by-word "enhanced" LRC (<01:23.45>).
   static List<LyricLine> parse(String raw) {
     var offset = 0.0;
     final timed = <(double, String)>[];
@@ -67,7 +67,7 @@ class Lrc {
 
     for (final rawLine in raw.replaceAll('\r\n', '\n').replaceAll('\r', '\n').split('\n')) {
       final line = rawLine.trim();
-      // Balises d'en-tête : [ar:…], [ti:…], [offset:+200]…
+      // Header tags: [ar:…], [ti:…], [offset:+200]…
       final tag = _tag.firstMatch(line);
       if (tag != null) {
         if (tag.group(1)!.toLowerCase() == 'offset') {
@@ -85,7 +85,7 @@ class Lrc {
       for (final m in stamps) {
         final min = double.tryParse(m.group(1)!) ?? 0;
         final sec = double.tryParse(m.group(2)!.replaceAll(':', '.')) ?? 0;
-        // Un décalage positif fait arriver les paroles plus tôt.
+        // A positive offset makes the lyrics arrive earlier.
         final t = min * 60 + sec - offset;
         timed.add((t < 0 ? 0 : t, text));
       }
@@ -93,7 +93,7 @@ class Lrc {
 
     if (timed.isNotEmpty) {
       timed.sort((a, b) => a.$1.compareTo(b.$1));
-      // Les lignes vides marquent des pauses : une seule d'affilée, et pas au début ni à la fin.
+      // Empty lines mark pauses: only one in a row, and none at the start or end.
       final out = <LyricLine>[];
       for (final (t, text) in timed) {
         if (text.isEmpty && (out.isEmpty || out.last.text.isEmpty)) continue;
@@ -104,7 +104,7 @@ class Lrc {
       }
       return out;
     }
-    // Paroles simples : on retire les lignes vides en tête et en fin.
+    // Plain lyrics: we remove the empty lines at the start and end.
     var start = 0, end = plain.length;
     while (start < end && plain[start].isEmpty) {
       start++;
@@ -116,14 +116,14 @@ class Lrc {
   }
 }
 
-// MARK: Recherche
+// MARK: Search
 
 class LyricsFinder {
-  /// Recherche en ligne autorisée (réglage « Chercher les paroles sur internet »).
+  /// Online search allowed ("Search for lyrics on the internet" setting).
   static bool get onlineEnabled => prefs.getBool('lyrics-online') ?? true;
   static Future<void> setOnlineEnabled(bool on) => prefs.setBool('lyrics-online', on);
 
-  /// Artiste et album, tirés du sous-titre « Artiste · Album » des morceaux.
+  /// Artist and album, taken from the tracks' "Artist · Album" subtitle.
   static (String, String) artistAlbum(Media m) {
     final parts = m.subtitle.split(' · ');
     if (parts.length >= 2) return (parts.first, parts.sublist(1).join(' · '));
@@ -148,10 +148,10 @@ class LyricsFinder {
     return fallback;
   }
 
-  /// Fichier « Morceau.lrc » à côté de « Morceau.flac », sur le disque ou sur Nextcloud.
+  /// "Track.lrc" file next to "Track.flac", on disk or on Nextcloud.
   static Future<String?> sidecar(String url) async {
     final remote = url.startsWith('http');
-    // Un serveur autre que Nextcloud (Bandcamp, Subsonic) n'a pas de fichier à côté du morceau.
+    // A server other than Nextcloud (Bandcamp, Subsonic) has no file next to the track.
     if (remote && !nextcloud.owns(url)) return null;
     final dot = url.lastIndexOf('.');
     final slash = url.lastIndexOf(remote ? '/' : Platform.pathSeparator);
@@ -173,14 +173,14 @@ class LyricsFinder {
         }
       } catch (_) {}
       if (text == null || text.trim().isEmpty) continue;
-      // Un .txt n'est retenu que s'il contient des repères de temps.
+      // A .txt is only kept if it contains timestamps.
       if (ext == 'txt' && !text.contains('[0')) continue;
       return text;
     }
     return null;
   }
 
-  /// UTF-8 le plus souvent ; les vieux .lrc sont parfois en Latin-1.
+  /// UTF-8 most of the time; old .lrc files are sometimes in Latin-1.
   static String _decode(List<int> bytes) {
     try {
       return utf8.decode(bytes);
@@ -216,14 +216,14 @@ class LrcLib {
         final c = jsonDecode(await file.readAsString()) as Map<String, dynamic>;
         final found = c['synced'] != null || c['plain'] != null || c['instrumental'] == true;
         final age = DateTime.now().difference(DateTime.tryParse(c['date'] as String? ?? '') ?? DateTime(1970));
-        // « Rien trouvé » est retenté au bout d'une semaine : LRCLIB s'enrichit tout seul.
+        // "Nothing found" is retried after a week: LRCLIB grows on its own.
         if (found || age < const Duration(days: 7)) cached = c;
       }
     } catch (_) {}
 
     if (cached == null) {
       final (ok, record) = await _fetch(artist, album, title, duration);
-      // Erreur réseau : on ne retient rien, on réessaiera.
+      // Network error: we keep nothing, and will try again.
       if (!ok) return null;
       cached = {
         'synced': record?['syncedLyrics'],
@@ -243,10 +243,10 @@ class LrcLib {
     return null;
   }
 
-  /// (false, null) : erreur réseau ; (true, null) : LRCLIB ne connaît pas ce morceau.
+  /// (false, null): network error; (true, null): LRCLIB does not know this track.
   static Future<(bool, Map<String, dynamic>?)> _fetch(String artist, String album, String title, Duration duration) async {
     final seconds = duration.inMilliseconds / 1000;
-    // 1. Correspondance exacte (artiste, titre, album, durée à ±2 s).
+    // 1. Exact match (artist, title, album, duration within ±2 s).
     if (artist.isNotEmpty) {
       final q = {
         'artist_name': artist,
@@ -258,7 +258,7 @@ class LrcLib {
       if (!ok) return (false, null);
       if (data is Map<String, dynamic>) return (true, data);
     }
-    // 2. Recherche plus large, sans « (Remastered 2011) » ni « - Live » : on garde la meilleure réponse.
+    // 2. Broader search, without "(Remastered 2011)" or "- Live": we keep the best answer.
     final q = {
       'track_name': cleaned(title),
       if (artist.isNotEmpty) 'artist_name': artist else if (album.isNotEmpty) 'album_name': album,
@@ -276,7 +276,7 @@ class LrcLib {
     return (true, best);
   }
 
-  /// (false, null) : erreur réseau ; (true, null) : introuvable (404).
+  /// (false, null): network error; (true, null): not found (404).
   static Future<(bool, dynamic)> _get(String path, Map<String, String> query) async {
     try {
       final uri = Uri.https('lrclib.net', '/api/$path', query);
@@ -306,17 +306,17 @@ class LrcLib {
   }
 }
 
-// MARK: Paroles du morceau en cours
+// MARK: Lyrics of the current track
 
 enum LyricsState { idle, loading, loaded, none }
 
-/// Garde les paroles du morceau en cours, pour ne pas les rechercher à chaque ouverture.
+/// Keeps the lyrics of the current track, so they are not searched again every time it opens.
 class LyricsModel extends ChangeNotifier {
   LyricsState state = LyricsState.idle;
   Lyrics? lyrics;
   String? _itemId;
 
-  /// Paroles affichées à la place de la pochette dans le grand lecteur.
+  /// Lyrics shown in place of the artwork in the full player.
   final visible = ValueNotifier<bool>(false);
 
   Future<void> load(Media? m) async {
@@ -328,7 +328,7 @@ class LyricsModel extends ChangeNotifier {
     if (_itemId == m.id && state != LyricsState.idle) return;
     _itemId = m.id;
     _set(LyricsState.loading, null);
-    // La durée exacte aide LRCLIB à trouver la bonne version : on l'attend quelques secondes.
+    // The exact duration helps LRCLIB find the right version: we wait a few seconds for it.
     var duration = m.duration ?? player.duration.value ?? Duration.zero;
     for (var i = 0; i < 10 && duration <= Duration.zero; i++) {
       await Future<void>.delayed(const Duration(milliseconds: 300));
@@ -339,7 +339,7 @@ class LyricsModel extends ChangeNotifier {
     _set(found == null ? LyricsState.none : LyricsState.loaded, found);
   }
 
-  /// Nouvel essai (après une coupure réseau, ou un .lrc ajouté depuis).
+  /// New attempt (after a network outage, or a .lrc added since).
   Future<void> reload(Media? m) {
     _itemId = null;
     return load(m);
@@ -354,9 +354,9 @@ class LyricsModel extends ChangeNotifier {
 
 final lyricsModel = LyricsModel();
 
-// MARK: Affichage
+// MARK: Display
 
-/// Paroles qui défilent avec la musique ; on touche une ligne pour s'y rendre.
+/// Lyrics that scroll with the music; tap a line to go to it.
 class LyricsView extends StatefulWidget {
   const LyricsView({super.key, this.fontSize = 24});
   final double fontSize;
@@ -394,7 +394,7 @@ class _LyricsViewState extends State<LyricsView> {
     }
   }
 
-  /// La ligne chantée change : on la remet au milieu.
+  /// The line being sung changes: we bring it back to the middle.
   void _follow() {
     final l = lyricsModel.lyrics;
     if (l == null) return;
@@ -428,7 +428,7 @@ class _LyricsViewState extends State<LyricsView> {
     final size = widget.fontSize;
     _current ??= l.currentIndex(player.position.value);
     return ShaderMask(
-      // Les lignes s'effacent doucement en haut et en bas.
+      // Lines fade out gently at the top and bottom.
       shaderCallback: (r) => const LinearGradient(
         begin: Alignment.topCenter,
         end: Alignment.bottomCenter,
@@ -436,7 +436,7 @@ class _LyricsViewState extends State<LyricsView> {
         stops: [0, 0.08, 0.92, 1],
       ).createShader(r),
       blendMode: BlendMode.dstIn,
-      // Tout est construit d'un coup (quelques dizaines de lignes) : on peut ainsi amener n'importe quelle ligne au milieu.
+      // Everything is built at once (a few dozen lines): this way any line can be brought to the middle.
       child: SingleChildScrollView(
         controller: _scroll,
         padding: EdgeInsets.symmetric(vertical: l.synced ? 120 : 16, horizontal: 4),
@@ -461,7 +461,7 @@ class _LyricsViewState extends State<LyricsView> {
     final isCurrent = line.id == _current;
     final past = (_current ?? -1) > line.id;
     if (line.text.isEmpty) {
-      // Pause instrumentale : trois points discrets.
+      // Instrumental break: three subtle dots.
       return Text('• • •',
           style: TextStyle(fontSize: size * 0.7, fontWeight: FontWeight.bold, color: Colors.white.withValues(alpha: isCurrent ? 0.9 : 0.3)));
     }

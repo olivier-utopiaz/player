@@ -2,7 +2,7 @@ import AVFoundation
 import SwiftUI
 import UserNotifications
 
-/// Une émission enregistrée, rangée dans Fichiers › Sur mon iPhone › Player › Enregistrements.
+/// A recorded show, stored in Files › On My iPhone › Player › Enregistrements.
 struct Recording: Identifiable, Codable, Hashable {
     var file: String
     var station: String
@@ -25,7 +25,7 @@ struct Recording: Identifiable, Codable, Hashable {
     }
 }
 
-/// Un enregistrement programmé, comme un magnétoscope.
+/// A scheduled recording, like a VCR.
 struct ScheduledRecording: Identifiable, Codable, Hashable {
     var id = UUID()
     var stationURL: String
@@ -34,7 +34,7 @@ struct ScheduledRecording: Identifiable, Codable, Hashable {
     var minutes: Int
 }
 
-/// Enregistre le flux d'une radio dans un fichier, pendant qu'on l'écoute ou non.
+/// Records a radio stream to a file, whether you are listening to it or not.
 @MainActor
 final class Recorder: ObservableObject {
     static let shared = Recorder()
@@ -73,7 +73,7 @@ final class Recorder: ObservableObject {
     var isRecording: Bool { active != nil }
     func isRecording(_ s: Station) -> Bool { active?.station.url == s.url }
 
-    // MARK: Enregistrer
+    // MARK: Record
 
     func start(_ s: Station, minutes: Int? = nil) async {
         guard active == nil else { message = "Un enregistrement est déjà en cours.".loc; return }
@@ -133,7 +133,7 @@ final class Recorder: ObservableObject {
         return f
     }()
 
-    // MARK: Programmer
+    // MARK: Schedule
 
     func schedule(_ s: Station, at date: Date, minutes: Int) {
         scheduled.append(ScheduledRecording(stationURL: s.url, station: s.cleanTitle, start: date, minutes: minutes))
@@ -164,7 +164,7 @@ final class Recorder: ObservableObject {
         if let data = try? JSONEncoder().encode(scheduled) { UserDefaults.standard.set(data, forKey: "recordings-scheduled") }
     }
 
-    /// Vérifie toutes les 15 secondes s'il faut lancer un enregistrement programmé.
+    /// Checks every 15 seconds whether a scheduled recording should start.
     private func watch() {
         watchTask = Task {
             while !Task.isCancelled {
@@ -182,7 +182,7 @@ final class Recorder: ObservableObject {
         }
     }
 
-    /// Lancé depuis l'alerte : l'app était fermée à l'heure prévue.
+    /// Started from the alert: the app was closed at the scheduled time.
     func startFromNotification(stationURL: String, minutes: Int) {
         guard active == nil, let s = StationStore.shared.stations.first(where: { $0.url == stationURL }) else { return }
         scheduled.removeAll { $0.stationURL == stationURL && $0.start <= Date() }
@@ -190,14 +190,14 @@ final class Recorder: ObservableObject {
         Task { await start(s, minutes: minutes) }
     }
 
-    /// Player reste éveillé (silence inaudible) pendant un enregistrement, ou dans les 12 heures qui précèdent un enregistrement programmé.
+    /// Player stays awake (inaudible silence) during a recording, or in the 12 hours before a scheduled recording.
     private func updateKeeper() {
         let soon = scheduled.contains { $0.start.timeIntervalSinceNow < 12 * 3600 }
         if active != nil || soon { keeper.start() } else { keeper.stop() }
     }
 }
 
-/// Copie le flux brut d'une radio dans un fichier (sans les métadonnées ICY).
+/// Copies a radio's raw stream to a file (without the ICY metadata).
 final class StreamCapture: NSObject, URLSessionDataDelegate {
     var onBytes: ((Int64) -> Void)?
     var onEnd: ((String?) -> Void)?
@@ -265,9 +265,9 @@ final class StreamCapture: NSObject, URLSessionDataDelegate {
     }
 }
 
-// MARK: Écrans
+// MARK: Screens
 
-/// Pastille rouge « ENR » avec la durée, dans le grand lecteur.
+/// Red "ENR" badge with the duration, in the full player.
 struct RecordingBadge: View {
     @ObservedObject private var recorder = Recorder.shared
 

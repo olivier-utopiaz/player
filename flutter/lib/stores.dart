@@ -1,5 +1,5 @@
-// Les radios et les podcasts de l'utilisateur, enregistrés dans un dossier « Player »
-// (Documents sur Windows et Linux, dossier de l'app sur Android), aux mêmes formats que Player Mac.
+// The user's radio stations and podcasts, saved in a "Player" folder
+// (Documents on Windows and Linux, the app's folder on Android), in the same formats as Player for Mac.
 
 import 'dart:async';
 import 'dart:convert';
@@ -27,9 +27,9 @@ Future<void> initStorage() async {
   await dataFolder.create(recursive: true);
 }
 
-/// Tout premier lancement : copie la sélection de radios et de podcasts par défaut
-/// (assets/defaults), une seule fois, et seulement si l'appareil n'a encore ni radios ni podcasts.
-/// Jamais par-dessus des données existantes ; chacun la modifie ensuite à son goût.
+/// Very first launch: copies the default selection of radio stations and podcasts
+/// (assets/defaults), once only, and only if the device has no radio stations and no podcasts yet.
+/// Never on top of existing data; everyone then changes it to their liking.
 Future<void> installDefaultSelection() async {
   const key = 'selection-par-defaut-traitee';
   if (prefs.getBool(key) ?? false) return;
@@ -47,8 +47,8 @@ Future<void> installDefaultSelection() async {
   }
 }
 
-/// Réglages > « Ajouter la sélection Player » : ajoute les radios et les podcasts de la sélection
-/// par défaut qui manquent, sans rien retirer ni modifier. Rend le nombre de radios et de podcasts ajoutés.
+/// Settings > "Add the Player selection": adds the radio stations and podcasts from the default
+/// selection that are missing, without removing or changing anything. Returns the number of stations and podcasts added.
 Future<(int, int)> addDefaultSelection() async {
   var radios = 0;
   for (final s in Playlists.parseXspf(await rootBundle.loadString('assets/defaults/radios.xspf'))) {
@@ -72,8 +72,8 @@ Future<(int, int)> addDefaultSelection() async {
   return (radios, added);
 }
 
-/// Le dossier Documents ; sous Linux, il peut manquer (pas de dossier XDG « Documents ») :
-/// on se rabat alors sur ~/Documents s'il existe, sinon sur ~/.local/share.
+/// The Documents folder; on Linux, it may be missing (no XDG "Documents" folder):
+/// we then fall back to ~/Documents if it exists, otherwise to ~/.local/share.
 Future<Directory> _documentsFolder() async {
   try {
     return await getApplicationDocumentsDirectory();
@@ -92,7 +92,7 @@ final podcasts = PodcastStore();
 
 class StationStore extends ChangeNotifier {
   List<Station> list = [];
-  /// Radios favorites, dans l'ordre choisi.
+  /// Favorite radio stations, in the chosen order.
   List<String> favorites = [];
   String _title = 'Mes radios';
 
@@ -152,7 +152,7 @@ class StationStore extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Réordonner les favoris (glisser dans la liste).
+  /// Reorder favorites (drag in the list).
   void moveFavorite(int oldIndex, int newIndex) {
     final urls = favoriteStations.map((s) => s.url).toList();
     if (newIndex > oldIndex) newIndex -= 1;
@@ -162,7 +162,7 @@ class StationStore extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Importe des playlists (.xspf de VLC ou de Player Mac, .m3u, .m3u8). Renvoie le nombre de radios ajoutées.
+  /// Imports playlists (.xspf from VLC or Player for Mac, .m3u, .m3u8). Returns the number of stations added.
   Future<int> importFiles(List<String> paths) async {
     var added = 0;
     for (final path in paths) {
@@ -192,7 +192,7 @@ class StationStore extends ChangeNotifier {
 
   void _saveFavorites() => prefs.setStringList('favorites', favorites);
 
-  /// Réécrit la playlist, stations regroupées par catégorie puis style.
+  /// Rewrites the playlist, with stations grouped by category then genre.
   void _save() {
     final ordered = <Station>[];
     for (final g in groups) {
@@ -244,7 +244,7 @@ class PodcastStore extends ChangeNotifier {
     await _repairArtwork();
   }
 
-  // Pochettes
+  // Covers
 
   Map<String, String> _map(String key) {
     try {
@@ -254,15 +254,15 @@ class PodcastStore extends ChangeNotifier {
     }
   }
 
-  /// Pochettes choisies à la main, par flux : gardées même quand le flux se met à jour.
+  /// Covers picked by hand, per feed: kept even when the feed updates.
   Map<String, String> get customArtwork => _map('podcast-artwork');
-  /// Pochettes retrouvées en ligne quand le flux n'en donne pas, ou que son lien ne répond plus.
+  /// Covers found online when the feed does not provide one, or its link no longer responds.
   Map<String, String> get _foundArtwork => _map('podcast-artwork-found');
   final _checkedArtwork = <String>{};
 
   bool hasOwnArtwork(Podcast p) => customArtwork.containsKey(p.feedUrl) || _foundArtwork.containsKey(p.feedUrl);
 
-  /// Applique la pochette choisie (ou retrouvée) au podcast et aux épisodes qui reprenaient celle du flux.
+  /// Applies the chosen (or found) cover to the podcast and to the episodes that used the feed's cover.
   Podcast _dressed(Podcast p) {
     final own = customArtwork[p.feedUrl] ?? _foundArtwork[p.feedUrl];
     if (own == null) return p;
@@ -272,7 +272,7 @@ class PodcastStore extends ChangeNotifier {
     return p;
   }
 
-  /// Pochette choisie à la main ; null revient à l'image du flux.
+  /// Cover picked by hand; null goes back to the feed's image.
   void setArtwork(Podcast p, String? url) {
     final custom = customArtwork, found = _foundArtwork;
     if (url == null) {
@@ -296,7 +296,7 @@ class PodcastStore extends ChangeNotifier {
     }
   }
 
-  /// Flux sans image, ou image qui ne répond plus : Player en cherche une dans Apple Podcasts puis Deezer.
+  /// Feed without an image, or an image that no longer responds: Player looks for one in Apple Podcasts then Deezer.
   Future<void> _repairArtwork() async {
     for (final p in List.of(list)) {
       if (!p.loaded || hasOwnArtwork(p) || !_checkedArtwork.add(p.feedUrl)) continue;
@@ -312,7 +312,7 @@ class PodcastStore extends ChangeNotifier {
     }
   }
 
-  // Nouveaux épisodes : alertes et téléchargement automatique
+  // New episodes: alerts and automatic download
 
   Set<String> get autoDownload => (prefs.getStringList('podcast-autodownload') ?? []).toSet();
   Set<String> get muted => (prefs.getStringList('podcast-muted') ?? []).toSet();
@@ -347,7 +347,7 @@ class PodcastStore extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Compare les épisodes aux derniers connus. Un podcast tout juste ajouté ne déclenche aucune alerte.
+  /// Compares the episodes with the last known ones. A podcast that was just added triggers no alert.
   void _checkNewEpisodes() {
     Map<String, dynamic> known;
     try {
@@ -372,8 +372,8 @@ class PodcastStore extends ChangeNotifier {
     prefs.setString('episodes-known', jsonEncode(known));
   }
 
-  /// Garde sur l'appareil les derniers épisodes non écoutés des podcasts en téléchargement automatique,
-  /// et retire ceux qui ont été écoutés.
+  /// Keeps on the device the latest unplayed episodes of podcasts set to automatic download,
+  /// and removes those that have been played.
   void syncAutoDownloads() {
     final auto = autoDownload;
     for (final p in list.where((p) => auto.contains(p.feedUrl) && p.loaded)) {
@@ -403,7 +403,7 @@ class PodcastStore extends ChangeNotifier {
     await _repairArtwork();
   }
 
-  // Thématiques
+  // Topics
 
   Map<String, String> get themeOverrides {
     try {
@@ -413,7 +413,7 @@ class PodcastStore extends ChangeNotifier {
     }
   }
 
-  /// Thématique d'un podcast : celle choisie à la main, sinon celle du flux (traduite), sinon « Autres ».
+  /// Topic of a podcast: the one picked by hand, otherwise the feed's (translated), otherwise "Autres".
   String theme(Podcast p) {
     final o = themeOverrides[p.feedUrl];
     if (o != null && o.isNotEmpty) return o;
@@ -433,7 +433,7 @@ class PodcastStore extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Thématiques présentes, « Autres » à la fin.
+  /// Topics present, "Autres" last.
   List<String> get themes {
     final all = list.map(theme).where((t) => t != '…').toSet().toList();
     all.sort((a, b) {
@@ -491,11 +491,11 @@ class PodcastStore extends ChangeNotifier {
   }
 }
 
-/// Prévient les écrans quand un épisode avance ou change d'état (écouté, non écouté).
+/// Notifies the screens when an episode progresses or changes state (played, unplayed).
 final progressSignal = ValueNotifier<int>(0);
 
-/// Position de lecture des épisodes, pour reprendre là où on s'était arrêté
-/// et savoir lesquels sont déjà écoutés, comme dans l'app Podcasts.
+/// Playback position of episodes, to resume where we left off
+/// and know which ones have already been played, as in the Podcasts app.
 class EpisodeProgress {
   static const _key = 'episode-progress';
   static Map<String, List<int>>? _cache;
@@ -528,7 +528,7 @@ class EpisodeProgress {
     return (v[0] / v[1]).clamp(0, 1).toDouble();
   }
 
-  /// Temps restant d'un épisode commencé.
+  /// Remaining time of a started episode.
   static Duration? remaining(String id) {
     final v = _all[id];
     if (v == null || v[1] <= 0 || v[0] <= 0) return null;
@@ -539,7 +539,7 @@ class EpisodeProgress {
   static bool isInProgress(String id) => remaining(id) != null && !isPlayed(id);
 
   static void save(String id, Duration pos, Duration total) {
-    // Presque fini : on le considère comme écouté.
+    // Almost finished: we consider it played.
     if (total.inSeconds > 0 && pos.inSeconds / total.inSeconds > 0.97) return markPlayed(id);
     final all = Map<String, List<int>>.from(_all);
     all[id] = [pos.inSeconds, total.inSeconds];

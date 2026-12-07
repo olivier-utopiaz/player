@@ -1,9 +1,9 @@
 import Foundation
 
-// Repris de la version Mac (Sources/Player/Radios) : mêmes formats, mêmes règles,
-// pour que les playlists passent de l'une à l'autre sans conversion.
+// Taken from the Mac version (Sources/Player/Radios): same formats, same rules,
+// so that playlists move from one to the other without conversion.
 
-/// Une station de radio, telle que décrite dans la playlist XSPF (format de VLC).
+/// A radio station, as described in the XSPF playlist (VLC's format).
 struct Station: Identifiable, Hashable, Codable {
     var title: String
     var url: String
@@ -13,16 +13,16 @@ struct Station: Identifiable, Hashable, Codable {
 
     var id: String { url }
 
-    /// Nom sans la mention technique « (AAC 192k) », « (MP3 128k) »…
+    /// Name without the technical mention "(AAC 192k)", "(MP3 128k)"…
     var cleanTitle: String {
         title.replacingOccurrences(of: #"\s*\((AAC|MP3)[^)]*\)"#, with: "",
                                    options: [.regularExpression, .caseInsensitive])
     }
 
-    /// Catégorie lisible : « Angleterre · Soul » ou « FIP ».
+    /// Readable category: "Angleterre · Soul" or "FIP".
     var subtitle: String { style.isEmpty ? group : "\(group) · \(style)" }
 
-    /// Initiales pour les vignettes sans logo.
+    /// Initials for thumbnails without a logo.
     var initials: String {
         let words = cleanTitle.split(whereSeparator: { !$0.isLetter && !$0.isNumber })
         let letters = words.prefix(2).compactMap { $0.first }.map { String($0) }
@@ -30,7 +30,7 @@ struct Station: Identifiable, Hashable, Codable {
     }
 }
 
-/// Mêmes règles que la version Mac pour nommer les logos en cache.
+/// Same rules as the Mac version for naming cached logos.
 enum Naming {
     static func slug(_ s: String) -> String {
         let folded = String(String.UnicodeScalarView(
@@ -40,7 +40,7 @@ enum Naming {
         return dashed.trimmingCharacters(in: CharacterSet(charactersIn: "-"))
     }
 
-    /// djb2, identique à la version Mac.
+    /// djb2, identical to the Mac version.
     static func hash(_ s: String) -> String {
         var h: UInt32 = 5381
         for scalar in s.unicodeScalars {
@@ -52,7 +52,7 @@ enum Naming {
     }
 }
 
-// MARK: Annuaire mondial radio-browser.info
+// MARK: Worldwide radio-browser.info directory
 
 struct RadioResult: Identifiable, Hashable {
     var id: String
@@ -130,7 +130,7 @@ enum Net {
     }
 }
 
-// MARK: Playlists XSPF (VLC) et M3U
+// MARK: XSPF (VLC) and M3U playlists
 
 enum PlaylistWriter {
     static func esc(_ s: String) -> String {
@@ -139,7 +139,7 @@ enum PlaylistWriter {
             .replacingOccurrences(of: "'", with: "&#39;")
     }
 
-    /// Même format que la version Mac : l'annotation « groupe · style » porte le classement.
+    /// Same format as the Mac version: the "group · genre" annotation carries the classification.
     static func xspf(_ list: [Station], title: String) -> String {
         var x = """
         <?xml version="1.0" encoding="UTF-8"?>
@@ -161,7 +161,7 @@ enum PlaylistWriter {
     }
 }
 
-/// Lecteur XSPF minimal : location, title, annotation (« groupe · style »), image.
+/// Minimal XSPF reader: location, title, annotation ("group · genre"), image.
 final class XSPFParser: NSObject, XMLParserDelegate {
     private var result: [Station] = []
     private var current: [String: String]?
@@ -210,7 +210,7 @@ final class XSPFParser: NSObject, XMLParserDelegate {
     }
 }
 
-/// Lecteur M3U étendu : #EXTINF (titre, tvg-logo, group-title) et #EXTGRP.
+/// Extended M3U reader: #EXTINF (title, tvg-logo, group-title) and #EXTGRP.
 enum M3UParser {
     static func parse(_ text: String) -> [Station] {
         var out: [Station] = []
@@ -239,7 +239,7 @@ enum M3UParser {
     }
 }
 
-// MARK: Titre en cours
+// MARK: Current title
 
 struct TrackInfo: Equatable {
     var artist: String
@@ -264,13 +264,13 @@ enum Links {
 }
 
 extension String {
-    /// « THE BEACH BOYS » devient « The Beach Boys ».
+    /// "THE BEACH BOYS" becomes "The Beach Boys".
     var capitalizedIfShouting: String { self == uppercased() && count > 3 ? localizedCapitalized : self }
 }
 
-// MARK: Ce que l'app sait jouer
+// MARK: What the app can play
 
-/// Une radio en direct, un morceau d'album (Plex) ou un épisode de podcast.
+/// A live radio station, an album track (Plex) or a podcast episode.
 enum MediaKind: String, Codable, Hashable { case radio, track, episode }
 
 struct MediaItem: Identifiable, Hashable, Codable {
@@ -282,9 +282,9 @@ struct MediaItem: Identifiable, Hashable, Codable {
     var artworkURL: String?
     var station: Station?
     var duration: Double?
-    /// Notes d'un épisode de podcast.
+    /// Notes of a podcast episode.
     var notes: String?
-    /// Chapitres de l'épisode, donnés par le flux ou par un fichier JSON.
+    /// Chapters of the episode, given by the feed or by a JSON file.
     var chapters: [Chapter]?
     var chaptersURL: String?
 
@@ -294,15 +294,15 @@ struct MediaItem: Identifiable, Hashable, Codable {
     }
 }
 
-/// Prévient les écrans quand un épisode avance ou change d'état (lu, non lu).
+/// Notifies the screens when an episode progresses or changes state (played, unplayed).
 @MainActor
 final class ProgressSignal: ObservableObject {
     static let shared = ProgressSignal()
     func changed() { objectWillChange.send() }
 }
 
-/// Position de lecture des épisodes, pour reprendre là où on s'était arrêté
-/// et savoir lesquels sont déjà écoutés, comme dans l'app Podcasts.
+/// Playback position of episodes, to resume where we left off
+/// and know which ones have already been played, as in the Podcasts app.
 @MainActor
 enum EpisodeProgress {
     private static let key = "episodeProgress"
@@ -318,13 +318,13 @@ enum EpisodeProgress {
         guard let v = all[id], v.count == 2, v[1] > 0 else { return nil }
         return min(1, v[0] / v[1])
     }
-    /// Temps restant d'un épisode commencé.
+    /// Remaining time of a started episode.
     static func remaining(for id: String) -> Double? {
         guard let v = all[id], v.count == 2, v[1] > 0, v[0] > 0 else { return nil }
         return max(0, v[1] - v[0])
     }
     static func save(_ pos: Double, duration: Double, for id: String) {
-        // Presque fini : on le considère comme écouté.
+        // Almost finished: we consider it played.
         if duration > 0, pos / duration > 0.97 { markPlayed(id); return }
         all[id] = [pos, duration]
     }
@@ -339,7 +339,7 @@ enum EpisodeProgress {
     static func isInProgress(_ id: String) -> Bool { remaining(for: id) != nil && !isPlayed(id) }
 }
 
-/// « 45 min », « 1 h 12 », « 12 min restantes ».
+/// "45 min", "1 h 12", "12 min restantes".
 func shortDuration(_ s: Double) -> String {
     let m = Int((s / 60).rounded())
     if m < 1 { return "< 1 min" }
@@ -347,7 +347,7 @@ func shortDuration(_ s: Double) -> String {
     return m % 60 == 0 ? "\(m / 60) h" : "\(m / 60) h \(String(format: "%02d", m % 60))"
 }
 
-/// Date d'épisode comme dans Podcasts : « AUJOURD'HUI », « HIER », « IL Y A 3 JOURS », « 12 NOV. ».
+/// Episode date as in Podcasts: "AUJOURD'HUI", "HIER", "IL Y A 3 JOURS", "12 NOV.".
 func episodeDate(_ d: Date) -> String {
     let cal = Calendar.current
     if cal.isDateInToday(d) { return "AUJOURD'HUI".loc }

@@ -1,12 +1,12 @@
 import SwiftUI
 
-/// Temps d'écoute, rangé par jour. Tout reste dans l'iPhone : Player n'envoie rien.
+/// Listening time, stored by day. Everything stays on the iPhone: Player sends nothing.
 struct ListenEntry: Codable, Hashable {
     var day: Date
     var kind: MediaKind
-    /// Radio, album ou podcast.
+    /// Radio station, album or podcast.
     var name: String
-    /// Artiste (morceau d'album, ou titre entendu à la radio).
+    /// Artist (album track, or song heard on the radio).
     var artist: String
     var artwork: String?
     var seconds: Double
@@ -31,7 +31,7 @@ final class ListeningStats: ObservableObject {
            let list = try? JSONDecoder().decode([String: ListenEntry].self, from: data) { entries = list }
     }
 
-    /// Ajoute du temps d'écoute à l'élément en cours.
+    /// Adds listening time to the current item.
     func add(_ seconds: Double, item: MediaItem, track: TrackInfo?) {
         let day = Calendar.current.startOfDay(for: Date())
         var name = item.title, artist = "", art = item.artworkURL
@@ -40,7 +40,7 @@ final class ListeningStats: ObservableObject {
             artist = track?.artist ?? ""
             art = item.station?.image.isEmpty == false ? item.station?.image : nil
         case .track:
-            // « Artiste · Album »
+            // "Artist · Album"
             let parts = item.subtitle.components(separatedBy: " · ")
             artist = parts.count > 1 ? parts[0] : ""
             name = parts.count > 1 ? parts.dropFirst().joined(separator: " · ") : item.subtitle
@@ -69,7 +69,7 @@ final class ListeningStats: ObservableObject {
         entries = [:]; dirty = true; save()
     }
 
-    // MARK: Lecture des chiffres
+    // MARK: Reading the numbers
 
     enum Period: String, CaseIterable, Identifiable {
         case week = "7 jours", month = "Ce mois", year = "Cette année"
@@ -109,7 +109,7 @@ final class ListeningStats: ObservableObject {
         list(p).filter { $0.kind == kind }.reduce(0) { $0 + $1.seconds }
     }
 
-    /// Jours différents où tu as écouté quelque chose.
+    /// Distinct days on which you listened to something.
     func activeDays(_ p: Period) -> Int { Set(list(p).map(\.day)).count }
 
     func top(_ kind: MediaKind, _ p: Period, limit: Int = 5) -> [Rank] {
@@ -123,13 +123,13 @@ final class ListeningStats: ObservableObject {
         return Array(out.values.sorted { $0.seconds > $1.seconds }.prefix(limit))
     }
 
-    /// Temps passé sur un album, depuis toujours.
+    /// Time spent on an album, all time.
     func listened(album: String, artist: String) -> Double {
         entries.values.filter { $0.kind == .track && $0.name == album && (artist.isEmpty || $0.artist == artist) }
             .reduce(0) { $0 + $1.seconds }
     }
 
-    /// Artistes : morceaux des albums, et titres entendus à la radio.
+    /// Artists: album tracks, and songs heard on the radio.
     func topArtists(_ p: Period, limit: Int = 5) -> [Rank] {
         var out: [String: Rank] = [:]
         for e in list(p) where !e.artist.isEmpty && e.kind != .episode {
@@ -140,7 +140,7 @@ final class ListeningStats: ObservableObject {
         return Array(out.values.sorted { $0.seconds > $1.seconds }.prefix(limit))
     }
 
-    /// Heures d'écoute par jour (semaine), par semaine (mois) ou par mois (année), par type.
+    /// Listening hours per day (week), per week (month) or per month (year), by type.
     func buckets(_ p: Period) -> [Bucket] {
         let cal = Calendar.current
         let f = DateFormatter(); f.locale = Locale.app

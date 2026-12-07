@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
-  Fiche de Player pour les boutiques Linux (Flathub, Snap Store, Logiciels de GNOME, Discover de KDE).
-  Textes par défaut en anglais, traduction française en xml:lang="fr".
+  Player's listing for the Linux stores (Flathub, Snap Store, GNOME Software, KDE Discover).
+  Default texts in English, French translation in xml:lang="fr".
 
-  À CHAQUE NOUVELLE VERSION : ajouter un <release> en tête de <releases>, avec le même numéro que
-  « version: » dans pubspec.yaml (sans le +N). La compilation GitHub s'arrête si les deux diffèrent.
+  FOR EVERY NEW VERSION: add a <release> at the top of <releases>, with the same number as
+  "version:" in pubspec.yaml (without the +N). The GitHub build stops if the two differ.
 -->
 <component type="desktop-application">
   <id>net.utopiaz.player</id>

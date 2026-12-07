@@ -1,7 +1,7 @@
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// Ce dont on cherche l'image : change les sources interrogées.
+/// What we are looking for an image of: changes the sources queried.
 enum CoverKind {
     case radio, album, podcast
 
@@ -21,7 +21,7 @@ struct CoverResult: Identifiable, Hashable {
     let label: String
 }
 
-/// Recherche d'images sur le web : Apple et Deezer (albums, podcasts), MusicBrainz, annuaire des radios.
+/// Image search on the web: Apple and Deezer (albums, podcasts), MusicBrainz, radio directory.
 enum CoverSearch {
     static func search(_ kind: CoverKind, _ query: String) async -> [CoverResult] {
         let q = query.trimmingCharacters(in: .whitespaces)
@@ -40,7 +40,7 @@ enum CoverSearch {
             out += await RadioBrowser.search(q).compactMap { r in
                 r.favicon.isEmpty ? nil : CoverResult(url: r.favicon, thumb: r.favicon, label: r.name)
             }
-            // Les radios publient souvent leurs émissions en podcast, avec leur logo.
+            // Radio stations often publish their shows as podcasts, with their logo.
             out += await itunes(q, entity: "podcast")
         }
         var seen = Set<String>()
@@ -79,7 +79,7 @@ enum CoverSearch {
         }
     }
 
-    /// Choisit une image sur le disque et la copie dans les pochettes personnelles de Player.
+    /// Picks an image on disk and copies it into Player's custom covers.
     @MainActor
     static func pickFile() -> String? {
         let panel = NSOpenPanel()
@@ -95,7 +95,7 @@ enum CoverSearch {
     }
 }
 
-/// Fenêtre pour changer une pochette, un logo ou une image de podcast : web, disque ou adresse.
+/// Window to change a cover, a logo or a podcast image: web, disk or URL.
 struct CoverChooser: View {
     @Environment(\.dismiss) private var dismiss
     let kind: CoverKind
@@ -201,7 +201,7 @@ struct CoverChooser: View {
     }
 }
 
-/// Bouton « Changer… » avec aperçu, à poser dans un formulaire d'édition.
+/// "Change…" button with a preview, to place in an edit form.
 struct CoverField: View {
     let kind: CoverKind
     let query: String

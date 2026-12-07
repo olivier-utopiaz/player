@@ -1,6 +1,6 @@
 import Foundation
 
-/// Une radio trouvée dans l'annuaire mondial radio-browser.info.
+/// A radio station found in the worldwide radio-browser.info directory.
 struct RadioResult: Identifiable, Hashable {
     var id: String
     var name: String

@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Un album retrouvé dans l'annuaire d'Apple Music, pour le partager.
+/// An album found in the Apple Music directory, to share it.
 struct AlbumCard: Equatable {
     var title: String
     var artist: String
@@ -11,7 +11,7 @@ struct AlbumCard: Equatable {
 
     var spotifyURL: URL? { Links.spotify("\(artist) \(title)") }
 
-    /// Retrouve l'album à partir d'un album (Plex, Mes dossiers) ou d'un titre entendu à la radio.
+    /// Finds the album from an album (Plex, My folders) or from a song heard on the radio.
     static func lookup(artist: String, album: String?, song: String?) async -> AlbumCard? {
         var c = URLComponents(string: "https://itunes.apple.com/search")!
         let byAlbum = album?.isEmpty == false
@@ -36,7 +36,7 @@ struct AlbumCard: Equatable {
 }
 
 extension String {
-    /// « Discovery (Remastered) - EP » devient « Discovery ».
+    /// "Discovery (Remastered) - EP" becomes "Discovery".
     var cleanAlbumTitle: String {
         replacingOccurrences(of: #"\s*[\(\[][^\)\]]*(Remaster|Deluxe|Edition|Version|Expanded)[^\)\]]*[\)\]]"#, with: "",
                              options: [.regularExpression, .caseInsensitive])
@@ -44,7 +44,7 @@ extension String {
     }
 }
 
-/// « Album du matin » : prépare le post Threads du jour à partir de l'album en cours.
+/// "Morning album": prepares today's Threads post from the current album.
 struct MorningAlbumView: View {
     let artist: String
     let album: String?
@@ -97,7 +97,7 @@ struct MorningAlbumView: View {
         }
     }
 
-    // MARK: L'affiche, telle qu'elle sera partagée
+    // MARK: The poster, as it will be shared
 
     private var poster: some View {
         MorningPoster(card: card, cover: cover, fallbackArtist: artist, fallbackTitle: album ?? song ?? "")
@@ -115,7 +115,7 @@ struct MorningAlbumView: View {
         .ignoresSafeArea()
     }
 
-    // MARK: Texte du post
+    // MARK: Post text
 
     private var editor: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -162,7 +162,7 @@ struct MorningAlbumView: View {
         .tint(.primary)
     }
 
-    // MARK: Chargement
+    // MARK: Loading
 
     private func load() async {
         card = await AlbumCard.lookup(artist: artist, album: album, song: song)
@@ -200,7 +200,7 @@ struct MorningAlbumView: View {
     }
 }
 
-/// L'affiche carrée : pochette, mention « Album du matin », titre, artiste et date du jour.
+/// The square poster: cover, "Morning album" label, title, artist and today's date.
 struct MorningPoster: View {
     let card: AlbumCard?
     let cover: UIImage?

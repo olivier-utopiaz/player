@@ -1,4 +1,4 @@
-// Interface commune : navigation, mini lecteur, réglages, petits composants.
+// Shared interface: navigation, mini player, settings, small components.
 
 import 'dart:io';
 
@@ -23,7 +23,7 @@ import 'subsonic.dart';
 import 'themes.dart';
 import 'version.dart';
 
-// MARK: Petits outils
+// MARK: Small helpers
 
 Color tintFor(String name) {
   const palette = [Colors.pink, Colors.orange, Colors.purple, Colors.indigo, Colors.teal, Colors.red, Colors.blue, Colors.green];
@@ -48,7 +48,7 @@ final githubUrl = Uri.parse('https://github.com/olivier-utopiaz/player');
 final issuesUrl = Uri.parse('https://github.com/olivier-utopiaz/player/issues');
 final discordUrl = Uri.parse('https://discord.gg/ZUdKePDbz9');
 
-/// Pochette ou logo (adresse web ou fichier), sinon des initiales sur un dégradé.
+/// Cover or logo (web URL or file), otherwise initials on a gradient.
 class Art extends StatelessWidget {
   const Art({super.key, this.url, required this.label, this.size = 48, this.radius = 10, this.icon});
 
@@ -130,7 +130,7 @@ class EmptyState extends StatelessWidget {
       );
 }
 
-/// Pastilles de filtre (style, thématique).
+/// Filter chips (genre, topic).
 class FilterChips extends StatelessWidget {
   const FilterChips({super.key, required this.values, required this.selected, required this.onSelected});
   final List<String> values;
@@ -154,7 +154,7 @@ class FilterChips extends StatelessWidget {
       );
 }
 
-// MARK: Accueil et navigation
+// MARK: Home and navigation
 
 class Home extends StatefulWidget {
   const Home({super.key});
@@ -181,8 +181,8 @@ class _HomeState extends State<Home> {
       final wide = box.maxWidth >= 720;
       final body = IndexedStack(index: _tab, children: pages);
       if (wide) {
-        // Ordinateur : barre latérale sur un fond teinté, contenu dans un panneau arrondi,
-        // mini lecteur flottant en bas.
+        // Desktop: sidebar on a tinted background, content in a rounded panel,
+        // floating mini player at the bottom.
         final scheme = Theme.of(context).colorScheme;
         return Scaffold(
           backgroundColor: scheme.surfaceContainerHigh,
@@ -215,7 +215,7 @@ class _HomeState extends State<Home> {
                 for (final d in _destinations)
                   NavigationRailDestination(icon: Icon(d.$1), selectedIcon: Icon(d.$2), label: Text(d.$3)),
               ],
-              // Égaliseur et Réglages toujours à portée, en bas de la barre, comme sur Mac.
+              // Equalizer and Settings always within reach, at the bottom of the bar, as on Mac.
               trailingAtBottom: true,
               trailing: Padding(
                 padding: const EdgeInsets.only(bottom: 16),
@@ -262,7 +262,7 @@ class _HomeState extends State<Home> {
   }
 }
 
-/// Bouton du bas de la barre latérale : icône et nom, ouvre une page.
+/// Button at the bottom of the sidebar: icon and name, opens a page.
 class _RailButton extends StatelessWidget {
   const _RailButton({required this.icon, required this.label, required this.page});
   final IconData icon;
@@ -293,8 +293,8 @@ class _RailButton extends StatelessWidget {
   }
 }
 
-/// Réglages dans la barre du haut, sur téléphone ou fenêtre étroite (sur ordinateur,
-/// ils sont en bas de la barre latérale).
+/// Settings in the top bar, on a phone or a narrow window (on desktop,
+/// they are at the bottom of the sidebar).
 class SettingsButton extends StatelessWidget {
   const SettingsButton({super.key});
 
@@ -309,12 +309,12 @@ class SettingsButton extends StatelessWidget {
   }
 }
 
-// MARK: Mini lecteur
+// MARK: Mini player
 
 class MiniPlayer extends StatelessWidget {
   const MiniPlayer({super.key, this.floating = false});
 
-  /// Sur ordinateur : carte arrondie et ombrée, avec le volume.
+  /// On desktop: rounded card with a shadow, with the volume.
   final bool floating;
 
   @override
@@ -413,7 +413,7 @@ class MiniPlayer extends StatelessWidget {
   }
 }
 
-// MARK: Réglages
+// MARK: Settings
 
 class SettingsPage extends StatelessWidget {
   const SettingsPage({super.key});
@@ -443,7 +443,7 @@ class SettingsPage extends StatelessWidget {
               underline: const SizedBox(),
               items: [
                 DropdownMenuItem(value: AppLanguage.system, child: Text(tr.systemLanguage)),
-                // Chaque langue s'écrit dans sa propre langue, pour qu'on la reconnaisse toujours.
+                // Each language is written in its own language, so it can always be recognized.
                 const DropdownMenuItem(value: AppLanguage.fr, child: Text('Français')),
                 const DropdownMenuItem(value: AppLanguage.en, child: Text('English')),
               ],

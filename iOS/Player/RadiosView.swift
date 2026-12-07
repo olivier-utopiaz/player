@@ -1,14 +1,14 @@
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// Types de fichiers acceptés à l'import : playlists de VLC, de Player Mac et M3U.
+/// File types accepted for import: playlists from VLC, Player for Mac and M3U.
 let playlistTypes: [UTType] = {
     var types = ["xspf", "m3u", "m3u8"].compactMap { UTType(filenameExtension: $0) }
     types += [.m3uPlaylist, .xml, .plainText]
     return types
 }()
 
-/// Mes radios : favoris, puis chaque catégorie, avec une recherche.
+/// My stations: favorites, then each category, with a search.
 struct RadiosView: View {
     @EnvironmentObject private var store: StationStore
     @EnvironmentObject private var engine: AudioEngine
@@ -109,7 +109,7 @@ struct RadiosView: View {
         .searchable(text: $filter, prompt: "Filtrer mes radios")
     }
 
-    /// Favoris en grandes vignettes qu'on fait défiler.
+    /// Favorites as large scrolling thumbnails.
     private var favoritesScroller: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             LazyHStack(alignment: .top, spacing: 14) {
@@ -128,7 +128,7 @@ struct RadiosView: View {
         }
     }
 
-    /// Mode grille : les logos en colonnes, catégorie par catégorie.
+    /// Grid mode: logos in columns, category by category.
     private var grid: some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 22) {
@@ -221,7 +221,7 @@ struct StationRow: View {
     }
 }
 
-/// Liste vide (sélection par défaut retirée) : on explique comment la remplir.
+/// Empty list (default selection removed): we explain how to fill it.
 struct EmptyRadios: View {
     @Binding var importing: Bool
     @Binding var adding: Bool
@@ -239,7 +239,7 @@ struct EmptyRadios: View {
     }
 }
 
-/// Ajouter ou modifier une radio.
+/// Add or edit a radio station.
 struct StationEditor: View {
     let original: Station?
     @EnvironmentObject private var store: StationStore
@@ -330,7 +330,7 @@ struct StationEditor: View {
 }
 
 
-/// Une radio favorite : grand logo, nom, et une onde quand elle joue.
+/// A favorite station: large logo, name, and a wave when it is playing.
 struct FavoriteTile: View {
     let station: Station
     var playing = false
@@ -357,7 +357,7 @@ struct FavoriteTile: View {
     }
 }
 
-/// Organiser les favoris : glisser pour changer l'ordre, balayer pour retirer.
+/// Organize favorites: drag to change the order, swipe to remove.
 struct FavoritesEditor: View {
     @EnvironmentObject private var store: StationStore
     @Environment(\.dismiss) private var dismiss

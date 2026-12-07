@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Page d'aide (menu Aide › Aide de Player, ou ⌘?).
+/// Help page (Help menu › Player Help, or ⌘?).
 struct HelpView: View {
     private struct Topic: Identifiable {
         let id = UUID()

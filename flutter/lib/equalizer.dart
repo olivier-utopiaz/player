@@ -1,8 +1,8 @@
-// Égaliseur : 10 bandes réglables ou mode simple (graves, médiums, aigus), avec des préréglages.
-// Mêmes réglages et préréglages que Player Mac et iPhone (Equalizer.swift).
-// Android : égaliseur du système (5 bandes le plus souvent), réglé d'après nos 10 bandes.
-// Linux : filtres « equalizer » de mpv (une octave de large, comme sur Mac).
-// Windows : le moteur de lecture actuel n'a pas d'égaliseur.
+// Equalizer: 10 adjustable bands or simple mode (bass, mids, treble), with presets.
+// Same settings and presets as Player for Mac and iPhone (Equalizer.swift).
+// Android: the system equalizer (usually 5 bands), set from our 10 bands.
+// Linux: mpv "equalizer" filters (one octave wide, as on Mac).
+// Windows: the current playback engine has no equalizer.
 
 import 'dart:async';
 import 'dart:io';
@@ -18,7 +18,7 @@ import 'stores.dart';
 class EqPreset {
   const EqPreset(this.id, this.name, this.gains);
 
-  /// Nom affiché, dans la langue de Player (name reste le nom français de référence).
+  /// Display name, in Player's language (name stays the reference French name).
   String get label => switch (id) {
         'flat' => tr.eqFlat,
         'voice' => tr.eqVoice,
@@ -36,7 +36,7 @@ class EqPreset {
 
 enum EqMode { simple, bands }
 
-/// Égaliseur du système, branché sur le lecteur (Android seulement).
+/// System equalizer, attached to the player (Android only).
 final androidEqualizer = Platform.isAndroid ? AndroidEqualizer() : null;
 
 final equalizer = Equalizer();
@@ -56,11 +56,11 @@ class Equalizer extends ChangeNotifier {
 
   static const min = -12.0, max = 12.0;
 
-  /// Étiquettes des 10 bandes (31 Hz à 16 kHz) ; centres à 31,25 Hz × 2ⁿ.
+  /// Labels of the 10 bands (31 Hz to 16 kHz); centers at 31.25 Hz × 2ⁿ.
   static const labels = ['31', '62', '125', '250', '500', '1k', '2k', '4k', '8k', '16k'];
   static double frequency(int band) => 31.25 * math.pow(2, band);
 
-  /// Android, Linux et Windows (ces deux-là lisent par mpv).
+  /// Android, Linux and Windows (the latter two play through mpv).
   static bool get supported => Platform.isAndroid || Platform.isLinux || Platform.isWindows;
 
   static const presets = [
@@ -77,7 +77,7 @@ class Equalizer extends ChangeNotifier {
     EqPreset('night', 'Écoute à faible volume', [5, 4, 2, 0, 0, 0, 0, 1, 3, 4]),
   ];
 
-  /// Part de chaque bande prise par les curseurs du mode simple.
+  /// Share of each band taken by the simple mode sliders.
   static const _bassWeights = [1.0, 1, 0.8, 0.4, 0.1, 0, 0, 0, 0, 0];
   static const _midWeights = [0.0, 0, 0.1, 0.4, 0.8, 1, 0.8, 0.4, 0.1, 0];
   static const _trebleWeights = [0.0, 0, 0, 0, 0, 0.1, 0.4, 0.8, 1, 1];
@@ -87,12 +87,12 @@ class Equalizer extends ChangeNotifier {
   late List<double> bands;
   late double bass, mid, treble;
 
-  /// Préréglage choisi (null = réglage personnel).
+  /// Chosen preset (null = custom setting).
   String? presetId;
 
   Timer? _pending;
 
-  /// Ce qui est vraiment appliqué, bande par bande.
+  /// What is actually applied, band by band.
   List<double> get effectiveGains {
     if (mode == EqMode.bands) return bands;
     return [
@@ -101,7 +101,7 @@ class Equalizer extends ChangeNotifier {
     ];
   }
 
-  /// L'égaliseur change le son : allumé et pas à plat.
+  /// The equalizer changes the sound: on and not flat.
   bool get active => enabled && effectiveGains.any((g) => g.abs() >= 0.05);
 
   void setEnabled(bool on) {
@@ -116,7 +116,7 @@ class Equalizer extends ChangeNotifier {
 
   void choose(EqPreset p) {
     bands = [...p.gains];
-    // En mode simple, les trois curseurs prennent la couleur du préréglage.
+    // In simple mode, the three sliders take the preset's color.
     bass = (p.gains[0] + p.gains[1] + p.gains[2]) / 3;
     mid = (p.gains[4] + p.gains[5] + p.gains[6]) / 3;
     treble = (p.gains[7] + p.gains[8] + p.gains[9]) / 3;
@@ -150,15 +150,15 @@ class Equalizer extends ChangeNotifier {
     prefs.setDouble('eq-treble', treble);
     prefs.setString('eq-preset', presetId ?? 'custom');
     notifyListeners();
-    // Pendant qu'on fait glisser un curseur, le son n'est mis à jour qu'à la pause du geste :
-    // mpv reconstruit ses filtres à chaque changement.
+    // While a slider is being dragged, the sound is only updated when the gesture pauses:
+    // mpv rebuilds its filters on every change.
     _pending?.cancel();
     _pending = Timer(const Duration(milliseconds: 120), apply);
   }
 
-  // MARK: Application au son
+  // MARK: Applying to the sound
 
-  /// Envoie les réglages au moteur de lecture. Appelé au lancement, puis à chaque changement.
+  /// Sends the settings to the playback engine. Called at launch, then on every change.
   Future<void> apply() async {
     try {
       if (Platform.isLinux || Platform.isWindows) {
@@ -167,14 +167,14 @@ class Equalizer extends ChangeNotifier {
         await _applyAndroid(androidEqualizer!);
       }
     } catch (_) {
-      // Lecteur pas encore prêt : les réglages seront repris au prochain appel.
+      // Player not ready yet: the settings will be picked up on the next call.
     }
   }
 
-  /// Gain le plus haut : on baisse d'autant l'ensemble, pour que les bandes remontées ne saturent pas.
+  /// Highest gain: we lower everything by that much, so that boosted bands do not clip.
   static double headroom(List<double> gains) => gains.fold(0.0, math.max);
 
-  /// Chaîne de filtres de mpv : pré-atténuation puis un filtre en cloche d'une octave par bande.
+  /// mpv filter chain: pre-attenuation then a one-octave peaking filter per band.
   static String mpvFilter(List<double>? gains) {
     if (gains == null || gains.every((g) => g.abs() < 0.05)) return '';
     final parts = <String>[];
@@ -187,7 +187,7 @@ class Equalizer extends ChangeNotifier {
     return 'lavfi=[${parts.join(',')}]';
   }
 
-  /// Gain de nos 10 bandes à une fréquence donnée (interpolé sur une échelle d'octaves).
+  /// Gain of our 10 bands at a given frequency (interpolated on an octave scale).
   static double gainAt(List<double> gains, double hz) {
     final x = (math.log(hz / 31.25) / math.ln2).clamp(0.0, gains.length - 1.0);
     final i = x.floor();
@@ -212,7 +212,7 @@ class Equalizer extends ChangeNotifier {
   }
 }
 
-// MARK: Écran
+// MARK: Screen
 
 class EqualizerPage extends StatelessWidget {
   const EqualizerPage({super.key});
@@ -326,7 +326,7 @@ class EqualizerPage extends StatelessWidget {
         const SizedBox(width: 8),
       ]);
 
-  /// Dix curseurs verticaux, de 31 Hz à 16 kHz.
+  /// Ten vertical sliders, from 31 Hz to 16 kHz.
   Widget _bands(BuildContext context, Equalizer eq) {
     final small = Theme.of(context).textTheme.labelSmall?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant);
     return Padding(

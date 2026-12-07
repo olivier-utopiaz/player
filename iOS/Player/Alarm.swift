@@ -3,21 +3,21 @@ import Combine
 import SwiftUI
 import UserNotifications
 
-/// Réglages du réveil : heure, jours, radio, volume progressif.
+/// Alarm settings: time, days, station, gradual volume.
 struct AlarmSettings: Codable, Equatable {
     var enabled = false
     var hour = 7
     var minute = 0
-    /// Jours de la semaine (1 = dimanche … 7 = samedi). Vide : une seule fois.
+    /// Days of the week (1 = Sunday … 7 = Saturday). Empty: only once.
     var days: Set<Int> = [2, 3, 4, 5, 6]
     var stationURL: String?
     var gradual = true
 }
 
-/// Réveil en musique.
-/// iOS ne laisse pas une app lancer un flux à heure fixe quand elle dort : tant que le réveil est réglé,
-/// Player reste éveillé en arrière-plan grâce à un son silencieux, puis lance la radio à l'heure.
-/// Si iOS ferme quand même Player, une notification sonne à l'heure prévue.
+/// Music alarm.
+/// iOS does not let an app start a stream at a set time while it is asleep: as long as the alarm is set,
+/// Player stays awake in the background thanks to a silent sound, then starts the station on time.
+/// If iOS closes Player anyway, a notification rings at the scheduled time.
 @MainActor
 final class AlarmClock: ObservableObject {
     static let shared = AlarmClock()
@@ -49,7 +49,7 @@ final class AlarmClock: ObservableObject {
             .sink { [weak self] playing in
                 Task { @MainActor in self?.updateKeeper(playing: playing) }
             }
-        // Ouvert par la notification de secours ? On sonne d'abord, sinon on programme.
+        // Opened by the backup notification? We ring first, otherwise we schedule.
         if !catchUp() { reschedule() }
     }
 
@@ -59,7 +59,7 @@ final class AlarmClock: ObservableObject {
             ?? StationStore.shared.favoriteStations.first ?? list.first
     }
 
-    /// Prochaine sonnerie après `date`.
+    /// Next ring after `date`.
     func nextDate(after date: Date = Date()) -> Date? {
         let cal = Calendar.current
         for offset in 0...7 {
@@ -83,7 +83,7 @@ final class AlarmClock: ObservableObject {
         nextFire = fire
         UserDefaults.standard.set(fire.timeIntervalSince1970, forKey: "alarm-pending")
 
-        // Notification de secours, une minute après l'heure, au cas où iOS aurait fermé Player.
+        // Backup notification, one minute after the time, in case iOS closed Player.
         let content = UNMutableNotificationContent()
         content.title = "⏰ Réveil Player".loc
         content.body = String(localized: "Touche ici pour lancer \(station?.cleanTitle ?? "ta radio".loc).")
@@ -100,7 +100,7 @@ final class AlarmClock: ObservableObject {
         updateKeeper(playing: AudioEngine.shared.isPlaying)
     }
 
-    /// À l'ouverture de l'app : si l'heure du réveil vient de passer sans sonner, on lance la radio.
+    /// When the app opens: if the alarm time has just passed without ringing, we start the station.
     @discardableResult
     func catchUp() -> Bool {
         let pending = UserDefaults.standard.double(forKey: "alarm-pending")
@@ -132,7 +132,7 @@ final class AlarmClock: ObservableObject {
         NotificationPermission.request([.alert, .sound])
     }
 
-    /// « demain à 7:00 », « lundi à 6:45 ».
+    /// "demain à 7:00", "lundi à 6:45".
     var nextFireText: String? {
         guard let d = nextFire else { return nil }
         let cal = Calendar.current
@@ -146,7 +146,7 @@ final class AlarmClock: ObservableObject {
     }
 }
 
-/// Joue un son silencieux en boucle pour que iOS laisse Player éveillé jusqu'au réveil.
+/// Plays a silent sound in a loop so that iOS keeps Player awake until the alarm.
 @MainActor
 final class SilenceKeeper {
     private var player: AVAudioPlayer?
@@ -166,7 +166,7 @@ final class SilenceKeeper {
         player?.stop()
     }
 
-    /// Une seconde de silence au format WAV (8 kHz, mono, 16 bits).
+    /// One second of silence in WAV format (8 kHz, mono, 16 bits).
     private static func silentWAV() -> Data {
         let rate: UInt32 = 8000, samples: UInt32 = 8000
         let dataSize = samples * 2
@@ -182,14 +182,14 @@ final class SilenceKeeper {
     }
 }
 
-// MARK: Écran du réveil
+// MARK: Alarm screen
 
 struct AlarmView: View {
     @ObservedObject private var alarm = AlarmClock.shared
     @EnvironmentObject private var store: StationStore
     @Environment(\.dismiss) private var dismiss
 
-    /// Initiales des jours, du lundi au dimanche (1 = dimanche), dans la langue de l'app.
+    /// Initials of the days, Monday to Sunday (1 = Sunday), in the app's language.
     private static let weekdays: [(Int, String)] = {
         var cal = Calendar(identifier: .gregorian)
         cal.locale = Locale.app

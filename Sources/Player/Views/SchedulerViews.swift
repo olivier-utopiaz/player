@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Choix de l'arrêt programmé, réutilisé dans les menus.
+/// Sleep timer choice, reused in the menus.
 struct SleepTimerMenuItems: View {
     @ObservedObject private var sleep = SleepTimer.shared
 
@@ -16,7 +16,7 @@ struct SleepTimerMenuItems: View {
     }
 }
 
-/// Bouton lune de la barre de lecture, avec le temps restant.
+/// Moon button in the playback bar, with the remaining time.
 struct SleepTimerButton: View {
     @ObservedObject private var sleep = SleepTimer.shared
     var size: CGFloat = 13
@@ -49,14 +49,14 @@ struct AlarmButton: View {
     }
 }
 
-/// Réglage du réveil en musique.
+/// Music alarm setting.
 struct AlarmView: View {
     @ObservedObject private var alarm = AlarmClock.shared
     @EnvironmentObject private var store: StationStore
     @EnvironmentObject private var settings: AppSettings
     @Environment(\.dismiss) private var dismiss
     private let dayOrder = [2, 3, 4, 5, 6, 7, 1]
-    // Initiales et noms des jours (1 = dimanche), dans la langue de l'app.
+    // Initials and names of the days (1 = Sunday), in the app's language.
     private let dayNames: [Int: String] = Dictionary(uniqueKeysWithValues: weekdaySymbols(\.veryShortStandaloneWeekdaySymbols))
     private let dayFull: [Int: String] = Dictionary(uniqueKeysWithValues: weekdaySymbols(\.standaloneWeekdaySymbols))
 
@@ -140,7 +140,7 @@ struct AlarmView: View {
     }
 }
 
-/// Jours de la semaine (1 = dimanche … 7 = samedi), dans la langue de l'app.
+/// Days of the week (1 = Sunday … 7 = Saturday), in the app's language.
 private func weekdaySymbols(_ list: KeyPath<Calendar, [String]>) -> [(Int, String)] {
     var cal = Calendar(identifier: .gregorian)
     cal.locale = Locale.app

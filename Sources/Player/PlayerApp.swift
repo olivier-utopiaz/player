@@ -94,7 +94,7 @@ struct PlayerApp: App {
                 .modifier(Models(store: store, plex: plex, local: local, podcasts: podcasts, engine: engine, settings: settings, ui: ui, cast: cast))
         }
         .windowStyle(.hiddenTitleBar)
-        // La fenêtre prend la taille de chaque thème ; le style d'origine reste redimensionnable.
+        // The window takes the size of each theme; the original style stays resizable.
         .windowResizability(.contentSize)
         .defaultSize(width: 1100, height: 880)
 
@@ -131,7 +131,7 @@ struct PlayerApp: App {
     }
 }
 
-/// Toutes les données de l'app, pour chaque fenêtre.
+/// All the app's data, for each window.
 struct Models: ViewModifier {
     let store: StationStore
     let plex: PlexLibrary
@@ -157,8 +157,8 @@ struct OpenWindowButton: View {
     var body: some View { Button(title.loc) { openWindow(id: id) } }
 }
 
-/// L'app reste dans la barre des menus quand on ferme la fenêtre, et la barre d'espace
-/// met en pause partout, sauf pendant la saisie d'un texte.
+/// The app stays in the menu bar when the window is closed, and the space bar
+/// pauses everywhere, except while typing text.
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
     var engine: AudioEngine?
@@ -176,7 +176,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 }
 
-/// Fenêtre « À propos », avec les crédits.
+/// "About" window, with the credits.
 enum AboutPanel {
     @MainActor
     static func show() {

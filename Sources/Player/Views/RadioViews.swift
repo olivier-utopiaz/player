@@ -97,7 +97,7 @@ struct StationTile: View {
     }
 }
 
-// MARK: - Ajouter ou modifier une radio
+// MARK: - Add or edit a radio station
 
 struct StationEditor: View {
     @EnvironmentObject private var store: StationStore
@@ -187,7 +187,7 @@ struct StationEditor: View {
     }
 }
 
-// MARK: - Chercher une radio dans le monde
+// MARK: - Find a radio station worldwide
 
 struct RadioSearchView: View {
     @EnvironmentObject private var store: StationStore

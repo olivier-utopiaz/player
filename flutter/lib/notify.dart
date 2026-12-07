@@ -1,5 +1,5 @@
-// Alertes du système : un artiste suivi passe à la radio, un nouvel épisode est sorti,
-// un enregistrement programmé commence. Sur Android, Windows et Linux.
+// System alerts: a followed artist is on the radio, a new episode is out,
+// a scheduled recording starts. On Android, Windows and Linux.
 
 import 'dart:io';
 
@@ -14,7 +14,7 @@ class Notifier {
   bool _ready = false;
   int _id = 1;
 
-  /// Appelé quand on touche une alerte : la charge utile dit quoi lancer.
+  /// Called when an alert is tapped: the payload says what to start.
   void Function(String payload)? onOpen;
 
   Future<void> init() async {
@@ -39,7 +39,7 @@ class Notifier {
     } catch (_) {}
   }
 
-  /// Android 13 et plus demande l'autorisation d'afficher des alertes.
+  /// Android 13 and later asks for permission to show alerts.
   Future<void> ask() async {
     if (!Platform.isAndroid) return;
     try {

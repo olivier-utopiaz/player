@@ -1,5 +1,5 @@
-// Enregistrer une émission de radio, pendant l'écoute ou à une heure programmée (comme un magnétoscope).
-// Les fichiers sont rangés dans le dossier de Player, sous « Enregistrements ».
+// Record a radio show, while listening or at a scheduled time (like a VCR).
+// The files are stored in Player's folder, under "Enregistrements".
 
 import 'dart:async';
 import 'dart:convert';
@@ -186,7 +186,7 @@ class Recorder extends ChangeNotifier {
     } catch (_) {}
   }
 
-  // Programmation
+  // Scheduling
 
   void schedule(Station s, DateTime at, int minutes) {
     scheduled.add(ScheduledRecording(s.url, s.cleanTitle, at, minutes));
@@ -219,7 +219,7 @@ class Recorder extends ChangeNotifier {
   }
 }
 
-// MARK: Écrans
+// MARK: Screens
 
 class RecordingsPage extends StatelessWidget {
   const RecordingsPage({super.key});

@@ -1,5 +1,5 @@
-// Onglet « Pour toi » : ton année en musique, l'album du matin, le journal des titres
-// entendus à la radio, les artistes suivis et les enregistrements.
+// "For you" tab: your year in music, the morning album, the log of songs
+// heard on the radio, followed artists and recordings.
 
 import 'dart:math' as math;
 
@@ -152,7 +152,7 @@ class ForYouPage extends StatelessWidget {
       );
 }
 
-/// La carte d'ouverture : heures d'écoute de l'année et un petit graphique par mois.
+/// The opening card: listening hours for the year and a small chart per month.
 class YearCard extends StatelessWidget {
   const YearCard({super.key});
 
@@ -241,7 +241,7 @@ class ArtistBubble extends StatelessWidget {
   }
 }
 
-// MARK: Journal
+// MARK: Log
 
 class HeardTile extends StatelessWidget {
   const HeardTile({super.key, required this.track, this.dense = false});
@@ -423,7 +423,7 @@ class FollowedPage extends StatelessWidget {
   }
 }
 
-// MARK: Ton écoute
+// MARK: Your listening
 
 class StatsPage extends StatefulWidget {
   const StatsPage({super.key});
@@ -549,7 +549,7 @@ class _StatsPageState extends State<StatsPage> {
   }
 }
 
-// MARK: Album du matin
+// MARK: Morning album
 
 class MorningSource {
   MorningSource(this.artist, {this.album, this.song, this.artwork});
@@ -685,7 +685,7 @@ class _MorningAlbumPageState extends State<MorningAlbumPage> {
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 520),
           child: ListView(padding: const EdgeInsets.all(20), children: [
-            // L'affiche : pochette, mention « Album du matin », titre, artiste.
+            // The poster: cover, "Morning album" label, title, artist.
             ClipRRect(
               borderRadius: BorderRadius.circular(22),
               child: Container(

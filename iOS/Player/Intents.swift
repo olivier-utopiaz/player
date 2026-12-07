@@ -1,7 +1,7 @@
 import AppIntents
 
-// Siri et l'app Raccourcis : « Dis Siri, écoute FIP dans Player ».
-// Ces actions fonctionnent sans ouvrir l'app, grâce à la lecture en arrière-plan.
+// Siri and the Shortcuts app: "Hey Siri, play FIP in Player".
+// These actions work without opening the app, thanks to background playback.
 
 struct StationEntity: AppEntity {
     static let typeDisplayRepresentation: TypeDisplayRepresentation = "Radio"
@@ -37,7 +37,7 @@ struct StationQuery: EntityStringQuery {
         }
     }
 
-    /// Les favoris d'abord, puis toutes les radios.
+    /// Favorites first, then all radio stations.
     func suggestedEntities() async throws -> [StationEntity] {
         await MainActor.run {
             let store = StationStore.shared.loaded()

@@ -1,6 +1,6 @@
 import SwiftUI
 
-// MARK: - Fenêtre translucide
+// MARK: - Translucent window
 
 struct VisualEffect: NSViewRepresentable {
     var material: NSVisualEffectView.Material = .underWindowBackground
@@ -20,7 +20,7 @@ struct VisualEffect: NSViewRepresentable {
     }
 }
 
-/// Donne accès à la NSWindow qui contient la vue.
+/// Gives access to the NSWindow that contains the view.
 struct WindowConfigurator: NSViewRepresentable {
     var configure: (NSWindow) -> Void
 
@@ -35,7 +35,7 @@ struct WindowConfigurator: NSViewRepresentable {
     }
 }
 
-/// Fond flouté dont l'opacité se règle dans les Réglages.
+/// Blurred background whose opacity is set in the Settings.
 struct TranslucentBackground: View {
     @EnvironmentObject private var settings: AppSettings
 
@@ -52,9 +52,9 @@ struct TranslucentBackground: View {
     }
 }
 
-// MARK: - Boutons
+// MARK: - Buttons
 
-/// Bouton icône discret, qui s'éclaire au survol.
+/// Subtle icon button that lights up on hover.
 struct IconButton: View {
     let symbol: String
     var size: CGFloat = 14
@@ -85,7 +85,7 @@ struct IconButton: View {
     }
 }
 
-/// Gros bouton rond lecture / pause.
+/// Large round play / pause button.
 struct PlayButton: View {
     @EnvironmentObject private var engine: AudioEngine
     var size: CGFloat = 38
@@ -118,7 +118,7 @@ struct PlayButton: View {
     }
 }
 
-/// Précédent, lecture, suivant (et sauts de 15 / 30 s pour les podcasts).
+/// Previous, play, next (and 15 / 30 s skips for podcasts).
 struct TransportControls: View {
     @EnvironmentObject private var engine: AudioEngine
     var large = false
@@ -139,7 +139,7 @@ struct TransportControls: View {
     }
 }
 
-/// Barre fine (volume, progression) qui s'épaissit au survol.
+/// Thin bar (volume, progress) that thickens on hover.
 struct ThinSlider: View {
     var value: Double
     var range: ClosedRange<Double> = 0...1
@@ -204,7 +204,7 @@ struct VolumeControl: View {
     }
 }
 
-/// Progression des albums et podcasts.
+/// Progress of albums and podcasts.
 struct Scrubber: View {
     @EnvironmentObject private var engine: AudioEngine
     var body: some View { ScrubberBar(engine: engine, clock: engine.clock) }
@@ -239,7 +239,7 @@ struct LiveBadge: View {
     }
 }
 
-/// Spectre animé, au rythme de la lecture.
+/// Animated spectrum, in time with playback.
 struct Visualizer: View {
     var active: Bool
     var bars = 32
@@ -263,9 +263,9 @@ struct Visualizer: View {
     }
 }
 
-// MARK: - Vignettes
+// MARK: - Thumbnails
 
-/// Vignette commune aux stations, albums et podcasts.
+/// Thumbnail shared by stations, albums and podcasts.
 struct Tile<Art: View, Accessory: View>: View {
     var title: String
     var subtitle: String
@@ -327,7 +327,7 @@ extension Tile where Accessory == EmptyView {
     }
 }
 
-/// Petite étoile ronde posée sur une vignette.
+/// Small round star placed on a thumbnail.
 struct StarBadge: View {
     var on: Bool
     var action: () -> Void
@@ -344,7 +344,7 @@ struct StarBadge: View {
     }
 }
 
-/// Logo de radio : posé sur la couleur de son propre fond, et jamais agrandi au point d'être pixelisé.
+/// Radio logo: placed on its own background color, and never enlarged to the point of pixelation.
 struct LogoImage: View {
     let image: NSImage
 
@@ -364,7 +364,7 @@ struct LogoImage: View {
 }
 
 extension NSImage {
-    /// Couleur du coin du logo, pour prolonger son fond (blanc s'il est transparent).
+    /// Color of the logo's corner, to extend its background (white if it is transparent).
     var edgeColor: NSColor {
         guard let tiff = tiffRepresentation, let rep = NSBitmapImageRep(data: tiff),
               rep.pixelsWide > 2, rep.pixelsHigh > 2,
@@ -389,7 +389,7 @@ struct StationArtwork: View {
     }
 }
 
-/// Image distante ou locale (pochette d'album, de podcast).
+/// Remote or local image (album or podcast cover).
 struct RemoteArtwork: View {
     let url: String?
     let fallback: String
@@ -455,7 +455,7 @@ struct SectionTitle: View {
     }
 }
 
-/// Liens de partage et vers Spotify / Apple Music de ce qui joue.
+/// Share links and links to Spotify / Apple Music for what is playing.
 enum Sharing {
     @MainActor
     static func text(_ e: AudioEngine) -> String? {
@@ -499,7 +499,7 @@ struct ShareButton: View {
     }
 }
 
-/// Icônes des apps Spotify et Musique installées sur le Mac (rien n'est redessiné).
+/// Icons of the Spotify and Music apps installed on the Mac (nothing is redrawn).
 @MainActor
 enum ServiceApps {
     static let spotifyID = "com.spotify.client"
@@ -518,7 +518,7 @@ enum ServiceApps {
         NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleID) != nil
     }
 
-    /// Ouvre la recherche dans l'app si elle est installée, sinon sur le web.
+    /// Opens the search in the app if it is installed, otherwise on the web.
     static func openSpotify(_ query: String) {
         let q = query.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? ""
         if installed(spotifyID), let u = URL(string: "spotify:search:" + q) { NSWorkspace.shared.open(u) }
@@ -579,7 +579,7 @@ struct MusicLinkButtons: View {
         }
     }
 
-    /// Ce qu'on cherche : « artiste titre » du morceau en cours.
+    /// What we search for: "artist title" of the current track.
     private var query: String? {
         if let t = engine.track { return t.searchQuery }
         if let c = engine.current, c.kind == .track {

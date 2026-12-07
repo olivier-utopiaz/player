@@ -2,7 +2,7 @@ import AppIntents
 import SwiftUI
 import WidgetKit
 
-// Widgets de Player : tes radios favorites à portée de doigt, et la lecture en cours.
+// Player widgets: your favorite stations at your fingertips, and what is playing.
 
 struct Entry: TimelineEntry {
     var date: Date
@@ -16,7 +16,7 @@ struct Provider: TimelineProvider {
         completion(Entry(date: Date(), snap: s.favorites.isEmpty && context.isPreview ? .sample : s))
     }
     func getTimeline(in context: Context, completion: @escaping (Timeline<Entry>) -> Void) {
-        // L'app demande une mise à jour à chaque changement ; sinon, une fois par heure.
+        // The app requests an update on every change; otherwise, once an hour.
         completion(Timeline(entries: [Entry(date: Date(), snap: WidgetBridge.read())],
                             policy: .after(Date().addingTimeInterval(3600))))
     }
@@ -30,7 +30,7 @@ extension WidgetBridge.Snapshot {
     }
 }
 
-// MARK: Pièces communes
+// MARK: Shared pieces
 
 struct LogoView: View {
     let fav: WidgetBridge.Favorite
@@ -73,7 +73,7 @@ struct Cover: View {
     }
 }
 
-// MARK: Favoris
+// MARK: Favorites
 
 struct FavoritesView: View {
     @Environment(\.widgetFamily) private var family
@@ -139,7 +139,7 @@ struct FavoritesWidget: Widget {
     }
 }
 
-// MARK: Lecture en cours
+// MARK: Now playing
 
 struct NowPlayingWidgetView: View {
     @Environment(\.widgetFamily) private var family

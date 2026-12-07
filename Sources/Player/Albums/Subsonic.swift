@@ -1,17 +1,17 @@
 import CryptoKit
 import Foundation
 
-// Client Subsonic : Bandcamp (ta collection achetée, depuis juillet 2026),
-// Navidrome, Gonic, Airsonic… Le même fichier sert au Mac et à l'iPhone.
+// Subsonic client: Bandcamp (your purchased collection, since July 2026),
+// Navidrome, Gonic, Airsonic… The same file is used by the Mac and the iPhone.
 //
-// Particularités de Bandcamp, mesurées sur le vrai serveur
-// (https://github.com/cenobitedk/bandcamp-subsonic-spec) :
-// - connexion par jeton seulement (t = md5(mot de passe + sel)) ;
-// - « ping » ne vérifie pas le mot de passe : on teste avec getMusicFolders ;
-// - un mauvais identifiant donne une erreur HTTP 500 vide ;
-// - suffixe .view obligatoire pour getPlaylist ;
-// - les identifiants ont un préfixe (a: album, t: morceau seul, pl: playlist) ;
-// - le flux est un MP3 servi par redirection, la pochette aussi.
+// Bandcamp quirks, measured on the real server
+// (https://github.com/cenobitedk/bandcamp-subsonic-spec):
+// - token authentication only (t = md5(password + salt));
+// - "ping" does not check the password: we test with getMusicFolders;
+// - a wrong username gives an empty HTTP 500 error;
+// - the .view suffix is required for getPlaylist;
+// - IDs have a prefix (a: album, t: single track, pl: playlist);
+// - the stream is an MP3 served through a redirect, and so is the cover.
 
 struct SubsonicAlbum: Identifiable, Hashable, Codable {
     var id: String
@@ -44,7 +44,7 @@ struct SubsonicPlaylist: Identifiable, Hashable, Codable {
 final class SubsonicLibrary: ObservableObject {
     static let shared = SubsonicLibrary()
     static let bandcampServer = "https://bandcamp.com/api/subsonic"
-    /// Page des réglages fan de Bandcamp, où l'on crée l'identifiant Subsonic.
+    /// Bandcamp fan settings page, where the Subsonic credentials are created.
     static let bandcampSettings = URL(string: "https://bandcamp.com/settings?pane=fan")!
 
     enum State: Equatable { case signedOut, connecting, ready, failed(String) }
@@ -53,9 +53,9 @@ final class SubsonicLibrary: ObservableObject {
     @Published private(set) var albums: [SubsonicAlbum] = []
     @Published private(set) var playlists: [SubsonicPlaylist] = []
     @Published private(set) var loading = false
-    /// Albums ajoutés à « Ma bibliothèque ».
+    /// Albums added to "My library".
     @Published private(set) var saved: [SubsonicAlbum] = []
-    /// Pochettes choisies à la main, par album.
+    /// Covers picked by hand, per album.
     @Published private(set) var customCovers: [String: String] =
         UserDefaults.standard.dictionary(forKey: "subsonic-custom-covers") as? [String: String] ?? [:]
 
@@ -71,9 +71,9 @@ final class SubsonicLibrary: ObservableObject {
         get { Keychain.read("subsonic-password") }
         set { if let newValue { Keychain.write("subsonic-password", newValue) } else { Keychain.delete("subsonic-password") } }
     }
-    /// Un sel par lancement : les adresses des pochettes restent les mêmes et se mettent en cache.
+    /// One salt per launch: cover URLs stay the same and get cached.
     private var salt = SubsonicLibrary.newSalt()
-    /// Certains serveurs (LDAP) refusent le jeton : on passe alors au mot de passe chiffré en hexadécimal.
+    /// Some servers (LDAP) refuse the token: we then fall back to the hex-encoded password.
     private var plainAuth = UserDefaults.standard.bool(forKey: "subsonic-plain-auth")
 
     private init() {
@@ -83,15 +83,15 @@ final class SubsonicLibrary: ObservableObject {
 
     var isConfigured: Bool { !server.isEmpty && !username.isEmpty && password != nil }
     var isBandcamp: Bool { URL(string: server)?.host?.hasSuffix("bandcamp.com") ?? false }
-    /// Nom affiché : « Bandcamp », ou le nom du serveur (Navidrome…).
+    /// Display name: "Bandcamp", or the server name (Navidrome…).
     var displayName: String {
         if isBandcamp { return "Bandcamp" }
         return URL(string: server)?.host ?? String(localized: "Serveur Subsonic")
     }
 
-    // MARK: Connexion
+    // MARK: Connection
 
-    /// Enregistre les identifiants puis se connecte. Renvoie un message d'erreur, ou nil si tout va bien.
+    /// Saves the credentials then connects. Returns an error message, or nil if all is well.
     @discardableResult
     func connect(server raw: String, username: String, password: String) async -> String? {
         var s = raw.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -113,7 +113,7 @@ final class SubsonicLibrary: ObservableObject {
     func start() async {
         guard isConfigured else { state = .signedOut; return }
         state = .connecting
-        // ping ne vérifie pas le mot de passe chez Bandcamp : getMusicFolders, si.
+        // ping does not check the password on Bandcamp: getMusicFolders does.
         switch await call("getMusicFolders") {
         case .success:
             state = .ready
@@ -132,7 +132,7 @@ final class SubsonicLibrary: ObservableObject {
         state = .signedOut
     }
 
-    // MARK: Albums et playlists
+    // MARK: Albums and playlists
 
     func loadAlbums() async {
         loading = true; defer { loading = false }
@@ -200,15 +200,15 @@ final class SubsonicLibrary: ObservableObject {
         UserDefaults.standard.set(customCovers, forKey: "subsonic-custom-covers")
     }
 
-    /// Page Bandcamp de l'album (recherche sur Bandcamp : l'API ne donne pas l'adresse de la page).
-    /// Il n'y a pas d'API d'achat : on ouvre la page, l'achat se fait chez Bandcamp.
+    /// Bandcamp page of the album (search on Bandcamp: the API does not give the page address).
+    /// There is no purchase API: we open the page, and the purchase happens on Bandcamp.
     static func bandcampPage(artist: String, album: String) -> URL? {
         var c = URLComponents(string: "https://bandcamp.com/search")!
         c.queryItems = [URLQueryItem(name: "q", value: "\(artist) \(album)"), URLQueryItem(name: "item_type", value: "a")]
         return c.url
     }
 
-    // MARK: Ma bibliothèque
+    // MARK: My library
 
     func isSaved(_ a: SubsonicAlbum) -> Bool { saved.contains { $0.id == a.id } }
 
@@ -217,7 +217,7 @@ final class SubsonicLibrary: ObservableObject {
         if let data = try? JSONEncoder().encode(saved) { UserDefaults.standard.set(data, forKey: "subsonic-saved") }
     }
 
-    // MARK: Réseau
+    // MARK: Network
 
     enum CallError: Error {
         case badLogin, unreachable, server(Int, String), unsupported
@@ -256,7 +256,7 @@ final class SubsonicLibrary: ObservableObject {
         let code = (resp as? HTTPURLResponse)?.statusCode ?? 0
         let json = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any]
         guard let body = json?["subsonic-response"] as? [String: Any] else {
-            // Bandcamp : HTTP 500 vide = mauvais identifiants ; {"error": true} = fonction absente.
+            // Bandcamp: empty HTTP 500 = wrong credentials; {"error": true} = missing feature.
             if code == 401 || code == 403 || (code >= 500 && data.isEmpty) { return .failure(.badLogin) }
             if json?["error"] != nil { return .failure(.unsupported) }
             return .failure(.unreachable)
@@ -264,7 +264,7 @@ final class SubsonicLibrary: ObservableObject {
         if (body["status"] as? String) == "ok" { return .success(body) }
         let err = body["error"] as? [String: Any]
         let errCode = Self.int(err?["code"]) ?? 0
-        // 41 : le serveur ne prend pas les jetons. On réessaie avec le mot de passe chiffré.
+        // 41: the server does not accept tokens. We retry with the encoded password.
         if errCode == 41, retry, !plainAuth {
             plainAuth = true
             UserDefaults.standard.set(true, forKey: "subsonic-plain-auth")
@@ -274,13 +274,13 @@ final class SubsonicLibrary: ObservableObject {
         return .failure(.server(errCode, Self.string(err?["message"]) ?? String(localized: "erreur inconnue")))
     }
 
-    // MARK: Lecture du JSON (les serveurs ne donnent pas tous les mêmes types)
+    // MARK: JSON parsing (servers do not all return the same types)
 
     private static func newSalt() -> String {
         (0..<8).map { _ in String("0123456789abcdef".randomElement()!) }.joined()
     }
 
-    /// Une liste Subsonic peut être un tableau, ou un objet seul chez certains serveurs.
+    /// A Subsonic list can be an array, or a single object on some servers.
     static func list(_ any: Any?) -> [[String: Any]] {
         if let a = any as? [[String: Any]] { return a }
         if let d = any as? [String: Any] { return [d] }

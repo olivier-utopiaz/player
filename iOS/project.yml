@@ -1,6 +1,6 @@
-# Player pour iPhone et iPad.
-# Ce fichier décrit le projet Xcode. Pour (re)générer PlayeriOS.xcodeproj :
-#   brew install xcodegen   (une seule fois)
+# Player for iPhone and iPad.
+# This file describes the Xcode project. To (re)generate PlayeriOS.xcodeproj:
+#   brew install xcodegen   (only once)
 #   cd iOS && xcodegen
 name: PlayeriOS
 options:
@@ -28,11 +28,11 @@ targets:
       - path: Shared
         excludes:
           - "**/._*"
-      # Traductions communes avec la version Mac (français, anglais).
+      # Translations shared with the Mac version (French, English).
       - path: ../Localization
         excludes:
           - "**/._*"
-      # Sélection de radios et de podcasts copiée au tout premier lancement (commune avec le Mac et Flutter).
+      # Selection of radio stations and podcasts copied on the very first launch (shared with the Mac and Flutter).
       - path: ../Resources/Defaults/radios.xspf
         buildPhase: resources
       - path: ../Resources/Defaults/podcasts.opml
@@ -75,7 +75,7 @@ targets:
           NSAllowsArbitraryLoads: true
           NSAllowsArbitraryLoadsForMedia: true
 
-  # Widgets de l'écran d'accueil et de l'écran verrouillé.
+  # Home screen and lock screen widgets.
   PlayerWidget:
     type: app-extension
     platform: iOS
@@ -101,7 +101,7 @@ targets:
         PRODUCT_NAME: PlayerWidget
         TARGETED_DEVICE_FAMILY: "1,2"
         SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) WIDGET"
-        # Évite l'échec de l'édition de liens (bibliothèque de débogage des aperçus) pour une extension
+        # Avoids the link failure (previews debug library) for an extension
         ENABLE_DEBUG_DYLIB: NO
         APPLICATION_EXTENSION_API_ONLY: YES
         GENERATE_INFOPLIST_FILE: NO

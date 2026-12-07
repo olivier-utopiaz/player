@@ -1,4 +1,4 @@
-// Écoute hors ligne : épisodes et morceaux copiés sur l'appareil.
+// Offline listening: episodes and tracks copied to the device.
 
 import 'dart:convert';
 import 'dart:io';
@@ -14,9 +14,9 @@ import 'stores.dart';
 final downloads = OfflineStore();
 
 class OfflineStore extends ChangeNotifier {
-  /// id du média → nom du fichier.
+  /// media id → file name.
   Map<String, String> files = {};
-  /// id du média → avancement (0…1).
+  /// media id → progress (0…1).
   final Map<String, double> progress = {};
   String? lastError;
 
@@ -46,7 +46,7 @@ class OfflineStore extends ChangeNotifier {
         return a + (f.existsSync() ? f.lengthSync() : 0);
       });
 
-  /// Télécharge une liste, un fichier après l'autre.
+  /// Downloads a list, one file after another.
   Future<void> download(List<Media> items) async {
     final todo = items.where((m) => m.kind != MediaKind.radio && !isDownloaded(m.id) && !isDownloading(m.id)).toList();
     if (todo.isEmpty) return;

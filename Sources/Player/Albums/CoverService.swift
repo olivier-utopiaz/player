@@ -1,16 +1,16 @@
 import Foundation
 
-/// Va chercher en ligne la pochette d'un album qui n'en a pas :
-/// d'abord dans l'annuaire d'Apple Music, puis dans MusicBrainz (Cover Art Archive).
+/// Looks online for the cover of an album that has none:
+/// first in the Apple Music directory, then in MusicBrainz (Cover Art Archive).
 enum CoverService {
     static func find(artist: String, album: String) async -> String? {
-        // Apple Music, Deezer puis MusicBrainz, avec des noms nettoyés (B.O, [FLAC], Deluxe…).
+        // Apple Music, Deezer then MusicBrainz, with cleaned-up names (B.O, [FLAC], Deluxe…).
         if let url = await CoverCascade.best(artist: artist, album: album) { return url }
         if let url = await itunes(artist: artist, album: album) { return url }
         return await musicBrainz(artist: artist, album: album)
     }
 
-    /// Compare sans accents, sans casse et sans ponctuation.
+    /// Compares ignoring accents, case and punctuation.
     static func fold(_ s: String) -> String {
         s.folding(options: [.diacriticInsensitive, .caseInsensitive], locale: Locale(identifier: "fr_FR"))
             .replacingOccurrences(of: "[^a-z0-9]+", with: " ", options: .regularExpression)

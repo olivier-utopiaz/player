@@ -1,6 +1,6 @@
-// Nextcloud en direct (WebDAV) : tes albums lus sans les télécharger avant.
-// Connexion dans le navigateur (Login Flow v2) : Player ne voit jamais ton mot de passe.
-// Nextcloud crée un mot de passe d'application, révocable, rangé dans le coffre de l'appareil.
+// Live Nextcloud (WebDAV): your albums played without downloading them first.
+// Sign-in in the browser (Login Flow v2): Player never sees your password.
+// Nextcloud creates a revocable app password, stored in the device's vault.
 
 import 'dart:async';
 import 'dart:convert';
@@ -27,8 +27,8 @@ class NextcloudAccount {
   String get davRoot => '$server/remote.php/dav/files/${Uri.encodeComponent(userId)}';
   Map<String, dynamic> toJson() => {'server': server, 'login': login, 'userId': userId};
 
-  /// L'adresse est-elle sur ce serveur ? (pas seulement « commence par » : https://cloud.exemple.fr
-  /// ne doit pas couvrir https://cloud.exemple.fr.autre-site.net, sinon le mot de passe y partirait)
+  /// Is the URL on this server? (not just "starts with": https://cloud.exemple.fr
+  /// must not cover https://cloud.exemple.fr.autre-site.net, otherwise the password would be sent there)
   bool covers(String url) => url == server || url.startsWith('$server/') || url.startsWith('$server?');
 }
 
@@ -65,7 +65,7 @@ class Nextcloud {
     await prefs.setString('nextcloud-accounts', jsonEncode(accounts.map((x) => x.toJson()).toList()));
   }
 
-  /// En-têtes d'authentification pour une adresse d'un serveur connu, sinon null.
+  /// Authentication headers for a URL of a known server, otherwise null.
   Map<String, String>? headersFor(String url) {
     for (final a in accounts) {
       if (!a.covers(url)) continue;
@@ -80,7 +80,7 @@ class Nextcloud {
 
   NextcloudAccount? accountFor(String url) => accounts.where((a) => a.covers(url)).firstOrNull;
 
-  /// Contenu d'un dossier (requête PROPFIND, un seul niveau). Null si le serveur ne répond pas.
+  /// Contents of a folder (PROPFIND request, one level only). Null if the server does not respond.
   Future<List<FolderEntry>?> list(String dirUrl) async {
     final url = dirUrl.endsWith('/') ? dirUrl : '$dirUrl/';
     try {
@@ -119,7 +119,7 @@ class Nextcloud {
     return Uri.tryParse(s)?.host.isNotEmpty == true ? s : null;
   }
 
-  /// Étape 1 : Nextcloud donne une adresse à ouvrir dans le navigateur et un jeton pour attendre la réponse.
+  /// Step 1: Nextcloud gives a URL to open in the browser and a token to wait for the answer.
   Future<(Uri login, Uri poll, String token)> startLogin(String server) async {
     final res = await http.post(Uri.parse('$server/index.php/login/v2'), headers: {'User-Agent': 'Player'}).timeout(const Duration(seconds: 20));
     if (res.statusCode != 200) throw Exception(tr.ncNoServer);
@@ -128,7 +128,7 @@ class Nextcloud {
     return (Uri.parse(j['login'] as String), Uri.parse(poll['endpoint'] as String), poll['token'] as String);
   }
 
-  /// Étape 2 : on attend que la connexion soit validée (20 minutes au plus).
+  /// Step 2: we wait for the sign-in to be confirmed (20 minutes at most).
   Future<NextcloudAccount> waitForLogin(Uri poll, String token, bool Function() cancelled) async {
     final deadline = DateTime.now().add(const Duration(minutes: 20));
     while (DateTime.now().isBefore(deadline) && !cancelled()) {
@@ -150,7 +150,7 @@ class Nextcloud {
     throw Exception(tr.ncTimeout);
   }
 
-  /// L'identifiant WebDAV peut différer du nom de connexion (connexion par e-mail).
+  /// The WebDAV user ID can differ from the login name (sign-in by email).
   Future<String?> _userId(String server, String login, String password) async {
     try {
       final res = await http.get(Uri.parse('$server/ocs/v1.php/cloud/user?format=json'), headers: {
@@ -164,7 +164,7 @@ class Nextcloud {
   }
 }
 
-// MARK: Écrans
+// MARK: Screens
 
 class NextcloudConnectPage extends StatefulWidget {
   const NextcloudConnectPage({super.key});
@@ -269,7 +269,7 @@ class _NextcloudConnectPageState extends State<NextcloudConnectPage> {
   }
 }
 
-/// Choix du dossier de musique sur Nextcloud, dossier par dossier.
+/// Choice of the music folder on Nextcloud, folder by folder.
 class NextcloudPicker extends StatefulWidget {
   const NextcloudPicker({super.key, required this.url, required this.title});
   final String url, title;

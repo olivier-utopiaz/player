@@ -1,5 +1,5 @@
-// Écrans Bandcamp et Subsonic : connexion, collection (albums et playlists), fiche d'un album.
-// Pas d'achat dans l'app : Bandcamp n'a pas d'API d'achat, le bouton ouvre la page de l'album.
+// Bandcamp and Subsonic screens: sign-in, collection (albums and playlists), album page.
+// No purchases in the app: Bandcamp has no purchase API, the button opens the album page.
 
 import 'package:flutter/material.dart';
 
@@ -8,7 +8,7 @@ import 'player.dart';
 import 'subsonic.dart';
 import 'ui.dart';
 
-// MARK: Connexion
+// MARK: Connection
 
 class SubsonicConnectPage extends StatefulWidget {
   const SubsonicConnectPage({super.key});
@@ -188,7 +188,7 @@ class _SubsonicLibraryPageState extends State<SubsonicLibraryPage> {
     final list = subsonic.albums.where((a) => f.isEmpty || a.title.toLowerCase().contains(f) || a.artist.toLowerCase().contains(f)).toList();
     switch (_sort) {
       case _Sort.artist:
-        break; // déjà dans l'ordre des artistes, donné par le serveur
+        break; // already in artist order, as given by the server
       case _Sort.title:
         list.sort((a, b) => a.title.toLowerCase().compareTo(b.title.toLowerCase()));
       case _Sort.year:
@@ -341,7 +341,7 @@ class _AlbumTile extends StatelessWidget {
       );
 }
 
-// MARK: Album ou playlist
+// MARK: Album or playlist
 
 class SubsonicTracksPage extends StatefulWidget {
   const SubsonicTracksPage.album(SubsonicAlbum this.album, {super.key}) : playlist = null;
@@ -486,5 +486,5 @@ class _SubsonicTracksPageState extends State<SubsonicTracksPage> {
   }
 }
 
-/// Durée d'un morceau : « 3:07 ».
+/// Duration of a track: "3:07".
 String formatTrackDuration(Duration d) => '${d.inMinutes}:${(d.inSeconds % 60).toString().padLeft(2, '0')}';

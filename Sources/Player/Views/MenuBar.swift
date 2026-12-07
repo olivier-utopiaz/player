@@ -1,7 +1,7 @@
 import SwiftUI
 import Combine
 
-/// Icône de la barre des menus, avec ce qui joue en texte défilant.
+/// Menu bar icon, with what is playing as scrolling text.
 struct MenuBarLabel: View {
     @EnvironmentObject private var engine: AudioEngine
     @ViewState private var offset = 0
@@ -31,7 +31,7 @@ struct MenuBarLabel: View {
     }
 }
 
-/// Menu de l'icône.
+/// Icon menu.
 struct MenuBarContent: View {
     @EnvironmentObject private var engine: AudioEngine
     @Environment(\.openWindow) private var openWindow

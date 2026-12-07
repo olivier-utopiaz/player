@@ -1,5 +1,5 @@
-// Thèmes de Player, comme sur Mac et iPhone : le style du grand lecteur (Player, Rétro 2000, Hi-fi 80,
-// Cassette, Vinyle, Néon), qui donne aussi sa couleur à toute l'app, et le mode clair, sombre ou automatique.
+// Player themes, as on Mac and iPhone: the style of the full player (Player, Retro 2000, Hi-fi 80,
+// Cassette, Vinyl, Neon), which also gives its color to the whole app, and light, dark or automatic mode.
 
 import 'dart:math' as math;
 
@@ -13,7 +13,7 @@ enum PlayerSkin { standard, retro, hifi, cassette, vinyl, neon }
 
 enum Appearance { system, light, dark }
 
-/// Couleurs d'un thème (reprises des thèmes de Player Mac).
+/// Colors of a theme (taken from the Player for Mac themes).
 class SkinPalette {
   const SkinPalette({
     required this.background,
@@ -25,15 +25,15 @@ class SkinPalette {
     this.font,
   });
 
-  /// Dégradé du fond du grand lecteur (haut, bas).
+  /// Gradient of the full player's background (top, bottom).
   final List<Color> background;
   final Color accent;
   final Color text, secondary;
 
-  /// Fond de l'afficheur et couleur de ses lettres.
+  /// Display background and the color of its letters.
   final Color display, lcd;
 
-  /// Police des textes du grand lecteur (null = celle du système).
+  /// Font of the full player's texts (null = the system's).
   final String? font;
 }
 
@@ -65,7 +65,7 @@ extension PlayerSkinInfo on PlayerSkin {
         PlayerSkin.neon => Icons.auto_awesome_rounded,
       };
 
-  /// Les thèmes qui affichent titre et artiste dans un afficheur lumineux.
+  /// The themes that show title and artist on an illuminated display.
   bool get hasDisplay => this == PlayerSkin.retro || this == PlayerSkin.hifi;
 
   SkinPalette get palette => switch (this) {
@@ -107,7 +107,7 @@ class ThemeSettings extends ChangeNotifier {
         Appearance.dark => ThemeMode.dark,
       };
 
-  /// Couleur de toute l'app : celle du thème choisi.
+  /// Color of the whole app: that of the chosen theme.
   Color get accent => skin.palette.accent;
 
   void setSkin(PlayerSkin s) {
@@ -129,7 +129,7 @@ String appearanceLabel(Appearance a) => switch (a) {
       Appearance.dark => tr.appearanceDark,
     };
 
-// MARK: Choix du thème
+// MARK: Theme choice
 
 class ThemesPage extends StatelessWidget {
   const ThemesPage({super.key});
@@ -245,10 +245,10 @@ class _SkinCard extends StatelessWidget {
   }
 }
 
-// MARK: Pochette habillée selon le thème
+// MARK: Artwork dressed according to the theme
 
-/// La pochette du grand lecteur, habillée par le thème : disque qui tourne (Vinyle),
-/// cassette aux bobines qui tournent (Cassette), cadre lumineux (Néon), façade d'appareil (Rétro, Hi-fi).
+/// The full player's artwork, dressed by the theme: spinning record (Vinyl),
+/// cassette with spinning reels (Cassette), glowing frame (Neon), device front panel (Retro, Hi-fi).
 class SkinArtwork extends StatefulWidget {
   const SkinArtwork({super.key, required this.skin, required this.size, required this.playing, required this.child});
   final PlayerSkin skin;
@@ -278,7 +278,7 @@ class _SkinArtworkState extends State<SkinArtwork> with SingleTickerProviderStat
   }
 
   void _sync() {
-    // Pas d'animation quand le système demande de réduire les mouvements.
+    // No animation when the system asks to reduce motion.
     final still = WidgetsBinding.instance.platformDispatcher.accessibilityFeatures.disableAnimations;
     if (_turns && widget.playing && !still) {
       if (!_spin.isAnimating) _spin.repeat();
@@ -301,7 +301,7 @@ class _SkinArtworkState extends State<SkinArtwork> with SingleTickerProviderStat
       case PlayerSkin.standard:
         return ClipRRect(borderRadius: BorderRadius.circular(12), child: SizedBox(width: s, height: s, child: widget.child));
       case PlayerSkin.vinyl:
-        // Disque noir à sillons, la pochette en étiquette au centre.
+        // Black grooved record, with the artwork as the label in the center.
         return SizedBox(
           width: s,
           height: s,
@@ -326,7 +326,7 @@ class _SkinArtworkState extends State<SkinArtwork> with SingleTickerProviderStat
             child: Padding(
               padding: EdgeInsets.all(s * 0.05),
               child: Column(children: [
-                // Étiquette : la pochette en bandeau.
+                // Label: the artwork as a strip.
                 Expanded(
                   flex: 5,
                   child: ClipRRect(
@@ -365,7 +365,7 @@ class _SkinArtworkState extends State<SkinArtwork> with SingleTickerProviderStat
         );
       case PlayerSkin.retro:
       case PlayerSkin.hifi:
-        // Façade d'appareil : bord biseauté, vis aux coins.
+        // Device front panel: beveled edge, screws in the corners.
         final face = widget.skin == PlayerSkin.hifi ? const [Color(0xFFF0F2F5), Color(0xFF9A9EA6)] : const [Color(0xFF60647A), Color(0xFF2C2F3A)];
         return Container(
           width: s,
@@ -396,7 +396,7 @@ class _VinylPainter extends CustomPainter {
     for (var g = r * 0.25; g < r * 0.97; g += r * 0.035) {
       canvas.drawCircle(c, g, groove);
     }
-    // Reflet, qui tourne avec le disque.
+    // Reflection, which turns with the record.
     final shine = Paint()
       ..shader = SweepGradient(colors: [Colors.transparent, Colors.white.withValues(alpha: 0.12), Colors.transparent, Colors.white.withValues(alpha: 0.08), Colors.transparent])
           .createShader(Rect.fromCircle(center: c, radius: r));

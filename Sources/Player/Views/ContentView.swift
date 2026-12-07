@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Rubriques de la barre latérale.
+/// Sidebar sections.
 enum SidebarItem: Hashable {
     case favorites
     case allRadios
@@ -54,7 +54,7 @@ struct ContentView: View {
                     }
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-                // Une vue neuve à chaque rubrique : évite que la liste garde le contenu de la précédente.
+                // A fresh view for each section: keeps the list from holding on to the previous one's content.
                 .id(selection)
                 NowPlayingBar()
             }
@@ -86,7 +86,7 @@ struct ContentView: View {
         }
     }
 
-    // MARK: Barre latérale
+    // MARK: Sidebar
 
     private var sidebar: some View {
         List(selection: $selection) {
@@ -245,7 +245,7 @@ extension SidebarItem {
     }
 }
 
-// MARK: - Recherche dans tout Player
+// MARK: - Search across all of Player
 
 struct SearchResultsView: View {
     @EnvironmentObject private var store: StationStore

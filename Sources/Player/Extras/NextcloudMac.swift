@@ -2,12 +2,12 @@ import AppKit
 import NetFS
 import SwiftUI
 
-// Nextcloud sur Mac : ton Nextcloud est monté comme un disque (WebDAV), comme le fait le Finder.
-// macOS demande ton mot de passe dans sa propre fenêtre et le range dans le trousseau : Player ne le voit jamais.
-// Le dossier de musique s'ajoute ensuite au « Serveur de musique », et les morceaux sont lus directement depuis Nextcloud.
+// Nextcloud on Mac: your Nextcloud is mounted as a disk (WebDAV), just as the Finder does.
+// macOS asks for your password in its own window and stores it in the keychain: Player never sees it.
+// The music folder is then added to the "Music server", and tracks are played directly from Nextcloud.
 
 enum NextcloudMount {
-    /// Adresse WebDAV des fichiers d'un utilisateur.
+    /// WebDAV address of a user's files.
     static func davURL(server: String, user: String) -> URL? {
         var s = server.trimmingCharacters(in: .whitespacesAndNewlines)
         if s.isEmpty || user.isEmpty { return nil }
@@ -18,7 +18,7 @@ enum NextcloudMount {
         return URL(string: "\(s)/remote.php/dav/files/\(u)/")
     }
 
-    /// Monte le partage et renvoie le dossier où il apparaît (dans /Volumes).
+    /// Mounts the share and returns the folder where it appears (in /Volumes).
     static func mount(_ url: URL) async -> String? {
         await withCheckedContinuation { (cont: CheckedContinuation<String?, Never>) in
             var request: AsyncRequestID?

@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Choix de la langue de Player (Réglages › Général).
+/// Choice of Player's language (Settings › General).
 struct LanguagePicker: View {
     @State private var choice = AppLanguage.saved
     private let atLaunch = AppLanguage.saved
@@ -19,7 +19,7 @@ struct LanguagePicker: View {
         }
     }
 
-    /// Ferme Player et le rouvre une seconde plus tard.
+    /// Quits Player and reopens it a second later.
     static func relaunch() {
         let task = Process()
         task.executableURL = URL(fileURLWithPath: "/bin/sh")

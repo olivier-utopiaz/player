@@ -8,25 +8,25 @@ import UIKit
 import UniformTypeIdentifiers
 #endif
 
-// Synchronisation des radios, des favoris et des podcasts entre le Mac, l'iPhone et l'iPad.
-// Fichier identique dans Sources/Player/Core (Mac) et iOS/Player (iPhone, iPad).
+// Sync of radio stations, favorites and podcasts between the Mac, the iPhone and the iPad.
+// Identical file in Sources/Player/Core (Mac) and iOS/Player (iPhone, iPad).
 //
-// Aujourd'hui : un fichier JSON dans un dossier iCloud Drive choisi une fois sur chaque appareil
-// (aucun abonnement développeur nécessaire). La fusion ne dépend pas de l'endroit où vit le fichier :
-// un autre « SyncBackend » (CloudKit, serveur…) pourra remplacer le dossier sans toucher au reste.
+// Today: a JSON file in an iCloud Drive folder chosen once on each device
+// (no developer subscription needed). The merge does not depend on where the file lives:
+// another "SyncBackend" (CloudKit, server…) can replace the folder without touching the rest.
 
-// MARK: - Contenu synchronisé
+// MARK: - Synced content
 
 struct SyncPodcast: Codable, Hashable {
     var title: String
     var feedURL: String
 }
 
-/// Ce qui voyage d'un appareil à l'autre. Jamais de musique ni de fichiers : seulement des listes.
+/// What travels from one device to another. Never music or files: only lists.
 struct SyncSnapshot: Codable, Equatable {
     var format = 1
     var stations: [Station] = []
-    /// Adresses des radios favorites, dans l'ordre choisi.
+    /// URLs of the favorite radio stations, in the chosen order.
     var favorites: [String] = []
     var podcasts: [SyncPodcast] = []
     var updated: Date?
@@ -54,7 +54,7 @@ struct SyncSnapshot: Codable, Equatable {
         stations == o.stations && favorites == o.favorites && podcasts == o.podcasts
     }
 
-    /// Les logos choisis dans les fichiers d'un appareil ne voyagent pas : seuls les liens web passent.
+    /// Logos picked from a device's files do not travel: only web links do.
     func portable() -> SyncSnapshot {
         var s = self
         s.stations = stations.map { st in
@@ -66,12 +66,12 @@ struct SyncSnapshot: Codable, Equatable {
     }
 }
 
-// MARK: - Fusion
+// MARK: - Merge
 
-/// Fusion à trois : ce qu'a l'appareil, ce qu'a le fichier partagé, et l'état commun lors de la dernière synchro.
-/// Un ajout ou une suppression faits d'un seul côté sont repris ; si les deux côtés ont changé le même
-/// élément, l'appareil garde sa version, et une modification l'emporte sur une suppression.
-/// Sans état commun (toute première synchro de l'appareil), les deux listes sont réunies sans rien supprimer.
+/// Three-way merge: what the device has, what the shared file has, and the common state at the last sync.
+/// An addition or deletion made on one side only is kept; if both sides changed the same
+/// item, the device keeps its version, and a modification wins over a deletion.
+/// With no common state (the device's very first sync), the two lists are combined without deleting anything.
 enum SyncMerge {
     static func merge(local: SyncSnapshot, remote: SyncSnapshot, base: SyncSnapshot?) -> SyncSnapshot {
         var out = local
@@ -96,7 +96,7 @@ enum SyncMerge {
             let v: T? = localChanged ? (lv ?? (remoteChanged ? rv : nil)) : rv
             if let v { kept[k] = v }
         }
-        // L'ordre du côté qui l'a changé, puis les éléments ajoutés de l'autre côté.
+        // The order from the side that changed it, then the items added on the other side.
         let lKeys = unique(l.map(key)), rKeys = unique(r.map(key))
         let localFirst = lKeys != unique(b.map(key))
         var order: [String] = []
@@ -119,7 +119,7 @@ enum SyncMerge {
     }
 }
 
-// MARK: - Où vivent les données partagées
+// MARK: - Where the shared data lives
 
 enum SyncError: LocalizedError {
     case notDownloaded
@@ -133,19 +133,19 @@ enum SyncError: LocalizedError {
     }
 }
 
-/// Un endroit partagé par tous les appareils. Aujourd'hui un dossier iCloud Drive ; demain, peut‑être CloudKit.
+/// A place shared by all devices. Today an iCloud Drive folder; tomorrow, maybe CloudKit.
 protocol SyncBackend: Sendable {
-    /// Identifiant stable, pour retrouver l'état de la dernière synchro avec cet endroit.
+    /// Stable identifier, to find the state of the last sync with this place.
     var id: String { get }
-    /// Nom affiché dans les réglages.
+    /// Name shown in the settings.
     var name: String { get }
-    /// Toutes les versions présentes (plusieurs si iCloud a gardé des copies en conflit).
+    /// All the versions present (several if iCloud kept conflicting copies).
     func read() async throws -> [SyncSnapshot]
-    /// Remplace le contenu partagé par la version fusionnée, et range les copies en conflit.
+    /// Replaces the shared content with the merged version, and cleans up the conflicting copies.
     func write(_ snapshot: SyncSnapshot) async throws
 }
 
-/// Un fichier « Player-synchro.json » dans un dossier choisi par l'utilisateur, par exemple iCloud Drive › Player.
+/// A "Player-synchro.json" file in a folder chosen by the user, for example iCloud Drive › Player.
 struct FolderSyncBackend: SyncBackend {
     static let fileName = "Player-synchro.json"
     let folder: URL
@@ -154,7 +154,7 @@ struct FolderSyncBackend: SyncBackend {
     var name: String { folder.lastPathComponent }
     private var file: URL { folder.appendingPathComponent(Self.fileName) }
 
-    /// Le dossier mémorisé, s'il y en a un.
+    /// The remembered folder, if there is one.
     static func restore() -> FolderSyncBackend? {
         guard let data = UserDefaults.standard.data(forKey: "sync-folder") else { return nil }
         var stale = false
@@ -163,7 +163,7 @@ struct FolderSyncBackend: SyncBackend {
         return FolderSyncBackend(folder: url)
     }
 
-    /// Mémorise le dossier choisi (signet, pour y revenir après un redémarrage).
+    /// Remembers the chosen folder (bookmark, to get back to it after a restart).
     @discardableResult
     static func remember(_ url: URL) -> Bool {
         let scoped = url.startAccessingSecurityScopedResource()
@@ -187,7 +187,7 @@ struct FolderSyncBackend: SyncBackend {
             defer { if scoped { folder.stopAccessingSecurityScopedResource() } }
             let fm = FileManager.default
             guard let names = try? fm.contentsOfDirectory(atPath: folder.path) else { throw SyncError.noAccess }
-            // Fichier présent dans iCloud mais pas encore sur cet appareil : on attend, pour ne rien écraser.
+            // File present in iCloud but not yet on this device: we wait, so as not to overwrite anything.
             let placeholders = names.filter { $0.hasPrefix(".") && $0.hasSuffix(".icloud") }
                 .map { String($0.dropFirst().dropLast(".icloud".count)) }
                 .filter(Self.isSyncFile)
@@ -199,7 +199,7 @@ struct FolderSyncBackend: SyncBackend {
             for n in names.filter(Self.isSyncFile).sorted() {
                 if let s = try Self.decode(Self.coordinatedRead(folder.appendingPathComponent(n))) { out.append(s) }
             }
-            // Versions en conflit gardées par iCloud pour le fichier principal.
+            // Conflicting versions kept by iCloud for the main file.
             for v in NSFileVersion.unresolvedConflictVersionsOfItem(at: file) ?? [] {
                 if let s = Self.decode(try? Data(contentsOf: v.url)) { out.append(s) }
             }
@@ -219,7 +219,7 @@ struct FolderSyncBackend: SyncBackend {
             }
             if let err { throw err }
             if let inner { throw inner }
-            // Tout a été fusionné : les copies en conflit n'ont plus lieu d'être.
+            // Everything has been merged: the conflicting copies are no longer needed.
             for v in NSFileVersion.unresolvedConflictVersionsOfItem(at: file) ?? [] { v.isResolved = true }
             try? NSFileVersion.removeOtherVersionsOfItem(at: file)
             let names = (try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []
@@ -232,7 +232,7 @@ struct FolderSyncBackend: SyncBackend {
         }.value
     }
 
-    /// « Player-synchro.json », et les copies « Player-synchro 2.json » qu'iCloud crée parfois.
+    /// "Player-synchro.json", and the "Player-synchro 2.json" copies that iCloud sometimes creates.
     private static func isSyncFile(_ name: String) -> Bool {
         name.hasPrefix("Player-synchro") && name.hasSuffix(".json")
     }
@@ -261,16 +261,16 @@ struct FolderSyncBackend: SyncBackend {
     }()
 }
 
-// MARK: - Les données de l'app
+// MARK: - The app's data
 
-/// Ce que la synchro lit et modifie dans l'app. Une version pour le Mac, une pour l'iPhone et l'iPad.
+/// What the sync reads and changes in the app. One version for the Mac, one for the iPhone and iPad.
 @MainActor
 protocol SyncSource: AnyObject {
-    /// Les listes sont chargées : avant, une liste vide voudrait dire « tout supprimé ».
+    /// The lists are loaded: before that, an empty list would mean "everything deleted".
     var isReady: Bool { get }
     func snapshot() -> SyncSnapshot
     func apply(_ snapshot: SyncSnapshot)
-    /// Signale chaque changement local.
+    /// Reports each local change.
     var changes: AnyPublisher<Void, Never> { get }
 }
 
@@ -328,7 +328,7 @@ final class AppSyncSource: SyncSource {
 }
 #endif
 
-// MARK: - Chef d'orchestre
+// MARK: - Conductor
 
 @MainActor
 final class SyncCenter: ObservableObject {
@@ -341,7 +341,7 @@ final class SyncCenter: ObservableObject {
     }
 
     @Published private(set) var state: State = .off
-    /// Nom du dossier choisi, nil si la synchro est désactivée.
+    /// Name of the chosen folder, nil if sync is turned off.
     @Published private(set) var place: String?
 
     private var backend: SyncBackend?
@@ -350,7 +350,7 @@ final class SyncCenter: ObservableObject {
     private var bag: Set<AnyCancellable> = []
     private var timer: Timer?
 
-    /// Lancé une fois, quand l'app a chargé ses listes.
+    /// Started once, when the app has loaded its lists.
     func start(source: SyncSource) {
         guard self.source == nil else { return }
         self.source = source
@@ -367,13 +367,13 @@ final class SyncCenter: ObservableObject {
         NotificationCenter.default.publisher(for: active)
             .sink { [weak self] _ in MainActor.assumeIsolated { self?.schedule() } }
             .store(in: &bag)
-        // Pour voir arriver les changements des autres appareils pendant que l'app est ouverte.
+        // To see changes from the other devices arrive while the app is open.
         timer = Timer.scheduledTimer(withTimeInterval: 90, repeats: true) { [weak self] _ in
             Task { @MainActor in self?.schedule() }
         }
     }
 
-    /// Choisit le dossier partagé, puis synchronise aussitôt.
+    /// Chooses the shared folder, then syncs right away.
     func choose(_ url: URL) {
         guard FolderSyncBackend.remember(url) else { state = .failed(SyncError.noAccess.localizedDescription); return }
         use(FolderSyncBackend.restore())
@@ -398,11 +398,11 @@ final class SyncCenter: ObservableObject {
         do {
             let remotes = try await backend.read()
             let local = source.snapshot().portable()
-            // Un appareil vide (nouvelle installation) récupère tout, sans rien effacer ailleurs.
+            // An empty device (new install) gets everything, without erasing anything elsewhere.
             let base = local.isEmpty ? nil : loadBase(backend.id)
             var merged = local
-            // Première synchro d'un appareil qui n'a que la sélection par défaut, jamais modifiée :
-            // il compte comme vide et prend les listes des autres appareils, sans y ajouter la sélection.
+            // First sync of a device that only has the default selection, never modified:
+            // it counts as empty and takes the lists from the other devices, without adding the selection to them.
             if base == nil, remotes.contains(where: { !$0.isEmpty }), DefaultSelection.isUntouched(local) {
                 merged = SyncSnapshot()
             }
@@ -429,7 +429,7 @@ final class SyncCenter: ObservableObject {
         if b != nil { schedule() }
     }
 
-    /// Les logos pris dans les fichiers de l'appareil restent en place quand la radio arrive d'ailleurs sans logo.
+    /// Logos taken from the device's files stay in place when the station arrives from elsewhere without a logo.
     static func keepingLocalLogos(_ list: [Station], local: [Station]) -> [Station] {
         let mine = Dictionary(local.map { ($0.url, $0.image) }, uniquingKeysWith: { a, _ in a })
         return list.map { s in
@@ -439,7 +439,7 @@ final class SyncCenter: ObservableObject {
         }
     }
 
-    // MARK: État de la dernière synchro
+    // MARK: State of the last sync
 
     private static var baseFile: URL {
         let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
@@ -474,7 +474,7 @@ final class SyncCenter: ObservableObject {
         #endif
     }
 
-    /// État lisible, pour les réglages.
+    /// Readable state, for the settings.
     var stateText: String {
         switch state {
         case .off: return String(localized: "Désactivée")
@@ -486,9 +486,9 @@ final class SyncCenter: ObservableObject {
     }
 }
 
-// MARK: - Réglages
+// MARK: - Settings
 
-/// Choix du dossier partagé et état de la synchro.
+/// Choice of the shared folder and sync state.
 struct SyncSettingsSection: View {
     @ObservedObject private var sync = SyncCenter.shared
 
@@ -529,16 +529,16 @@ struct SyncSettingsSection: View {
         guard panel.runModal() == .OK, let url = panel.url else { return }
         sync.choose(url)
         #else
-        // Présenté directement par UIKit : glissé dans une feuille SwiftUI, le sélecteur de Fichiers
-        // plantait sur iPad. Un .fileImporter n'est pas possible ici, les réglages en ont déjà un.
+        // Presented directly by UIKit: when placed in a SwiftUI sheet, the Files picker
+        // crashed on iPad. A .fileImporter is not possible here, the settings already have one.
         FolderPicker.present { sync.choose($0) }
         #endif
     }
 }
 
 #if os(iOS)
-/// Sélecteur de dossier de l'app Fichiers (iCloud Drive, Sur mon iPhone…), présenté par-dessus
-/// l'écran visible, en plein écran sur iPhone et en fenêtre sur iPad.
+/// Folder picker from the Files app (iCloud Drive, On My iPhone…), presented on top of
+/// the visible screen, full screen on iPhone and in a window on iPad.
 @MainActor
 enum FolderPicker {
     private static var current: Coordinator?

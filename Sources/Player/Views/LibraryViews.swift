@@ -2,7 +2,7 @@ import SwiftUI
 
 private let albumColumns = [GridItem(.adaptive(minimum: 160, maximum: 220), spacing: 20)]
 
-// MARK: - Recherche et tri des albums
+// MARK: - Album search and sorting
 
 enum AlbumSort: String, CaseIterable, Identifiable {
     case artist = "Artiste", title = "Titre", year = "Année", recent = "Ajouts récents"
@@ -357,7 +357,7 @@ struct AlbumRow: Identifiable {
     var duration: Double?
 }
 
-/// Fiche d'un album, commune au serveur de musique et à Plex.
+/// Album page, shared by the music server and Plex.
 struct AlbumSheet: View {
     @EnvironmentObject private var engine: AudioEngine
     @Environment(\.dismiss) private var dismiss
@@ -372,7 +372,7 @@ struct AlbumSheet: View {
     let play: (Int, Bool) -> Void
     let setCover: (String?) -> Void
     var items: [MediaItem] = []
-    /// Page de l'album chez le disquaire (Bandcamp), pour l'acheter ou soutenir l'artiste.
+    /// Album page at the record store (Bandcamp), to buy it or support the artist.
     var storeLink: URL? = nil
     @Environment(\.openURL) private var openURL
     @ViewState var chooseCover = false

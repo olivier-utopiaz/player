@@ -1,14 +1,14 @@
 import Foundation
 import Network
 
-/// Un Chromecast (ou enceinte, télé compatible Google Cast) trouvé sur le réseau local.
+/// A Chromecast (or a Google Cast compatible speaker or TV) found on the local network.
 struct CastDevice: Identifiable, Hashable {
     var id: String { name }
     let name: String
     let endpoint: NWEndpoint
 }
 
-/// Diffusion Google Cast : découverte Bonjour, puis le récepteur multimédia par défaut de Google.
+/// Google Cast streaming: Bonjour discovery, then Google's default media receiver.
 @MainActor
 final class CastManager: ObservableObject {
     @Published private(set) var devices: [CastDevice] = []
@@ -22,7 +22,7 @@ final class CastManager: ObservableObject {
     var isCasting: Bool { active != nil }
     var hasMedia: Bool { session?.hasMedia ?? false }
 
-    /// La recherche déclenche la demande d'accès au réseau local : seulement après l'accueil.
+    /// Searching triggers the local network access request: only after the welcome screens.
     func startDiscovery() {
         guard browser == nil, AppSettings.shared.onboarded else { return }
         let b = NWBrowser(for: .bonjourWithTXTRecord(type: "_googlecast._tcp", domain: nil), using: .tcp)
@@ -83,7 +83,7 @@ final class CastManager: ObservableObject {
     func setVolume(_ level: Double) { session?.setVolume(level) }
 }
 
-/// Connexion TLS au Chromecast (port 8009) et messages du protocole Cast v2.
+/// TLS connection to the Chromecast (port 8009) and Cast v2 protocol messages.
 final class CastSession {
     static let appID = "CC1AD845"
     private let nsConnection = "urn:x-cast:com.google.cast.tp.connection"
@@ -107,7 +107,7 @@ final class CastSession {
 
     init(endpoint: NWEndpoint) {
         let tls = NWProtocolTLS.Options()
-        // Les Chromecast utilisent un certificat auto-signé.
+        // Chromecasts use a self-signed certificate.
         sec_protocol_options_set_verify_block(tls.securityProtocolOptions, { _, _, complete in complete(true) }, .main)
         conn = NWConnection(to: endpoint, using: NWParameters(tls: tls, tcp: NWProtocolTCP.Options()))
     }
@@ -153,7 +153,7 @@ final class CastSession {
 
     private func nextId() -> Int { requestId += 1; return requestId }
 
-    // MARK: Commandes
+    // MARK: Controls
 
     func load(url: URL, live: Bool, title: String, artist: String, image: String?) {
         var meta: [String: Any] = ["metadataType": 3, "title": title, "artist": artist]
@@ -197,7 +197,7 @@ final class CastSession {
         }
     }
 
-    // MARK: Réception
+    // MARK: Receiving
 
     private func handle(_ ns: String, _ json: [String: Any]) {
         guard let type = json["type"] as? String else { return }
@@ -254,7 +254,7 @@ final class CastSession {
         }
     }
 
-    // MARK: Protobuf minimal (CastMessage)
+    // MARK: Minimal protobuf (CastMessage)
 
     private func send(_ ns: String, _ payload: [String: Any], to dest: String = "receiver-0") {
         guard let data = try? JSONSerialization.data(withJSONObject: payload),

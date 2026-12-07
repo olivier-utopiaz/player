@@ -1,9 +1,9 @@
 import SwiftUI
 
-// Bandcamp et serveurs Subsonic sur iPhone et iPad.
-// Le client (Subsonic.swift) est le même que sur Mac.
+// Bandcamp and Subsonic servers on iPhone and iPad.
+// The client (Subsonic.swift) is the same as on Mac.
 
-/// Morceaux des albums déjà ouverts, pour retrouver un album téléchargé sans réseau.
+/// Tracks of albums already opened, to find a downloaded album without a network.
 @MainActor
 enum SubsonicCache {
     private static let key = "subsonic-cached-items"
@@ -114,7 +114,7 @@ struct SubsonicAlbumsContent: View {
     }
 }
 
-/// Connexion à Bandcamp, ou à un autre serveur Subsonic (Navidrome…). S'affiche dans un Form.
+/// Sign-in to Bandcamp, or to another Subsonic server (Navidrome…). Shown in a Form.
 struct SubsonicConnectForm: View {
     @ObservedObject private var lib = SubsonicLibrary.shared
     @Environment(\.openURL) private var openURL
@@ -205,7 +205,7 @@ struct SubsonicPlaylistTile: View {
     }
 }
 
-/// Liste des morceaux, commune aux albums et aux playlists.
+/// Track list, shared by albums and playlists.
 private struct SubsonicTrackRows: View {
     let items: [MediaItem]
     let showSubtitle: Bool
@@ -339,7 +339,7 @@ struct SubsonicPlaylistDetail: View {
     }
 }
 
-/// Réglages : état de la connexion Bandcamp / Subsonic.
+/// Settings: Bandcamp / Subsonic connection state.
 struct SubsonicSettingsSection: View {
     @ObservedObject private var lib = SubsonicLibrary.shared
 

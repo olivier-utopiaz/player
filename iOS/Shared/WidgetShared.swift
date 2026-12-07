@@ -1,17 +1,17 @@
 import AppIntents
 import Foundation
 
-/// Ce que l'app partage avec ses widgets : favoris (avec leur logo) et lecture en cours.
-/// Les deux se retrouvent dans un dossier commun (groupe d'apps).
+/// What the app shares with its widgets: favorites (with their logo) and what is playing.
+/// Both are found in a shared folder (app group).
 enum WidgetBridge {
     static let group = "group.net.utopiaz.player"
 
     struct Favorite: Codable, Hashable {
         var title: String
         var url: String
-        /// Nom du fichier du logo, dans le dossier commun.
+        /// Name of the logo file, in the shared folder.
         var logo: String?
-        /// Couleur de secours (teinte 0…1), quand il n'y a pas de logo.
+        /// Fallback color (hue 0…1), when there is no logo.
         var hue: Double
     }
 
@@ -44,7 +44,7 @@ enum WidgetBridge {
     }
 }
 
-/// Lance une radio depuis un widget, sans ouvrir l'app.
+/// Starts a radio station from a widget, without opening the app.
 struct WidgetPlayStationIntent: AudioPlaybackIntent {
     static let title: LocalizedStringResource = "Écouter une radio favorite"
     static let isDiscoverable = false
@@ -70,7 +70,7 @@ struct WidgetPlayStationIntent: AudioPlaybackIntent {
     }
 }
 
-/// Lecture ou pause depuis un widget.
+/// Play or pause from a widget.
 struct WidgetTogglePlayIntent: AudioPlaybackIntent {
     static let title: LocalizedStringResource = "Lecture ou pause"
     static let isDiscoverable = false

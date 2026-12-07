@@ -1,8 +1,8 @@
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// Albums : tes dossiers de musique (iCloud Drive, Nextcloud, kDrive, Google Drive, OneDrive…), ton serveur Plex
-/// et ta collection Bandcamp (ou un serveur Subsonic).
+/// Albums: your music folders (iCloud Drive, Nextcloud, kDrive, Google Drive, OneDrive…), your Plex server
+/// and your Bandcamp collection (or a Subsonic server).
 struct AlbumsView: View {
     @AppStorage("albums-source") private var source = "dossiers"
     @EnvironmentObject private var plex: PlexLibrary
@@ -33,7 +33,7 @@ struct AlbumsView: View {
             .navigationDestination(for: FolderAlbum.self) { FolderAlbumDetail(album: $0) }
             .navigationDestination(for: FolderPath.self) { FolderBrowserView(path: $0) }
             .onChange(of: router.pending, initial: true) { _, action in
-                // Depuis l'accueil : choisir la bonne source ; le dossier et Nextcloud s'ouvrent dans « Mes dossiers ».
+                // From the home screen: choose the right source; the folder and Nextcloud open in "My folders".
                 if action == .addFolder || action == .connectNextcloud { source = "dossiers" }
                 if router.take(.connectPlex) {
                     source = "plex"
@@ -44,7 +44,7 @@ struct AlbumsView: View {
     }
 }
 
-/// Albums de ton serveur Plex, avec « Ma bibliothèque » écoutable hors ligne.
+/// Albums from your Plex server, with "My library" playable offline.
 struct PlexAlbumsContent: View {
     @EnvironmentObject private var plex: PlexLibrary
     @State private var showAll = false
@@ -230,10 +230,10 @@ struct AlbumDetail: View {
 }
 
 
-// MARK: Mes dossiers
+// MARK: My folders
 
-/// Tes dossiers de musique : on les parcourt dossier par dossier (Style › Artiste › Album), sans attendre.
-/// L'index complet, construit en arrière-plan, sert à la recherche et à la vue « Tous les albums ».
+/// Your music folders: browsed folder by folder (Genre › Artist › Album), with no waiting.
+/// The full index, built in the background, is used for search and the "All albums" view.
 struct FolderAlbumsContent: View {
     @EnvironmentObject private var library: FolderLibrary
     @AppStorage("folders-mode") private var mode = "dossiers"
@@ -330,7 +330,7 @@ struct FolderAlbumsContent: View {
         }
     }
 
-    /// Plusieurs dossiers choisis : une vignette par dossier.
+    /// Several folders chosen: one thumbnail per folder.
     private var rootsGrid: some View {
         ScrollView {
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 108), spacing: 12)], spacing: 16) {
@@ -352,7 +352,7 @@ struct FolderAlbumsContent: View {
         }
     }
 
-    /// Tous les albums de l'index (et les résultats de recherche), filtrables par style.
+    /// All the albums in the index (and the search results), filterable by genre.
     private var allAlbums: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
@@ -388,7 +388,7 @@ struct FolderAlbumsContent: View {
     }
 }
 
-/// Un dossier : ses sous-dossiers en vignettes, ou l'album s'il contient des morceaux.
+/// A folder: its subfolders as thumbnails, or the album if it contains tracks.
 struct FolderBrowserView: View {
     let path: FolderPath
     var isRoot = false
@@ -452,7 +452,7 @@ struct FolderBrowserView: View {
     }
 }
 
-/// Vignette d'un dossier : la pochette s'il s'agit d'un album, sinon une couleur et le nom.
+/// Folder thumbnail: the cover if it is an album, otherwise a color and the name.
 struct FolderTile: View {
     let path: FolderPath
     @EnvironmentObject private var library: FolderLibrary
@@ -473,7 +473,7 @@ struct FolderTile: View {
     }
 }
 
-/// Pastille de filtre par style.
+/// Filter chip per genre.
 struct GenreChip: View {
     let title: String
     let selected: Bool
@@ -571,7 +571,7 @@ struct FolderAlbumDetail: View {
     }
 }
 
-/// Liste des dossiers choisis, pour en retirer un.
+/// List of the chosen folders, to remove one.
 struct FoldersSheet: View {
     @EnvironmentObject private var library: FolderLibrary
     @Environment(\.dismiss) private var dismiss

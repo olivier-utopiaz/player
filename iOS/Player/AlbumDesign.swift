@@ -1,7 +1,7 @@
 import AVFoundation
 import SwiftUI
 
-// MARK: Informations techniques des morceaux (durée, codec, qualité)
+// MARK: Technical information about tracks (duration, codec, quality)
 
 struct TrackTech: Equatable {
     var duration: Double
@@ -13,7 +13,7 @@ struct TrackTech: Equatable {
     var isLossless: Bool { ["FLAC", "ALAC", "WAV", "AIFF"].contains(codec) }
     var isHiRes: Bool { isLossless && (sampleRate > 48_000 || bits > 16) }
 
-    /// « FLAC · 24 bits · 96 kHz » ou « AAC · 256 kbit/s ».
+    /// "FLAC · 24 bits · 96 kHz" or "AAC · 256 kbit/s".
     var quality: String {
         var parts = [codec]
         if isLossless {
@@ -31,7 +31,7 @@ struct TrackTech: Equatable {
     }
 }
 
-/// Lit la durée et le format des morceaux, une fois, sans les télécharger quand ils sont dans le nuage.
+/// Reads the duration and format of tracks, once, without downloading them when they are in the cloud.
 @MainActor
 final class TrackInspector: ObservableObject {
     static let shared = TrackInspector()
@@ -55,7 +55,7 @@ final class TrackInspector: ObservableObject {
         guard let url = local ?? URL(string: item.streamURL) else { return nil }
         let ext = url.pathExtension.lowercased()
         let fallback = TrackTech(duration: item.duration ?? 0, codec: codec(forExtension: ext), sampleRate: 0, bits: 0, bitrate: 0)
-        // Fichier iCloud pas encore téléchargé : on ne le récupère pas juste pour ça.
+        // iCloud file not downloaded yet: we do not fetch it just for this.
         if url.isFileURL, let v = try? url.resourceValues(forKeys: [.isUbiquitousItemKey, .ubiquitousItemDownloadingStatusKey]),
            v.isUbiquitousItem == true, v.ubiquitousItemDownloadingStatus != .current {
             return fallback
@@ -78,7 +78,7 @@ final class TrackInspector: ObservableObject {
                 if asbd.mBitsPerChannel > 0 {
                     t.bits = Int(asbd.mBitsPerChannel)
                 } else if t.codec == "ALAC" || t.codec == "FLAC" {
-                    // Profondeur des formats sans perte, codée dans les drapeaux.
+                    // Bit depth of lossless formats, encoded in the flags.
                     t.bits = [1: 16, 2: 20, 3: 24, 4: 32][Int(asbd.mFormatFlags)] ?? 16
                 }
             }
@@ -110,9 +110,9 @@ final class TrackInspector: ObservableObject {
     }
 }
 
-// MARK: En-tête d'album
+// MARK: Album header
 
-/// Pochette, titre, artiste, boutons Lecture et Aléatoire, puis les chiffres de l'album.
+/// Cover, title, artist, Play and Shuffle buttons, then the album's numbers.
 struct AlbumHeader: View {
     let title: String
     let artist: String
@@ -123,7 +123,7 @@ struct AlbumHeader: View {
     @ObservedObject private var inspector = TrackInspector.shared
     @ObservedObject private var factsStore = AlbumFactsStore.shared
 
-    /// Style, puis année de sortie trouvée en ligne.
+    /// Genre, then release year found online.
     private var detailLine: String {
         let year = factsStore.facts[AlbumFactsStore.key(artist, title)]?.year
         return [detail, year].compactMap { $0 }.filter { !$0.isEmpty }.reduce(into: [String]()) { if !$0.contains($1) { $0.append($1) } }
@@ -133,7 +133,7 @@ struct AlbumHeader: View {
     private var known: [TrackTech] { items.compactMap { inspector.info[$0.id] } }
     private var totalDuration: Double { known.reduce(0) { $0 + $1.duration } }
 
-    /// Le format le plus présent dans l'album.
+    /// The most common format in the album.
     private var mainFormat: TrackTech? {
         let groups = Dictionary(grouping: known.filter { !$0.codec.isEmpty }, by: \.quality)
         return groups.max { $0.value.count < $1.value.count }?.value.first
@@ -176,7 +176,7 @@ struct AlbumHeader: View {
         }
     }
 
-    /// Nombre de morceaux, durée, qualité et temps d'écoute, en petites pastilles.
+    /// Number of tracks, duration, quality and listening time, as small chips.
     private var stats: some View {
         let count = items.count
         return VStack(spacing: 8) {
@@ -220,7 +220,7 @@ struct StatChip: View {
     }
 }
 
-/// Boutons ronds, comme dans Musique : plein pour « Lecture », discret pour « Aléatoire ».
+/// Round buttons, as in Music: filled for "Play", subtle for "Shuffle".
 struct PillButtonStyle: ButtonStyle {
     var prominent: Bool
     @Environment(\.isEnabled) private var enabled
@@ -246,9 +246,9 @@ struct PillButtonStyle: ButtonStyle {
     }
 }
 
-// MARK: Vignettes de style (Jazz, B.O, Classique…)
+// MARK: Genre thumbnails (Jazz, B.O, Classical…)
 
-/// Une couleur et une icône par style de musique, pour des vignettes plus graphiques.
+/// One color and one icon per music genre, for more graphic thumbnails.
 struct GenreStyle {
     let icon: String
     let colors: [Color]
@@ -281,13 +281,13 @@ struct GenreStyle {
         for (keys, icon, colors) in table where keys.contains(where: { n == $0 || n.hasPrefix($0 + " ") || n.contains($0) && $0.count > 3 }) {
             return GenreStyle(icon: icon, colors: colors)
         }
-        // Couleur tirée du nom pour les autres dossiers.
+        // Color derived from the name for the other folders.
         let base = StationLogo.tint(for: name)
         return GenreStyle(icon: "music.note", colors: [base, base.opacity(0.55)])
     }
 }
 
-/// Le visuel d'un dossier sans pochette : dégradé, halo lumineux et grande icône du style.
+/// The visual of a folder without a cover: gradient, glowing halo and large genre icon.
 struct GenreArt: View {
     let name: String
     let side: CGFloat

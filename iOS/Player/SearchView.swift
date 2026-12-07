@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Recherche dans l'annuaire mondial radio-browser.info : écouter, puis ajouter à mes radios.
+/// Search in the worldwide radio-browser.info directory: listen, then add to my stations.
 struct SearchView: View {
     @EnvironmentObject private var store: StationStore
     @EnvironmentObject private var engine: AudioEngine

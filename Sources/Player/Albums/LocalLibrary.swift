@@ -1,7 +1,7 @@
 import AppKit
 import AVFoundation
 
-/// Un morceau trouvé dans un dossier de musique (un NAS, un Raspberry Pi, un disque…).
+/// A track found in a music folder (a NAS, a Raspberry Pi, a disk…).
 struct LocalTrack: Codable, Hashable, Identifiable {
     var id: String { path }
     var path: String
@@ -16,7 +16,7 @@ struct LocalTrack: Codable, Hashable, Identifiable {
     var cover: String?
     var modified: Double
     var genre: String? = nil
-    /// Version de l'analyse : les morceaux lus par une ancienne version sont relus.
+    /// Scan version: tracks read by an older version are read again.
     var v: Int? = nil
 }
 
@@ -28,13 +28,13 @@ struct LocalAlbum: Identifiable, Hashable {
     var tracks: [LocalTrack]
     var cover: String?
     var genre: String?
-    /// Date du fichier le plus récent : sert au tri « ajouts récents ».
+    /// Date of the most recent file: used for the "recently added" sort.
     var added: Double = 0
 }
 
 enum OfflineState: Equatable { case none, copying(Double), partial, ready }
 
-/// Albums des dossiers de musique, analysés une fois puis gardés en cache.
+/// Albums from the music folders, scanned once then kept in cache.
 @MainActor
 final class LocalLibrary: ObservableObject {
     @Published private(set) var folders: [String]
@@ -43,10 +43,10 @@ final class LocalLibrary: ObservableObject {
     @Published private(set) var status = ""
     @Published private(set) var saved: Set<String>
     @Published var serverAddress: String { didSet { UserDefaults.standard.set(serverAddress, forKey: "music-server") } }
-    /// Au moins un dossier de musique est joignable.
+    /// At least one music folder is reachable.
     @Published private(set) var serverOnline = false
 
-    // Copies hors ligne des albums de « Ma bibliothèque », sur le SSD externe.
+    // Offline copies of the "My library" albums, on the external SSD.
     @Published var offlineEnabled: Bool {
         didSet {
             UserDefaults.standard.set(offlineEnabled, forKey: "offline-enabled")
@@ -57,9 +57,9 @@ final class LocalLibrary: ObservableObject {
     @Published private(set) var offline: [String: String] = [:]
     @Published private(set) var copying: [String: Double] = [:]
     @Published private(set) var offlineMessage = ""
-    /// Pochettes trouvées en ligne pour les albums qui n'en ont pas ("" : rien trouvé).
+    /// Covers found online for albums that have none ("": nothing found).
     @Published private(set) var onlineCovers: [String: String] = [:]
-    /// Pochettes choisies à la main (web ou fichier), prioritaires sur tout le reste.
+    /// Covers picked by hand (web or file), taking priority over everything else.
     @Published private(set) var customCovers: [String: String] =
         UserDefaults.standard.dictionary(forKey: "local-custom-covers") as? [String: String] ?? [:]
     private var fetchingCovers = false
@@ -91,7 +91,7 @@ final class LocalLibrary: ObservableObject {
         rebuild()
         refreshAvailability()
         if serverAddress.isEmpty { for f in folders { learnServer(from: URL(fileURLWithPath: f)) } }
-        // Montage ou démontage d'un disque (partage réseau, SSD) : on se remet à jour tout seul.
+        // A disk was mounted or unmounted (network share, SSD): we refresh on our own.
         let nc = NSWorkspace.shared.notificationCenter
         for name in [NSWorkspace.didMountNotification, NSWorkspace.didUnmountNotification] {
             observers.append(nc.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
@@ -117,7 +117,7 @@ final class LocalLibrary: ObservableObject {
 
     func isAvailable(_ folder: String) -> Bool { FileManager.default.fileExists(atPath: folder) }
 
-    // MARK: Dossiers
+    // MARK: Folders
 
     func addFolder(startingAt start: String? = nil) {
         let panel = NSOpenPanel()
@@ -148,7 +148,7 @@ final class LocalLibrary: ObservableObject {
         saveIndex()
     }
 
-    /// Retient l'adresse du partage réseau d'un dossier (smb://…), pour pouvoir le remonter plus tard.
+    /// Remembers the network share address of a folder (smb://…), so it can be remounted later.
     private func learnServer(from folder: URL) {
         guard serverAddress.isEmpty,
               let v = try? folder.resourceValues(forKeys: [.volumeURLForRemountingKey]),
@@ -156,18 +156,18 @@ final class LocalLibrary: ObservableObject {
         serverAddress = remote.absoluteString
     }
 
-    /// Monte le partage réseau dans le Finder.
+    /// Mounts the network share in the Finder.
     func connectServer() {
         let address = serverAddress.trimmingCharacters(in: .whitespaces)
         guard !address.isEmpty, let url = URL(string: address) else {
-            // Pas encore d'adresse : on ouvre le réseau dans le Finder.
+            // No address yet: we open the network in the Finder.
             NSWorkspace.shared.open(URL(fileURLWithPath: "/Volumes"))
             return
         }
         NSWorkspace.shared.open(url)
     }
 
-    // MARK: Analyse
+    // MARK: Scan
 
     func scan() async {
         guard !scanning else { return }
@@ -186,7 +186,7 @@ final class LocalLibrary: ObservableObject {
         for (path, modified) in files {
             if let known = index[path], known.modified == modified, known.v == LocalScanner.version { fresh[path] = known } else { todo.append((path, modified)) }
         }
-        // Les morceaux des dossiers non connectés restent dans la bibliothèque.
+        // Tracks from disconnected folders stay in the library.
         for (path, t) in index where fresh[path] == nil && !roots.contains(where: { path.hasPrefix($0) }) {
             fresh[path] = t
         }
@@ -244,7 +244,7 @@ final class LocalLibrary: ObservableObject {
         if let data = try? JSONEncoder().encode(Array(index.values)) { try? data.write(to: Self.indexFile) }
     }
 
-    // MARK: Ma bibliothèque et lecture
+    // MARK: My library and playback
 
     func isSaved(_ a: LocalAlbum) -> Bool { saved.contains(a.id) }
 
@@ -259,9 +259,9 @@ final class LocalLibrary: ObservableObject {
         UserDefaults.standard.set(Array(saved), forKey: "local-saved")
     }
 
-    // MARK: Pochettes
+    // MARK: Covers
 
-    /// Pochette à afficher : celle du dossier ou du fichier, sinon celle trouvée en ligne.
+    /// Cover to display: the one from the folder or the file, otherwise the one found online.
     func coverURL(_ a: LocalAlbum) -> String? {
         if let custom = customCovers[a.id] { return custom }
         if let c = a.cover { return URL(fileURLWithPath: c).absoluteString }
@@ -269,7 +269,7 @@ final class LocalLibrary: ObservableObject {
         return nil
     }
 
-    /// Cherche en ligne les pochettes manquantes, sans dépasser les limites des services.
+    /// Looks online for missing covers, without exceeding the services' limits.
     func fetchMissingCovers() async {
         guard !fetchingCovers else { return }
         fetchingCovers = true
@@ -285,7 +285,7 @@ final class LocalLibrary: ObservableObject {
     func setCover(_ url: String?, for a: LocalAlbum) {
         customCovers[a.id] = url
         UserDefaults.standard.set(customCovers, forKey: "local-custom-covers")
-        // Option : la pochette choisie est aussi enregistrée en cover.jpg à côté des morceaux.
+        // Option: the chosen cover is also saved as cover.jpg next to the tracks.
         guard let url, UserDefaults.standard.object(forKey: "cover-save-to-folder") as? Bool ?? true,
               let first = a.tracks.first else { return }
         let dest = URL(fileURLWithPath: first.path).deletingLastPathComponent().appendingPathComponent("cover.jpg")
@@ -302,7 +302,7 @@ final class LocalLibrary: ObservableObject {
         }
     }
 
-    /// Oublie les recherches sans résultat, pour réessayer.
+    /// Forgets searches that found nothing, to try again.
     func retryCovers() {
         onlineCovers = onlineCovers.filter { !$0.value.isEmpty }
         saveOnlineCovers()
@@ -314,7 +314,7 @@ final class LocalLibrary: ObservableObject {
         if let data = try? JSONEncoder().encode(onlineCovers) { try? data.write(to: Self.onlineCoversFile) }
     }
 
-    // MARK: Hors ligne
+    // MARK: Offline
 
     func offlineState(_ a: LocalAlbum) -> OfflineState {
         if let p = copying[a.id] { return .copying(p) }
@@ -323,7 +323,7 @@ final class LocalLibrary: ObservableObject {
         return n == a.tracks.count ? .ready : .partial
     }
 
-    /// L'album peut se lire maintenant : serveur joignable, ou copie hors ligne complète.
+    /// The album can be played now: server reachable, or complete offline copy.
     func isPlayable(_ a: LocalAlbum) -> Bool {
         serverOnline || (offlineState(a) == .ready && FileManager.default.fileExists(atPath: offlineFolder))
     }
@@ -333,7 +333,7 @@ final class LocalLibrary: ObservableObject {
         return t.path
     }
 
-    /// Copie les albums de la bibliothèque qui ne le sont pas encore.
+    /// Copies the library albums that have not been copied yet.
     func syncOffline() async {
         guard offlineEnabled, serverOnline else { return }
         for a in albums where saved.contains(a.id) && offlineState(a) != .ready {
@@ -386,7 +386,7 @@ final class LocalLibrary: ObservableObject {
         saveOffline()
     }
 
-    /// Supprime toutes les copies et désactive la copie hors ligne.
+    /// Deletes all copies and turns off offline copies.
     func clearOffline() {
         let fm = FileManager.default
         for copy in offline.values { try? fm.removeItem(atPath: copy) }
@@ -408,7 +408,7 @@ final class LocalLibrary: ObservableObject {
         Task { await syncOffline() }
     }
 
-    /// Place occupée par les copies, en octets.
+    /// Space used by the copies, in bytes.
     func offlineUsage() async -> Int64 {
         let paths = Array(offline.values)
         return await Task.detached {
@@ -446,7 +446,7 @@ enum LibraryPaths {
     static var covers: URL { support.appendingPathComponent("Pochettes", isDirectory: true) }
 }
 
-/// Lecture des fichiers, hors du fil principal.
+/// Reads the files, off the main thread.
 enum LocalScanner {
     static let version = 3
     static let extensions: Set<String> = ["mp3", "m4a", "aac", "flac", "wav", "aif", "aiff", "caf", "alac", "mp4"]
@@ -511,7 +511,7 @@ enum LocalScanner {
             }
         }
 
-        // Ce qui manque est déduit du chemin : …/Artiste/Album/01 Titre.mp3
+        // What is missing is inferred from the path: …/Artist/Album/01 Title.mp3
         let folder = url.deletingLastPathComponent()
         let name = url.deletingPathExtension().lastPathComponent
         if track == nil { track = firstNumber(name) }
@@ -540,14 +540,14 @@ enum LocalScanner {
         return Int(s[r])
     }
 
-    /// Pochette du dossier (cover.jpg…), sinon celle intégrée au fichier, copiée dans le cache.
+    /// Folder cover (cover.jpg…), otherwise the one embedded in the file, copied into the cache.
     private static func cover(in folder: URL, embedded: Data?) -> String? {
         let fm = FileManager.default
         if let names = try? fm.contentsOfDirectory(atPath: folder.path) {
             let lower = Dictionary(names.map { ($0.lowercased(), $0) }, uniquingKeysWith: { a, _ in a })
             for c in coverNames {
                 guard let real = lower[c] else { continue }
-                // Copiée dans le cache, comme les logos des radios : visible même serveur débranché.
+                // Copied into the cache, like the radio logos: visible even with the server unplugged.
                 let src = folder.appendingPathComponent(real)
                 let cached = LibraryPaths.covers.appendingPathComponent(Naming.hash(src.path) + "." + src.pathExtension.lowercased())
                 if fm.fileExists(atPath: cached.path) { return cached.path }
@@ -566,7 +566,7 @@ enum LocalScanner {
     }
 }
 
-/// Copie d'un fichier vers le dossier hors ligne, sans laisser de fichier à moitié copié.
+/// Copies a file to the offline folder, without leaving a half-copied file behind.
 enum OfflineCopier {
     static func copy(_ src: String, to dst: String) -> Bool {
         let fm = FileManager.default

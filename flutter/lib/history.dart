@@ -1,5 +1,5 @@
-// Journal des titres entendus à la radio, et artistes suivis :
-// Player prévient quand l'un d'eux passe sur une de tes radios favorites de Radio France.
+// Log of songs heard on the radio, and followed artists:
+// Player lets you know when one of them is played on one of your favorite Radio France stations.
 
 import 'dart:async';
 import 'dart:convert';
@@ -101,7 +101,7 @@ class History extends ChangeNotifier {
     _scheduleSave();
   }
 
-  /// Le journal regroupé par jour.
+  /// The log grouped by day.
   List<(DateTime, List<HeardTrack>)> days(String query) {
     final q = normalize(query);
     final list = q.isEmpty
@@ -129,7 +129,7 @@ class History extends ChangeNotifier {
     });
   }
 
-  // Artistes suivis
+  // Followed artists
 
   String? _followedKey(String artist) {
     final a = normalize(artist);
@@ -162,7 +162,7 @@ class History extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Surveille le titre en cours des radios favorites de Radio France, tant que Player est ouvert.
+  /// Watches the current song on your favorite Radio France stations, as long as Player is open.
   void startWatching() {
     _watch?.cancel();
     if (followed.isEmpty) return;
