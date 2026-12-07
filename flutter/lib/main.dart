@@ -22,13 +22,14 @@ import 'recorder.dart';
 import 'stats.dart';
 import 'stores.dart';
 import 'subsonic.dart';
+import 'themes.dart';
 import 'ui.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await loadLanguage();
-  // Linux : la lecture passe par mpv (media_kit), avec l'égaliseur. Windows garde son moteur actuel.
-  if (Platform.isLinux) MpvAudio.ensureInitialized();
+  // Linux et Windows : la lecture passe par mpv (media_kit), avec l'égaliseur.
+  if (Platform.isLinux || Platform.isWindows) MpvAudio.ensureInitialized();
   if (Platform.isAndroid) {
     // Lecture en arrière-plan, notification et écran verrouillé.
     await JustAudioBackground.init(
@@ -38,8 +39,9 @@ Future<void> main() async {
     );
   }
   await initStorage();
+  themeSettings.load();
   await installDefaultSelection();
-  // Réglages de l'égaliseur repris dès le lancement (Linux : avant que le lecteur soit créé).
+  // Réglages de l'égaliseur repris dès le lancement (Linux, Windows : avant que le lecteur soit créé).
   unawaited(equalizer.apply());
   await stations.load();
   await nextcloud.load();
@@ -100,11 +102,9 @@ void _open(String payload) {
 class PlayerApp extends StatelessWidget {
   const PlayerApp({super.key});
 
-  static const accent = Color(0xFFD61A3C);
-
-  /// Thème commun, clair ou sombre selon le système : coins arrondis, barres discrètes,
-  /// transitions en fondu sur ordinateur.
-  static ThemeData _theme(Brightness b) {
+  /// Thème commun, clair ou sombre (selon le système ou le choix fait dans Thèmes), à la couleur
+  /// du thème choisi : coins arrondis, barres discrètes, transitions en fondu sur ordinateur.
+  static ThemeData _theme(Brightness b, Color accent) {
     final scheme = ColorScheme.fromSeed(seedColor: accent, brightness: b);
     return ThemeData(
       colorScheme: scheme,
@@ -135,13 +135,14 @@ class PlayerApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     // Langue choisie dans les Réglages : tout se reconstruit dans la nouvelle langue, sans relancer.
-    return ValueListenableBuilder(
-      valueListenable: appLanguage,
-      builder: (context, language, child) => MaterialApp(
+    return ListenableBuilder(
+      listenable: Listenable.merge([appLanguage, themeSettings]),
+      builder: (context, child) => MaterialApp(
         title: 'Player',
         debugShowCheckedModeBanner: false,
-        theme: _theme(Brightness.light),
-        darkTheme: _theme(Brightness.dark),
+        theme: _theme(Brightness.light, themeSettings.accent),
+        darkTheme: _theme(Brightness.dark, themeSettings.accent),
+        themeMode: themeSettings.mode,
         locale: appLocale,
         supportedLocales: AppLocalizations.supportedLocales,
         localizationsDelegates: AppLocalizations.localizationsDelegates,

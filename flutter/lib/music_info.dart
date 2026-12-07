@@ -822,3 +822,119 @@ class _PodcastCoverPageState extends State<PodcastCoverPage> {
     );
   }
 }
+
+// MARK: Logos de radios
+
+/// Logos de radios trouvés en ligne, comme sur Mac : l'annuaire radio-browser.info, puis les podcasts
+/// d'Apple (les radios y publient souvent leurs émissions, avec leur logo).
+class RadioLogoSearch {
+  static Future<List<CoverCandidate>> candidates(String query) async {
+    final q = query.trim();
+    if (q.isEmpty) return [];
+    final r = await Future.wait([
+      RadioBrowser.search(q).then((list) => [
+            for (final s in list)
+              if (s.favicon.startsWith('http')) CoverCandidate(s.favicon, s.favicon, 'radio-browser', s.name, s.country, ''),
+          ]).catchError((_) => <CoverCandidate>[]),
+      PodcastArt.apple(q).catchError((_) => <CoverCandidate>[]),
+    ]);
+    final seen = <String>{};
+    return [for (final l in r) ...l].where((c) => seen.add(c.image)).toList();
+  }
+}
+
+/// Choisir le logo d'une radio : recherche en ligne, image de l'appareil, ou retirer le logo.
+/// Rend l'adresse choisie ('' pour retirer), ou null si on a annulé.
+class RadioLogoPage extends StatefulWidget {
+  const RadioLogoPage({super.key, required this.name, this.current = ''});
+  final String name, current;
+
+  @override
+  State<RadioLogoPage> createState() => _RadioLogoPageState();
+}
+
+class _RadioLogoPageState extends State<RadioLogoPage> {
+  List<CoverCandidate>? _list;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _search(widget.name);
+  }
+
+  Future<void> _search(String q) async {
+    setState(() => _list = null);
+    final l = await RadioLogoSearch.candidates(q.trim().isEmpty ? widget.name : q);
+    if (mounted) setState(() => _list = l);
+  }
+
+  Future<void> _fromDevice() async {
+    final files = await pickFiles();
+    if (files.isEmpty) return;
+    final stored = await PodcastArt.store(files.first);
+    if (!mounted) return;
+    if (stored == null) {
+      setState(() => _error = tr.imageUnusable);
+    } else {
+      Navigator.pop(context, stored);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Scaffold(
+      appBar: AppBar(title: Text(tr.changeLogo)),
+      body: ListView(padding: const EdgeInsets.all(16), children: [
+        Row(children: [
+          Art(url: widget.current, label: widget.name, size: 64, radius: 10, icon: Icons.radio),
+          const SizedBox(width: 14),
+          Expanded(child: Text(widget.name, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16))),
+        ]),
+        const SizedBox(height: 14),
+        SearchBar(hintText: tr.radioName, leading: const Icon(Icons.search), onSubmitted: _search),
+        const SizedBox(height: 12),
+        Wrap(spacing: 10, runSpacing: 8, children: [
+          OutlinedButton.icon(onPressed: _fromDevice, icon: const Icon(Icons.image_outlined), label: Text(tr.imageFromDevice)),
+          if (widget.current.isNotEmpty)
+            OutlinedButton.icon(onPressed: () => Navigator.pop(context, ''), icon: const Icon(Icons.hide_image_outlined), label: Text(tr.removeLogo)),
+        ]),
+        if (_error != null) Padding(padding: const EdgeInsets.all(8), child: Text(_error!, style: TextStyle(color: scheme.error))),
+        const SizedBox(height: 8),
+        if (_list == null)
+          const Padding(padding: EdgeInsets.all(40), child: Center(child: CircularProgressIndicator()))
+        else if (_list!.isEmpty)
+          Padding(padding: const EdgeInsets.all(40), child: Center(child: Text(tr.noImageFound)))
+        else
+          GridView.extent(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            maxCrossAxisExtent: 150,
+            mainAxisSpacing: 14,
+            crossAxisSpacing: 12,
+            childAspectRatio: 0.72,
+            children: [
+              for (final c in _list!)
+                Semantics(
+                  button: true,
+                  label: '${c.title}, ${c.source}',
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(10),
+                    onTap: () => Navigator.pop(context, c.image),
+                    child: LayoutBuilder(
+                      builder: (context, box) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Art(url: c.thumb, label: c.title, size: box.maxWidth, radius: 10, icon: Icons.radio),
+                        const SizedBox(height: 4),
+                        Text(c.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
+                        Text(c.source, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: scheme.primary)),
+                      ]),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+      ]),
+    );
+  }
+}

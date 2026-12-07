@@ -125,6 +125,25 @@
   </provides>
 
   <releases>
+    <release version="1.6.0" date="2026-12-07" type="stable">
+      <url type="details">https://github.com/olivier-utopiaz/player/releases/tag/flutter-v1.6.0</url>
+      <description>
+        <p>Same version number as Player for Mac and iPhone, with the features they already had.</p>
+        <p xml:lang="fr">Même numéro de version que Player sur Mac et iPhone, avec les fonctions qu'ils avaient déjà.</p>
+        <ul>
+          <li>Themes: Player, Retro 2000, Hi-fi 80s, Cassette, Vinyl and Neon, plus light, dark or automatic appearance</li>
+          <li xml:lang="fr">Thèmes : Player, Rétro 2000, Hi-fi 80, Cassette, Vinyle et Néon, et apparence claire, sombre ou automatique</li>
+          <li>Settings, equalizer and themes always at hand at the bottom of the sidebar</li>
+          <li xml:lang="fr">Réglages, égaliseur et thèmes toujours à portée, en bas de la barre latérale</li>
+          <li>Search for a radio on the web straight from the Radios tab</li>
+          <li xml:lang="fr">Recherche de radios sur le web directement depuis l'onglet Radios</li>
+          <li>Search for a radio logo online</li>
+          <li xml:lang="fr">Recherche en ligne du logo d'une radio</li>
+          <li>Add Player's selection of radios and podcasts at any time</li>
+          <li xml:lang="fr">Ajout à tout moment de la sélection de radios et de podcasts de Player</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.4.0" date="2026-12-06" type="stable">
       <url type="details">https://github.com/olivier-utopiaz/player/releases/tag/flutter-v0.4.0</url>
       <description>

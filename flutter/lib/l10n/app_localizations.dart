@@ -1964,8 +1964,8 @@ abstract class AppLocalizations {
   /// No description provided for @versionBeta.
   ///
   /// In fr, this message translates to:
-  /// **'0.3 bêta · {os}'**
-  String versionBeta(Object os);
+  /// **'{version} · {os}'**
+  String versionBeta(String version, Object os);
 
   /// No description provided for @aboutPlayer.
   ///
@@ -2560,6 +2560,168 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Non connecté'**
   String get notConnected;
+
+  /// No description provided for @skinRetro.
+  ///
+  /// In fr, this message translates to:
+  /// **'Rétro 2000'**
+  String get skinRetro;
+
+  /// No description provided for @skinHifi.
+  ///
+  /// In fr, this message translates to:
+  /// **'Hi-fi 80'**
+  String get skinHifi;
+
+  /// No description provided for @skinCassette.
+  ///
+  /// In fr, this message translates to:
+  /// **'Cassette'**
+  String get skinCassette;
+
+  /// No description provided for @skinVinyl.
+  ///
+  /// In fr, this message translates to:
+  /// **'Vinyle'**
+  String get skinVinyl;
+
+  /// No description provided for @skinNeon.
+  ///
+  /// In fr, this message translates to:
+  /// **'Néon'**
+  String get skinNeon;
+
+  /// No description provided for @skinStandardHelp.
+  ///
+  /// In fr, this message translates to:
+  /// **'Le style d\'origine, aux couleurs de la pochette'**
+  String get skinStandardHelp;
+
+  /// No description provided for @skinRetroHelp.
+  ///
+  /// In fr, this message translates to:
+  /// **'Afficheur vert, comme les lecteurs MP3 des années 2000'**
+  String get skinRetroHelp;
+
+  /// No description provided for @skinHifiHelp.
+  ///
+  /// In fr, this message translates to:
+  /// **'Façade alu et afficheur bleu'**
+  String get skinHifiHelp;
+
+  /// No description provided for @skinCassetteHelp.
+  ///
+  /// In fr, this message translates to:
+  /// **'Une cassette dont les bobines tournent pendant l\'écoute'**
+  String get skinCassetteHelp;
+
+  /// No description provided for @skinVinylHelp.
+  ///
+  /// In fr, this message translates to:
+  /// **'Un disque qui tourne, la pochette en étiquette'**
+  String get skinVinylHelp;
+
+  /// No description provided for @skinNeonHelp.
+  ///
+  /// In fr, this message translates to:
+  /// **'Sombre, rose et bleu électrique'**
+  String get skinNeonHelp;
+
+  /// No description provided for @appearance.
+  ///
+  /// In fr, this message translates to:
+  /// **'Apparence'**
+  String get appearance;
+
+  /// No description provided for @appearanceAuto.
+  ///
+  /// In fr, this message translates to:
+  /// **'Automatique'**
+  String get appearanceAuto;
+
+  /// No description provided for @appearanceLight.
+  ///
+  /// In fr, this message translates to:
+  /// **'Clair'**
+  String get appearanceLight;
+
+  /// No description provided for @appearanceDark.
+  ///
+  /// In fr, this message translates to:
+  /// **'Sombre'**
+  String get appearanceDark;
+
+  /// No description provided for @themes.
+  ///
+  /// In fr, this message translates to:
+  /// **'Thèmes'**
+  String get themes;
+
+  /// No description provided for @playerTheme.
+  ///
+  /// In fr, this message translates to:
+  /// **'Thème du lecteur'**
+  String get playerTheme;
+
+  /// No description provided for @playerThemeHelp.
+  ///
+  /// In fr, this message translates to:
+  /// **'Le thème habille le grand lecteur et donne sa couleur à toute l\'app.'**
+  String get playerThemeHelp;
+
+  /// No description provided for @addDefaultSelection.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ajouter la sélection Player'**
+  String get addDefaultSelection;
+
+  /// No description provided for @addDefaultSelectionHelp.
+  ///
+  /// In fr, this message translates to:
+  /// **'Les radios et podcasts proposés au premier lancement : ajoute ceux qui manquent, sans rien retirer'**
+  String get addDefaultSelectionHelp;
+
+  /// No description provided for @defaultSelectionAdded.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ajouté : {radios, plural, =0{aucune radio} =1{1 radio} other{{radios} radios}}, {podcasts, plural, =0{aucun podcast} =1{1 podcast} other{{podcasts} podcasts}}'**
+  String defaultSelectionAdded(int radios, int podcasts);
+
+  /// No description provided for @searchRadioOnWeb.
+  ///
+  /// In fr, this message translates to:
+  /// **'Chercher une radio sur le web'**
+  String get searchRadioOnWeb;
+
+  /// No description provided for @searchOnWebFor.
+  ///
+  /// In fr, this message translates to:
+  /// **'Chercher « {query} » sur le web'**
+  String searchOnWebFor(String query);
+
+  /// No description provided for @changeLogo.
+  ///
+  /// In fr, this message translates to:
+  /// **'Changer le logo'**
+  String get changeLogo;
+
+  /// No description provided for @radioName.
+  ///
+  /// In fr, this message translates to:
+  /// **'Nom de la radio'**
+  String get radioName;
+
+  /// No description provided for @removeLogo.
+  ///
+  /// In fr, this message translates to:
+  /// **'Retirer le logo'**
+  String get removeLogo;
+
+  /// No description provided for @searchLogoOnWeb.
+  ///
+  /// In fr, this message translates to:
+  /// **'Chercher un logo sur le web'**
+  String get searchLogoOnWeb;
 }
 
 class _AppLocalizationsDelegate

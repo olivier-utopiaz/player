@@ -20,6 +20,8 @@ import 'radios_page.dart';
 import 'stats.dart';
 import 'stores.dart';
 import 'subsonic.dart';
+import 'themes.dart';
+import 'version.dart';
 
 // MARK: Petits outils
 
@@ -213,6 +215,16 @@ class _HomeState extends State<Home> {
                 for (final d in _destinations)
                   NavigationRailDestination(icon: Icon(d.$1), selectedIcon: Icon(d.$2), label: Text(d.$3)),
               ],
+              // Égaliseur et Réglages toujours à portée, en bas de la barre, comme sur Mac.
+              trailingAtBottom: true,
+              trailing: Padding(
+                padding: const EdgeInsets.only(bottom: 16),
+                child: Column(mainAxisSize: MainAxisSize.min, children: [
+                  if (Equalizer.supported) _RailButton(icon: Icons.equalizer, label: tr.equalizer, page: () => const EqualizerPage()),
+                  _RailButton(icon: Icons.palette_outlined, label: tr.themes, page: () => const ThemesPage()),
+                  _RailButton(icon: Icons.settings_outlined, label: tr.settings, page: () => const SettingsPage()),
+                ]),
+              ),
             ),
             Expanded(
               child: Padding(
@@ -247,6 +259,53 @@ class _HomeState extends State<Home> {
         ]),
       );
     });
+  }
+}
+
+/// Bouton du bas de la barre latérale : icône et nom, ouvre une page.
+class _RailButton extends StatelessWidget {
+  const _RailButton({required this.icon, required this.label, required this.page});
+  final IconData icon;
+  final String label;
+  final Widget Function() page;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.only(top: 8),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(12),
+        onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => page())),
+        child: SizedBox(
+          width: 76,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 6),
+            child: Column(children: [
+              Icon(icon, color: scheme.onSurfaceVariant),
+              const SizedBox(height: 4),
+              Text(label, textAlign: TextAlign.center, maxLines: 2, style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 12)),
+            ]),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Réglages dans la barre du haut, sur téléphone ou fenêtre étroite (sur ordinateur,
+/// ils sont en bas de la barre latérale).
+class SettingsButton extends StatelessWidget {
+  const SettingsButton({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    if (MediaQuery.sizeOf(context).width >= 720) return const SizedBox.shrink();
+    return IconButton(
+      tooltip: tr.settings,
+      icon: const Icon(Icons.settings_outlined),
+      onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SettingsPage())),
+    );
   }
 }
 
@@ -365,8 +424,16 @@ class SettingsPage extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(title: Text(tr.settings)),
       body: ListenableBuilder(
-        listenable: Listenable.merge([alarm, podcasts, downloads, equalizer, subsonic]),
+        listenable: Listenable.merge([alarm, podcasts, downloads, equalizer, subsonic, themeSettings]),
         builder: (context, _) => ListView(children: [
+          SectionHeader(tr.appearance),
+          ListTile(
+            leading: const Icon(Icons.palette_outlined),
+            title: Text(tr.themes),
+            subtitle: Text('${themeSettings.skin.label} · ${appearanceLabel(themeSettings.appearance)}'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ThemesPage())),
+          ),
           SectionHeader(tr.language),
           ListTile(
             leading: const Icon(Icons.translate),
@@ -400,7 +467,7 @@ class SettingsPage extends StatelessWidget {
             leading: const Icon(Icons.equalizer),
             title: Text(tr.equalizer),
             subtitle: Text(!Equalizer.supported
-                ? tr.notOnWindowsYet
+                ? tr.off
                 : !equalizer.enabled
                     ? tr.off
                     : (Equalizer.presets.where((p) => p.id == equalizer.presetId).firstOrNull?.label ?? tr.eqCustom)),
@@ -490,6 +557,15 @@ class SettingsPage extends StatelessWidget {
               if (context.mounted) snack(context, tr.radiosImportedCount(n));
             },
           ),
+          ListTile(
+            leading: const Icon(Icons.playlist_add),
+            title: Text(tr.addDefaultSelection),
+            subtitle: Text(tr.addDefaultSelectionHelp),
+            onTap: () async {
+              final (r, p) = await addDefaultSelection();
+              if (context.mounted) snack(context, tr.defaultSelectionAdded(r, p));
+            },
+          ),
           ListTile(leading: const Icon(Icons.folder_outlined), title: Text(tr.playerFolder), subtitle: Text(dataFolder.path)),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -500,7 +576,7 @@ class SettingsPage extends StatelessWidget {
           ListTile(leading: const Icon(Icons.code), title: Text(tr.githubProject), onTap: () => openLink(githubUrl)),
           ListTile(leading: const Icon(Icons.bug_report_outlined), title: Text(tr.reportBug), onTap: () => openLink(issuesUrl)),
           ListTile(leading: const Icon(Icons.forum_outlined), title: Text(tr.shareIdea), onTap: () => openLink(discordUrl)),
-          ListTile(leading: const Icon(Icons.info_outline), title: Text(tr.version), subtitle: Text(tr.versionBeta(Platform.operatingSystem))),
+          ListTile(leading: const Icon(Icons.info_outline), title: Text(tr.version), subtitle: Text(tr.versionBeta(appVersion, Platform.operatingSystem))),
           Padding(
             padding: const EdgeInsets.all(16),
             child: Text(tr.aboutPlayer,

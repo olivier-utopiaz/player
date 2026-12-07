@@ -36,6 +36,7 @@ class _PodcastsPageState extends State<PodcastsPage> {
       appBar: AppBar(title: Text(tr.podcasts), actions: [
         IconButton(tooltip: tr.importOpml, icon: const Icon(Icons.file_download_outlined), onPressed: _import),
         IconButton(tooltip: tr.searchPodcast, icon: const Icon(Icons.add), onPressed: _search),
+        const SettingsButton(),
       ]),
       body: ListenableBuilder(
         listenable: Listenable.merge([podcasts, player, progressSignal]),
