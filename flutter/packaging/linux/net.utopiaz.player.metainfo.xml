@@ -125,6 +125,23 @@
   </provides>
 
   <releases>
+    <release version="1.7.0" date="2026-12-08" type="stable">
+      <url type="details">https://github.com/olivier-utopiaz/player/releases/tag/flutter-v1.7.0</url>
+      <description>
+        <p>Catching up with Player for Mac: welcome screens, covers and sound quality.</p>
+        <p xml:lang="fr">Rattrapage de Player pour Mac : écrans d'accueil, pochettes et qualité du son.</p>
+        <ul>
+          <li>Welcome screens at first launch, to see again from the Settings</li>
+          <li xml:lang="fr">Écrans d'accueil au premier lancement, à revoir depuis les Réglages</li>
+          <li>Change the cover of a radio, podcast or album: edit button on hover, right click or long press, with a search on the internet or an image from your drive</li>
+          <li xml:lang="fr">Changement de la pochette d'une radio, d'un podcast ou d'un album : bouton au survol, clic droit ou appui long, avec recherche sur internet ou image de ton disque</li>
+          <li>Sound quality in the full player: format, bitrate, sample rate, lossless and Hi-Res</li>
+          <li xml:lang="fr">Qualité du son dans le grand lecteur : format, débit, fréquence, sans perte et Hi-Res</li>
+          <li>Real quality of your albums (bit depth and sample rate of FLAC and WAV files)</li>
+          <li xml:lang="fr">Qualité réelle de tes albums (bits et fréquence des fichiers FLAC et WAV)</li>
+        </ul>
+      </description>
+    </release>
     <release version="1.6.0" date="2026-12-07" type="stable">
       <url type="details">https://github.com/olivier-utopiaz/player/releases/tag/flutter-v1.6.0</url>
       <description>

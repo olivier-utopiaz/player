@@ -2722,6 +2722,234 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Chercher un logo sur le web'**
   String get searchLogoOnWeb;
+
+  /// No description provided for @welcomeStep.
+  ///
+  /// In fr, this message translates to:
+  /// **'Étape {current} sur {total}'**
+  String welcomeStep(int current, int total);
+
+  /// No description provided for @back.
+  ///
+  /// In fr, this message translates to:
+  /// **'Retour'**
+  String get back;
+
+  /// No description provided for @skip.
+  ///
+  /// In fr, this message translates to:
+  /// **'Passer'**
+  String get skip;
+
+  /// No description provided for @getStarted.
+  ///
+  /// In fr, this message translates to:
+  /// **'Commencer'**
+  String get getStarted;
+
+  /// No description provided for @welcomeTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Bienvenue dans Player'**
+  String get welcomeTitle;
+
+  /// No description provided for @welcomeSubtitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Tes radios, tes albums et tes podcasts, dans une seule app.'**
+  String get welcomeSubtitle;
+
+  /// No description provided for @welcomeRadiosTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Des radios du monde entier'**
+  String get welcomeRadiosTitle;
+
+  /// No description provided for @welcomeRadiosText.
+  ///
+  /// In fr, this message translates to:
+  /// **'Plus de 50 000 stations à chercher par nom, ville ou style, avec le titre en cours et sa pochette.'**
+  String get welcomeRadiosText;
+
+  /// No description provided for @welcomeAlbumsTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Tes albums, où qu\'ils soient'**
+  String get welcomeAlbumsTitle;
+
+  /// No description provided for @welcomeAlbumsText.
+  ///
+  /// In fr, this message translates to:
+  /// **'Sur cet appareil, un disque, Nextcloud, Bandcamp ou ton serveur Subsonic, avec la qualité du son affichée.'**
+  String get welcomeAlbumsText;
+
+  /// No description provided for @welcomePodcastsTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Tes podcasts'**
+  String get welcomePodcastsTitle;
+
+  /// No description provided for @welcomePodcastsText.
+  ///
+  /// In fr, this message translates to:
+  /// **'Abonne-toi depuis l\'annuaire Apple Podcasts. Player se souvient où tu t\'es arrêté.'**
+  String get welcomePodcastsText;
+
+  /// No description provided for @welcomeMoreTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Et tout le reste'**
+  String get welcomeMoreTitle;
+
+  /// No description provided for @welcomeMoreTextDesktop.
+  ///
+  /// In fr, this message translates to:
+  /// **'Thèmes, égaliseur, paroles, réveil en musique, enregistrement des radios et pochettes à choisir sur internet ou sur ton disque.'**
+  String get welcomeMoreTextDesktop;
+
+  /// No description provided for @welcomeMoreTextAndroid.
+  ///
+  /// In fr, this message translates to:
+  /// **'Thèmes, égaliseur, paroles, réveil en musique, écoute hors ligne et pochettes à choisir sur internet ou dans ton téléphone.'**
+  String get welcomeMoreTextAndroid;
+
+  /// No description provided for @welcomeSelection.
+  ///
+  /// In fr, this message translates to:
+  /// **'Une sélection de radios et de podcasts t\'attend pour commencer : garde, change ou supprime ce que tu veux.'**
+  String get welcomeSelection;
+
+  /// No description provided for @welcomeAsksTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce que Player te demandera, et pourquoi'**
+  String get welcomeAsksTitle;
+
+  /// No description provided for @welcomeAsksText.
+  ///
+  /// In fr, this message translates to:
+  /// **'Player ne demande un accès qu\'au moment où il en a besoin. Tu peux tout refuser : seule la fonction concernée sera indisponible.'**
+  String get welcomeAsksText;
+
+  /// No description provided for @welcomeFoldersTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Dossiers de musique'**
+  String get welcomeFoldersTitle;
+
+  /// No description provided for @welcomeFoldersText.
+  ///
+  /// In fr, this message translates to:
+  /// **'Player ne lit que les dossiers que tu choisis, jamais le reste de ton appareil.'**
+  String get welcomeFoldersText;
+
+  /// No description provided for @welcomeNotificationsTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Notifications'**
+  String get welcomeNotificationsTitle;
+
+  /// No description provided for @welcomeNotificationsText.
+  ///
+  /// In fr, this message translates to:
+  /// **'Pour la lecture en arrière-plan, le réveil et les nouveaux épisodes.'**
+  String get welcomeNotificationsText;
+
+  /// No description provided for @welcomePasswordsTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Comptes'**
+  String get welcomePasswordsTitle;
+
+  /// No description provided for @welcomePasswordsText.
+  ///
+  /// In fr, this message translates to:
+  /// **'Si tu connectes Nextcloud ou un serveur Subsonic, l\'accès est rangé, chiffré, dans le coffre-fort du système.'**
+  String get welcomePasswordsText;
+
+  /// No description provided for @welcomeNoTracking.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ni compte, ni publicité, ni statistiques. Player ne contacte internet que pour ce que tu écoutes et pour tes recherches de radios (radio-browser.info), de podcasts, de pochettes (Apple, Deezer, MusicBrainz) et de paroles.'**
+  String get welcomeNoTracking;
+
+  /// No description provided for @welcomeStartTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Par où commencer ?'**
+  String get welcomeStartTitle;
+
+  /// No description provided for @welcomeStartText.
+  ///
+  /// In fr, this message translates to:
+  /// **'Tout reste possible plus tard, depuis chaque onglet et les Réglages.'**
+  String get welcomeStartText;
+
+  /// No description provided for @welcomeSearchRadio.
+  ///
+  /// In fr, this message translates to:
+  /// **'Chercher une radio'**
+  String get welcomeSearchRadio;
+
+  /// No description provided for @welcomeSearchRadioText.
+  ///
+  /// In fr, this message translates to:
+  /// **'Dans l\'annuaire mondial'**
+  String get welcomeSearchRadioText;
+
+  /// No description provided for @welcomeAddMusic.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ajouter ma musique'**
+  String get welcomeAddMusic;
+
+  /// No description provided for @welcomeAddMusicText.
+  ///
+  /// In fr, this message translates to:
+  /// **'Un dossier de l\'appareil ou d\'un disque'**
+  String get welcomeAddMusicText;
+
+  /// No description provided for @welcomeNextcloudText.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ta musique sur ton cloud'**
+  String get welcomeNextcloudText;
+
+  /// No description provided for @welcomeSubsonicText.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ta collection ou ton serveur'**
+  String get welcomeSubsonicText;
+
+  /// No description provided for @welcomePodcastText.
+  ///
+  /// In fr, this message translates to:
+  /// **'Dans l\'annuaire Apple Podcasts'**
+  String get welcomePodcastText;
+
+  /// No description provided for @seeWelcomeAgain.
+  ///
+  /// In fr, this message translates to:
+  /// **'Revoir l\'accueil'**
+  String get seeWelcomeAgain;
+
+  /// No description provided for @hiResBadge.
+  ///
+  /// In fr, this message translates to:
+  /// **'Hi-Res sans perte'**
+  String get hiResBadge;
+
+  /// No description provided for @losslessBadge.
+  ///
+  /// In fr, this message translates to:
+  /// **'Sans perte'**
+  String get losslessBadge;
+
+  /// No description provided for @soundQuality.
+  ///
+  /// In fr, this message translates to:
+  /// **'Qualité du son : {quality}'**
+  String soundQuality(String quality);
 }
 
 class _AppLocalizationsDelegate

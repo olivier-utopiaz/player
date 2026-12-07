@@ -9,6 +9,7 @@ import 'package:flutter/services.dart';
 import 'package:just_audio_background/just_audio_background.dart';
 
 import 'alarm.dart';
+import 'audio_quality.dart';
 import 'equalizer.dart';
 import 'folders.dart';
 import 'history.dart';
@@ -54,6 +55,8 @@ Future<void> main() async {
   listening.load();
   recorder.load();
   player.restoreLastStation();
+  // Sound quality of what is playing (full player, albums).
+  audioQuality.current;
   notifier.onOpen = _open;
   await notifier.init();
   HardwareKeyboard.instance.addHandler(_shortcuts);

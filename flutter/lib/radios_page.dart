@@ -132,13 +132,20 @@ class StationCard extends StatelessWidget {
     final playing = player.current?.id == station.url && player.isPlaying;
     return SizedBox(
       width: 100,
-      child: InkWell(
+      child: GestureDetector(
+        onSecondaryTapUp: (d) => StationTile.openMenu(context, station, at: d.globalPosition),
+        child: InkWell(
         borderRadius: BorderRadius.circular(12),
         onTap: () => player.playStation(station),
         onLongPress: () => StationTile.openMenu(context, station),
         child: Column(children: [
           Stack(children: [
-            Art(url: station.image, label: station.title, size: 100, radius: 14),
+            EditableArt(
+              contextMenu: false,
+              tooltip: tr.changeLogo,
+              onEdit: () => StationTile.changeLogo(context, station),
+              child: Art(url: station.image, label: station.title, size: 100, radius: 14),
+            ),
             if (playing)
               Positioned(
                 right: 6,
@@ -150,6 +157,7 @@ class StationCard extends StatelessWidget {
           Text(station.cleanTitle, maxLines: 2, textAlign: TextAlign.center, overflow: TextOverflow.ellipsis,
               style: Theme.of(context).textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w500)),
         ]),
+      ),
       ),
     );
   }
@@ -196,50 +204,27 @@ class StationTile extends StatelessWidget {
   const StationTile(this.station, {super.key});
   final Station station;
 
-  static void openMenu(BuildContext context, Station station) {
-    showModalBottomSheet(
-      context: context,
-      builder: (_) => SafeArea(
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          ListTile(
-            leading: Icon(stations.isFavorite(station) ? Icons.star : Icons.star_border),
-            title: Text(stations.isFavorite(station) ? tr.removeFromFavorites : tr.addToFavorites),
-            onTap: () {
-              stations.toggleFavorite(station);
-              Navigator.pop(context);
-            },
-          ),
-          ListTile(
-            leading: const Icon(Icons.edit),
-            title: Text(tr.edit),
-            onTap: () {
-              Navigator.pop(context);
-              Navigator.of(context).push(MaterialPageRoute(builder: (_) => StationEditor(original: station)));
-            },
-          ),
-          ListTile(
-            leading: const Icon(Icons.image_search),
-            title: Text(tr.changeLogo),
-            onTap: () async {
-              Navigator.pop(context);
-              final url = await Navigator.of(context).push<String>(
-                  MaterialPageRoute(builder: (_) => RadioLogoPage(name: station.cleanTitle, current: station.image)));
-              if (url != null) {
-                stations.update(station, Station(title: station.title, url: station.url, group: station.group, style: station.style, image: url));
-              }
-            },
-          ),
-          ListTile(
-            leading: const Icon(Icons.delete_outline),
-            title: Text(tr.delete),
-            onTap: () {
-              stations.delete(station);
-              Navigator.pop(context);
-            },
-          ),
-        ]),
+  /// Station menu: right click (next to the pointer), long press or the ⋮ button.
+  static void openMenu(BuildContext context, Station station, {Offset? at}) {
+    showActions(context, at: at, [
+      (
+        stations.isFavorite(station) ? Icons.star : Icons.star_border,
+        stations.isFavorite(station) ? tr.removeFromFavorites : tr.addToFavorites,
+        () => stations.toggleFavorite(station)
       ),
-    );
+      (Icons.edit, tr.edit, () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => StationEditor(original: station)))),
+      (Icons.image_search, tr.changeLogo, () => changeLogo(context, station)),
+      (Icons.delete_outline, tr.delete, () => stations.delete(station)),
+    ]);
+  }
+
+  /// Logo search on the web or image from the disk, as on Mac.
+  static Future<void> changeLogo(BuildContext context, Station station) async {
+    final url = await Navigator.of(context)
+        .push<String>(MaterialPageRoute(builder: (_) => RadioLogoPage(name: station.cleanTitle, current: station.image)));
+    if (url != null) {
+      stations.update(station, Station(title: station.title, url: station.url, group: station.group, style: station.style, image: url));
+    }
   }
 
   @override
@@ -247,11 +232,18 @@ class StationTile extends StatelessWidget {
     final current = player.current?.id == station.url;
     final playing = current && player.isPlaying;
     final scheme = Theme.of(context).colorScheme;
-    return ListTile(
+    return GestureDetector(
+      onSecondaryTapUp: (d) => openMenu(context, station, at: d.globalPosition),
+      child: ListTile(
       selected: current,
       selectedTileColor: scheme.primaryContainer.withValues(alpha: 0.35),
       selectedColor: scheme.onSurface,
-      leading: Art(url: station.image, label: station.title),
+      leading: EditableArt(
+        contextMenu: false,
+        tooltip: tr.changeLogo,
+        onEdit: () => changeLogo(context, station),
+        child: Art(url: station.image, label: station.title),
+      ),
       title: Text(station.cleanTitle, maxLines: 1, overflow: TextOverflow.ellipsis),
       subtitle: station.style.isEmpty ? null : Text(station.style, maxLines: 1),
       trailing: Row(mainAxisSize: MainAxisSize.min, children: [
@@ -263,6 +255,7 @@ class StationTile extends StatelessWidget {
       ]),
       onTap: () => player.playStation(station),
       onLongPress: () => openMenu(context, station),
+    ),
     );
   }
 }

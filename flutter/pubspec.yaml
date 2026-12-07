@@ -1,7 +1,7 @@
 name: player
 description: "Player : radios, albums et podcasts, pour Android, Windows et Linux."
 publish_to: 'none'
-version: 1.6.0+8
+version: 1.7.0+9
 
 environment:
   sdk: ">=3.4.0 <4.0.0"
@@ -44,6 +44,8 @@ flutter:
   # Selection of radio stations and podcasts copied on the very first launch: copy of Resources/Defaults
   # (shared with Player for Mac and iPhone). After a change there, copy both files here again.
   assets:
+    # App icon, shown on the welcome screens.
+    - assets/icon-rounded.png
     - assets/defaults/radios.xspf
     - assets/defaults/podcasts.opml
   # Interface texts: lib/l10n/app_fr.arb (template) and app_en.arb, see l10n.yaml.
@@ -67,7 +69,7 @@ msix_config:
   publisher_display_name: Utopiaz.Net
   identity_name: Utopiaz.Net.Player-Utopiaz
   publisher: CN=D109EA1B-F7BD-43D9-9A6F-233FDDF4C890
-  msix_version: 1.6.0.0
+  msix_version: 1.7.0.0
   logo_path: assets/icon.png
   capabilities: internetClient, musicLibrary
   languages: fr-fr, en-us

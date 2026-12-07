@@ -2,6 +2,7 @@
 
 import 'package:flutter/material.dart';
 
+import 'audio_quality.dart';
 import 'folders.dart';
 import 'genre_art.dart';
 import 'l10n/l10n.dart';
@@ -156,11 +157,12 @@ class _FolderPageState extends State<FolderPage> {
     final current = items.any((m) => m.id == player.current?.id) && player.isPlaying;
     return Scaffold(
       appBar: AppBar(actions: [
-        IconButton(
-          tooltip: tr.changeCover,
-          icon: const Icon(Icons.image_search),
+        TextButton.icon(
+          icon: const Icon(Icons.image_search, size: 20),
+          label: Text(tr.changeCover),
           onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => CoverPickerPage(album: a))),
         ),
+        const SizedBox(width: 8),
       ]),
       body: ListenableBuilder(
         listenable: Listenable.merge([albumFacts, listening]),
@@ -178,7 +180,11 @@ class _FolderPageState extends State<FolderPage> {
                     decoration: BoxDecoration(borderRadius: BorderRadius.circular(16), boxShadow: [
                       BoxShadow(color: Colors.black.withValues(alpha: 0.35), blurRadius: 22, offset: const Offset(0, 12)),
                     ]),
-                    child: Art(url: a.cover, label: a.title, size: 240, radius: 16, icon: Icons.album),
+                    child: EditableArt(
+                      tooltip: tr.changeCover,
+                      onEdit: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => CoverPickerPage(album: a))),
+                      child: Art(url: a.cover, label: a.title, size: 240, radius: 16, icon: Icons.album),
+                    ),
                   ),
                 ),
                 const SizedBox(height: 16),
@@ -197,7 +203,16 @@ class _FolderPageState extends State<FolderPage> {
                 const SizedBox(height: 12),
                 Wrap(alignment: WrapAlignment.center, spacing: 8, runSpacing: 6, children: [
                   _chip(context, Icons.queue_music, tr.trackCount(items.length)),
-                  _chip(context, Icons.graphic_eq, _formats(a)),
+                  // Format, then the real quality read from the first track (local folders).
+                  FutureBuilder<AudioTech?>(
+                    future: _tech(a),
+                    builder: (context, snap) {
+                      final q = snap.data;
+                      if (q == null || q.isEmpty) return _chip(context, Icons.graphic_eq, _formats(a));
+                      final badge = q.isHiRes ? tr.hiResBadge : (q.isLossless ? tr.losslessBadge : null);
+                      return _chip(context, q.isHiRes ? Icons.high_quality : Icons.graphic_eq, [if (badge != null) badge, q.label].join(' · '));
+                    },
+                  ),
                   if (listened >= 60) _chip(context, Icons.headphones, tr.listenedFor(ListeningStats.hours(listened))),
                 ]),
                 const SizedBox(height: 16),
@@ -249,6 +264,14 @@ class _FolderPageState extends State<FolderPage> {
   }
 
   /// Formats present in the album, based on the files: "FLAC", "MP3 et FLAC"…
+  static final _techs = <String, Future<AudioTech?>>{};
+
+  /// Quality of the album's first track, read once per album.
+  static Future<AudioTech?> _tech(FolderAlbum a) {
+    if (a.tracks.isEmpty || FolderLibrary.isRemote(a.tracks.first)) return Future.value(null);
+    return _techs.putIfAbsent(a.path, () => AudioQuality.fileTech(a.tracks.first, null));
+  }
+
   String _formats(FolderAlbum a) {
     final set = <String>{};
     for (final t in a.tracks) {
@@ -287,7 +310,13 @@ class FolderTile extends StatelessWidget {
       child: LayoutBuilder(builder: (context, box) {
         final side = box.maxWidth;
         return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          cover == null ? GenreArt(name: name, side: side) : Art(url: cover, label: name, size: side, radius: 12),
+          EditableArt(
+            tooltip: tr.changeCover,
+            onEdit: () => Navigator.of(context).push(MaterialPageRoute(
+                builder: (_) => CoverPickerPage(album: FolderAlbum(path: path, title: name, artist: '', tracks: const [])))),
+            actions: [(Icons.open_in_new, tr.open, () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => FolderPage(path: path))))],
+            child: cover == null ? GenreArt(name: name, side: side) : Art(url: cover, label: name, size: side, radius: 12),
+          ),
           const SizedBox(height: 5),
           Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
         ]);
