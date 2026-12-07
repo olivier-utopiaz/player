@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import 'l10n/l10n.dart';
 import 'models.dart';
+import 'music_info.dart' show RadioLogoPage;
 import 'player.dart';
 import 'stores.dart';
 import 'ui.dart';
@@ -28,12 +29,17 @@ class _RadiosPageState extends State<RadiosPage> {
 
   void _add() => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const StationEditor()));
 
+  /// Chercher une radio dans l'annuaire mondial, comme « Chercher une radio » sur Mac.
+  void _searchWeb([String? q]) =>
+      Navigator.of(context).push(MaterialPageRoute(builder: (_) => SearchPage(initialQuery: q, standalone: true)));
+
   void _organize() => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const FavoritesPage()));
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: Text(tr.radios), actions: [
+        IconButton(tooltip: tr.searchRadioOnWeb, icon: const Icon(Icons.travel_explore), onPressed: _searchWeb),
         IconButton(
           tooltip: _grid ? tr.showAsList : tr.showAsGrid,
           icon: Icon(_grid ? Icons.view_list : Icons.grid_view),
@@ -41,6 +47,7 @@ class _RadiosPageState extends State<RadiosPage> {
         ),
         IconButton(tooltip: tr.importPlaylist, icon: const Icon(Icons.file_download_outlined), onPressed: _import),
         IconButton(tooltip: tr.addRadio, icon: const Icon(Icons.add), onPressed: _add),
+        const SettingsButton(),
       ]),
       body: ListenableBuilder(
         listenable: Listenable.merge([stations, player]),
@@ -51,7 +58,8 @@ class _RadiosPageState extends State<RadiosPage> {
               title: tr.noRadiosYet,
               text: tr.noRadiosHelp,
               actions: [
-                FilledButton.icon(onPressed: _import, icon: const Icon(Icons.file_download_outlined), label: Text(tr.importPlaylist)),
+                FilledButton.icon(onPressed: _searchWeb, icon: const Icon(Icons.travel_explore), label: Text(tr.searchRadioOnWeb)),
+                OutlinedButton.icon(onPressed: _import, icon: const Icon(Icons.file_download_outlined), label: Text(tr.importPlaylist)),
                 OutlinedButton.icon(onPressed: _add, icon: const Icon(Icons.add), label: Text(tr.addRadio)),
               ],
             );
@@ -90,6 +98,21 @@ class _RadiosPageState extends State<RadiosPage> {
             } else {
               children.addAll(items.map((s) => StationTile(s)));
             }
+          }
+          // Rien dans mes radios : proposer de chercher sur le web.
+          if (q.isNotEmpty && filtered.isEmpty) {
+            children.add(Padding(
+              padding: const EdgeInsets.all(24),
+              child: Column(children: [
+                Text(tr.noRadioFound),
+                const SizedBox(height: 12),
+                FilledButton.icon(
+                  onPressed: () => _searchWeb(_filter.trim()),
+                  icon: const Icon(Icons.travel_explore),
+                  label: Text(tr.searchOnWebFor(_filter.trim())),
+                ),
+              ]),
+            ));
           }
           children.add(const SizedBox(height: 24));
           return ListView(children: children);
@@ -195,6 +218,18 @@ class StationTile extends StatelessWidget {
             },
           ),
           ListTile(
+            leading: const Icon(Icons.image_search),
+            title: Text(tr.changeLogo),
+            onTap: () async {
+              Navigator.pop(context);
+              final url = await Navigator.of(context).push<String>(
+                  MaterialPageRoute(builder: (_) => RadioLogoPage(name: station.cleanTitle, current: station.image)));
+              if (url != null) {
+                stations.update(station, Station(title: station.title, url: station.url, group: station.group, style: station.style, image: url));
+              }
+            },
+          ),
+          ListTile(
             leading: const Icon(Icons.delete_outline),
             title: Text(tr.delete),
             onTap: () {
@@ -294,11 +329,34 @@ class _StationEditorState extends State<StationEditor> {
         const SizedBox(height: 12),
         TextField(controller: _style, decoration: InputDecoration(labelText: tr.styleOptional)),
         const SizedBox(height: 12),
-        TextField(
-            controller: _image,
-            keyboardType: TextInputType.url,
-            decoration: InputDecoration(
-                labelText: tr.logoOptional, helperText: tr.logoHelp)),
+        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Padding(
+            padding: const EdgeInsets.only(top: 4, right: 12),
+            child: Art(url: _image.text.trim(), label: _title.text.trim().isEmpty ? '?' : _title.text.trim(), size: 48, radius: 8, icon: Icons.radio),
+          ),
+          Expanded(
+            child: TextField(
+                controller: _image,
+                keyboardType: TextInputType.url,
+                onChanged: (_) => setState(() {}),
+                decoration: InputDecoration(
+                    labelText: tr.logoOptional, helperText: tr.logoHelp)),
+          ),
+        ]),
+        const SizedBox(height: 8),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: OutlinedButton.icon(
+            icon: const Icon(Icons.image_search),
+            label: Text(tr.searchLogoOnWeb),
+            onPressed: () async {
+              final name = _title.text.trim();
+              final url = await Navigator.of(context).push<String>(
+                  MaterialPageRoute(builder: (_) => RadioLogoPage(name: name.isEmpty ? _url.text.trim() : name, current: _image.text.trim())));
+              if (url != null) setState(() => _image.text = url);
+            },
+          ),
+        ),
       ]),
     );
   }
@@ -307,7 +365,13 @@ class _StationEditorState extends State<StationEditor> {
 // MARK: Recherche de radios
 
 class SearchPage extends StatefulWidget {
-  const SearchPage({super.key});
+  const SearchPage({super.key, this.initialQuery, this.standalone = false});
+
+  /// Recherche lancée dès l'ouverture (depuis le filtre de Radios).
+  final String? initialQuery;
+
+  /// Ouverte par-dessus Radios (bouton de retour), plutôt que comme onglet.
+  final bool standalone;
 
   @override
   State<SearchPage> createState() => _SearchPageState();
@@ -320,6 +384,13 @@ class _SearchPageState extends State<SearchPage> {
   bool _searched = false;
 
   static List<String> get _ideas => ['FIP', 'Jazz', 'Hip-Hop', 'Reggae', 'Soul', 'Rock', tr.ideaClassical, 'Electro', 'Lo-fi', 'France Inter'];
+
+  @override
+  void initState() {
+    super.initState();
+    final q = widget.initialQuery;
+    if (q != null && q.trim().isNotEmpty) WidgetsBinding.instance.addPostFrameCallback((_) => _run(q));
+  }
 
   Future<void> _run([String? q]) async {
     if (q != null) _query.text = q;
@@ -338,12 +409,13 @@ class _SearchPageState extends State<SearchPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text(tr.search)),
+      appBar: AppBar(title: Text(widget.standalone ? tr.searchRadioOnWeb : tr.search), actions: [if (!widget.standalone) const SettingsButton()]),
       body: Column(children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
           child: SearchBar(
             controller: _query,
+            autoFocus: widget.standalone && widget.initialQuery == null,
             hintText: tr.radioSearchHint,
             leading: const Icon(Icons.search),
             elevation: const WidgetStatePropertyAll(0),

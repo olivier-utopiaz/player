@@ -1,6 +1,7 @@
 // Les radios et les podcasts de l'utilisateur, enregistrés dans un dossier « Player »
 // (Documents sur Windows et Linux, dossier de l'app sur Android), aux mêmes formats que Player Mac.
 
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -44,6 +45,31 @@ Future<void> installDefaultSelection() async {
     if (await radios.exists()) await radios.delete();
     if (await podcasts.exists()) await podcasts.delete();
   }
+}
+
+/// Réglages > « Ajouter la sélection Player » : ajoute les radios et les podcasts de la sélection
+/// par défaut qui manquent, sans rien retirer ni modifier. Rend le nombre de radios et de podcasts ajoutés.
+Future<(int, int)> addDefaultSelection() async {
+  var radios = 0;
+  for (final s in Playlists.parseXspf(await rootBundle.loadString('assets/defaults/radios.xspf'))) {
+    if (!stations.contains(s.url)) {
+      stations.list.add(s);
+      radios++;
+    }
+  }
+  if (radios > 0) stations._save();
+  var added = 0;
+  for (final p in Feeds.parseOpml(await rootBundle.loadString('assets/defaults/podcasts.opml'))) {
+    if (!podcasts.isSubscribed(p.feedUrl)) {
+      podcasts.list.add(p);
+      added++;
+    }
+  }
+  if (added > 0) {
+    podcasts._save();
+    unawaited(podcasts.refresh());
+  }
+  return (radios, added);
 }
 
 /// Le dossier Documents ; sous Linux, il peut manquer (pas de dossier XDG « Documents ») :

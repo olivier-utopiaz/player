@@ -47,6 +47,11 @@ jobs:
             echo "::error file=flutter/$META::Ajoute un <release version=\"$VERSION\"> en tête de <releases> (pubspec.yaml est en $VERSION)."
             exit 1
           fi
+          APP=$(sed -n "s/^const appVersion = '\(.*\)';/\1/p" lib/version.dart)
+          if [ "$VERSION" != "$APP" ]; then
+            echo "::error file=flutter/lib/version.dart::Mets appVersion à '$VERSION' (pubspec.yaml est en $VERSION)."
+            exit 1
+          fi
           appstreamcli validate --no-net --pedantic "$META"
           desktop-file-validate packaging/linux/net.utopiaz.player.desktop
           if git ls-remote --exit-code --tags origin "refs/tags/flutter-v$VERSION" > /dev/null; then NEW=false; else NEW=true; fi

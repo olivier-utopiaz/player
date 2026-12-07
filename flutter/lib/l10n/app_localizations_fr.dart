@@ -1116,8 +1116,8 @@ class AppLocalizationsFr extends AppLocalizations {
   String get version => 'Version';
 
   @override
-  String versionBeta(Object os) {
-    return '0.3 bêta · $os';
+  String versionBeta(String version, Object os) {
+    return '$version · $os';
   }
 
   @override
@@ -1440,4 +1440,108 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get notConnected => 'Non connecté';
+
+  @override
+  String get skinRetro => 'Rétro 2000';
+
+  @override
+  String get skinHifi => 'Hi-fi 80';
+
+  @override
+  String get skinCassette => 'Cassette';
+
+  @override
+  String get skinVinyl => 'Vinyle';
+
+  @override
+  String get skinNeon => 'Néon';
+
+  @override
+  String get skinStandardHelp =>
+      'Le style d\'origine, aux couleurs de la pochette';
+
+  @override
+  String get skinRetroHelp =>
+      'Afficheur vert, comme les lecteurs MP3 des années 2000';
+
+  @override
+  String get skinHifiHelp => 'Façade alu et afficheur bleu';
+
+  @override
+  String get skinCassetteHelp =>
+      'Une cassette dont les bobines tournent pendant l\'écoute';
+
+  @override
+  String get skinVinylHelp => 'Un disque qui tourne, la pochette en étiquette';
+
+  @override
+  String get skinNeonHelp => 'Sombre, rose et bleu électrique';
+
+  @override
+  String get appearance => 'Apparence';
+
+  @override
+  String get appearanceAuto => 'Automatique';
+
+  @override
+  String get appearanceLight => 'Clair';
+
+  @override
+  String get appearanceDark => 'Sombre';
+
+  @override
+  String get themes => 'Thèmes';
+
+  @override
+  String get playerTheme => 'Thème du lecteur';
+
+  @override
+  String get playerThemeHelp =>
+      'Le thème habille le grand lecteur et donne sa couleur à toute l\'app.';
+
+  @override
+  String get addDefaultSelection => 'Ajouter la sélection Player';
+
+  @override
+  String get addDefaultSelectionHelp =>
+      'Les radios et podcasts proposés au premier lancement : ajoute ceux qui manquent, sans rien retirer';
+
+  @override
+  String defaultSelectionAdded(int radios, int podcasts) {
+    String _temp0 = intl.Intl.pluralLogic(
+      radios,
+      locale: localeName,
+      other: '$radios radios',
+      one: '1 radio',
+      zero: 'aucune radio',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      podcasts,
+      locale: localeName,
+      other: '$podcasts podcasts',
+      one: '1 podcast',
+      zero: 'aucun podcast',
+    );
+    return 'Ajouté : $_temp0, $_temp1';
+  }
+
+  @override
+  String get searchRadioOnWeb => 'Chercher une radio sur le web';
+
+  @override
+  String searchOnWebFor(String query) {
+    return 'Chercher « $query » sur le web';
+  }
+
+  @override
+  String get changeLogo => 'Changer le logo';
+
+  @override
+  String get radioName => 'Nom de la radio';
+
+  @override
+  String get removeLogo => 'Retirer le logo';
+
+  @override
+  String get searchLogoOnWeb => 'Chercher un logo sur le web';
 }

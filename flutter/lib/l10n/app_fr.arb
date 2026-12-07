@@ -636,9 +636,12 @@
   "reportBug": "Signaler un bug",
   "shareIdea": "Partager une idée sur Discord",
   "version": "Version",
-  "versionBeta": "0.3 bêta · {os}",
+  "versionBeta": "{version} · {os}",
   "@versionBeta": {
     "placeholders": {
+      "version": {
+        "type": "String"
+      },
       "os": {
         "type": "Object"
       }
@@ -784,5 +787,49 @@
   "lyricsOnline": "Chercher les paroles sur internet (LRCLIB)",
   "lyricsOnlineHelp": "Seuls l'artiste, l'album, le titre et la durée du morceau sont envoyés",
   "lyricsHelp": "Les paroles s'affichent dans le grand lecteur, bouton Paroles. Un fichier .lrc du même nom posé à côté du morceau passe toujours en premier.",
-  "notConnected": "Non connecté"
+  "notConnected": "Non connecté",
+  "skinRetro": "Rétro 2000",
+  "skinHifi": "Hi-fi 80",
+  "skinCassette": "Cassette",
+  "skinVinyl": "Vinyle",
+  "skinNeon": "Néon",
+  "skinStandardHelp": "Le style d'origine, aux couleurs de la pochette",
+  "skinRetroHelp": "Afficheur vert, comme les lecteurs MP3 des années 2000",
+  "skinHifiHelp": "Façade alu et afficheur bleu",
+  "skinCassetteHelp": "Une cassette dont les bobines tournent pendant l'écoute",
+  "skinVinylHelp": "Un disque qui tourne, la pochette en étiquette",
+  "skinNeonHelp": "Sombre, rose et bleu électrique",
+  "appearance": "Apparence",
+  "appearanceAuto": "Automatique",
+  "appearanceLight": "Clair",
+  "appearanceDark": "Sombre",
+  "themes": "Thèmes",
+  "playerTheme": "Thème du lecteur",
+  "playerThemeHelp": "Le thème habille le grand lecteur et donne sa couleur à toute l'app.",
+  "addDefaultSelection": "Ajouter la sélection Player",
+  "addDefaultSelectionHelp": "Les radios et podcasts proposés au premier lancement : ajoute ceux qui manquent, sans rien retirer",
+  "defaultSelectionAdded": "Ajouté : {radios, plural, =0{aucune radio} =1{1 radio} other{{radios} radios}}, {podcasts, plural, =0{aucun podcast} =1{1 podcast} other{{podcasts} podcasts}}",
+  "@defaultSelectionAdded": {
+    "placeholders": {
+      "radios": {
+        "type": "int"
+      },
+      "podcasts": {
+        "type": "int"
+      }
+    }
+  },
+  "searchRadioOnWeb": "Chercher une radio sur le web",
+  "searchOnWebFor": "Chercher « {query} » sur le web",
+  "@searchOnWebFor": {
+    "placeholders": {
+      "query": {
+        "type": "String"
+      }
+    }
+  },
+  "changeLogo": "Changer le logo",
+  "radioName": "Nom de la radio",
+  "removeLogo": "Retirer le logo",
+  "searchLogoOnWeb": "Chercher un logo sur le web"
 }

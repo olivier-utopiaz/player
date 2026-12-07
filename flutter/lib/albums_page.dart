@@ -28,7 +28,7 @@ class AlbumsPage extends StatelessWidget {
       builder: (context, _) {
         if (folders.roots.isEmpty) {
           return Scaffold(
-            appBar: AppBar(title: Text(tr.albums)),
+            appBar: AppBar(title: Text(tr.albums), actions: const [SettingsButton()]),
             body: EmptyState(
               icon: Icons.create_new_folder_outlined,
               title: tr.addMusicFolder,
@@ -76,6 +76,7 @@ class AlbumsPage extends StatelessWidget {
             label: Text(subsonic.displayName),
           ),
         _menu(context),
+        const SettingsButton(),
       ];
 
   static Widget _menu(BuildContext context) => PopupMenuButton<String>(

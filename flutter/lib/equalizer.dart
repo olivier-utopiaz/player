@@ -60,8 +60,8 @@ class Equalizer extends ChangeNotifier {
   static const labels = ['31', '62', '125', '250', '500', '1k', '2k', '4k', '8k', '16k'];
   static double frequency(int band) => 31.25 * math.pow(2, band);
 
-  /// Android, Linux. Sous Windows, le moteur de lecture n'a pas d'égaliseur.
-  static bool get supported => Platform.isAndroid || Platform.isLinux;
+  /// Android, Linux et Windows (ces deux-là lisent par mpv).
+  static bool get supported => Platform.isAndroid || Platform.isLinux || Platform.isWindows;
 
   static const presets = [
     EqPreset('flat', 'Neutre', [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]),
@@ -161,7 +161,7 @@ class Equalizer extends ChangeNotifier {
   /// Envoie les réglages au moteur de lecture. Appelé au lancement, puis à chaque changement.
   Future<void> apply() async {
     try {
-      if (Platform.isLinux) {
+      if (Platform.isLinux || Platform.isWindows) {
         await MpvAudio.setAudioFilter(mpvFilter(active ? effectiveGains : null));
       } else if (androidEqualizer != null) {
         await _applyAndroid(androidEqualizer!);

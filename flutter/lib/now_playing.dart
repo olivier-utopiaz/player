@@ -9,6 +9,7 @@ import 'package:flutter/services.dart';
 
 import 'alarm.dart';
 import 'chapters.dart';
+import 'equalizer.dart';
 import 'for_you.dart';
 import 'history.dart';
 import 'l10n/l10n.dart';
@@ -17,6 +18,7 @@ import 'models.dart';
 import 'player.dart';
 import 'recorder.dart';
 import 'stores.dart';
+import 'themes.dart';
 import 'ui.dart';
 
 class NowPlayingPage extends StatelessWidget {
@@ -33,22 +35,25 @@ class NowPlayingPage extends StatelessWidget {
 
   Widget _page() {
     return ListenableBuilder(
-      listenable: Listenable.merge([player, stations, recorder, history, lyricsModel.visible]),
+      listenable: Listenable.merge([player, stations, recorder, history, lyricsModel.visible, themeSettings, equalizer]),
       builder: (context, _) {
         final c = player.current;
-        final tint = player.tint;
-        final top = tint?.$1 ?? const Color(0xFF2A2A2E);
-        final bottom = tint?.$2 ?? const Color(0xFF121214);
+        final skin = themeSettings.skin;
+        final palette = skin.palette;
+        // Thème Player : fond aux couleurs de la pochette. Les autres thèmes ont leurs propres couleurs.
+        final tint = skin == PlayerSkin.standard ? player.tint : null;
+        final top = tint?.$1 ?? palette.background.first;
+        final bottom = tint?.$2 ?? palette.background.last;
         return Theme(
-          data: ThemeData(brightness: Brightness.dark, colorSchemeSeed: const Color(0xFFD61A3C), useMaterial3: true),
+          data: ThemeData(brightness: Brightness.dark, colorSchemeSeed: palette.accent, useMaterial3: true, fontFamily: palette.font),
           child: Scaffold(
             backgroundColor: bottom,
             body: AnimatedContainer(
               duration: const Duration(milliseconds: 600),
               decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [top, bottom])),
               child: Stack(children: [
-                // Halo de la pochette, très flou, derrière tout le lecteur.
-                if (c != null)
+                // Halo de la pochette, très flou, derrière tout le lecteur (thème Player).
+                if (c != null && skin == PlayerSkin.standard)
                   Positioned.fill(
                     child: IgnorePointer(
                       child: Opacity(
@@ -64,7 +69,7 @@ class NowPlayingPage extends StatelessWidget {
                       ),
                     ),
                   ),
-                if (c != null)
+                if (c != null && skin == PlayerSkin.standard)
                   Positioned.fill(
                     child: DecoratedBox(
                       decoration: BoxDecoration(
@@ -179,6 +184,22 @@ class NowPlayingPage extends StatelessWidget {
   /// Grande quand ça joue, plus petite en pause, comme dans Musique.
   Widget _artwork(double width, Media c) {
     if (width < 80) width = 80;
+    final skin = themeSettings.skin;
+    if (skin != PlayerSkin.standard) {
+      // Les thèmes habillent la pochette (disque, cassette, façade, néon) ; elle garde sa taille.
+      return SizedBox(
+        width: width,
+        height: width,
+        child: Center(
+          child: SkinArtwork(
+            skin: skin,
+            size: width * 0.92,
+            playing: player.isPlaying,
+            child: Art(url: player.coverUrl, label: c.title, size: width, radius: 0),
+          ),
+        ),
+      );
+    }
     final side = player.isPlaying ? width : width * 0.82;
     return SizedBox(
       width: width,
@@ -202,14 +223,33 @@ class NowPlayingPage extends StatelessWidget {
   Widget _titles(BuildContext context, Media c) {
     final t = player.track;
     final s = c.station;
+    final skin = themeSettings.skin;
+    final p = skin.palette;
+    final names = Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Text(t?.title ?? c.title, maxLines: 1, overflow: TextOverflow.ellipsis,
+          style: skin.hasDisplay
+              ? TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: p.lcd, fontFamily: 'monospace')
+              : TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: p.text)),
+      Text(t?.artist ?? c.subtitle, maxLines: 1, overflow: TextOverflow.ellipsis,
+          style: skin.hasDisplay
+              ? TextStyle(fontSize: 18, color: p.lcd.withValues(alpha: 0.7), fontFamily: 'monospace')
+              : TextStyle(fontSize: 22, color: p.secondary)),
+    ]);
     return Row(children: [
       Expanded(
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(t?.title ?? c.title, maxLines: 1, overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: Colors.white)),
-          Text(t?.artist ?? c.subtitle, maxLines: 1, overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 22, color: Colors.white60)),
-        ]),
+        // Rétro 2000 et Hi-fi 80 : titre et artiste dans un afficheur lumineux.
+        child: skin.hasDisplay
+            ? Container(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                decoration: BoxDecoration(
+                  color: p.display,
+                  borderRadius: BorderRadius.circular(6),
+                  border: Border.all(color: Colors.white12),
+                  boxShadow: [BoxShadow(color: p.lcd.withValues(alpha: 0.15), blurRadius: 12)],
+                ),
+                child: names,
+              )
+            : names,
       ),
       if (s != null && stations.contains(s.url))
         IconButton(
@@ -354,6 +394,14 @@ class NowPlayingPage extends StatelessWidget {
       child: Row(children: [
         if (c.kind == MediaKind.episode) slot(_speedMenu(), tr.speed),
         slot(_sleepMenu(context, c), tr.sleepTimer),
+        if (Equalizer.supported)
+          slot(IconButton(
+            tooltip: tr.equalizer,
+            isSelected: equalizer.active,
+            icon: const Icon(Icons.equalizer),
+            selectedIcon: const Icon(Icons.equalizer, color: Colors.white),
+            onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const EqualizerPage())),
+          ), tr.equalizer),
         if (c.kind == MediaKind.radio)
           slot(IconButton(
             tooltip: tr.alarm,
