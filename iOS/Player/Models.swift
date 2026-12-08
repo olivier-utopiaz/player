@@ -336,6 +336,10 @@ enum EpisodeProgress {
     }
     static func markUnplayed(_ id: String) { var a = all; a[id] = nil; all = a }
     static func isPlayed(_ id: String) -> Bool { all[id]?.last == -1 }
+    static func duration(for id: String) -> Double? {
+        guard let v = all[id], v.count == 2, v[1] > 0 else { return nil }
+        return v[1]
+    }
     static func isInProgress(_ id: String) -> Bool { remaining(for: id) != nil && !isPlayed(id) }
 }
 

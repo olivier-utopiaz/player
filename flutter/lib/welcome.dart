@@ -16,10 +16,11 @@ import 'ui.dart';
 
 const _seenKey = 'welcome-seen';
 
-/// Opens the welcome screens if they have never been shown.
-void showWelcomeIfNeeded(BuildContext context) {
-  if (prefs.getBool(_seenKey) ?? false) return;
+/// Opens the welcome screens if they have never been shown. Returns true if they open.
+bool showWelcomeIfNeeded(BuildContext context) {
+  if (prefs.getBool(_seenKey) ?? false) return false;
   showWelcome(context);
+  return true;
 }
 
 Future<void> showWelcome(BuildContext context) {

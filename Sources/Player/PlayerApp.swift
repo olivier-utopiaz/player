@@ -37,6 +37,10 @@ struct PlayerApp: App {
                     engine.stations = store.stations
                     SyncCenter.shared.start(source: AppSyncSource(store: store, podcasts: podcasts, settings: settings))
                     engine.restoreLastStation()
+                    // Quit while listening to an episode with the full player open: it opens again on that episode.
+                    if engine.current?.kind == .episode, settings.onboarded, UserDefaults.standard.bool(forKey: AppDelegate.playerWindowKey) {
+                        ui.reopenPlayerWindow = true
+                    }
                     if settings.notifications && settings.onboarded { Notifier.ask() }
                     async let p: Void = podcasts.load()
                     async let x: Void = plex.start()
@@ -165,6 +169,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var monitor: Any?
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
+
+    /// Whether the full player window was open when Player was quit.
+    static let playerWindowKey = "player-window-open"
+
+    func applicationWillTerminate(_ notification: Notification) {
+        engine?.saveProgressNow()
+        // SwiftUI names the window after its id ("player-AppWindow-1").
+        let open = NSApp.windows.contains { $0.isVisible && ($0.identifier?.rawValue.hasPrefix("player") ?? false) }
+        UserDefaults.standard.set(open, forKey: Self.playerWindowKey)
+    }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         monitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in

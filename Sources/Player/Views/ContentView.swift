@@ -25,6 +25,7 @@ struct ContentView: View {
     @EnvironmentObject private var settings: AppSettings
     @EnvironmentObject private var ui: UIState
     @EnvironmentObject private var cast: CastManager
+    @Environment(\.openWindow) private var openWindow
     @ViewState var selection: SidebarItem? = SidebarItem.restored
     @ViewState var query = ""
 
@@ -71,6 +72,11 @@ struct ContentView: View {
             .toolbar { toolbar }
         }
         .onChange(of: selection) { _, new in new?.remember() }
+        .onReceive(ui.$reopenPlayerWindow) { reopen in
+            guard reopen else { return }
+            ui.reopenPlayerWindow = false
+            openWindow(id: "player")
+        }
         .sheet(item: $ui.sheet) { sheet in
             sheetContent(sheet)
                 .environmentObject(store).environmentObject(plex).environmentObject(local)

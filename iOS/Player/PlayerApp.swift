@@ -27,6 +27,10 @@ struct PlayerApp: App {
                     engine.stations = store.stations
                     SyncCenter.shared.start(source: AppSyncSource())
                     engine.restoreLastStation()
+                    // Closed while listening to an episode with the full player open: it opens again on that episode.
+                    if engine.current?.kind == .episode, UserDefaults.standard.bool(forKey: AppRouter.playerOpenKey) {
+                        AppRouter.shared.reopenPlayer = true
+                    }
                     PlayerShortcuts.updateAppShortcutParameters()
                     _ = AlarmClock.shared
                     UNUserNotificationCenter.current().delegate = NotificationRouter.shared
@@ -42,6 +46,7 @@ struct PlayerApp: App {
                 .onChange(of: scenePhase) { _, phase in
                     if phase == .active { AlarmClock.shared.catchUp() }
                     if phase == .background {
+                        engine.saveProgressNow()
                         ListeningStats.shared.save()
                         PlayerApp.scheduleRefresh()
                     }
@@ -122,6 +127,13 @@ struct ContentView: View {
         }
         .modifier(SidebarTabs())
         .modifier(PlayerPresentation(isPresented: $showPlayer))
+        .onChange(of: showPlayer) { _, open in UserDefaults.standard.set(open, forKey: AppRouter.playerOpenKey) }
+        .onReceive(router.$reopenPlayer) { reopen in
+            // Not on top of the welcome screens.
+            guard reopen, !router.showWelcome else { return }
+            router.reopenPlayer = false
+            showPlayer = true
+        }
         .fullScreenCover(isPresented: $router.showWelcome, onDismiss: router.welcomeClosed) { WelcomeView() }
         .task { showWelcomeIfNeeded() }
         .alert(store.message ?? podcasts.message ?? downloads.lastError ?? recorder.message ?? "",
@@ -146,7 +158,7 @@ struct ContentView: View {
 
 // MARK: - Welcome
 
-enum AppTab: Hashable { case radios, podcasts, albums, search, forYou }
+enum AppTab: String, Hashable { case radios, podcasts, albums, search, forYou }
 
 /// The actions that can be started from the welcome screens. Each one opens the screen that already exists in its tab.
 enum StartAction: Hashable { case importRadios, addFolder, connectNextcloud, connectPlex, searchPodcast, importOPML }
@@ -155,8 +167,16 @@ enum StartAction: Hashable { case importRadios, addFolder, connectNextcloud, con
 @MainActor final class AppRouter: ObservableObject {
     static let shared = AppRouter()
     static let welcomeKey = "accueil-vu"
+    /// Whether the full player was open when Player was closed.
+    static let playerOpenKey = "full-player-open"
+    private static let tabKey = "tab"
 
-    @Published var tab: AppTab = .radios
+    /// The last tab used: Player reopens on it.
+    @Published var tab: AppTab = AppTab(rawValue: UserDefaults.standard.string(forKey: AppRouter.tabKey) ?? "") ?? .radios {
+        didSet { UserDefaults.standard.set(tab.rawValue, forKey: Self.tabKey) }
+    }
+    /// At launch: reopen the full player on the episode that was playing.
+    @Published var reopenPlayer = false
     @Published var showWelcome = false
     @Published private(set) var pending: StartAction?
     private var queued: StartAction?
