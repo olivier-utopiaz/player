@@ -113,8 +113,12 @@ final class AudioEngine: ObservableObject {
 
     // MARK: Starting playback
 
+    /// At launch: the episode that was playing when Player was closed (paused, at its position),
+    /// otherwise the last radio station.
     func restoreLastStation() {
-        guard current == nil, let url = UserDefaults.standard.string(forKey: "last"),
+        guard current == nil else { return }
+        if restoreLastEpisode() { return }
+        guard let url = UserDefaults.standard.string(forKey: "last"),
               let s = stations.first(where: { $0.url == url }) else { return }
         current = .radio(s)
         loadArtwork(.radio(s), token: playToken)
@@ -144,6 +148,7 @@ final class AudioEngine: ObservableObject {
         let token = UUID()
         playToken = token
         current = item
+        rememberLastEpisode(item)
         track = nil; program = nil; errorMessage = nil
         chapters = []
         silenceStart = nil
@@ -443,6 +448,37 @@ final class AudioEngine: ObservableObject {
         guard !isLive, seconds.isFinite, player.currentItem != nil else { return }
         position = seconds
         saveProgress(force: false)
+    }
+
+    /// Saves the position of the episode right away (Player goes to the background).
+    func saveProgressNow() { saveProgress(force: true) }
+
+    // MARK: Last episode
+
+    /// The episode being listened to is kept, so that Player reopens on it after being closed.
+    private static let lastEpisodeKey = "last-episode"
+
+    private func rememberLastEpisode(_ item: MediaItem) {
+        guard item.kind == .episode, let data = try? JSONEncoder().encode(item) else {
+            UserDefaults.standard.removeObject(forKey: Self.lastEpisodeKey)
+            return
+        }
+        UserDefaults.standard.set(data, forKey: Self.lastEpisodeKey)
+    }
+
+    /// Puts back the episode that was playing, paused at its saved position, ready to resume.
+    /// Nothing is restored if it was played to the end.
+    private func restoreLastEpisode() -> Bool {
+        guard let data = UserDefaults.standard.data(forKey: Self.lastEpisodeKey),
+              let item = try? JSONDecoder().decode(MediaItem.self, from: data),
+              !EpisodeProgress.isPlayed(item.id) else { return false }
+        current = item
+        queue = [item]; queueIndex = 0
+        chapters = item.chapters ?? []
+        duration = item.duration ?? EpisodeProgress.duration(for: item.id) ?? 0
+        position = EpisodeProgress.position(for: item.id) ?? 0
+        loadArtwork(item, token: playToken)
+        return true
     }
 
     private func saveProgress(force: Bool) {

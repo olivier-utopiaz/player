@@ -105,5 +105,7 @@ final class UIState: ObservableObject {
     }
 
     @Published var sheet: Sheet?
+    /// At launch: reopen the full player, open when Player was quit during an episode.
+    @Published var reopenPlayerWindow = false
     @Published var stationToDelete: Station?
 }

@@ -5,7 +5,7 @@ import MediaPlayer
 /// What the app can play: a live radio station, an album track (Plex) or a podcast episode.
 enum MediaKind: String, Codable, Equatable { case radio, track, episode }
 
-struct MediaItem: Identifiable, Equatable {
+struct MediaItem: Identifiable, Equatable, Codable {
     var id: String
     var kind: MediaKind
     var title: String
@@ -147,8 +147,12 @@ final class AudioEngine: ObservableObject {
 
     // MARK: Starting playback
 
+    /// At launch: the episode that was playing when Player was closed (paused, at its position),
+    /// otherwise the last radio station.
     func restoreLastStation() {
-        guard current == nil, let url = UserDefaults.standard.string(forKey: "last"),
+        guard current == nil else { return }
+        if restoreLastEpisode() { return }
+        guard let url = UserDefaults.standard.string(forKey: "last"),
               let s = stations.first(where: { $0.url == url }) else { return }
         current = .radio(s)
     }
@@ -190,6 +194,7 @@ final class AudioEngine: ObservableObject {
         let token = UUID()
         playToken = token
         current = item
+        rememberLastEpisode(item)
         track = nil; program = nil; cover = nil; errorMessage = nil
         chapters = item.chapters ?? []
         silenceStart = nil
@@ -320,6 +325,8 @@ final class AudioEngine: ObservableObject {
         if let cast, castingCurrent, cast.isCasting { cast.seek(max(0, seconds)) }
         player.seek(to: CMTime(seconds: max(0, seconds), preferredTimescale: 600))
         position = seconds
+        // Episode restored at launch and not started yet: the new position is kept for when it starts.
+        if currentAVItem == nil, !castingCurrent { saveProgress(force: true) }
         updateNowPlaying()
     }
 
@@ -506,6 +513,43 @@ final class AudioEngine: ObservableObject {
         saveProgress(force: false)
     }
 
+    /// Saves the position of the episode right away (Player is quitting).
+    func saveProgressNow() { saveProgress(force: true) }
+
+    // MARK: Last episode
+
+    /// The episode being listened to is kept, so that Player reopens on it after being quit.
+    private static let lastEpisodeKey = "last-episode"
+    private static let lastEpisodePodcastKey = "last-episode-podcast"
+
+    private func rememberLastEpisode(_ item: MediaItem) {
+        let d = UserDefaults.standard
+        guard item.kind == .episode, let data = try? JSONEncoder().encode(item) else {
+            d.removeObject(forKey: Self.lastEpisodeKey)
+            d.removeObject(forKey: Self.lastEpisodePodcastKey)
+            return
+        }
+        d.set(data, forKey: Self.lastEpisodeKey)
+        if case .podcast(let p) = context { d.set(p, forKey: Self.lastEpisodePodcastKey) } else { d.removeObject(forKey: Self.lastEpisodePodcastKey) }
+    }
+
+    /// Puts back the episode that was playing, paused at its saved position, ready to resume.
+    /// Nothing is restored if it was played to the end.
+    private func restoreLastEpisode() -> Bool {
+        let d = UserDefaults.standard
+        guard let data = d.data(forKey: Self.lastEpisodeKey),
+              let item = try? JSONDecoder().decode(MediaItem.self, from: data),
+              !EpisodeProgress.isPlayed(item.id) else { return false }
+        current = item
+        queue = [item]; queueIndex = 0
+        if let p = d.string(forKey: Self.lastEpisodePodcastKey) { context = .podcast(p) }
+        chapters = item.chapters ?? []
+        duration = item.duration ?? EpisodeProgress.duration(for: item.id) ?? 0
+        position = EpisodeProgress.position(for: item.id) ?? 0
+        loadItemArtwork(item, token: playToken)
+        return true
+    }
+
     private func saveProgress(force: Bool) {
         guard let c = current, c.kind == .episode, position > 0 else { return }
         guard force || Date().timeIntervalSince(lastSave) > 10 else { return }
@@ -651,6 +695,10 @@ enum EpisodeProgress {
     static func save(_ pos: Double, duration: Double, for id: String) { all[id] = [pos, duration] }
     static func markPlayed(_ id: String) { all[id] = [0, -1] }
     static func isPlayed(_ id: String) -> Bool { all[id]?.last == -1 }
+    static func duration(for id: String) -> Double? {
+        guard let v = all[id], v.count == 2, v[1] > 0 else { return nil }
+        return v[1]
+    }
 }
 
 /// Receives the stream's ICY metadata ("Artist - Title").

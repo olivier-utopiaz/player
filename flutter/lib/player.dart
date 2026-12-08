@@ -2,6 +2,7 @@
 // On Android, playback continues in the background with the notification and the lock screen.
 
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -40,6 +41,22 @@ class Media {
   final Duration? duration;
 
   bool get isLocal => !url.startsWith('http');
+
+  /// An episode, kept between launches (the chapters are loaded again from their link).
+  Map<String, Object?> toJson() => {
+        'id': id, 'title': title, 'subtitle': subtitle, 'url': url, 'artwork': artwork, 'notes': notes,
+        'chaptersUrl': chaptersUrl, 'duration': duration?.inSeconds,
+      };
+
+  static Media? fromJson(Object? j) {
+    if (j is! Map) return null;
+    final id = j['id'], title = j['title'], url = j['url'];
+    if (id is! String || title is! String || url is! String) return null;
+    final seconds = j['duration'];
+    return Media(id: id, kind: MediaKind.episode, title: title, subtitle: j['subtitle'] as String? ?? '', url: url,
+        artwork: j['artwork'] as String?, notes: j['notes'] as String?, chaptersUrl: j['chaptersUrl'] as String?,
+        duration: seconds is int && seconds > 0 ? Duration(seconds: seconds) : null);
+  }
 }
 
 /// Cover image: web URL or file on disk.
@@ -74,8 +91,17 @@ class PlayerService extends ChangeNotifier {
       position.value = pos;
       _saveProgress(false);
     });
-    _p.durationStream.listen((d) => duration.value = d);
+    _p.durationStream.listen((d) => duration.value = d ?? (current?.kind == MediaKind.episode ? duration.value : null));
+    // Player closed or sent to the background: the episode's position is saved right away.
+    _lifecycle = AppLifecycleListener(
+      onHide: () => _saveProgress(true),
+      onPause: () => _saveProgress(true),
+      onDetach: () => _saveProgress(true),
+    );
   }
+
+  // ignore: unused_field
+  late final AppLifecycleListener _lifecycle;
 
   final _p = AudioPlayer(
       audioPipeline: _enhancer == null ? null : AudioPipeline(androidAudioEffects: [_enhancer!, if (androidEqualizer != null) androidEqualizer!]));
@@ -114,7 +140,10 @@ class PlayerService extends ChangeNotifier {
   bool get isLive => current?.kind == MediaKind.radio;
   double get rate => prefs.getDouble('podcast-rate') ?? 1;
 
+  /// At launch: the episode that was playing when Player was closed (paused, at its position),
+  /// otherwise the last radio station.
   void restoreLastStation() {
+    if (current == null && _restoreLastEpisode()) return;
     final url = prefs.getString('last');
     final s = stations.list.where((x) => x.url == url).firstOrNull;
     if (current == null && s != null) {
@@ -205,8 +234,45 @@ class PlayerService extends ChangeNotifier {
     _setCurrent(queue[i]);
   }
 
+  // MARK: Last episode
+
+  /// The episode being listened to is kept, so that Player reopens on it after being closed.
+  static const _lastEpisodeKey = 'last-episode';
+
+  void _rememberLast(Media m) {
+    if (m.kind == MediaKind.episode) {
+      prefs.setString(_lastEpisodeKey, jsonEncode(m.toJson()));
+    } else {
+      prefs.remove(_lastEpisodeKey);
+    }
+  }
+
+  /// Puts back the episode that was playing, paused at its saved position, ready to resume.
+  /// Nothing is restored if it was played to the end.
+  bool _restoreLastEpisode() {
+    final raw = prefs.getString(_lastEpisodeKey);
+    if (raw == null) return false;
+    Media? m;
+    try {
+      m = Media.fromJson(jsonDecode(raw));
+    } catch (_) {}
+    if (m == null || EpisodeProgress.isPlayed(m.id)) return false;
+    current = m;
+    queue = [m];
+    queueIndex = 0;
+    coverUrl = m.artwork;
+    final saved = EpisodeProgress.position(m.id) ?? Duration.zero;
+    final left = EpisodeProgress.remaining(m.id);
+    duration.value = m.duration ?? (left == null ? null : saved + left);
+    position.value = saved;
+    _updateTint();
+    notifyListeners();
+    return true;
+  }
+
   void _setCurrent(Media m) {
     current = m;
+    _rememberLast(m);
     track = null;
     program = null;
     error = null;
@@ -418,6 +484,12 @@ class PlayerService extends ChangeNotifier {
 
   Future<void> seek(Duration to) async {
     if (isLive) return;
+    // Episode restored at launch and not started yet: the new position is kept for when it starts.
+    if (_p.processingState == ProcessingState.idle && current?.kind == MediaKind.episode) {
+      position.value = to < Duration.zero ? Duration.zero : to;
+      _saveProgress(true);
+      return;
+    }
     await _p.seek(to < Duration.zero ? Duration.zero : to);
     _saveProgress(true);
   }

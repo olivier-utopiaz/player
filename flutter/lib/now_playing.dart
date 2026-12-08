@@ -24,6 +24,18 @@ import 'stores.dart';
 import 'themes.dart';
 import 'ui.dart';
 
+const _openKey = 'now-playing-open';
+
+/// Whether the full player was open when Player was closed.
+bool get wasNowPlayingOpen => prefs.getBool(_openKey) ?? false;
+
+/// Opens the full player. Remembered while it is open, so that Player reopens on it.
+Future<void> openNowPlaying(BuildContext context) async {
+  prefs.setBool(_openKey, true);
+  await Navigator.of(context).push(MaterialPageRoute(builder: (_) => const NowPlayingPage(), fullscreenDialog: true));
+  prefs.setBool(_openKey, false);
+}
+
 class NowPlayingPage extends StatelessWidget {
   const NowPlayingPage({super.key});
 

@@ -125,6 +125,21 @@
   </provides>
 
   <releases>
+    <release version="1.9.0" date="2026-12-08" type="stable">
+      <url type="details">https://github.com/olivier-utopiaz/player/releases/tag/flutter-v1.9.0</url>
+      <description>
+        <p>Player reopens where you left off.</p>
+        <p xml:lang="fr">Player se rouvre là où tu l'avais laissé.</p>
+        <ul>
+          <li>Closed during a podcast: Player reopens on that episode, at the right position, ready to resume, with the full player if it was open</li>
+          <li xml:lang="fr">Fermé pendant un podcast : Player se rouvre sur cet épisode, au bon endroit, prêt à reprendre, avec le grand lecteur s'il était ouvert</li>
+          <li>Player reopens on the last section used (Radios, Podcasts, Albums…)</li>
+          <li xml:lang="fr">Player se rouvre sur la dernière section utilisée (Radios, Podcasts, Albums…)</li>
+          <li>The episode's position is saved as soon as Player is closed or goes to the background</li>
+          <li xml:lang="fr">La position de l'épisode est enregistrée dès que Player est fermé ou passe en arrière-plan</li>
+        </ul>
+      </description>
+    </release>
     <release version="1.8.0" date="2026-12-08" type="stable">
       <url type="details">https://github.com/olivier-utopiaz/player/releases/tag/flutter-v1.8.0</url>
       <description>

@@ -263,14 +263,23 @@ class Home extends StatefulWidget {
 }
 
 class _HomeState extends State<Home> {
-  int _tab = 0;
+  /// The last section used: Player reopens on it.
+  int _tab = (prefs.getInt('tab') ?? 0).clamp(0, 4);
+
+  void _select(int i) {
+    prefs.setInt('tab', i);
+    setState(() => _tab = i);
+  }
 
   @override
   void initState() {
     super.initState();
     // First launch: the welcome screens, once.
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) showWelcomeIfNeeded(context);
+      if (!mounted) return;
+      if (showWelcomeIfNeeded(context)) return;
+      // Closed while listening to an episode with the full player open: it opens again on that episode.
+      if (player.current?.kind == MediaKind.episode && wasNowPlayingOpen) openNowPlaying(context);
     });
   }
 
@@ -300,7 +309,7 @@ class _HomeState extends State<Home> {
             NavigationRail(
               backgroundColor: Colors.transparent,
               selectedIndex: _tab,
-              onDestinationSelected: (i) => setState(() => _tab = i),
+              onDestinationSelected: _select,
               labelType: extended ? NavigationRailLabelType.none : NavigationRailLabelType.all,
               extended: extended,
               minExtendedWidth: 220,
@@ -369,7 +378,7 @@ class _HomeState extends State<Home> {
           const MiniPlayer(),
           NavigationBar(
             selectedIndex: _tab,
-            onDestinationSelected: (i) => setState(() => _tab = i),
+            onDestinationSelected: _select,
             destinations: [
               for (final d in _destinations) NavigationDestination(icon: Icon(d.$1), selectedIcon: Icon(d.$2), label: d.$3),
             ],
@@ -469,7 +478,7 @@ class MiniPlayer extends StatelessWidget {
           borderRadius: floating ? BorderRadius.circular(16) : null,
           clipBehavior: floating ? Clip.antiAlias : Clip.none,
           child: InkWell(
-            onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const NowPlayingPage(), fullscreenDialog: true)),
+            onTap: () => openNowPlaying(context),
             child: Column(mainAxisSize: MainAxisSize.min, children: [
               if (c.kind != MediaKind.radio)
                 ListenableBuilder(
@@ -536,7 +545,7 @@ class MiniPlayer extends StatelessWidget {
                     IconButton(
                       tooltip: tr.fullPlayer,
                       icon: const Icon(Icons.open_in_full_rounded, size: 20),
-                      onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const NowPlayingPage(), fullscreenDialog: true)),
+                      onPressed: () => openNowPlaying(context),
                     ),
                 ]),
               ),
