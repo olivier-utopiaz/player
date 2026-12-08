@@ -73,7 +73,8 @@ jobs:
 
   # Mac app (Swift), built with build.sh as on Olivier's Mac: universal app, signed locally.
   mac:
-    runs-on: macos-15
+    # Xcode 26 (macOS 26 SDK), as on Olivier's Mac: the macOS 15 SDK rejects AudioProcessor.swift.
+    runs-on: macos-26
     defaults:
       run:
         working-directory: .
