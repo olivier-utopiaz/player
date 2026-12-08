@@ -90,7 +90,7 @@ Comme les lecteurs « à skins » d'autrefois, Player change d'allure d'un clic.
 
 Aussi dans cette version : le mini lecteur fait exactement sa taille, sans bande vide en bas.
 
-👉 **[Télécharger Player 1.5](../../releases/latest)**
+👉 **[Télécharger la dernière version de Player](../../releases/latest)**
 
 ---
 
@@ -141,11 +141,11 @@ Comme Player n'est pas encore une application officielle de l'App Store, macOS t
 
 ### Étape 1 · Télécharger
 
-Va dans la rubrique **[Releases](../../releases/latest)** de cette page et télécharge le fichier **`Player.zip`** de la dernière version.
+Va dans la rubrique **[Releases](../../releases/latest)** de cette page et télécharge le fichier **`Player-Mac.zip`** de la dernière version.
 
 ### Étape 2 · Installer
 
-1. Double-clique sur `Player.zip` dans ton dossier Téléchargements : l'app **Player** apparaît.
+1. Double-clique sur `Player-Mac.zip` dans ton dossier Téléchargements : l'app **Player** apparaît.
 2. Glisse **Player** dans ton dossier **Applications**.
 
 ### Étape 3 · Autoriser l'app au premier lancement
