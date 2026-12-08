@@ -1544,4 +1544,135 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get searchLogoOnWeb => 'Chercher un logo sur le web';
+
+  @override
+  String welcomeStep(int current, int total) {
+    return 'Étape $current sur $total';
+  }
+
+  @override
+  String get back => 'Retour';
+
+  @override
+  String get skip => 'Passer';
+
+  @override
+  String get getStarted => 'Commencer';
+
+  @override
+  String get welcomeTitle => 'Bienvenue dans Player';
+
+  @override
+  String get welcomeSubtitle =>
+      'Tes radios, tes albums et tes podcasts, dans une seule app.';
+
+  @override
+  String get welcomeRadiosTitle => 'Des radios du monde entier';
+
+  @override
+  String get welcomeRadiosText =>
+      'Plus de 50 000 stations à chercher par nom, ville ou style, avec le titre en cours et sa pochette.';
+
+  @override
+  String get welcomeAlbumsTitle => 'Tes albums, où qu\'ils soient';
+
+  @override
+  String get welcomeAlbumsText =>
+      'Sur cet appareil, un disque, Nextcloud, Bandcamp ou ton serveur Subsonic, avec la qualité du son affichée.';
+
+  @override
+  String get welcomePodcastsTitle => 'Tes podcasts';
+
+  @override
+  String get welcomePodcastsText =>
+      'Abonne-toi depuis l\'annuaire Apple Podcasts. Player se souvient où tu t\'es arrêté.';
+
+  @override
+  String get welcomeMoreTitle => 'Et tout le reste';
+
+  @override
+  String get welcomeMoreTextDesktop =>
+      'Thèmes, égaliseur, paroles, réveil en musique, enregistrement des radios et pochettes à choisir sur internet ou sur ton disque.';
+
+  @override
+  String get welcomeMoreTextAndroid =>
+      'Thèmes, égaliseur, paroles, réveil en musique, écoute hors ligne et pochettes à choisir sur internet ou dans ton téléphone.';
+
+  @override
+  String get welcomeSelection =>
+      'Une sélection de radios et de podcasts t\'attend pour commencer : garde, change ou supprime ce que tu veux.';
+
+  @override
+  String get welcomeAsksTitle => 'Ce que Player te demandera, et pourquoi';
+
+  @override
+  String get welcomeAsksText =>
+      'Player ne demande un accès qu\'au moment où il en a besoin. Tu peux tout refuser : seule la fonction concernée sera indisponible.';
+
+  @override
+  String get welcomeFoldersTitle => 'Dossiers de musique';
+
+  @override
+  String get welcomeFoldersText =>
+      'Player ne lit que les dossiers que tu choisis, jamais le reste de ton appareil.';
+
+  @override
+  String get welcomeNotificationsTitle => 'Notifications';
+
+  @override
+  String get welcomeNotificationsText =>
+      'Pour la lecture en arrière-plan, le réveil et les nouveaux épisodes.';
+
+  @override
+  String get welcomePasswordsTitle => 'Comptes';
+
+  @override
+  String get welcomePasswordsText =>
+      'Si tu connectes Nextcloud ou un serveur Subsonic, l\'accès est rangé, chiffré, dans le coffre-fort du système.';
+
+  @override
+  String get welcomeNoTracking =>
+      'Ni compte, ni publicité, ni statistiques. Player ne contacte internet que pour ce que tu écoutes et pour tes recherches de radios (radio-browser.info), de podcasts, de pochettes (Apple, Deezer, MusicBrainz) et de paroles.';
+
+  @override
+  String get welcomeStartTitle => 'Par où commencer ?';
+
+  @override
+  String get welcomeStartText =>
+      'Tout reste possible plus tard, depuis chaque onglet et les Réglages.';
+
+  @override
+  String get welcomeSearchRadio => 'Chercher une radio';
+
+  @override
+  String get welcomeSearchRadioText => 'Dans l\'annuaire mondial';
+
+  @override
+  String get welcomeAddMusic => 'Ajouter ma musique';
+
+  @override
+  String get welcomeAddMusicText => 'Un dossier de l\'appareil ou d\'un disque';
+
+  @override
+  String get welcomeNextcloudText => 'Ta musique sur ton cloud';
+
+  @override
+  String get welcomeSubsonicText => 'Ta collection ou ton serveur';
+
+  @override
+  String get welcomePodcastText => 'Dans l\'annuaire Apple Podcasts';
+
+  @override
+  String get seeWelcomeAgain => 'Revoir l\'accueil';
+
+  @override
+  String get hiResBadge => 'Hi-Res sans perte';
+
+  @override
+  String get losslessBadge => 'Sans perte';
+
+  @override
+  String soundQuality(String quality) {
+    return 'Qualité du son : $quality';
+  }
 }

@@ -105,13 +105,19 @@ class ShowTile extends StatelessWidget {
       child: InkWell(
         borderRadius: BorderRadius.circular(12),
         onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => PodcastPage(feedUrl: podcast.feedUrl))),
-        onLongPress: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => PodcastCoverPage(podcast: podcast))),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Stack(children: [
-            Art(url: podcast.artwork, label: podcast.title, size: 110, radius: 12, icon: Icons.mic),
+            EditableArt(
+              tooltip: tr.changeCover,
+              onEdit: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => PodcastCoverPage(podcast: podcast))),
+              actions: [
+                (Icons.open_in_new, tr.open, () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => PodcastPage(feedUrl: podcast.feedUrl)))),
+              ],
+              child: Art(url: podcast.artwork, label: podcast.title, size: 110, radius: 12, icon: Icons.mic),
+            ),
             if (unplayed > 0)
               Positioned(
-                right: 6,
+                left: 6,
                 top: 6,
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),

@@ -463,6 +463,30 @@ Future<bool> saveCover(String imageUrl, FolderAlbum a, {required bool toFolder})
   return true;
 }
 
+/// An image picked on the disk becomes the album's cover: copied as cover.jpg (or .png) into the album folder
+/// when asked and possible, otherwise kept in Player's own covers.
+Future<bool> saveCoverFile(String file, FolderAlbum a, {required bool toFolder}) async {
+  final ext = file.split('.').last.toLowerCase();
+  if (!['jpg', 'jpeg', 'png', 'webp', 'gif', 'bmp'].contains(ext)) return false;
+  if (toFolder && !FolderLibrary.isRemote(a.path)) {
+    try {
+      final dest = FolderLibrary.join(a.path, ext == 'png' ? 'cover.png' : 'cover.jpg');
+      if (ext == 'png' || ext == 'jpg' || ext == 'jpeg') {
+        await File(file).copy(dest);
+        PaintingBinding.instance.imageCache.clear();
+        folders.setCoverOverride(a.path, dest);
+        return true;
+      }
+    } catch (_) {
+      // Read-only folder: falls back to Player's own covers below.
+    }
+  }
+  final stored = await PodcastArt.store(file);
+  if (stored == null) return false;
+  folders.setCoverOverride(a.path, stored);
+  return true;
+}
+
 // MARK: Screens
 
 /// Album release and credits, below the track list.
@@ -595,14 +619,38 @@ class _CoverPickerPageState extends State<CoverPickerPage> {
     }
   }
 
+  Future<void> _fromDevice() async {
+    final files = await pickFiles();
+    if (files.isEmpty) return;
+    final ok = await saveCoverFile(files.first, widget.album, toFolder: _save);
+    if (!mounted) return;
+    if (ok) {
+      Navigator.pop(context);
+    } else {
+      setState(() => _error = tr.imageUnusable);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     return Scaffold(
       appBar: AppBar(title: Text(tr.chooseCover)),
       body: ListView(padding: const EdgeInsets.all(16), children: [
+        Row(children: [
+          Art(url: folders.cover(widget.album.path), label: widget.album.title, size: 64, radius: 10, icon: Icons.album),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Text([widget.album.title, widget.album.artist].where((s) => s.isNotEmpty).join(' · '),
+                maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
+          ),
+        ]),
+        const SizedBox(height: 14),
         SearchBar(hintText: tr.artistAndAlbum, leading: const Icon(Icons.search), onSubmitted: _search),
         const SizedBox(height: 12),
+        Wrap(spacing: 10, runSpacing: 8, children: [
+          OutlinedButton.icon(onPressed: _fromDevice, icon: const Icon(Icons.image_outlined), label: Text(tr.imageFromDevice)),
+        ]),
         SwitchListTile(
           value: _save,
           onChanged: (v) {

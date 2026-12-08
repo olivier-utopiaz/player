@@ -22,6 +22,7 @@ import 'stores.dart';
 import 'subsonic.dart';
 import 'themes.dart';
 import 'version.dart';
+import 'welcome.dart';
 
 // MARK: Small helpers
 
@@ -86,6 +87,103 @@ class Art extends StatelessWidget {
   static String initials(String s) {
     final words = s.split(RegExp(r'[^\p{L}\p{N}]+', unicode: true)).where((w) => w.isNotEmpty).take(2);
     return words.map((w) => w.substring(0, 1)).join().toUpperCase();
+  }
+}
+
+/// One action of a context menu (right click on desktop, long press on a phone).
+typedef MenuAction = (IconData icon, String label, VoidCallback onTap);
+
+/// Context menu: next to the pointer for a right click, as a bottom sheet for a long press.
+void showActions(BuildContext context, List<MenuAction> actions, {Offset? at}) {
+  if (at != null) {
+    final overlay = Overlay.of(context).context.findRenderObject() as RenderBox;
+    showMenu<VoidCallback>(
+      context: context,
+      position: RelativeRect.fromRect(at & const Size(1, 1), Offset.zero & overlay.size),
+      items: [
+        for (final a in actions)
+          PopupMenuItem(value: a.$3, child: Row(children: [Icon(a.$1, size: 20), const SizedBox(width: 12), Text(a.$2)])),
+      ],
+    ).then((f) => f?.call());
+    return;
+  }
+  showModalBottomSheet<void>(
+    context: context,
+    builder: (sheet) => SafeArea(
+      child: Column(mainAxisSize: MainAxisSize.min, children: [
+        for (final a in actions)
+          ListTile(
+            leading: Icon(a.$1),
+            title: Text(a.$2),
+            onTap: () {
+              Navigator.pop(sheet);
+              a.$3();
+            },
+          ),
+      ]),
+    ),
+  );
+}
+
+/// A cover that can be changed: an edit button shows up when the pointer is over it (desktop),
+/// right click opens the menu, long press too (phone).
+class EditableArt extends StatefulWidget {
+  const EditableArt({super.key, required this.child, required this.tooltip, required this.onEdit, this.actions = const [], this.contextMenu = true});
+  final Widget child;
+
+  /// false when the tile around it already has its own right-click and long-press menu.
+  final bool contextMenu;
+  final String tooltip;
+  final VoidCallback onEdit;
+
+  /// Other actions of the right-click menu, after "Change the cover".
+  final List<MenuAction> actions;
+
+  @override
+  State<EditableArt> createState() => _EditableArtState();
+}
+
+class _EditableArtState extends State<EditableArt> {
+  bool _hover = false;
+
+  List<MenuAction> get _all => [(Icons.image_search, widget.tooltip, widget.onEdit), ...widget.actions];
+
+  @override
+  Widget build(BuildContext context) {
+    return MouseRegion(
+      onEnter: (_) => setState(() => _hover = true),
+      onExit: (_) => setState(() => _hover = false),
+      child: GestureDetector(
+        onSecondaryTapUp: widget.contextMenu ? (d) => showActions(context, _all, at: d.globalPosition) : null,
+        onLongPress: widget.contextMenu ? () => showActions(context, _all) : null,
+        child: Stack(children: [
+          widget.child,
+          Positioned(
+            right: 4,
+            top: 4,
+            child: AnimatedOpacity(
+              opacity: _hover ? 1 : 0,
+              duration: const Duration(milliseconds: 150),
+              child: IgnorePointer(
+                ignoring: !_hover,
+                child: Tooltip(
+                  message: widget.tooltip,
+                  child: Material(
+                    color: Colors.black54,
+                    shape: const CircleBorder(),
+                    child: InkWell(
+                      customBorder: const CircleBorder(),
+                      onTap: widget.onEdit,
+                      child: const Padding(padding: EdgeInsets.all(5), child: Icon(Icons.edit, size: 14, color: Colors.white)),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ]),
+      ),
+    );
   }
 }
 
@@ -165,6 +263,15 @@ class Home extends StatefulWidget {
 
 class _HomeState extends State<Home> {
   int _tab = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    // First launch: the welcome screens, once.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) showWelcomeIfNeeded(context);
+    });
+  }
 
   static List<(IconData, IconData, String)> get _destinations => [
         (Icons.radio_outlined, Icons.radio, tr.radios),
@@ -573,6 +680,7 @@ class SettingsPage extends StatelessWidget {
                 style: muted),
           ),
           const SectionHeader('Player'),
+          ListTile(leading: const Icon(Icons.waving_hand_outlined), title: Text(tr.seeWelcomeAgain), onTap: () => showWelcome(context)),
           ListTile(leading: const Icon(Icons.code), title: Text(tr.githubProject), onTap: () => openLink(githubUrl)),
           ListTile(leading: const Icon(Icons.bug_report_outlined), title: Text(tr.reportBug), onTap: () => openLink(issuesUrl)),
           ListTile(leading: const Icon(Icons.forum_outlined), title: Text(tr.shareIdea), onTap: () => openLink(discordUrl)),

@@ -1536,4 +1536,135 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get searchLogoOnWeb => 'Search for a logo on the web';
+
+  @override
+  String welcomeStep(int current, int total) {
+    return 'Step $current of $total';
+  }
+
+  @override
+  String get back => 'Back';
+
+  @override
+  String get skip => 'Skip';
+
+  @override
+  String get getStarted => 'Get started';
+
+  @override
+  String get welcomeTitle => 'Welcome to Player';
+
+  @override
+  String get welcomeSubtitle =>
+      'Your radio stations, albums and podcasts, in a single app.';
+
+  @override
+  String get welcomeRadiosTitle => 'Radio stations from all over the world';
+
+  @override
+  String get welcomeRadiosText =>
+      'Over 50,000 stations to search by name, city or style, with the current song and its cover.';
+
+  @override
+  String get welcomeAlbumsTitle => 'Your albums, wherever they are';
+
+  @override
+  String get welcomeAlbumsText =>
+      'On this device, a drive, Nextcloud, Bandcamp or your Subsonic server, with the sound quality shown.';
+
+  @override
+  String get welcomePodcastsTitle => 'Your podcasts';
+
+  @override
+  String get welcomePodcastsText =>
+      'Subscribe from the Apple Podcasts directory. Player remembers where you stopped.';
+
+  @override
+  String get welcomeMoreTitle => 'And everything else';
+
+  @override
+  String get welcomeMoreTextDesktop =>
+      'Themes, equalizer, lyrics, music alarm, radio recording and covers to pick on the internet or on your drive.';
+
+  @override
+  String get welcomeMoreTextAndroid =>
+      'Themes, equalizer, lyrics, music alarm, offline listening and covers to pick on the internet or on your phone.';
+
+  @override
+  String get welcomeSelection =>
+      'A selection of radio stations and podcasts is waiting for you: keep, change or delete whatever you like.';
+
+  @override
+  String get welcomeAsksTitle => 'What Player will ask you, and why';
+
+  @override
+  String get welcomeAsksText =>
+      'Player only asks for access when it needs it. You can refuse everything: only the feature concerned will be unavailable.';
+
+  @override
+  String get welcomeFoldersTitle => 'Music folders';
+
+  @override
+  String get welcomeFoldersText =>
+      'Player only reads the folders you choose, never the rest of your device.';
+
+  @override
+  String get welcomeNotificationsTitle => 'Notifications';
+
+  @override
+  String get welcomeNotificationsText =>
+      'For background playback, the alarm and new episodes.';
+
+  @override
+  String get welcomePasswordsTitle => 'Accounts';
+
+  @override
+  String get welcomePasswordsText =>
+      'If you connect Nextcloud or a Subsonic server, the access is stored, encrypted, in the system\'s vault.';
+
+  @override
+  String get welcomeNoTracking =>
+      'No account, no ads, no analytics. Player only goes online for what you listen to and for your searches for radio stations (radio-browser.info), podcasts, covers (Apple, Deezer, MusicBrainz) and lyrics.';
+
+  @override
+  String get welcomeStartTitle => 'Where to start?';
+
+  @override
+  String get welcomeStartText =>
+      'Everything stays possible later, from each tab and the Settings.';
+
+  @override
+  String get welcomeSearchRadio => 'Search for a station';
+
+  @override
+  String get welcomeSearchRadioText => 'In the worldwide directory';
+
+  @override
+  String get welcomeAddMusic => 'Add my music';
+
+  @override
+  String get welcomeAddMusicText => 'A folder on this device or a drive';
+
+  @override
+  String get welcomeNextcloudText => 'Your music on your cloud';
+
+  @override
+  String get welcomeSubsonicText => 'Your collection or your server';
+
+  @override
+  String get welcomePodcastText => 'In the Apple Podcasts directory';
+
+  @override
+  String get seeWelcomeAgain => 'See the welcome screens again';
+
+  @override
+  String get hiResBadge => 'Hi-Res lossless';
+
+  @override
+  String get losslessBadge => 'Lossless';
+
+  @override
+  String soundQuality(String quality) {
+    return 'Sound quality: $quality';
+  }
 }

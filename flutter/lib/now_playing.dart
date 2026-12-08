@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'alarm.dart';
+import 'audio_quality.dart';
 import 'chapters.dart';
 import 'equalizer.dart';
 import 'for_you.dart';
@@ -16,6 +17,7 @@ import 'l10n/l10n.dart';
 import 'lyrics.dart';
 import 'models.dart';
 import 'player.dart';
+import 'radios_page.dart' show StationTile;
 import 'recorder.dart';
 import 'stores.dart';
 import 'themes.dart';
@@ -234,6 +236,36 @@ class NowPlayingPage extends StatelessWidget {
           style: skin.hasDisplay
               ? TextStyle(fontSize: 18, color: p.lcd.withValues(alpha: 0.7), fontFamily: 'monospace')
               : TextStyle(fontSize: 22, color: p.secondary)),
+      // Sound quality, as on Mac: format, bitrate, sample rate.
+      ListenableBuilder(
+        listenable: audioQuality,
+        builder: (context, _) {
+          final q = audioQuality.current;
+          if (q == null || q.isEmpty) return const SizedBox.shrink();
+          final color = skin.hasDisplay ? p.lcd.withValues(alpha: 0.8) : p.secondary;
+          final badge = q.isHiRes ? tr.hiResBadge : (q.isLossless ? tr.losslessBadge : null);
+          return Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              if (badge != null) ...[
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+                  decoration: BoxDecoration(border: Border.all(color: color), borderRadius: BorderRadius.circular(4)),
+                  child: Text(badge, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: color)),
+                ),
+                const SizedBox(width: 8),
+              ],
+              Flexible(
+                child: Text(q.label,
+                    semanticsLabel: tr.soundQuality(q.label),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: color, fontFamily: skin.hasDisplay ? 'monospace' : null)),
+              ),
+            ]),
+          );
+        },
+      ),
     ]);
     return Row(children: [
       Expanded(
@@ -298,6 +330,8 @@ class NowPlayingPage extends StatelessWidget {
               recorder.stop();
             case 'chapters':
               showChapters(context);
+            case 'logo':
+              StationTile.changeLogo(context, s!);
           }
         },
         itemBuilder: (_) => [
@@ -313,6 +347,7 @@ class NowPlayingPage extends StatelessWidget {
           if (s != null && !recorder.isRecording) PopupMenuItem(value: 'record', child: Text(tr.record)),
           if (s != null && !recorder.isRecording) PopupMenuItem(value: 'record60', child: Text(tr.recordOneHour)),
           if (player.chapters.isNotEmpty) PopupMenuItem(value: 'chapters', child: Text(tr.chapters)),
+          if (s != null && stations.contains(s.url)) PopupMenuItem(value: 'logo', child: Text(tr.changeLogo)),
           PopupMenuItem(value: 'alarm', child: Text(tr.alarm)),
         ],
       ),

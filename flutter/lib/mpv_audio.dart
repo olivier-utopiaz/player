@@ -35,6 +35,14 @@ class MpvAudio extends JustAudioPlatform {
     await Future.wait(_players.values.map((p) => p.setAudioFilter(filter)));
   }
 
+  /// mpv properties of the player in use (codec, bitrate…), read for the sound quality display.
+  /// Empty when nothing is playing.
+  static Future<Map<String, String>> properties(List<String> names) async {
+    final p = _players.values.lastOrNull;
+    if (p == null) return {};
+    return p.properties(names);
+  }
+
   @override
   Future<AudioPlayerPlatform> init(InitRequest request) async {
     if (_players.containsKey(request.id)) {
@@ -102,6 +110,22 @@ class _MpvPlayer extends AudioPlayerPlatform {
     var medias = _player.state.playlist.medias;
     if (medias.isEmpty) return null;
     return medias[_player.state.playlist.index];
+  }
+
+  /// Change: reads mpv properties (see MpvAudio.properties).
+  Future<Map<String, String>> properties(List<String> names) async {
+    final native = _player.platform;
+    if (native is! NativePlayer) return {};
+    final out = <String, String>{};
+    for (final n in names) {
+      try {
+        final v = await native.getProperty(n);
+        if (v.isNotEmpty) out[n] = v;
+      } catch (_) {
+        // Property not available (yet).
+      }
+    }
+    return out;
   }
 
   _MpvPlayer(super.id) {
