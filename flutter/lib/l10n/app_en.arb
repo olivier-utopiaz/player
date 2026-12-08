@@ -451,7 +451,7 @@
   "welcomePodcastsTitle": "Your podcasts",
   "welcomePodcastsText": "Subscribe from the Apple Podcasts directory. Player remembers where you stopped.",
   "welcomeMoreTitle": "And everything else",
-  "welcomeMoreTextDesktop": "Themes, equalizer, lyrics, music alarm, radio recording and covers to pick on the internet or on your drive.",
+  "welcomeMoreTextDesktop": "Themes, equalizer, lyrics, always-on-top mini player, music alarm, radio recording and covers to pick on the internet or on your drive.",
   "welcomeMoreTextAndroid": "Themes, equalizer, lyrics, music alarm, offline listening and covers to pick on the internet or on your phone.",
   "welcomeSelection": "A selection of radio stations and podcasts is waiting for you: keep, change or delete whatever you like.",
   "welcomeAsksTitle": "What Player will ask you, and why",
@@ -475,5 +475,11 @@
   "seeWelcomeAgain": "See the welcome screens again",
   "hiResBadge": "Hi-Res lossless",
   "losslessBadge": "Lossless",
-  "soundQuality": "Sound quality: {quality}"
+  "soundQuality": "Sound quality: {quality}",
+  "miniPlayer": "Mini player",
+  "miniPlayerShortcut": "Mini player (Ctrl+Shift+M)",
+  "miniPlayerHelp": "A small window with the cover and the playback buttons. Ctrl+Shift+M to go there and back.",
+  "alwaysOnTop": "Always on top",
+  "alwaysOnTopHelp": "The mini player stays above the other windows.",
+  "backToBigWindow": "Back to the big window (Esc)"
 }

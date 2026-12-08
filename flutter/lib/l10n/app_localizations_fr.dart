@@ -1592,7 +1592,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get welcomeMoreTextDesktop =>
-      'Thèmes, égaliseur, paroles, réveil en musique, enregistrement des radios et pochettes à choisir sur internet ou sur ton disque.';
+      'Thèmes, égaliseur, paroles, mini lecteur toujours au premier plan, réveil en musique, enregistrement des radios et pochettes à choisir sur internet ou sur ton disque.';
 
   @override
   String get welcomeMoreTextAndroid =>
@@ -1675,4 +1675,24 @@ class AppLocalizationsFr extends AppLocalizations {
   String soundQuality(String quality) {
     return 'Qualité du son : $quality';
   }
+
+  @override
+  String get miniPlayer => 'Mini lecteur';
+
+  @override
+  String get miniPlayerShortcut => 'Mini lecteur (Ctrl+Maj+M)';
+
+  @override
+  String get miniPlayerHelp =>
+      'Une petite fenêtre avec la pochette et les boutons de lecture. Ctrl+Maj+M pour y aller et revenir.';
+
+  @override
+  String get alwaysOnTop => 'Toujours au premier plan';
+
+  @override
+  String get alwaysOnTopHelp =>
+      'Le mini lecteur reste au-dessus des autres fenêtres.';
+
+  @override
+  String get backToBigWindow => 'Revenir à la grande fenêtre (Échap)';
 }

@@ -855,7 +855,7 @@
   "welcomePodcastsTitle": "Tes podcasts",
   "welcomePodcastsText": "Abonne-toi depuis l'annuaire Apple Podcasts. Player se souvient où tu t'es arrêté.",
   "welcomeMoreTitle": "Et tout le reste",
-  "welcomeMoreTextDesktop": "Thèmes, égaliseur, paroles, réveil en musique, enregistrement des radios et pochettes à choisir sur internet ou sur ton disque.",
+  "welcomeMoreTextDesktop": "Thèmes, égaliseur, paroles, mini lecteur toujours au premier plan, réveil en musique, enregistrement des radios et pochettes à choisir sur internet ou sur ton disque.",
   "welcomeMoreTextAndroid": "Thèmes, égaliseur, paroles, réveil en musique, écoute hors ligne et pochettes à choisir sur internet ou dans ton téléphone.",
   "welcomeSelection": "Une sélection de radios et de podcasts t'attend pour commencer : garde, change ou supprime ce que tu veux.",
   "welcomeAsksTitle": "Ce que Player te demandera, et pourquoi",
@@ -886,5 +886,11 @@
         "type": "String"
       }
     }
-  }
+  },
+  "miniPlayer": "Mini lecteur",
+  "miniPlayerShortcut": "Mini lecteur (Ctrl+Maj+M)",
+  "miniPlayerHelp": "Une petite fenêtre avec la pochette et les boutons de lecture. Ctrl+Maj+M pour y aller et revenir.",
+  "alwaysOnTop": "Toujours au premier plan",
+  "alwaysOnTopHelp": "Le mini lecteur reste au-dessus des autres fenêtres.",
+  "backToBigWindow": "Revenir à la grande fenêtre (Échap)"
 }
