@@ -9,6 +9,23 @@ final class PlaybackClock: ObservableObject {
     @Published var position: Double = 0
 }
 
+/// Activates the audio session away from the main thread. `setActive(true)` can block for a while, and Apple
+/// warns that calling it on the main thread can make the interface unresponsive. The asynchronous
+/// `activate(options:)` only exists from iOS 27, and Player supports iOS 17.
+enum AudioSessionActivator {
+    private static let queue = DispatchQueue(label: "net.utopiaz.player.audio-session", qos: .userInitiated)
+
+    /// Returns once the session is active (or activation failed: playback then tries anyway, as before).
+    static func activate() async {
+        await withCheckedContinuation { (done: CheckedContinuation<Void, Never>) in
+            queue.async {
+                try? AVAudioSession.sharedInstance().setActive(true)
+                done.resume()
+            }
+        }
+    }
+}
+
 /// Single playback engine: radio stations, Plex tracks and podcast episodes.
 /// Background playback, lock screen, AirPlay, offline files.
 @MainActor
@@ -157,12 +174,12 @@ final class AudioEngine: ObservableObject {
         isLoading = true; isPlaying = true
         liveTask?.cancel()
         observations = []
-        try? AVAudioSession.sharedInstance().setActive(true)
         updateNowPlaying()
         loadArtwork(item, token: token)
         let link = streamURL ?? item.streamURL
 
         Task {
+            await AudioSessionActivator.activate()
             let url = await self.resolveURL(item, link: link)
             guard self.playToken == token else { return }
             guard let url else {
@@ -365,8 +382,13 @@ final class AudioEngine: ObservableObject {
             if isLive { stop() } else { pause() }
         } else if let c = current {
             if !isLive, player.currentItem != nil {
-                try? AVAudioSession.sharedInstance().setActive(true)
-                player.play(); isPlaying = true; updateNowPlaying()
+                isPlaying = true; updateNowPlaying()
+                Task {
+                    await AudioSessionActivator.activate()
+                    // Paused again while the session was being activated.
+                    guard self.isPlaying else { return }
+                    self.player.play()
+                }
             } else if let s = c.station { play(s) } else { start(c) }
         } else if let first = stations.first {
             play(first)

@@ -151,6 +151,9 @@ final class AlarmClock: ObservableObject {
 final class SilenceKeeper {
     private var player: AVAudioPlayer?
 
+    /// Whether the silence should be playing: `stop()` can come before the audio session is active.
+    private var wanted = false
+
     func start() {
         guard player?.isPlaying != true else { return }
         if player == nil {
@@ -158,11 +161,16 @@ final class SilenceKeeper {
             player?.numberOfLoops = -1
             player?.volume = 0
         }
-        try? AVAudioSession.sharedInstance().setActive(true)
-        player?.play()
+        wanted = true
+        Task {
+            await AudioSessionActivator.activate()
+            guard self.wanted else { return }
+            self.player?.play()
+        }
     }
 
     func stop() {
+        wanted = false
         player?.stop()
     }
 
