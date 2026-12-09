@@ -13,6 +13,7 @@ import 'equalizer.dart';
 import 'for_you.dart';
 import 'l10n/l10n.dart';
 import 'lyrics.dart';
+import 'music_sources.dart';
 import 'now_playing.dart';
 import 'offline.dart';
 import 'player.dart';
@@ -658,6 +659,13 @@ class SettingsPage extends StatelessWidget {
                 style: muted),
           ),
           SectionHeader(tr.albums),
+          ListTile(
+            leading: const Icon(Icons.source_outlined),
+            title: Text(tr.musicSources),
+            subtitle: Text(tr.musicSourcesSubtitle),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => openMusicSources(context),
+          ),
           ListTile(
             leading: const Icon(Icons.library_music_outlined),
             title: Text(tr.bandcampAndSubsonic),

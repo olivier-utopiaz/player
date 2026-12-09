@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import 'albums_page.dart';
 import 'folders.dart';
 import 'l10n/l10n.dart';
+import 'music_sources.dart';
 import 'nextcloud.dart';
 import 'podcasts_page.dart' show PodcastSearchPage;
 import 'radios_page.dart' show SearchPage;
@@ -174,13 +175,18 @@ class _WelcomeViewState extends State<WelcomeView> {
       _StartCard(
           icon: Icons.create_new_folder_outlined,
           title: tr.welcomeAddMusic,
-          text: tr.welcomeAddMusicText,
+          text: Platform.isAndroid ? tr.welcomeAddMusicTextAndroid : tr.welcomeAddMusicTextDesktop,
           onTap: () => _then((nav) async => folders.pick())),
       _StartCard(
           icon: Icons.cloud_outlined,
           title: tr.connectNextcloud,
           text: tr.welcomeNextcloudText,
           onTap: () => _then((nav) async => nav.push(MaterialPageRoute(builder: (_) => const NextcloudConnectPage())))),
+      _StartCard(
+          icon: Icons.cloud_sync_outlined,
+          title: tr.welcomeOtherClouds,
+          text: tr.welcomeOtherCloudsText,
+          onTap: () => _then((nav) async => openMusicSources(nav.context))),
       _StartCard(
           icon: Icons.library_music_outlined,
           title: tr.bandcampOrSubsonic,

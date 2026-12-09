@@ -1,5 +1,5 @@
 // "My folders": your music in a folder on the computer or the phone
-// (including a folder synced by iCloud for Windows, Nextcloud, OneDrive or Google Drive),
+// (including a folder synced by a cloud app: OneDrive, Google Drive, iCloud, Nextcloud…),
 // browsed folder by folder: Genre › Artist › Album.
 
 import 'dart:convert';

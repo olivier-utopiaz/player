@@ -7,6 +7,7 @@ import 'folders.dart';
 import 'genre_art.dart';
 import 'l10n/l10n.dart';
 import 'music_info.dart';
+import 'music_sources.dart';
 import 'nextcloud.dart';
 import 'player.dart';
 import 'stats.dart';
@@ -33,7 +34,7 @@ class AlbumsPage extends StatelessWidget {
             body: EmptyState(
               icon: Icons.create_new_folder_outlined,
               title: tr.addMusicFolder,
-              text: tr.addMusicFolderHelp,
+              text: addMusicFolderHelp(),
               actions: [
                 FilledButton.icon(onPressed: () => _pick(context), icon: const Icon(Icons.folder_open), label: Text(tr.chooseFolder)),
                 OutlinedButton.icon(
@@ -44,6 +45,7 @@ class AlbumsPage extends StatelessWidget {
                     onPressed: () => openSubsonic(context),
                     icon: const Icon(Icons.library_music_outlined),
                     label: Text(subsonic.isConfigured ? subsonic.displayName : tr.bandcampOrSubsonic)),
+                TextButton(onPressed: () => openMusicSources(context), child: Text(tr.otherCloudsQuestion)),
               ],
             ),
           );
@@ -89,15 +91,16 @@ class AlbumsPage extends StatelessWidget {
             if (context.mounted) Navigator.of(context).push(MaterialPageRoute(builder: (_) => const NextcloudConnectPage()));
           } else if (v == 'subsonic') {
             if (context.mounted) openSubsonic(context);
-          } else if (v == 'manage') {
-            if (context.mounted) Navigator.of(context).push(MaterialPageRoute(builder: (_) => const FoldersManagePage()));
+          } else if (v == 'sources') {
+            if (context.mounted) openMusicSources(context);
           }
         },
         itemBuilder: (_) => [
           PopupMenuItem(value: 'add', child: Text(tr.addFolder)),
           PopupMenuItem(value: 'nextcloud', child: Text(tr.addNextcloud)),
           PopupMenuItem(value: 'subsonic', child: Text(tr.bandcampOrSubsonic)),
-          PopupMenuItem(value: 'manage', child: Text(tr.manageFolders)),
+          const PopupMenuDivider(),
+          PopupMenuItem(value: 'sources', child: Text(tr.musicSources)),
         ],
       );
 }
@@ -321,33 +324,6 @@ class FolderTile extends StatelessWidget {
           Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
         ]);
       }),
-    );
-  }
-}
-
-class FoldersManagePage extends StatelessWidget {
-  const FoldersManagePage({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: Text(tr.myFolders)),
-      body: ListenableBuilder(
-        listenable: folders,
-        builder: (context, _) => ListView(children: [
-          for (final r in folders.roots)
-            ListTile(
-              leading: Icon(FolderLibrary.isRemote(r) ? Icons.cloud_outlined : Icons.folder),
-              title: Text(FolderLibrary.nameOf(r)),
-              subtitle: Text(r, maxLines: 1, overflow: TextOverflow.ellipsis),
-              trailing: IconButton(tooltip: tr.remove, icon: const Icon(Icons.delete_outline), onPressed: () => folders.remove(r)),
-            ),
-          Padding(
-            padding: const EdgeInsets.all(16),
-            child: Text(tr.removeFolderHelp),
-          ),
-        ]),
-      ),
     );
   }
 }

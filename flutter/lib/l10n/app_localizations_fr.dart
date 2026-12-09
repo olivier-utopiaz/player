@@ -58,8 +58,19 @@ class AppLocalizationsFr extends AppLocalizations {
   String get addMusicFolder => 'Ajoute ton dossier de musique';
 
   @override
-  String get addMusicFolderHelp =>
-      'Choisis le dossier où sont rangés tes albums, par style, artiste puis album. Sur Windows, ça peut être un dossier synchronisé par iCloud, OneDrive ou Google Drive. Avec Nextcloud, Player lit tes morceaux en direct, sans les télécharger.';
+  String get addMusicFolderHelpWindows =>
+      'Choisis le dossier où sont rangés tes albums, par style, artiste puis album : sur l\'ordinateur, sur un disque, ou un dossier synchronisé par OneDrive, Google Drive, iCloud ou Dropbox. Ton Nextcloud peut aussi être lu en direct, sans rien télécharger.';
+
+  @override
+  String get addMusicFolderHelpLinux =>
+      'Choisis le dossier où sont rangés tes albums, par style, artiste puis album : sur l\'ordinateur, sur un disque, ou un dossier synchronisé (client Nextcloud, rclone, Insync…). Ton Nextcloud peut aussi être lu en direct, sans rien télécharger.';
+
+  @override
+  String get addMusicFolderHelpAndroid =>
+      'Choisis le dossier du téléphone ou de la carte SD où sont rangés tes albums, par style, artiste puis album. Ton Nextcloud peut aussi être lu en direct, sans rien télécharger.';
+
+  @override
+  String get otherCloudsQuestion => 'Et OneDrive, Google Drive… ?';
 
   @override
   String get chooseFolder => 'Choisir un dossier';
@@ -74,7 +85,46 @@ class AppLocalizationsFr extends AppLocalizations {
   String get addNextcloud => 'Ajouter Nextcloud';
 
   @override
-  String get manageFolders => 'Gérer mes dossiers';
+  String get musicSources => 'Sources de musique';
+
+  @override
+  String get musicSourcesSubtitle =>
+      'Dossiers, Nextcloud, Bandcamp ou Subsonic, autres clouds';
+
+  @override
+  String get musicSourcesHelp =>
+      'Tout ce que Player lit dans l\'onglet Albums. Ajoute autant de sources que tu veux.';
+
+  @override
+  String get sourcesPhoneFolders => 'Dossiers du téléphone';
+
+  @override
+  String get sourcesComputerFolders => 'Dossiers de l\'ordinateur';
+
+  @override
+  String get sourcesNoFolder => 'Aucun dossier pour l\'instant.';
+
+  @override
+  String get sourcesNextcloud => 'Nextcloud, lu en direct';
+
+  @override
+  String get sourcesNoNextcloud =>
+      'Pas encore connecté. Player lit tes albums sur ton Nextcloud sans les télécharger.';
+
+  @override
+  String get sourcesOtherClouds => 'OneDrive, Google Drive et les autres';
+
+  @override
+  String get cloudHelpWindows =>
+      'Installe l\'application de ton service sur l\'ordinateur (OneDrive, Google Drive pour ordinateur, iCloud pour Windows, Dropbox, kDrive…) : elle crée un dossier synchronisé. Choisis ensuite ce dossier avec « Ajouter un dossier ». Garde ta musique disponible hors connexion pour qu\'elle démarre sans attendre.';
+
+  @override
+  String get cloudHelpLinux =>
+      'OneDrive et Google Drive n\'ont pas d\'application officielle pour Linux. Synchronise ta musique dans un dossier avec un outil comme rclone ou Insync, puis choisis ce dossier avec « Ajouter un dossier ». Pour Nextcloud, le plus simple est de le connecter directement ci-dessus.';
+
+  @override
+  String get cloudHelpAndroid =>
+      'Sur Android, Player ne peut ouvrir que les dossiers du téléphone ou de la carte SD. Les applis Google Drive et OneDrive ne créent pas de dossier sur le téléphone : copie d\'abord ta musique dans le téléphone, ou synchronise-la avec une appli comme FolderSync ou Autosync, puis choisis ce dossier avec « Ajouter un dossier ». Pour Nextcloud, pas besoin : connecte-le directement ci-dessus.';
 
   @override
   String get emptyFolder =>
@@ -115,9 +165,6 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get lossless => ' · sans perte';
-
-  @override
-  String get myFolders => 'Mes dossiers';
 
   @override
   String get remove => 'Retirer';
@@ -1651,10 +1698,22 @@ class AppLocalizationsFr extends AppLocalizations {
   String get welcomeAddMusic => 'Ajouter ma musique';
 
   @override
-  String get welcomeAddMusicText => 'Un dossier de l\'appareil ou d\'un disque';
+  String get welcomeAddMusicTextDesktop =>
+      'Un dossier de l\'ordinateur, d\'un disque ou synchronisé';
 
   @override
-  String get welcomeNextcloudText => 'Ta musique sur ton cloud';
+  String get welcomeAddMusicTextAndroid =>
+      'Un dossier du téléphone ou de la carte SD';
+
+  @override
+  String get welcomeNextcloudText => 'Lue en direct, sans rien télécharger';
+
+  @override
+  String get welcomeOtherClouds => 'OneDrive, Google Drive…';
+
+  @override
+  String get welcomeOtherCloudsText =>
+      'Comment écouter ta musique qui s\'y trouve';
 
   @override
   String get welcomeSubsonicText => 'Ta collection ou ton serveur';

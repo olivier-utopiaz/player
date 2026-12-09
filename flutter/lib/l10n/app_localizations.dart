@@ -173,11 +173,29 @@ abstract class AppLocalizations {
   /// **'Ajoute ton dossier de musique'**
   String get addMusicFolder;
 
-  /// No description provided for @addMusicFolderHelp.
+  /// No description provided for @addMusicFolderHelpWindows.
   ///
   /// In fr, this message translates to:
-  /// **'Choisis le dossier où sont rangés tes albums, par style, artiste puis album. Sur Windows, ça peut être un dossier synchronisé par iCloud, OneDrive ou Google Drive. Avec Nextcloud, Player lit tes morceaux en direct, sans les télécharger.'**
-  String get addMusicFolderHelp;
+  /// **'Choisis le dossier où sont rangés tes albums, par style, artiste puis album : sur l\'ordinateur, sur un disque, ou un dossier synchronisé par OneDrive, Google Drive, iCloud ou Dropbox. Ton Nextcloud peut aussi être lu en direct, sans rien télécharger.'**
+  String get addMusicFolderHelpWindows;
+
+  /// No description provided for @addMusicFolderHelpLinux.
+  ///
+  /// In fr, this message translates to:
+  /// **'Choisis le dossier où sont rangés tes albums, par style, artiste puis album : sur l\'ordinateur, sur un disque, ou un dossier synchronisé (client Nextcloud, rclone, Insync…). Ton Nextcloud peut aussi être lu en direct, sans rien télécharger.'**
+  String get addMusicFolderHelpLinux;
+
+  /// No description provided for @addMusicFolderHelpAndroid.
+  ///
+  /// In fr, this message translates to:
+  /// **'Choisis le dossier du téléphone ou de la carte SD où sont rangés tes albums, par style, artiste puis album. Ton Nextcloud peut aussi être lu en direct, sans rien télécharger.'**
+  String get addMusicFolderHelpAndroid;
+
+  /// No description provided for @otherCloudsQuestion.
+  ///
+  /// In fr, this message translates to:
+  /// **'Et OneDrive, Google Drive… ?'**
+  String get otherCloudsQuestion;
 
   /// No description provided for @chooseFolder.
   ///
@@ -203,11 +221,77 @@ abstract class AppLocalizations {
   /// **'Ajouter Nextcloud'**
   String get addNextcloud;
 
-  /// No description provided for @manageFolders.
+  /// No description provided for @musicSources.
   ///
   /// In fr, this message translates to:
-  /// **'Gérer mes dossiers'**
-  String get manageFolders;
+  /// **'Sources de musique'**
+  String get musicSources;
+
+  /// No description provided for @musicSourcesSubtitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Dossiers, Nextcloud, Bandcamp ou Subsonic, autres clouds'**
+  String get musicSourcesSubtitle;
+
+  /// No description provided for @musicSourcesHelp.
+  ///
+  /// In fr, this message translates to:
+  /// **'Tout ce que Player lit dans l\'onglet Albums. Ajoute autant de sources que tu veux.'**
+  String get musicSourcesHelp;
+
+  /// No description provided for @sourcesPhoneFolders.
+  ///
+  /// In fr, this message translates to:
+  /// **'Dossiers du téléphone'**
+  String get sourcesPhoneFolders;
+
+  /// No description provided for @sourcesComputerFolders.
+  ///
+  /// In fr, this message translates to:
+  /// **'Dossiers de l\'ordinateur'**
+  String get sourcesComputerFolders;
+
+  /// No description provided for @sourcesNoFolder.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aucun dossier pour l\'instant.'**
+  String get sourcesNoFolder;
+
+  /// No description provided for @sourcesNextcloud.
+  ///
+  /// In fr, this message translates to:
+  /// **'Nextcloud, lu en direct'**
+  String get sourcesNextcloud;
+
+  /// No description provided for @sourcesNoNextcloud.
+  ///
+  /// In fr, this message translates to:
+  /// **'Pas encore connecté. Player lit tes albums sur ton Nextcloud sans les télécharger.'**
+  String get sourcesNoNextcloud;
+
+  /// No description provided for @sourcesOtherClouds.
+  ///
+  /// In fr, this message translates to:
+  /// **'OneDrive, Google Drive et les autres'**
+  String get sourcesOtherClouds;
+
+  /// No description provided for @cloudHelpWindows.
+  ///
+  /// In fr, this message translates to:
+  /// **'Installe l\'application de ton service sur l\'ordinateur (OneDrive, Google Drive pour ordinateur, iCloud pour Windows, Dropbox, kDrive…) : elle crée un dossier synchronisé. Choisis ensuite ce dossier avec « Ajouter un dossier ». Garde ta musique disponible hors connexion pour qu\'elle démarre sans attendre.'**
+  String get cloudHelpWindows;
+
+  /// No description provided for @cloudHelpLinux.
+  ///
+  /// In fr, this message translates to:
+  /// **'OneDrive et Google Drive n\'ont pas d\'application officielle pour Linux. Synchronise ta musique dans un dossier avec un outil comme rclone ou Insync, puis choisis ce dossier avec « Ajouter un dossier ». Pour Nextcloud, le plus simple est de le connecter directement ci-dessus.'**
+  String get cloudHelpLinux;
+
+  /// No description provided for @cloudHelpAndroid.
+  ///
+  /// In fr, this message translates to:
+  /// **'Sur Android, Player ne peut ouvrir que les dossiers du téléphone ou de la carte SD. Les applis Google Drive et OneDrive ne créent pas de dossier sur le téléphone : copie d\'abord ta musique dans le téléphone, ou synchronise-la avec une appli comme FolderSync ou Autosync, puis choisis ce dossier avec « Ajouter un dossier ». Pour Nextcloud, pas besoin : connecte-le directement ci-dessus.'**
+  String get cloudHelpAndroid;
 
   /// No description provided for @emptyFolder.
   ///
@@ -262,12 +346,6 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **' · sans perte'**
   String get lossless;
-
-  /// No description provided for @myFolders.
-  ///
-  /// In fr, this message translates to:
-  /// **'Mes dossiers'**
-  String get myFolders;
 
   /// No description provided for @remove.
   ///
@@ -2903,17 +2981,35 @@ abstract class AppLocalizations {
   /// **'Ajouter ma musique'**
   String get welcomeAddMusic;
 
-  /// No description provided for @welcomeAddMusicText.
+  /// No description provided for @welcomeAddMusicTextDesktop.
   ///
   /// In fr, this message translates to:
-  /// **'Un dossier de l\'appareil ou d\'un disque'**
-  String get welcomeAddMusicText;
+  /// **'Un dossier de l\'ordinateur, d\'un disque ou synchronisé'**
+  String get welcomeAddMusicTextDesktop;
+
+  /// No description provided for @welcomeAddMusicTextAndroid.
+  ///
+  /// In fr, this message translates to:
+  /// **'Un dossier du téléphone ou de la carte SD'**
+  String get welcomeAddMusicTextAndroid;
 
   /// No description provided for @welcomeNextcloudText.
   ///
   /// In fr, this message translates to:
-  /// **'Ta musique sur ton cloud'**
+  /// **'Lue en direct, sans rien télécharger'**
   String get welcomeNextcloudText;
+
+  /// No description provided for @welcomeOtherClouds.
+  ///
+  /// In fr, this message translates to:
+  /// **'OneDrive, Google Drive…'**
+  String get welcomeOtherClouds;
+
+  /// No description provided for @welcomeOtherCloudsText.
+  ///
+  /// In fr, this message translates to:
+  /// **'Comment écouter ta musique qui s\'y trouve'**
+  String get welcomeOtherCloudsText;
 
   /// No description provided for @welcomeSubsonicText.
   ///
