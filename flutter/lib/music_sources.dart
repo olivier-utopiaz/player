@@ -12,6 +12,7 @@ import 'l10n/l10n.dart';
 import 'nextcloud.dart';
 import 'subsonic.dart';
 import 'ui.dart';
+import 'vault.dart';
 
 /// Empty Albums tab text, adapted to the system.
 String addMusicFolderHelp() => Platform.isAndroid
@@ -38,12 +39,20 @@ class MusicSourcesPage extends StatelessWidget {
     if (error != null && context.mounted) snack(context, error);
   }
 
-  Widget _root(String r) => ListTile(
-        leading: Icon(FolderLibrary.isRemote(r) ? Icons.cloud_outlined : Icons.folder),
-        title: Text(FolderLibrary.nameOf(r)),
-        subtitle: Text(r, maxLines: 1, overflow: TextOverflow.ellipsis),
-        trailing: IconButton(tooltip: tr.remove, icon: const Icon(Icons.delete_outline), onPressed: () => folders.remove(r)),
-      );
+  Widget _root(BuildContext context, String r) {
+    final signIn = FolderLibrary.isRemote(r) && nextcloud.needsSignIn(r);
+    return ListTile(
+      leading: Icon(FolderLibrary.isRemote(r) ? Icons.cloud_outlined : Icons.folder),
+      title: Text(FolderLibrary.nameOf(r)),
+      subtitle: signIn
+          ? Text(tr.ncSignInAgain, style: TextStyle(color: Theme.of(context).colorScheme.error))
+          : Text(r, maxLines: 1, overflow: TextOverflow.ellipsis),
+      trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+        if (signIn) TextButton(onPressed: () => openNextcloudConnect(context), child: Text(tr.ncReconnect)),
+        IconButton(tooltip: tr.remove, icon: const Icon(Icons.delete_outline), onPressed: () => folders.remove(r)),
+      ]),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -58,7 +67,7 @@ class MusicSourcesPage extends StatelessWidget {
           return ListView(padding: const EdgeInsets.only(bottom: 24), children: [
             Padding(padding: const EdgeInsets.fromLTRB(16, 12, 16, 0), child: Text(tr.musicSourcesHelp, style: muted)),
             SectionHeader(Platform.isAndroid ? tr.sourcesPhoneFolders : tr.sourcesComputerFolders),
-            for (final r in local) _root(r),
+            for (final r in local) _root(context, r),
             if (local.isEmpty) ListTile(title: Text(tr.sourcesNoFolder, style: muted)),
             ListTile(
               leading: const Icon(Icons.create_new_folder_outlined),
@@ -66,12 +75,14 @@ class MusicSourcesPage extends StatelessWidget {
               onTap: () => _pick(context),
             ),
             SectionHeader(tr.sourcesNextcloud),
-            for (final r in remote) _root(r),
+            for (final r in remote) _root(context, r),
             if (remote.isEmpty) ListTile(title: Text(tr.sourcesNoNextcloud, style: muted)),
+            if (remote.isNotEmpty && vault.usingFile)
+              Padding(padding: const EdgeInsets.fromLTRB(16, 4, 16, 4), child: Text(tr.ncKeyringMissing, style: muted)),
             ListTile(
               leading: const Icon(Icons.cloud_outlined),
               title: Text(remote.isEmpty ? tr.connectNextcloud : tr.addNextcloud),
-              onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const NextcloudConnectPage())),
+              onTap: () => openNextcloudConnect(context),
             ),
             SectionHeader(tr.bandcampAndSubsonic),
             ListTile(

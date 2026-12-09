@@ -54,7 +54,7 @@ class Nextcloud {
     accounts.removeWhere((x) => x.id == a.id);
     accounts.add(a);
     _passwords[a.id] = password;
-    await vault.write('nextcloud-${a.id}', password);
+    await vault.write('nextcloud-${a.id}', password, allowFile: true);
     await prefs.setString('nextcloud-accounts', jsonEncode(accounts.map((x) => x.toJson()).toList()));
   }
 
@@ -77,6 +77,10 @@ class Nextcloud {
   }
 
   bool owns(String url) => headersFor(url) != null;
+
+  /// A Nextcloud folder whose account has no password any more (for example, kept in memory only
+  /// by Player 1.11 and older on Linux without a keyring): the connection must be made again.
+  bool needsSignIn(String url) => accountFor(url) == null || headersFor(url) == null;
 
   NextcloudAccount? accountFor(String url) => accounts.where((a) => a.covers(url)).firstOrNull;
 
@@ -166,6 +170,31 @@ class Nextcloud {
 
 // MARK: Screens
 
+void openNextcloudConnect(BuildContext context) =>
+    Navigator.of(context).push(MaterialPageRoute(builder: (_) => const NextcloudConnectPage()));
+
+/// Above a Nextcloud folder whose connection must be made again: says so, with the button to do it.
+class NextcloudSignInBanner extends StatelessWidget {
+  const NextcloudSignInBanner({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Material(
+      color: scheme.errorContainer,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 10, 8, 10),
+        child: Row(children: [
+          Icon(Icons.cloud_off, color: scheme.onErrorContainer),
+          const SizedBox(width: 12),
+          Expanded(child: Text(tr.ncSignInAgain, style: TextStyle(color: scheme.onErrorContainer))),
+          TextButton(onPressed: () => openNextcloudConnect(context), child: Text(tr.ncReconnect)),
+        ]),
+      ),
+    );
+  }
+}
+
 class NextcloudConnectPage extends StatefulWidget {
   const NextcloudConnectPage({super.key});
 
@@ -199,6 +228,15 @@ class _NextcloudConnectPageState extends State<NextcloudConnectPage> {
       await openLink(login);
       final account = await nextcloud.waitForLogin(poll, token, () => _cancelled);
       if (!mounted) return;
+      // Connection made again for folders already added: they are read again, no need to choose.
+      final known = folders.roots.where((r) => FolderLibrary.isRemote(r) && account.covers(r)).toList();
+      if (known.isNotEmpty) {
+        for (final r in known) {
+          unawaited(folders.list(r, refresh: true));
+        }
+        Navigator.of(context).pop();
+        return;
+      }
       final chosen = await Navigator.of(context).push<String>(
           MaterialPageRoute(builder: (_) => NextcloudPicker(url: account.davRoot, title: Uri.parse(account.server).host)));
       if (chosen != null) {

@@ -126,6 +126,23 @@
   </provides>
 
   <releases>
+    <release version="1.12.0" date="2026-12-09" type="stable">
+      <url type="details">https://github.com/olivier-utopiaz/player/releases/tag/flutter-v1.12.0</url>
+      <description>
+        <p>Player reopens on the album you were listening to, and Nextcloud stays connected on Linux.</p>
+        <p xml:lang="fr">Player se rouvre sur l'album que tu écoutais, et Nextcloud reste connecté sous Linux.</p>
+        <ul>
+          <li>After closing Player, the album or track list comes back paused on the same track and at the same moment, ready to resume (folders and Nextcloud)</li>
+          <li xml:lang="fr">Après la fermeture de Player, l'album ou la liste de morceaux revient en pause sur le même morceau et au même moment, prêt à reprendre (dossiers et Nextcloud)</li>
+          <li>Linux: the Nextcloud connection is no longer lost when Player is closed, even when the system keyring can't be reached (snap)</li>
+          <li xml:lang="fr">Linux : la connexion Nextcloud n'est plus perdue à la fermeture de Player, même quand le trousseau du système n'est pas accessible (snap)</li>
+          <li>Nextcloud folders already browsed show at once at launch, even before the server answers</li>
+          <li xml:lang="fr">Les dossiers Nextcloud déjà parcourus s'affichent tout de suite au lancement, avant même la réponse du serveur</li>
+          <li>When a Nextcloud connection must be made again, Player says so with a Reconnect button</li>
+          <li xml:lang="fr">Quand la connexion Nextcloud est à refaire, Player le dit avec un bouton Se reconnecter</li>
+        </ul>
+      </description>
+    </release>
     <release version="1.11.0" date="2026-12-09" type="stable">
       <url type="details">https://github.com/olivier-utopiaz/player/releases/tag/flutter-v1.11.0</url>
       <description>

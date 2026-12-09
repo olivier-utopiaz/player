@@ -611,6 +611,17 @@ class AppLocalizationsFr extends AppLocalizations {
       'Connecte‑toi à Nextcloud, touche « Autoriser l\'accès », puis reviens dans Player.';
 
   @override
+  String get ncSignInAgain =>
+      'La connexion à Nextcloud est à refaire : les albums déjà vus restent affichés, mais ne peuvent pas être lus.';
+
+  @override
+  String get ncReconnect => 'Se reconnecter';
+
+  @override
+  String get ncKeyringMissing =>
+      'Le trousseau de mots de passe du système n\'est pas accessible : le mot de passe d\'application Nextcloud est gardé dans un fichier privé de Player (lisible par toi seul, révocable dans Nextcloud). Avec le snap, pour utiliser le trousseau : snap connect utopiaz-player:password-manager-service';
+
+  @override
   String get ncTitle => 'Écoute ta musique en direct';
 
   @override

@@ -113,11 +113,11 @@ final class AudioEngine: ObservableObject {
 
     // MARK: Starting playback
 
-    /// At launch: the episode that was playing when Player was closed (paused, at its position),
+    /// At launch: the episode or the album that was playing when Player was closed (paused, at its position),
     /// otherwise the last radio station.
     func restoreLastStation() {
         guard current == nil else { return }
-        if restoreLastEpisode() { return }
+        if restoreLastEpisode() || restoreLastAlbum() { return }
         guard let url = UserDefaults.standard.string(forKey: "last"),
               let s = stations.first(where: { $0.url == url }) else { return }
         current = .radio(s)
@@ -145,10 +145,11 @@ final class AudioEngine: ObservableObject {
 
     private func start(_ item: MediaItem, streamURL: String? = nil) {
         saveProgress(force: true)
+        let resume = takeResume(item)
         let token = UUID()
         playToken = token
         current = item
-        rememberLastEpisode(item)
+        rememberLast(item)
         track = nil; program = nil; errorMessage = nil
         chapters = []
         silenceStart = nil
@@ -188,6 +189,9 @@ final class AudioEngine: ObservableObject {
             if item.kind == .episode, let saved = EpisodeProgress.position(for: item.id), saved > 30 {
                 _ = await self.player.seek(to: CMTime(seconds: saved, preferredTimescale: 600))
                 self.position = saved
+            } else if let resume {
+                _ = await self.player.seek(to: CMTime(seconds: resume, preferredTimescale: 600))
+                self.position = resume
             }
             self.configureProcessing(for: item, avItem: avItem)
             self.player.play()
@@ -311,6 +315,7 @@ final class AudioEngine: ObservableObject {
         queueIndex = n.index
         let item = queue[n.index]
         current = item
+        rememberLast(item)
         track = nil; program = nil; errorMessage = nil
         position = 0; duration = item.duration ?? 0
         nextPrepared = nil
@@ -410,6 +415,8 @@ final class AudioEngine: ObservableObject {
         let t = max(0, duration > 0 ? min(seconds, duration - 1) : seconds)
         player.seek(to: CMTime(seconds: t, preferredTimescale: 600))
         position = t
+        // Album track restored at launch and not started yet: the new position is kept for when it starts.
+        if currentAVItem == nil, let c = current, c.kind == .track, resumeAt != nil { resumeAt = (c.id, t); saveAlbumPosition() }
         saveProgress(force: true)
         updateNowPlaying()
     }
@@ -482,10 +489,79 @@ final class AudioEngine: ObservableObject {
     }
 
     private func saveProgress(force: Bool) {
-        guard let c = current, c.kind == .episode, position > 0 else { return }
+        guard let c = current, c.kind != .radio, position > 0 else { return }
+        // A restored album track that has not started yet keeps its saved position.
+        if c.kind == .track, resumeAt != nil { return }
         guard force || Date().timeIntervalSince(lastSave) > 10 else { return }
         lastSave = Date()
-        EpisodeProgress.save(position, duration: duration, for: c.id)
+        if c.kind == .track { saveAlbumPosition() } else { EpisodeProgress.save(position, duration: duration, for: c.id) }
+    }
+
+    // MARK: Last album
+
+    /// The album (or track list) being listened to, with its current track and position, so that Player
+    /// reopens on it, paused, ready to resume. Files and links without a query only: a Plex or Subsonic
+    /// link carries its access token in the query, and is never written to the settings.
+    private static let lastAlbumKey = "last-album"
+    private static let lastAlbumPositionKey = "last-album-position"
+    private struct SavedAlbum: Codable {
+        var items: [MediaItem]
+        var index: Int
+        var album: String?
+    }
+    /// Track restored at launch and the position to start it from, once.
+    private var resumeAt: (id: String, seconds: Double)?
+
+    private static func storable(_ m: MediaItem) -> Bool {
+        guard m.kind == .track, let u = URL(string: m.streamURL) else { return false }
+        return u.isFileURL || u.query == nil
+    }
+
+    private func rememberLast(_ item: MediaItem) {
+        rememberLastEpisode(item)
+        let d = UserDefaults.standard
+        d.removeObject(forKey: Self.lastAlbumPositionKey)
+        let list = queue.isEmpty ? [item] : queue
+        let index = list.firstIndex { $0.id == item.id } ?? 0
+        guard item.kind == .track, list.allSatisfy(Self.storable),
+              let data = try? JSONEncoder().encode(SavedAlbum(items: list, index: index, album: nil)) else {
+            d.removeObject(forKey: Self.lastAlbumKey)
+            return
+        }
+        d.set(data, forKey: Self.lastAlbumKey)
+    }
+
+    private func saveAlbumPosition() {
+        guard let c = current, c.kind == .track, UserDefaults.standard.data(forKey: Self.lastAlbumKey) != nil else { return }
+        var seconds = position
+        if let r = resumeAt, r.id == c.id { seconds = r.seconds }
+        UserDefaults.standard.set(["id": c.id, "seconds": seconds] as [String: Any], forKey: Self.lastAlbumPositionKey)
+    }
+
+    /// Puts back the album that was playing, paused on the same track and at the same moment.
+    private func restoreLastAlbum() -> Bool {
+        let d = UserDefaults.standard
+        guard let data = d.data(forKey: Self.lastAlbumKey),
+              let saved = try? JSONDecoder().decode(SavedAlbum.self, from: data),
+              saved.items.allSatisfy(Self.storable), saved.items.indices.contains(saved.index) else { return false }
+        let item = saved.items[saved.index]
+        var at = 0.0
+        if let p = d.dictionary(forKey: Self.lastAlbumPositionKey), p["id"] as? String == item.id,
+           let s = p["seconds"] as? Double, s.isFinite, s > 0 { at = s }
+        queue = saved.items; queueIndex = saved.index
+        current = item
+        duration = item.duration ?? 0
+        position = at
+        resumeAt = (item.id, at)
+        loadArtwork(item, token: playToken)
+        return true
+    }
+
+    /// Position at which to start this track: the one saved when Player was closed, once.
+    private func takeResume(_ item: MediaItem) -> Double? {
+        defer { resumeAt = nil }
+        guard let r = resumeAt, r.id == item.id, r.seconds >= 5 else { return nil }
+        return r.seconds
     }
 
     private func interruption(_ info: [AnyHashable: Any]?) {

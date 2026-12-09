@@ -42,9 +42,9 @@ class Media {
 
   bool get isLocal => !url.startsWith('http');
 
-  /// An episode, kept between launches (the chapters are loaded again from their link).
+  /// An episode or an album track, kept between launches (the chapters are loaded again from their link).
   Map<String, Object?> toJson() => {
-        'id': id, 'title': title, 'subtitle': subtitle, 'url': url, 'artwork': artwork, 'notes': notes,
+        'id': id, 'kind': kind.name, 'title': title, 'subtitle': subtitle, 'url': url, 'artwork': artwork, 'notes': notes,
         'chaptersUrl': chaptersUrl, 'duration': duration?.inSeconds,
       };
 
@@ -53,7 +53,9 @@ class Media {
     final id = j['id'], title = j['title'], url = j['url'];
     if (id is! String || title is! String || url is! String) return null;
     final seconds = j['duration'];
-    return Media(id: id, kind: MediaKind.episode, title: title, subtitle: j['subtitle'] as String? ?? '', url: url,
+    // Saved before 1.12: always an episode. A radio station is never restored this way.
+    final kind = j['kind'] == MediaKind.track.name ? MediaKind.track : MediaKind.episode;
+    return Media(id: id, kind: kind, title: title, subtitle: j['subtitle'] as String? ?? '', url: url,
         artwork: j['artwork'] as String?, notes: j['notes'] as String?, chaptersUrl: j['chaptersUrl'] as String?,
         duration: seconds is int && seconds > 0 ? Duration(seconds: seconds) : null);
   }
@@ -140,10 +142,10 @@ class PlayerService extends ChangeNotifier {
   bool get isLive => current?.kind == MediaKind.radio;
   double get rate => prefs.getDouble('podcast-rate') ?? 1;
 
-  /// At launch: the episode that was playing when Player was closed (paused, at its position),
+  /// At launch: the episode or the album that was playing when Player was closed (paused, at its position),
   /// otherwise the last radio station.
   void restoreLastStation() {
-    if (current == null && _restoreLastEpisode()) return;
+    if (current == null && (_restoreLastEpisode() || _restoreLastAlbum())) return;
     final url = prefs.getString('last');
     final s = stations.list.where((x) => x.url == url).firstOrNull;
     if (current == null && s != null) {
@@ -206,9 +208,10 @@ class PlayerService extends ChangeNotifier {
     _playlist = true;
     isLoading = true;
     isPlaying = true;
+    final resume = _takeResume(queue[start]);
     _setCurrent(queue[start]);
     try {
-      await _p.setAudioSources([for (final m in queue) _source(m)], initialIndex: start);
+      await _p.setAudioSources([for (final m in queue) _source(m)], initialIndex: start, initialPosition: resume);
       if (token != _token) return;
       await _p.setSpeed(1);
       await _applyEffects(MediaKind.track);
@@ -245,6 +248,7 @@ class PlayerService extends ChangeNotifier {
     } else {
       prefs.remove(_lastEpisodeKey);
     }
+    _rememberAlbum(m);
   }
 
   /// Puts back the episode that was playing, paused at its saved position, ready to resume.
@@ -268,6 +272,71 @@ class PlayerService extends ChangeNotifier {
     _updateTint();
     notifyListeners();
     return true;
+  }
+
+  // MARK: Last album
+
+  /// The album (or track list) being listened to, with the current track and its position, so that
+  /// Player reopens on it, paused, ready to resume. Local folders and Nextcloud only: a link that
+  /// carries credentials in its query (Subsonic, Bandcamp) is never written to the settings.
+  static const _lastAlbumKey = 'last-album';
+  static const _lastAlbumPositionKey = 'last-album-position';
+  /// Track restored at launch and the position to start it from, once.
+  (String, Duration)? _resumeAt;
+
+  static bool _storable(Media m) => m.kind == MediaKind.track && (m.isLocal || !Uri.parse(m.url).hasQuery);
+
+  void _rememberAlbum(Media m) {
+    final list = queue.isEmpty ? [m] : queue;
+    if (m.kind != MediaKind.track || !list.every(_storable)) {
+      prefs.remove(_lastAlbumKey);
+      prefs.remove(_lastAlbumPositionKey);
+      return;
+    }
+    final index = list.indexWhere((x) => x.id == m.id);
+    prefs.setString(_lastAlbumKey, jsonEncode({'items': [for (final x in list) x.toJson()], 'index': index < 0 ? 0 : index}));
+    prefs.remove(_lastAlbumPositionKey);
+  }
+
+  void _saveAlbumPosition() {
+    final c = current;
+    if (c == null || c.kind != MediaKind.track || !prefs.containsKey(_lastAlbumKey)) return;
+    prefs.setString(_lastAlbumPositionKey, jsonEncode({'id': c.id, 'seconds': position.value.inSeconds}));
+  }
+
+  bool _restoreLastAlbum() {
+    final raw = prefs.getString(_lastAlbumKey);
+    if (raw == null) return false;
+    try {
+      final j = jsonDecode(raw) as Map;
+      final items = (j['items'] as List).map(Media.fromJson).whereType<Media>().where(_storable).toList();
+      final index = j['index'];
+      if (items.isEmpty || index is! int || index < 0 || index >= items.length) return false;
+      final m = items[index];
+      var at = Duration.zero;
+      final p = jsonDecode(prefs.getString(_lastAlbumPositionKey) ?? '{}');
+      if (p is Map && p['id'] == m.id && p['seconds'] is int) at = Duration(seconds: p['seconds'] as int);
+      queue = items;
+      queueIndex = index;
+      current = m;
+      coverUrl = m.artwork;
+      _resumeAt = (m.id, at);
+      duration.value = m.duration;
+      position.value = at;
+      _updateTint();
+      notifyListeners();
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// Position at which to start this track: the one saved when Player was closed, once.
+  Duration? _takeResume(Media m) {
+    final r = _resumeAt;
+    _resumeAt = null;
+    if (r == null || r.$1 != m.id || r.$2.inSeconds < 5) return null;
+    return r.$2;
   }
 
   void _setCurrent(Media m) {
@@ -316,6 +385,7 @@ class PlayerService extends ChangeNotifier {
     _playlist = false;
     isLoading = true;
     isPlaying = true;
+    final resume = _takeResume(m);
     _setCurrent(m);
     // Started right away: with mpv, loading a dead stream may never return.
     if (link == null) _watch(token, m);
@@ -337,6 +407,8 @@ class PlayerService extends ChangeNotifier {
       if (m.kind == MediaKind.episode) {
         final saved = EpisodeProgress.position(m.id);
         if (saved != null && saved.inSeconds > 30) await _p.seek(saved);
+      } else if (resume != null) {
+        await _p.seek(resume);
       }
       _finishing = false;
       _p.play();
@@ -427,6 +499,9 @@ class PlayerService extends ChangeNotifier {
         _p.play();
       } else if (current!.station != null) {
         await playStation(current!.station!);
+      } else if (queue.length > 1 && queue.every((m) => m.kind == MediaKind.track) && queueIndex < queue.length) {
+        // Album restored at launch: played as a whole again, from the saved track and position.
+        await _startPlaylist(queueIndex);
       } else {
         await _start(current!);
       }
@@ -490,6 +565,14 @@ class PlayerService extends ChangeNotifier {
       _saveProgress(true);
       return;
     }
+    // Album track restored at launch and not started yet: same, the position is kept for when it starts.
+    final c = current;
+    if (_p.processingState == ProcessingState.idle && c != null && c.kind == MediaKind.track && _resumeAt != null) {
+      position.value = to < Duration.zero ? Duration.zero : to;
+      _resumeAt = (c.id, position.value);
+      _saveAlbumPosition();
+      return;
+    }
     await _p.seek(to < Duration.zero ? Duration.zero : to);
     _saveProgress(true);
   }
@@ -510,8 +593,17 @@ class PlayerService extends ChangeNotifier {
 
   void _saveProgress(bool force) {
     final c = current;
+    if (c == null || position.value.inSeconds <= 0) return;
+    if (c.kind == MediaKind.track) {
+      // Not before the restored track has started: its saved position would be lost.
+      if (_resumeAt != null) return;
+      if (!force && DateTime.now().difference(_lastSave).inSeconds < 10) return;
+      _lastSave = DateTime.now();
+      _saveAlbumPosition();
+      return;
+    }
     final total = duration.value;
-    if (c == null || c.kind != MediaKind.episode || total == null || position.value.inSeconds <= 0) return;
+    if (c.kind != MediaKind.episode || total == null) return;
     if (!force && DateTime.now().difference(_lastSave).inSeconds < 10) return;
     _lastSave = DateTime.now();
     EpisodeProgress.save(c.id, position.value, total);

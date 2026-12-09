@@ -605,6 +605,17 @@ class AppLocalizationsEn extends AppLocalizations {
       'Sign in to Nextcloud, tap “Grant access”, then come back to Player.';
 
   @override
+  String get ncSignInAgain =>
+      'The Nextcloud connection needs to be made again: albums already seen stay listed, but can\'t be played.';
+
+  @override
+  String get ncReconnect => 'Reconnect';
+
+  @override
+  String get ncKeyringMissing =>
+      'The system\'s password keyring can\'t be reached: the Nextcloud app password is kept in a private Player file (readable by you only, revocable in Nextcloud). With the snap, to use the keyring: snap connect utopiaz-player:password-manager-service';
+
+  @override
   String get ncTitle => 'Stream your music';
 
   @override

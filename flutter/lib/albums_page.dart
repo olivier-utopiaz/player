@@ -38,7 +38,7 @@ class AlbumsPage extends StatelessWidget {
               actions: [
                 FilledButton.icon(onPressed: () => _pick(context), icon: const Icon(Icons.folder_open), label: Text(tr.chooseFolder)),
                 OutlinedButton.icon(
-                    onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const NextcloudConnectPage())),
+                    onPressed: () => openNextcloudConnect(context),
                     icon: const Icon(Icons.cloud_outlined),
                     label: Text(tr.connectNextcloud)),
                 OutlinedButton.icon(
@@ -88,7 +88,7 @@ class AlbumsPage extends StatelessWidget {
             final error = await folders.pick();
             if (error != null && context.mounted) snack(context, error);
           } else if (v == 'nextcloud') {
-            if (context.mounted) Navigator.of(context).push(MaterialPageRoute(builder: (_) => const NextcloudConnectPage()));
+            if (context.mounted) openNextcloudConnect(context);
           } else if (v == 'subsonic') {
             if (context.mounted) openSubsonic(context);
           } else if (v == 'sources') {
@@ -134,9 +134,12 @@ class _FolderPageState extends State<FolderPage> {
         }
         if (entries.any((e) => e.isAudio)) return _album(folders.album(widget.path, entries));
         final dirs = entries.where((e) => e.isDir).toList();
+        final signIn = FolderLibrary.isRemote(widget.path) && nextcloud.needsSignIn(widget.path);
         return Scaffold(
           appBar: AppBar(title: Text(title), actions: widget.isRoot ? AlbumsPage.actions(context) : null),
-          body: RefreshIndicator(
+          body: Column(children: [
+            if (signIn) const NextcloudSignInBanner(),
+            Expanded(child: RefreshIndicator(
             onRefresh: () => folders.list(widget.path, refresh: true),
             child: dirs.isEmpty
                 ? ListView(children: [Padding(padding: const EdgeInsets.all(32), child: Center(child: Text(tr.emptyFolder)))])
@@ -148,7 +151,8 @@ class _FolderPageState extends State<FolderPage> {
                     childAspectRatio: 0.82,
                     children: [for (final d in dirs) FolderTile(path: FolderLibrary.join(widget.path, d.name))],
                   ),
-          ),
+            )),
+          ]),
         );
       },
     );
@@ -177,6 +181,7 @@ class _FolderPageState extends State<FolderPage> {
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 720),
               child: ListView(children: [
+                if (FolderLibrary.isRemote(a.path) && nextcloud.needsSignIn(a.path)) const NextcloudSignInBanner(),
                 const SizedBox(height: 4),
                 Center(
                   child: Container(

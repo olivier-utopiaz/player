@@ -1091,6 +1091,24 @@ abstract class AppLocalizations {
   /// **'Connecte‑toi à Nextcloud, touche « Autoriser l\'accès », puis reviens dans Player.'**
   String get ncValidateHelp;
 
+  /// No description provided for @ncSignInAgain.
+  ///
+  /// In fr, this message translates to:
+  /// **'La connexion à Nextcloud est à refaire : les albums déjà vus restent affichés, mais ne peuvent pas être lus.'**
+  String get ncSignInAgain;
+
+  /// No description provided for @ncReconnect.
+  ///
+  /// In fr, this message translates to:
+  /// **'Se reconnecter'**
+  String get ncReconnect;
+
+  /// No description provided for @ncKeyringMissing.
+  ///
+  /// In fr, this message translates to:
+  /// **'Le trousseau de mots de passe du système n\'est pas accessible : le mot de passe d\'application Nextcloud est gardé dans un fichier privé de Player (lisible par toi seul, révocable dans Nextcloud). Avec le snap, pour utiliser le trousseau : snap connect utopiaz-player:password-manager-service'**
+  String get ncKeyringMissing;
+
   /// No description provided for @ncTitle.
   ///
   /// In fr, this message translates to:

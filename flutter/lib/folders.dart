@@ -2,11 +2,13 @@
 // (including a folder synced by a cloud app: OneDrive, Google Drive, iCloud, Nextcloud…),
 // browsed folder by folder: Genre › Artist › Album.
 
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:permission_handler/permission_handler.dart';
 
 import 'l10n/l10n.dart';
@@ -28,6 +30,10 @@ class FolderEntry {
   FolderEntry(this.name, this.isDir);
   final String name;
   final bool isDir;
+
+  List<Object> toJson() => [name, isDir];
+  static FolderEntry? fromJson(Object? j) =>
+      j is List && j.length == 2 && j[0] is String && j[1] is bool ? FolderEntry(j[0] as String, j[1] as bool) : null;
   bool get isAudio => !isDir && audioExtensions.contains(_ext(name));
   bool get isImage => !isDir && imageExtensions.contains(_ext(name));
 }
@@ -56,6 +62,8 @@ final folders = FolderLibrary();
 class FolderLibrary extends ChangeNotifier {
   List<String> roots = [];
   final Map<String, List<FolderEntry>> _listings = {};
+  /// Nextcloud folders read from the disk cache at launch: shown right away, then read again from the server once.
+  final Set<String> _stale = {};
   final Map<String, String> covers = {};
   final Set<String> _lookups = {};
 
@@ -78,6 +86,50 @@ class FolderLibrary extends ChangeNotifier {
     try {
       covers.addAll(Map<String, String>.from(jsonDecode(prefs.getString('folder-covers') ?? '{}') as Map));
     } catch (_) {}
+    _loadRemoteCache();
+  }
+
+  // MARK: Nextcloud cache
+
+  /// The Nextcloud folders already browsed are kept on disk (names only, no file content),
+  /// so the albums show at once after a restart, even before the server answers or without network.
+  Future<File> _cacheFile() async {
+    final dir = await getApplicationSupportDirectory();
+    return File('${dir.path}${Platform.pathSeparator}nextcloud-folders.json');
+  }
+
+  Future<void> _loadRemoteCache() async {
+    try {
+      final f = await _cacheFile();
+      if (!await f.exists()) return;
+      final data = jsonDecode(await f.readAsString());
+      if (data is! Map) return;
+      data.forEach((k, v) {
+        if (k is! String || v is! List || !roots.any((r) => isRemote(r) && k.startsWith(r))) return;
+        if (_listings.containsKey(k)) return;
+        _listings[k] = v.map(FolderEntry.fromJson).whereType<FolderEntry>().toList();
+        _stale.add(k);
+      });
+      notifyListeners();
+    } catch (_) {}
+  }
+
+  Timer? _cacheTimer;
+
+  /// Written a few seconds after the last change, not at each folder opened.
+  void _saveRemoteCache() {
+    _cacheTimer?.cancel();
+    _cacheTimer = Timer(const Duration(seconds: 3), () async {
+      try {
+        final remote = {
+          for (final e in _listings.entries)
+            if (isRemote(e.key) && !(e.value.isEmpty && _stale.contains(e.key))) e.key: [for (final x in e.value) x.toJson()]
+        };
+        final f = await _cacheFile();
+        await f.parent.create(recursive: true);
+        await f.writeAsString(jsonEncode(remote));
+      } catch (_) {}
+    });
   }
 
   static String sep = Platform.pathSeparator;
@@ -127,6 +179,8 @@ class FolderLibrary extends ChangeNotifier {
     if (account != null && !roots.any(account.covers)) nextcloud.forget(account.id);
     prefs.setStringList('music-folders', roots);
     _listings.removeWhere((k, _) => k.startsWith(root));
+    _stale.removeWhere((k) => k.startsWith(root));
+    if (isRemote(root)) _saveRemoteCache();
     notifyListeners();
   }
 
@@ -134,11 +188,23 @@ class FolderLibrary extends ChangeNotifier {
 
   /// Lists a single folder (without going down into subfolders).
   Future<List<FolderEntry>> list(String path, {bool refresh = false}) async {
-    if (!refresh && _listings[path] != null) return _listings[path]!;
+    final known = _listings[path];
+    // A folder from the disk cache is shown at once and read again from the server, once.
+    if (!refresh && known != null && !_stale.remove(path)) return known;
     if (isRemote(path)) {
       final remote = await nextcloud.list(path);
-      if (remote == null) return _listings[path] ?? [];
+      if (remote == null) {
+        // Server unreachable or connection to redo: what is known is kept.
+        // Nothing known: an empty folder is shown instead of an endless wait, and it is asked again next time.
+        if (known == null) {
+          _listings[path] = [];
+          _stale.add(path);
+          notifyListeners();
+        }
+        return known ?? [];
+      }
       _listings[path] = remote;
+      _saveRemoteCache();
       notifyListeners();
       return remote;
     }
