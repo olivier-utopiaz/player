@@ -61,7 +61,14 @@ Les versions compilées sont publiées automatiquement dans la version
 * **Linux, Debian et dérivées** (Debian, Ubuntu, Linux Mint, Zorin OS, Pop!_OS, elementary…) : télécharge
   `Player-Linux-amd64.deb` et ouvre‑le d'un double‑clic, ou `sudo apt install ./Player-Linux-amd64.deb`.
   Le paquet installe aussi ce dont Player a besoin (mpv pour le son). Player rejoint le menu des applications.
-* **Linux, autres distributions** (Fedora, Arch, openSUSE…) : télécharge `Player-Linux-x86_64.AppImage`, rends‑le
+* **Linux, Fedora et openSUSE** : télécharge `Player-Linux-x86_64.rpm` et ouvre‑le d'un double‑clic, ou
+  `sudo dnf install ./Player-Linux-x86_64.rpm` (`sudo zypper install ./Player-Linux-x86_64.rpm` sur openSUSE).
+  Les dépendances, dont libmpv pour le son, sont installées avec. Player rejoint le menu des applications.
+* **Linux, Snap Store** : `sudo snap install utopiaz-player`, ou depuis [snapcraft.io/utopiaz-player](https://snapcraft.io/utopiaz-player).
+  Les mises à jour arrivent toutes seules. Sur **Linux Mint**, snap n'est pas installé d'origine : après l'avoir
+  ajouté, **ferme ta session et rouvre‑la** (ou redémarre) pour que Player apparaisse dans le menu, rubrique Son et vidéo.
+  Sur Mint, le paquet `.deb` ci‑dessus reste le plus simple.
+* **Linux, autres distributions** (Arch…) : télécharge `Player-Linux-x86_64.AppImage`, rends‑le
   exécutable (`chmod +x Player-Linux-x86_64.AppImage`, ou Propriétés › Autoriser l'exécution) et lance‑le.
   L'AppImage embarque mpv. `Player-Linux-x86_64.tar.gz` est le dossier brut (il faut alors installer `mpv`).
 
@@ -80,7 +87,7 @@ flutter run
 ```
 
 Sous Linux, il faut d'abord `sudo apt install clang cmake ninja-build pkg-config libgtk-3-dev libmpv-dev libsecret-1-dev`.
-Les paquets .deb et AppImage sont fabriqués par `packaging/linux/package.sh`.
+Les paquets .deb, .rpm et AppImage sont fabriqués par `packaging/linux/package.sh`.
 
 La compilation automatique est décrite dans `.github/workflows/flutter.yml`.
 

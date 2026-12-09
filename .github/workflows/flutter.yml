@@ -393,6 +393,8 @@ jobs:
 
             **Linux, Debian et dérivées (Ubuntu, Mint, Zorin, Pop!_OS…)** : télécharge `Player-Linux-amd64.deb` et ouvre‑le (double‑clic), ou dans un terminal : `sudo apt install ./Player-Linux-amd64.deb`. Player apparaît ensuite dans le menu des applications.
 
+            **Linux, Snap Store** : `sudo snap install utopiaz-player` (mises à jour automatiques). Sur Linux Mint, snap n'est pas installé d'origine : après l'avoir ajouté, ferme ta session et rouvre‑la pour voir Player dans le menu (Son et vidéo).
+
             **Linux, Fedora, openSUSE et dérivées (Nobara, Ultramarine…)** : télécharge `Player-Linux-x86_64.rpm` et ouvre‑le (double‑clic), ou dans un terminal : `sudo dnf install ./Player-Linux-x86_64.rpm` (`sudo zypper install ./Player-Linux-x86_64.rpm` sur openSUSE). Les dépendances, dont libmpv, sont installées avec.
 
             **Linux, autres distributions (Arch…)** : télécharge `Player-Linux-x86_64.AppImage`, rends‑le exécutable (clic droit > Propriétés > Autoriser l'exécution, ou `chmod +x Player-Linux-x86_64.AppImage`) puis lance‑le. `Player-Linux-x86_64.tar.gz` est le dossier brut de l'app (il faut alors installer mpv soi‑même).

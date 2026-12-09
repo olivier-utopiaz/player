@@ -223,7 +223,7 @@ Ta bibliothèque démarre **vide** : c'est toi qui la composes. L'accueil te pro
 * **Pochettes retrouvées toutes seules** : un flux sans image, ou dont l'image ne répond plus, reçoit celle trouvée sur Apple Podcasts ou Deezer.
 * Pendant un épisode, le bouton de vitesse donne accès aux **chapitres**, aux **silences raccourcis** et à la **voix renforcée**.
 
-### 💜 Pour toi
+### 💜 Mes écoutes
 
 * **Ton écoute**, le journal **Entendu à la radio**, tes **artistes suivis** et tes **enregistrements**, dans la barre latérale.
 
@@ -319,7 +319,7 @@ La version iPhone et iPad est dans le dossier [`iOS`](iOS). Elle reprend l'essen
 * 🎚️ **Lecture soignée** : les morceaux d'un album **s'enchaînent sans blanc**, **volume harmonisé** (ReplayGain)
 * 🎙️ **Podcasts encore plus complets** : **chapitres**, **silences raccourcis** (avec le temps gagné), **voix renforcée**, **téléchargement automatique** et **alertes** de nouveaux épisodes
 * 🖼️ **Pochettes de podcasts** : appui long sur un podcast, ou toucher sa pochette, pour en choisir une autre (Apple Podcasts, Deezer ou ta photothèque) ; un flux sans image en reçoit une automatiquement
-* 💜 **Pour toi** : **ton année en musique** (temps d'écoute, artistes, albums, radios et podcasts favoris, image à partager), **journal des titres entendus** à la radio avec liens Spotify et Apple Music, **artistes suivis** avec une alerte quand ils passent sur tes radios favorites, et **album du matin** pour préparer ton post Threads
+* 💜 **Mes écoutes** : **ton année en musique** (temps d'écoute, artistes, albums, radios et podcasts favoris, image à partager), **journal des titres entendus** à la radio avec liens Spotify et Apple Music, **artistes suivis** avec une alerte quand ils passent sur tes radios favorites, et **album du matin** pour préparer ton post Threads
 * ⏺️ **Enregistrer une émission** pendant l'écoute, ou la **programmer** comme un magnétoscope
 * 🎧 **Grand lecteur dans l'esprit de Musique** : couleurs de la pochette, temps écoulé et restant, AirPlay, file d'attente ; en plein écran sur **iPad**
 * 🧩 **Widgets** : tes radios favorites et la lecture en cours, sur l'écran d'accueil et l'écran verrouillé
@@ -339,14 +339,15 @@ Une seule application [Flutter](https://flutter.dev), dans le dossier [`flutter`
 * 📻 Radios en liste ou en grille, favoris à réorganiser, recherche mondiale, titre en cours
 * 🎙️ Podcasts : *Reprendre*, épisodes écoutés ou non, temps restant, thématiques, vitesse, et pochettes à choisir (Apple Podcasts, Deezer, image de l'appareil) ou retrouvées toutes seules
 * 💿 **Mes dossiers** : un dossier de ton PC ou de ton téléphone (iCloud pour Windows, OneDrive, Google Drive…), parcouru Style › Artiste › Album, et **Nextcloud lu en direct** ; albums enchaînés sans blanc
-* 💜 **Pour toi** : ton année en musique, journal des titres entendus, artistes suivis avec alertes, album du matin pour Threads
+* 💜 **Mes écoutes** : ton année en musique, journal des titres entendus, artistes suivis avec alertes, album du matin pour Threads
 * 🎙️ Chapitres, écoute hors ligne, téléchargement automatique et alertes de nouveaux épisodes ; silences raccourcis et voix renforcée sur Android
 * ⏺️ Enregistrement d'émissions, immédiat ou programmé
 * 🎧 Grand lecteur aux couleurs de la pochette, minuteur et réveil
 * Sur **Android** : lecture en arrière‑plan et commandes sur l'écran verrouillé. Sur **Windows** : un paquet prêt pour le **Microsoft Store**
-* 🐧 **Nouveau : Linux** ! Un paquet `.deb` pour Debian, Ubuntu, Linux Mint, Zorin OS, Pop!_OS…, et une **AppImage** qui marche sur les autres distributions (Fedora, Arch, openSUSE…)
+* 🪟 **Windows** : sur le [Microsoft Store](https://apps.microsoft.com/detail/9MWGK5K09JQR)
+* 🐧 **Linux** : sur le [Snap Store](https://snapcraft.io/utopiaz-player), un paquet `.deb` pour Debian, Ubuntu, Linux Mint, Zorin OS, Pop!_OS…, un paquet `.rpm` pour Fedora et openSUSE, et une **AppImage** pour les autres distributions (Arch…). Sur Linux Mint avec le snap, ferme ta session et rouvre‑la pour voir Player dans le menu
 
-👉 **[Télécharger la version Android, Windows et Linux](../../releases/tag/android-windows-beta)** : `Player-Android.apk` pour ton téléphone, `Player-Windows.zip` pour ton PC (décompresse‑le et lance `player.exe`), `Player-Linux-amd64.deb` ou `Player-Linux-x86_64.AppImage` pour Linux. Les détails sont dans [`flutter/README.md`](flutter/README.md).
+👉 **[Télécharger la version Android, Windows et Linux](../../releases/tag/android-windows-beta)** : `Player-Android.apk` pour ton téléphone, `Player-Windows.zip` pour ton PC (décompresse‑le et lance `player.exe`), `Player-Linux-amd64.deb`, `Player-Linux-x86_64.rpm` ou `Player-Linux-x86_64.AppImage` pour Linux. Les détails sont dans [`flutter/README.md`](flutter/README.md).
 
 ---
 
