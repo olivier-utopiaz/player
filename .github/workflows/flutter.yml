@@ -307,6 +307,14 @@ jobs:
           pactl set-default-sink essai
           sudo snap install --dangerous Player-Linux-amd64.snap
           snap connections utopiaz-player
+          # Menu entry as snapd installs it: it must launch the snap and show its icon,
+          # otherwise menus such as Linux Mint's hide or misplace Player.
+          ENTREE=/var/lib/snapd/desktop/applications/utopiaz-player_utopiaz-player.desktop
+          cat "$ENTREE"
+          grep -q '^Exec=.*/snap/bin/utopiaz-player' "$ENTREE" || { echo "::error::Entrée de menu du snap sans commande de lancement"; exit 1; }
+          grep -q '^Categories=AudioVideo;' "$ENTREE" || { echo "::error::Entrée de menu du snap sans catégorie Son et vidéo"; exit 1; }
+          ICONE=$(sed -n 's/^Icon=//p' "$ENTREE")
+          echo "Icône : $ICONE"
           mkdir -p captures
           clic() { DISPLAY=:99 xdotool mousemove "$1" "$2" click 1; sleep "$3"; }
           capture() { DISPLAY=:99 import -window root "captures/$1-$L.png"; }
