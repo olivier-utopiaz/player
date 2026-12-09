@@ -237,7 +237,7 @@ class ThemesPage extends StatelessWidget {
   }
 }
 
-/// A round color sample with its name; the theme's choice shows the theme's own color, half.
+/// A round color sample with its name; the "Theme" choice shows the player theme's own color.
 class _AccentSwatch extends StatelessWidget {
   const _AccentSwatch(this.choice, {required this.selected});
   final AccentChoice choice;
@@ -267,12 +267,11 @@ class _AccentSwatch extends StatelessWidget {
                   padding: const EdgeInsets.all(3),
                   decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: selected ? c : Colors.transparent, width: 2)),
                   child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: choice == AccentChoice.theme ? null : c,
-                      gradient: choice == AccentChoice.theme ? SweepGradient(colors: [c, scheme.surfaceContainerHighest, c]) : null,
-                    ),
-                    child: selected ? Icon(Icons.check_rounded, size: 16, color: PlayerDesign.on(c)) : null,
+                    decoration: BoxDecoration(shape: BoxShape.circle, color: c),
+                    // "Theme" carries a small mark: its color follows the player theme.
+                    child: selected
+                        ? Icon(Icons.check_rounded, size: 16, color: PlayerDesign.on(c))
+                        : (choice == AccentChoice.theme ? Icon(Icons.auto_awesome, size: 14, color: PlayerDesign.on(c)) : null),
                   ),
                 ),
                 const SizedBox(height: 6),

@@ -161,7 +161,7 @@ class SelectionMark extends StatelessWidget {
     return Stack(children: [
       child,
       Positioned(
-        left: 0,
+        left: 3,
         top: 0,
         bottom: 0,
         child: Center(

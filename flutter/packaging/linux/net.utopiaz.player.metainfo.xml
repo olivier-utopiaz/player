@@ -125,6 +125,29 @@
   </provides>
 
   <releases>
+    <release version="1.11.0" date="2026-12-09" type="stable">
+      <url type="details">https://github.com/olivier-utopiaz/player/releases/tag/flutter-v1.11.0</url>
+      <description>
+        <p>A finer, more modern look on Windows, Linux and Android.</p>
+        <p xml:lang="fr">Un design plus fin et plus moderne sous Windows, Linux et Android.</p>
+        <ul>
+          <li>New deep navy palette and a refined Player red, without the brownish tint</li>
+          <li xml:lang="fr">Nouvelle palette bleu nuit et rouge Player affiné, sans la teinte marron</li>
+          <li>Accent color to choose in Themes: red, cyan, blue, green, violet or amber</li>
+          <li xml:lang="fr">Couleur d'accent au choix dans Thèmes : rouge, cyan, bleu, vert, violet ou ambre</li>
+          <li>Thin edges, a playback bar across the window and a clearer selection mark</li>
+          <li xml:lang="fr">Bordures fines, barre de lecture sur toute la largeur et sélection plus lisible</li>
+          <li>Windows: Mica (Windows 11) or acrylic (Windows 10) transparency, can be turned off in Settings</li>
+          <li xml:lang="fr">Windows : transparence Mica (Windows 11) ou acrylique (Windows 10), désactivable dans les Réglages</li>
+          <li>Mini player button always visible in the sidebar, and in the title bar on Windows</li>
+          <li xml:lang="fr">Bouton du mini lecteur toujours visible dans la barre latérale, et dans la barre de titre sous Windows</li>
+          <li>Welcome screens in the same style as the app</li>
+          <li xml:lang="fr">Écrans d'accueil dans le même style que l'app</li>
+          <li>Linux: the mini player now opens at its small size</li>
+          <li xml:lang="fr">Linux : le mini lecteur s'ouvre enfin à sa petite taille</li>
+        </ul>
+      </description>
+    </release>
     <release version="1.10.0" date="2026-12-09" type="stable">
       <url type="details">https://github.com/olivier-utopiaz/player/releases/tag/flutter-v1.10.0</url>
       <description>

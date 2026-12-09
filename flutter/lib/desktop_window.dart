@@ -114,8 +114,13 @@ class DesktopWindow extends ChangeNotifier {
     notifyListeners();
     await windowManager.setTitleBarStyle(TitleBarStyle.hidden, windowButtonVisibility: false);
     await windowManager.setMinimumSize(miniSize);
+    if (Platform.isLinux) {
+      // GTK gives a window that is not resizable its default size (the big window's 1180×800):
+      // on Linux the size is locked by equal minimum and maximum sizes instead.
+      await windowManager.setMaximumSize(miniSize);
+    }
     await windowManager.setSize(miniSize);
-    await windowManager.setResizable(false);
+    if (!Platform.isLinux) await windowManager.setResizable(false);
     await windowManager.setAlwaysOnTop(onTop);
     // Bottom right of the screen, where it bothers the least, the first time; then where it was left.
     final x = prefs.getDouble('mini-x'), y = prefs.getDouble('mini-y');
@@ -132,7 +137,12 @@ class DesktopWindow extends ChangeNotifier {
     prefs.setDouble('mini-x', pos.dx);
     prefs.setDouble('mini-y', pos.dy);
     await windowManager.setAlwaysOnTop(false);
-    await windowManager.setResizable(true);
+    if (Platform.isLinux) {
+      // No maximum size any more (negative = none).
+      await windowManager.setMaximumSize(const Size(-1, -1));
+    } else {
+      await windowManager.setResizable(true);
+    }
     await windowManager.setMinimumSize(const Size(380, 520));
     if (!customTitleBar) await windowManager.setTitleBarStyle(TitleBarStyle.normal);
     final r = _saved;
@@ -199,8 +209,8 @@ class MiniWindow extends StatelessWidget {
           builder: (context, _) {
             final c = player.current;
             final t = player.track;
-            final top = player.tint?.$1 ?? const Color(0xFF2A2A3A);
-            final bottom = player.tint?.$2 ?? const Color(0xFF15151F);
+            final top = player.tint?.$1 ?? const Color(0xFF1F2333);
+            final bottom = player.tint?.$2 ?? const Color(0xFF0B0D14);
             const white = Colors.white;
             final episode = c?.kind == MediaKind.episode;
             final q = audioQuality.current;
@@ -210,7 +220,8 @@ class MiniWindow extends StatelessWidget {
                 child: DragToMoveArea(
                   child: AnimatedContainer(
                     duration: const Duration(milliseconds: 500),
-                    decoration: BoxDecoration(gradient: LinearGradient(colors: [top, bottom])),
+                    // Frameless window: a hairline edge keeps it neat over any background.
+                    decoration: BoxDecoration(gradient: LinearGradient(colors: [top, bottom]), border: Border.all(color: Colors.white.withValues(alpha: 0.10))),
                     child: Row(children: [
                       Art(url: player.coverUrl, label: c?.title ?? 'Player', size: DesktopWindow.miniSize.height, radius: 0),
                       const SizedBox(width: 12),
@@ -232,8 +243,16 @@ class MiniWindow extends StatelessWidget {
                                 c == null ? null : () => episode ? player.skip(-15) : player.previous()),
                             player.isLoading
                                 ? const Padding(padding: EdgeInsets.all(8), child: SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: white)))
-                                : _btn(player.isPlaying ? (player.isLive ? Icons.stop_rounded : Icons.pause_rounded) : Icons.play_arrow_rounded,
-                                    player.isPlaying ? tr.pause : tr.listen, c == null ? null : player.toggle, size: 30),
+                                : Padding(
+                                    padding: const EdgeInsets.symmetric(horizontal: 4),
+                                    child: IconButton.filled(
+                                      tooltip: player.isPlaying ? tr.pause : tr.listen,
+                                      iconSize: 22,
+                                      style: IconButton.styleFrom(fixedSize: const Size(34, 34), minimumSize: const Size(34, 34)),
+                                      icon: Icon(player.isPlaying ? (player.isLive ? Icons.stop_rounded : Icons.pause_rounded) : Icons.play_arrow_rounded),
+                                      onPressed: c == null ? null : player.toggle,
+                                    ),
+                                  ),
                             _btn(episode ? Icons.forward_30 : Icons.skip_next_rounded, episode ? tr.forward30 : tr.next,
                                 c == null ? null : () => episode ? player.skip(30) : player.next()),
                           ]),
