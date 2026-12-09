@@ -70,7 +70,15 @@ dpkg-deb --root-owner-group --build "$DEB" "$OUT/Player-Linux-amd64.deb"
 # the libraries bundled in /opt/player (and libjvm, needed by an Android-only plugin that
 # is never loaded on Linux). Dependencies are declared by library name instead, so that
 # dnf and zypper find the right package on each distribution.
+# rpm does not accept "-" in a version (1.12.0-beta.1 becomes 1.12.0~beta.1, sorted before 1.12.0).
+# The C and C++ library versions the build really needs are read from the binaries and declared
+# as minimums, so that an older distribution refuses the package instead of failing at launch.
 if command -v rpmbuild >/dev/null; then
+  RPMVER="${VERSION//-/\~}"
+  NEEDS=$(objdump -T "$BUNDLE/player" "$BUNDLE"/lib/*.so 2>/dev/null | grep -o 'GLIBC_[0-9.]*\|GLIBCXX_[0-9.]*' | sort -uV)
+  GLIBC=$(echo "$NEEDS" | grep '^GLIBC_' | tail -1)
+  GLIBCXX=$(echo "$NEEDS" | grep '^GLIBCXX_' | tail -1)
+  [ -n "$GLIBC" ] && [ -n "$GLIBCXX" ] || { echo "objdump n'a pas lu les versions de glibc et libstdc++." >&2; exit 1; }
   RPM=/tmp/player-rpm
   rm -rf "$RPM"
   mkdir -p "$RPM/root" "$RPM/build"
@@ -78,7 +86,7 @@ if command -v rpmbuild >/dev/null; then
   rm -rf "$RPM/root/DEBIAN"
   cat > "$RPM/player.spec" <<SPEC
 Name:           player-utopiaz
-Version:        $VERSION
+Version:        $RPMVER
 Release:        1
 Summary:        Radio, podcasts and music
 License:        GPL-3.0-only
@@ -87,7 +95,11 @@ BuildArch:      x86_64
 AutoReqProv:    no
 Requires:       libgtk-3.so.0()(64bit)
 Requires:       libsecret-1.so.0()(64bit)
-Requires:       libmpv.so.2()(64bit)
+Requires:       (libmpv.so.2()(64bit) or libmpv.so.1()(64bit))
+Requires:       libEGL.so.1()(64bit)
+Requires:       libGL.so.1()(64bit)
+Requires:       libc.so.6($GLIBC)(64bit)
+Requires:       libstdc++.so.6($GLIBCXX)(64bit)
 Requires:       zenity
 %global debug_package %{nil}
 %global __os_install_post %{nil}
@@ -117,6 +129,11 @@ command -v gtk-update-icon-cache >/dev/null && gtk-update-icon-cache -q /usr/sha
 SPEC
   rpmbuild -bb --quiet --define "_topdir $RPM/build" "$RPM/player.spec"
   cp "$RPM"/build/RPMS/x86_64/player-utopiaz-*.rpm "$OUT/Player-Linux-x86_64.rpm"
+elif [ "${REQUIRE_RPM:-0}" = 1 ]; then
+  echo "rpmbuild est introuvable : le paquet .rpm ne peut pas être fabriqué." >&2
+  exit 1
+else
+  echo "rpmbuild absent : pas de paquet .rpm." >&2
 fi
 
 [ "${SKIP_APPIMAGE:-0}" = 1 ] && { ls -la "$OUT"/Player-Linux-*; exit 0; }
