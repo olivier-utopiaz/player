@@ -347,6 +347,16 @@ Une seule application [Flutter](https://flutter.dev), dans le dossier [`flutter`
 * 🪟 **Windows** : sur le [Microsoft Store](https://apps.microsoft.com/detail/9MWGK5K09JQR)
 * 🐧 **Linux** : sur le [Snap Store](https://snapcraft.io/utopiaz-player), un paquet `.deb` pour Debian, Ubuntu, Linux Mint, Zorin OS, Pop!_OS…, un paquet `.rpm` pour Fedora et openSUSE, et une **AppImage** pour les autres distributions (Arch…). Sur Linux Mint avec le snap, ferme ta session et rouvre‑la pour voir Player dans le menu
 
+<p align="center">
+  <img src="docs/screenshots/linux/radios.png" width="49%" alt="Radios, sous Linux Mint">
+  <img src="docs/screenshots/linux/mes-ecoutes.png" width="49%" alt="Mes écoutes">
+  <img src="docs/screenshots/linux/themes.png" width="49%" alt="Thèmes et couleur d'accent">
+  <img src="docs/screenshots/linux/bienvenue.png" width="49%" alt="Écran de bienvenue">
+  <img src="docs/screenshots/linux/par-ou-commencer.png" width="49%" alt="Par où commencer ?">
+  <img src="docs/screenshots/linux/mini-lecteur.png" width="49%" alt="Mini lecteur avec la qualité du flux">
+</p>
+<p align="center"><em>Player 1.11 sous Linux Mint</em></p>
+
 👉 **[Télécharger la version Android, Windows et Linux](../../releases/tag/android-windows-beta)** : `Player-Android.apk` pour ton téléphone, `Player-Windows.zip` pour ton PC (décompresse‑le et lance `player.exe`), `Player-Linux-amd64.deb`, `Player-Linux-x86_64.rpm` ou `Player-Linux-x86_64.AppImage` pour Linux. Les détails sont dans [`flutter/README.md`](flutter/README.md).
 
 ---
