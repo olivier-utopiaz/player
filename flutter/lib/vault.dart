@@ -80,8 +80,11 @@ class Vault {
       restricted = (await Process.run('chmod', ['600', tmp.path])).exitCode == 0;
     } catch (_) {}
     if (!restricted) {
-      // Could not restrict the file: nothing is written, the secrets stay in memory only.
+      // Could not restrict the file: no secret is written, and the old file is removed so that a
+      // forgotten password never stays on disk (the connection will have to be made again).
       await tmp.delete();
+      if (await f.exists()) await f.delete();
+      usingFile = false;
       return;
     }
     await tmp.writeAsString(jsonEncode(all), flush: true);

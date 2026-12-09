@@ -224,13 +224,16 @@ class _NextcloudConnectPageState extends State<NextcloudConnectPage> {
       _waiting = true;
     });
     try {
+      // Folders whose connection had to be made again (password lost), noted before signing in.
+      final lost = folders.roots.where((r) => FolderLibrary.isRemote(r) && nextcloud.needsSignIn(r)).toList();
       final (login, poll, token) = await nextcloud.startLogin(s);
       await openLink(login);
       final account = await nextcloud.waitForLogin(poll, token, () => _cancelled);
       if (!mounted) return;
-      // Connection made again for folders already added: they are read again, no need to choose.
-      final known = folders.roots.where((r) => FolderLibrary.isRemote(r) && account.covers(r)).toList();
+      // Connection made again for those folders: they are read again, no need to choose a folder.
+      final known = lost.where(account.covers).toList();
       if (known.isNotEmpty) {
+        folders.markRemoteStale(account.covers);
         for (final r in known) {
           unawaited(folders.list(r, refresh: true));
         }

@@ -114,6 +114,12 @@ class FolderLibrary extends ChangeNotifier {
     } catch (_) {}
   }
 
+  /// After signing in to Nextcloud again: every folder of that server already known is read again
+  /// from the server the next time it is opened.
+  void markRemoteStale(bool Function(String url) covers) {
+    _stale.addAll(_listings.keys.where((k) => isRemote(k) && covers(k)));
+  }
+
   Timer? _cacheTimer;
 
   /// Written a few seconds after the last change, not at each folder opened.
@@ -194,14 +200,17 @@ class FolderLibrary extends ChangeNotifier {
     if (isRemote(path)) {
       final remote = await nextcloud.list(path);
       if (remote == null) {
-        // Server unreachable or connection to redo: what is known is kept.
+        // Server unreachable or connection to redo: what is known is kept (read again after the wait:
+        // the disk cache or another request may have filled it in the meantime).
+        final now = _listings[path];
+        if (now != null && now.isNotEmpty) return now;
         // Nothing known: an empty folder is shown instead of an endless wait, and it is asked again next time.
-        if (known == null) {
+        _stale.add(path);
+        if (now == null) {
           _listings[path] = [];
-          _stale.add(path);
           notifyListeners();
         }
-        return known ?? [];
+        return now ?? [];
       }
       _listings[path] = remote;
       _saveRemoteCache();

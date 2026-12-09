@@ -168,6 +168,8 @@ class PlayerService extends ChangeNotifier {
   /// Plays a list (album, episode) starting from item `start`.
   Future<void> playQueue(List<Media> items, [int start = 0]) async {
     if (start < 0 || start >= items.length) return;
+    // Chosen by the user: starts from the beginning, not from a position restored at launch.
+    _resumeAt = null;
     queue = items;
     queueIndex = start;
     if (items.length > 1 && items.every((m) => m.kind == MediaKind.track)) return _startPlaylist(start);
@@ -180,6 +182,12 @@ class PlayerService extends ChangeNotifier {
       await _p.seek(Duration.zero, index: index);
       _p.play();
       return;
+    }
+    _resumeAt = null;
+    // Album restored at launch, not started yet: played as one gapless list from that track.
+    if (_p.processingState == ProcessingState.idle && queue.length > 1 && queue.every((m) => m.kind == MediaKind.track)) {
+      queueIndex = index;
+      return _startPlaylist(index);
     }
     queueIndex = index;
     await _start(queue[index]);
@@ -286,16 +294,24 @@ class PlayerService extends ChangeNotifier {
 
   static bool _storable(Media m) => m.kind == MediaKind.track && (m.isLocal || !Uri.parse(m.url).hasQuery);
 
-  void _rememberAlbum(Media m) {
+  void _rememberAlbum(Media m, {int? index}) {
     final list = queue.isEmpty ? [m] : queue;
     if (m.kind != MediaKind.track || !list.every(_storable)) {
       prefs.remove(_lastAlbumKey);
       prefs.remove(_lastAlbumPositionKey);
       return;
     }
-    final index = list.indexWhere((x) => x.id == m.id);
-    prefs.setString(_lastAlbumKey, jsonEncode({'items': [for (final x in list) x.toJson()], 'index': index < 0 ? 0 : index}));
-    prefs.remove(_lastAlbumPositionKey);
+    var i = index ?? (queueIndex < list.length && list[queueIndex].id == m.id ? queueIndex : list.indexWhere((x) => x.id == m.id));
+    if (i < 0) i = 0;
+    prefs.setString(_lastAlbumKey, jsonEncode({'items': [for (final x in list) x.toJson()], 'index': i}));
+    // The saved position is kept while it is the same track, until playback has really started:
+    // if the track can't be played now (offline), the position is still there next time.
+    try {
+      final p = jsonDecode(prefs.getString(_lastAlbumPositionKey) ?? '{}');
+      if (index == 0 || p is! Map || p['id'] != list[i].id) prefs.remove(_lastAlbumPositionKey);
+    } catch (_) {
+      prefs.remove(_lastAlbumPositionKey);
+    }
   }
 
   void _saveAlbumPosition() {
@@ -309,13 +325,15 @@ class PlayerService extends ChangeNotifier {
     if (raw == null) return false;
     try {
       final j = jsonDecode(raw) as Map;
-      final items = (j['items'] as List).map(Media.fromJson).whereType<Media>().where(_storable).toList();
+      final saved = j['items'] as List;
+      final items = saved.map(Media.fromJson).whereType<Media>().where(_storable).toList();
       final index = j['index'];
-      if (items.isEmpty || index is! int || index < 0 || index >= items.length) return false;
+      // Anything unreadable: nothing is restored, rather than the wrong track.
+      if (items.isEmpty || items.length != saved.length || index is! int || index < 0 || index >= items.length) return false;
       final m = items[index];
       var at = Duration.zero;
       final p = jsonDecode(prefs.getString(_lastAlbumPositionKey) ?? '{}');
-      if (p is Map && p['id'] == m.id && p['seconds'] is int) at = Duration(seconds: p['seconds'] as int);
+      if (p is Map && p['id'] == m.id && p['seconds'] is int && (p['seconds'] as int) >= 5) at = Duration(seconds: p['seconds'] as int);
       queue = items;
       queueIndex = index;
       current = m;
@@ -482,6 +500,8 @@ class PlayerService extends ChangeNotifier {
     } else {
       _p.pause();
       _p.seek(Duration.zero);
+      // Played to the end: next time, the album starts again from its first track.
+      if (c.kind == MediaKind.track && queue.isNotEmpty) _rememberAlbum(queue.first, index: 0);
     }
   }
 

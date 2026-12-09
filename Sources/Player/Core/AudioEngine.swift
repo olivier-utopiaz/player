@@ -168,6 +168,7 @@ final class AudioEngine: ObservableObject {
     /// Plays a list (album, episodes) starting from item `index`.
     func play(_ items: [MediaItem], from index: Int = 0, context: PlayContext? = nil) {
         guard items.indices.contains(index) else { return }
+        resumeAt = nil
         queue = items; queueIndex = index; self.context = context; shuffled = false
         start(items[index])
     }
@@ -180,6 +181,7 @@ final class AudioEngine: ObservableObject {
     /// Jumps to a track in the queue.
     func jump(to index: Int) {
         guard queue.indices.contains(index) else { return }
+        resumeAt = nil
         queueIndex = index
         start(queue[index])
     }
@@ -315,12 +317,14 @@ final class AudioEngine: ObservableObject {
     }
 
     func next() {
+        resumeAt = nil
         if isLive || queue.isEmpty { stepStation(1) }
         else if queueIndex + 1 < queue.count { queueIndex += 1; start(queue[queueIndex]) }
         else if repeatMode == .all { queueIndex = 0; start(queue[0]) }
     }
 
     func previous() {
+        if position <= 5 { resumeAt = nil }
         if isLive || queue.isEmpty { stepStation(-1); return }
         if position > 5 { seek(to: 0) }
         else if queueIndex > 0 { queueIndex -= 1; start(queue[queueIndex]) }
@@ -361,7 +365,7 @@ final class AudioEngine: ObservableObject {
         if let n = nextPrepared, n.index == queueIndex + 1, queue.indices.contains(n.index) { adopt(n); return }
         if queueIndex + 1 < queue.count { queueIndex += 1; start(queue[queueIndex]) }
         else if repeatMode == .all, !queue.isEmpty { queueIndex = 0; start(queue[0]) }
-        else { isPlaying = false; position = 0; updateNowPlaying() }
+        else { isPlaying = false; position = 0; albumFinished(); updateNowPlaying() }
     }
 
     // MARK: Gapless playback, normalized volume, effects
@@ -594,18 +598,29 @@ final class AudioEngine: ObservableObject {
         return u.isFileURL || u.query == nil
     }
 
-    private func rememberLast(_ item: MediaItem) {
+    private func rememberLast(_ item: MediaItem, index forced: Int? = nil) {
         rememberLastEpisode(item)
         let d = UserDefaults.standard
-        d.removeObject(forKey: Self.lastAlbumPositionKey)
         let list = queue.isEmpty ? [item] : queue
-        let index = list.firstIndex { $0.id == item.id } ?? 0
+        let index = forced ?? (list.indices.contains(queueIndex) && list[queueIndex].id == item.id
+            ? queueIndex : list.firstIndex { $0.id == item.id } ?? 0)
+        // The saved position is kept while it is the same track, until playback has really started:
+        // if the track can't be played now (offline), the position is still there next time.
+        if forced != nil || d.dictionary(forKey: Self.lastAlbumPositionKey)?["id"] as? String != list[index].id {
+            d.removeObject(forKey: Self.lastAlbumPositionKey)
+        }
         guard item.kind == .track, list.allSatisfy(Self.storable),
               let data = try? JSONEncoder().encode(SavedAlbum(items: list, index: index, album: albumContext)) else {
             d.removeObject(forKey: Self.lastAlbumKey)
             return
         }
         d.set(data, forKey: Self.lastAlbumKey)
+    }
+
+    /// Album played to the end: next time, it starts again from its first track.
+    private func albumFinished() {
+        guard current?.kind == .track, let first = queue.first else { return }
+        rememberLast(first, index: 0)
     }
 
     private func saveAlbumPosition() {
@@ -624,7 +639,7 @@ final class AudioEngine: ObservableObject {
         let item = saved.items[saved.index]
         var at = 0.0
         if let p = d.dictionary(forKey: Self.lastAlbumPositionKey), p["id"] as? String == item.id,
-           let s = p["seconds"] as? Double, s.isFinite, s > 0 { at = s }
+           let s = p["seconds"] as? Double, s.isFinite, s >= 5 { at = s }
         queue = saved.items; queueIndex = saved.index
         if let a = saved.album { context = .localAlbum(a) }
         current = item
