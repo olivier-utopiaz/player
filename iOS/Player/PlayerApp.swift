@@ -93,6 +93,22 @@ struct SidebarTabs: ViewModifier {
     }
 }
 
+/// One tab of the main screen, with the mini player above the tab bar.
+/// (A modifier rather than five repeated chains: the compiler could no longer type-check them in reasonable time.)
+struct AppTabItem: ViewModifier {
+    let title: LocalizedStringKey
+    let icon: String
+    let tab: AppTab
+    @Binding var showPlayer: Bool
+
+    func body(content: Content) -> some View {
+        content
+            .safeAreaInset(edge: .bottom) { MiniPlayer(showPlayer: $showPlayer) }
+            .tabItem { Label(title, systemImage: icon) }
+            .tag(tab)
+    }
+}
+
 struct ContentView: View {
     @EnvironmentObject private var store: StationStore
     @EnvironmentObject private var podcasts: PodcastStore
@@ -105,25 +121,15 @@ struct ContentView: View {
     var body: some View {
         TabView(selection: $router.tab) {
             RadiosView()
-                .safeAreaInset(edge: .bottom) { MiniPlayer(showPlayer: $showPlayer) }
-                .tabItem { Label("Radios", systemImage: "dot.radiowaves.left.and.right") }
-                .tag(AppTab.radios)
+                .modifier(AppTabItem(title: "Radios", icon: "dot.radiowaves.left.and.right", tab: .radios, showPlayer: $showPlayer))
             PodcastsView()
-                .safeAreaInset(edge: .bottom) { MiniPlayer(showPlayer: $showPlayer) }
-                .tabItem { Label("Podcasts", systemImage: "mic") }
-                .tag(AppTab.podcasts)
+                .modifier(AppTabItem(title: "Podcasts", icon: "mic", tab: .podcasts, showPlayer: $showPlayer))
             AlbumsView()
-                .safeAreaInset(edge: .bottom) { MiniPlayer(showPlayer: $showPlayer) }
-                .tabItem { Label("Albums", systemImage: "square.stack") }
-                .tag(AppTab.albums)
+                .modifier(AppTabItem(title: "Albums", icon: "square.stack", tab: .albums, showPlayer: $showPlayer))
             SearchView()
-                .safeAreaInset(edge: .bottom) { MiniPlayer(showPlayer: $showPlayer) }
-                .tabItem { Label("Rechercher", systemImage: "magnifyingglass") }
-                .tag(AppTab.search)
+                .modifier(AppTabItem(title: "Rechercher", icon: "magnifyingglass", tab: .search, showPlayer: $showPlayer))
             ForYouView()
-                .safeAreaInset(edge: .bottom) { MiniPlayer(showPlayer: $showPlayer) }
-                .tabItem { Label("Mes écoutes", systemImage: "heart.text.square") }
-                .tag(AppTab.forYou)
+                .modifier(AppTabItem(title: "Mes écoutes", icon: "heart.text.square", tab: .forYou, showPlayer: $showPlayer))
         }
         .modifier(SidebarTabs())
         .modifier(PlayerPresentation(isPresented: $showPlayer))
@@ -136,11 +142,19 @@ struct ContentView: View {
         }
         .fullScreenCover(isPresented: $router.showWelcome, onDismiss: router.welcomeClosed) { WelcomeView() }
         .task { showWelcomeIfNeeded() }
-        .alert(store.message ?? podcasts.message ?? downloads.lastError ?? recorder.message ?? "",
-               isPresented: Binding(get: { store.message != nil || podcasts.message != nil || downloads.lastError != nil || recorder.message != nil },
-                                    set: { if !$0 { store.message = nil; podcasts.message = nil; downloads.clearError(); recorder.message = nil } })) {
+        .alert(alertMessage, isPresented: showAlert) {
             Button("OK", role: .cancel) {}
         }
+    }
+
+    /// The first message to show, from the stores that report errors.
+    private var alertMessage: String {
+        store.message ?? podcasts.message ?? downloads.lastError ?? recorder.message ?? ""
+    }
+
+    private var showAlert: Binding<Bool> {
+        Binding(get: { store.message != nil || podcasts.message != nil || downloads.lastError != nil || recorder.message != nil },
+                set: { if !$0 { store.message = nil; podcasts.message = nil; downloads.clearError(); recorder.message = nil } })
     }
 
     /// The welcome screens are shown only once. Someone who already has radio stations, podcasts or albums
