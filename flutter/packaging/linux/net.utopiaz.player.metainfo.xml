@@ -125,6 +125,21 @@
   </provides>
 
   <releases>
+    <release version="1.10.0" date="2026-12-09" type="stable">
+      <url type="details">https://github.com/olivier-utopiaz/player/releases/tag/flutter-v1.10.0</url>
+      <description>
+        <p>Clearer music sources, wherever your music is.</p>
+        <p xml:lang="fr">Des sources de musique plus claires, où que soit ta musique.</p>
+        <ul>
+          <li>New “Music sources” screen (Albums menu and Settings): folders, Nextcloud, Bandcamp or Subsonic in one place</li>
+          <li xml:lang="fr">Nouvel écran « Sources de musique » (menu Albums et Réglages) : dossiers, Nextcloud, Bandcamp ou Subsonic au même endroit</li>
+          <li>Explanations adapted to each system for OneDrive, Google Drive and other clouds, including on Android</li>
+          <li xml:lang="fr">Explications adaptées à chaque système pour OneDrive, Google Drive et les autres clouds, y compris sur Android</li>
+          <li>Clearer welcome screens about adding your music</li>
+          <li xml:lang="fr">Écrans d'accueil plus clairs pour ajouter ta musique</li>
+        </ul>
+      </description>
+    </release>
     <release version="1.9.0" date="2026-12-08" type="stable">
       <url type="details">https://github.com/olivier-utopiaz/player/releases/tag/flutter-v1.9.0</url>
       <description>
