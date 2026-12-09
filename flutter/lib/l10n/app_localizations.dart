@@ -398,7 +398,7 @@ abstract class AppLocalizations {
   /// No description provided for @forYou.
   ///
   /// In fr, this message translates to:
-  /// **'Pour toi'**
+  /// **'Mes écoutes'**
   String get forYou;
 
   /// No description provided for @settings.

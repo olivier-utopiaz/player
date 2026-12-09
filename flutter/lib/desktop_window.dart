@@ -220,11 +220,18 @@ class MiniWindow extends StatelessWidget {
                 child: DragToMoveArea(
                   child: AnimatedContainer(
                     duration: const Duration(milliseconds: 500),
-                    // Frameless window: a hairline edge keeps it neat over any background.
-                    decoration: BoxDecoration(gradient: LinearGradient(colors: [top, bottom]), border: Border.all(color: Colors.white.withValues(alpha: 0.10))),
+                    // Frameless window: plain background in the artwork's dark tone (a gradient left a light
+                    // band beside the artwork), and a hairline edge that keeps it neat over any background.
+                    decoration: BoxDecoration(
+                      color: Color.lerp(top, bottom, 0.7),
+                      border: Border.all(color: Colors.white.withValues(alpha: 0.10)),
+                    ),
                     child: Row(children: [
-                      Art(url: player.coverUrl, label: c?.title ?? 'Player', size: DesktopWindow.miniSize.height, radius: 0),
-                      const SizedBox(width: 12),
+                      // Artwork inset with rounded corners, as in the app's playback bar.
+                      Padding(
+                        padding: const EdgeInsets.all(12),
+                        child: Art(url: player.coverUrl, label: c?.title ?? 'Player', size: DesktopWindow.miniSize.height - 24, radius: PlayerDesign.smallRadius + 2),
+                      ),
                       Expanded(
                         child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
                           Text(c == null ? 'Player' : (t?.title ?? c.title),
@@ -248,6 +255,8 @@ class MiniWindow extends StatelessWidget {
                                     child: IconButton.filled(
                                       tooltip: player.isPlaying ? tr.pause : tr.listen,
                                       iconSize: 22,
+                                      // No inner padding: the icon sits exactly in the middle of the circle.
+                                      padding: EdgeInsets.zero,
                                       style: IconButton.styleFrom(fixedSize: const Size(34, 34), minimumSize: const Size(34, 34)),
                                       icon: Icon(player.isPlaying ? (player.isLive ? Icons.stop_rounded : Icons.pause_rounded) : Icons.play_arrow_rounded),
                                       onPressed: c == null ? null : player.toggle,

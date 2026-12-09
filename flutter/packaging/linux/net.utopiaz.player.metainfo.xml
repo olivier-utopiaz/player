@@ -143,8 +143,10 @@
           <li xml:lang="fr">Bouton du mini lecteur toujours visible dans la barre latérale, et dans la barre de titre sous Windows</li>
           <li>Welcome screens in the same style as the app</li>
           <li xml:lang="fr">Écrans d'accueil dans le même style que l'app</li>
-          <li>Linux: the mini player now opens at its small size</li>
-          <li xml:lang="fr">Linux : le mini lecteur s'ouvre enfin à sa petite taille</li>
+          <li>Linux: the mini player now opens at its small size, and it has a neater look everywhere</li>
+          <li xml:lang="fr">Linux : le mini lecteur s'ouvre enfin à sa petite taille, et il est plus soigné partout</li>
+          <li>The “For you” tab is now called “My listening”, on every device</li>
+          <li xml:lang="fr">L'onglet « Pour toi » s'appelle désormais « Mes écoutes », sur tous les appareils</li>
         </ul>
       </description>
     </release>

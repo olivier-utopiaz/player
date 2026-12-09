@@ -195,7 +195,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get podcasts => 'Podcasts';
 
   @override
-  String get forYou => 'Pour toi';
+  String get forYou => 'Mes écoutes';
 
   @override
   String get settings => 'Réglages';

@@ -307,8 +307,12 @@ class _SkinCard extends StatelessWidget {
           decoration: BoxDecoration(
             color: scheme.surfaceContainerLow,
             borderRadius: BorderRadius.circular(PlayerDesign.radius),
-            border: Border.all(color: selected ? scheme.primary : scheme.outlineVariant, width: selected ? 1.5 : 1),
             boxShadow: selected ? [BoxShadow(color: scheme.primary.withValues(alpha: 0.25), blurRadius: 0, spreadRadius: 3)] : null,
+          ),
+          // The edge is painted above the preview: drawn underneath, the preview's corners cut it.
+          foregroundDecoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(PlayerDesign.radius),
+            border: Border.all(color: selected ? scheme.primary : scheme.outlineVariant, width: selected ? 1.5 : 1),
           ),
           clipBehavior: Clip.antiAlias,
           child: ExcludeSemantics(

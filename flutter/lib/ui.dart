@@ -532,7 +532,7 @@ class MiniPlayer extends StatelessWidget {
                     IconButton(
                       iconSize: floating ? 26 : 32,
                       // Desktop: round play button in the accent, the one strong spot of color in the bar.
-                      style: floating ? IconButton.styleFrom(backgroundColor: scheme.primary, foregroundColor: scheme.onPrimary, fixedSize: const Size(40, 40)) : null,
+                      style: floating ? IconButton.styleFrom(backgroundColor: scheme.primary, foregroundColor: scheme.onPrimary, fixedSize: const Size(40, 40), padding: EdgeInsets.zero) : null,
                       tooltip: player.isPlaying ? tr.pause : tr.listen,
                       icon: Icon(player.isPlaying ? (player.isLive ? Icons.stop_rounded : Icons.pause_rounded) : Icons.play_arrow_rounded),
                       onPressed: player.toggle,

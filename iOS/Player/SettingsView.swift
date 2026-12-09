@@ -149,7 +149,7 @@ struct SettingsView: View {
                 } header: {
                     Text("Ton écoute")
                 } footer: {
-                    Text("Le temps d'écoute de « Pour toi » et le journal des titres sont calculés et gardés dans l'iPhone uniquement.")
+                    Text("Le temps d'écoute de « Mes écoutes » et le journal des titres sont calculés et gardés dans l'iPhone uniquement.")
                 }
 
                 Section("Player") {
