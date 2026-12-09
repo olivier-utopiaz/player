@@ -141,6 +141,8 @@
           <li xml:lang="fr">Windows : transparence Mica (Windows 11) ou acrylique (Windows 10), désactivable dans les Réglages</li>
           <li>Mini player button always visible in the sidebar, and in the title bar on Windows</li>
           <li xml:lang="fr">Bouton du mini lecteur toujours visible dans la barre latérale, et dans la barre de titre sous Windows</li>
+          <li>Settings grouped into clear cards, with the help under each group</li>
+          <li xml:lang="fr">Réglages regroupés en cartes lisibles, avec l'aide sous chaque groupe</li>
           <li>Welcome screens in the same style as the app</li>
           <li xml:lang="fr">Écrans d'accueil dans le même style que l'app</li>
           <li>Linux: the mini player now opens at its small size, and it has a neater look everywhere</li>

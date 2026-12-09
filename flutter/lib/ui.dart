@@ -590,202 +590,274 @@ class SettingsPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final muted = TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant);
+    final b = Theme.of(context).brightness;
+    // As in Windows 11 settings: titled cards on the window's background, help under each card.
     return Scaffold(
-      appBar: AppBar(title: Text(tr.settings)),
+      backgroundColor: PlayerDesign.window(b),
+      appBar: AppBar(title: Text(tr.settings), backgroundColor: PlayerDesign.window(b)),
       body: ListenableBuilder(
         listenable: Listenable.merge([alarm, podcasts, downloads, equalizer, subsonic, themeSettings, desktopWindow]),
-        builder: (context, _) => ListView(children: [
-          SectionHeader(tr.appearance),
-          ListTile(
-            leading: const Icon(Icons.palette_outlined),
-            title: Text(tr.themes),
-            subtitle: Text('${themeSettings.skin.label} · ${appearanceLabel(themeSettings.appearance)}'),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ThemesPage())),
-          ),
-          if (desktopWindow.available) ...[
-            ListTile(
-              leading: const Icon(Icons.picture_in_picture_alt_rounded),
-              title: Text(tr.miniPlayer),
-              subtitle: Text(tr.miniPlayerHelp),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: desktopWindow.enterMini,
-            ),
-            SwitchListTile(
-              secondary: const Icon(Icons.push_pin_outlined),
-              title: Text(tr.alwaysOnTop),
-              subtitle: Text(tr.alwaysOnTopHelp),
-              value: desktopWindow.onTop,
-              onChanged: desktopWindow.setOnTop,
-            ),
-            if (Platform.isWindows)
-              SwitchListTile(
-                secondary: const Icon(Icons.blur_on_rounded),
-                title: Text(tr.windowEffect),
-                subtitle: Text(tr.windowEffectHelp),
-                value: desktopWindow.effectWanted,
-                onChanged: desktopWindow.setEffectWanted,
+        builder: (context, _) => Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 820),
+            child: ListView(padding: const EdgeInsets.fromLTRB(16, 0, 16, 32), children: [
+              SettingsGroup(
+                title: tr.appearance,
+                children: [
+                ListTile(
+                  leading: const Icon(Icons.palette_outlined),
+                  title: Text(tr.themes),
+                  subtitle: Text('${themeSettings.skin.label} · ${appearanceLabel(themeSettings.appearance)}'),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ThemesPage())),
+                ),
+                if (desktopWindow.available) ...[
+                  ListTile(
+                    leading: const Icon(Icons.picture_in_picture_alt_rounded),
+                    title: Text(tr.miniPlayer),
+                    subtitle: Text(tr.miniPlayerHelp),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: desktopWindow.enterMini,
+                  ),
+                  SwitchListTile(
+                    secondary: const Icon(Icons.push_pin_outlined),
+                    title: Text(tr.alwaysOnTop),
+                    subtitle: Text(tr.alwaysOnTopHelp),
+                    value: desktopWindow.onTop,
+                    onChanged: desktopWindow.setOnTop,
+                  ),
+                  if (Platform.isWindows)
+                    SwitchListTile(
+                      secondary: const Icon(Icons.blur_on_rounded),
+                      title: Text(tr.windowEffect),
+                      subtitle: Text(tr.windowEffectHelp),
+                      value: desktopWindow.effectWanted,
+                      onChanged: desktopWindow.setEffectWanted,
+                    ),
+                ],
+                ],
               ),
-          ],
-          SectionHeader(tr.language),
-          ListTile(
-            leading: const Icon(Icons.translate),
-            title: Text(tr.playerLanguage),
-            trailing: DropdownButton<AppLanguage>(
-              value: appLanguage.value,
-              underline: const SizedBox(),
-              items: [
-                DropdownMenuItem(value: AppLanguage.system, child: Text(tr.systemLanguage)),
-                // Each language is written in its own language, so it can always be recognized.
-                const DropdownMenuItem(value: AppLanguage.fr, child: Text('Français')),
-                const DropdownMenuItem(value: AppLanguage.en, child: Text('English')),
-              ],
-              onChanged: (l) => l == null ? null : setLanguage(l),
-            ),
-          ),
-          SectionHeader(tr.alarmAndTimer),
-          ListTile(
-            leading: const Icon(Icons.alarm),
-            title: Text(tr.musicAlarm),
-            subtitle: Text(alarm.enabled ? tr.nextAlarm(alarm.nextText ?? '') : tr.off),
-            onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AlarmPage())),
-          ),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Text(tr.sleepTimerHelp,
-                style: muted),
-          ),
-          SectionHeader(tr.soundAndLyrics),
-          ListTile(
-            leading: const Icon(Icons.equalizer),
-            title: Text(tr.equalizer),
-            subtitle: Text(!Equalizer.supported
-                ? tr.off
-                : !equalizer.enabled
-                    ? tr.off
-                    : (Equalizer.presets.where((p) => p.id == equalizer.presetId).firstOrNull?.label ?? tr.eqCustom)),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const EqualizerPage())),
-          ),
-          StatefulBuilder(
-            builder: (context, setState) => SwitchListTile(
-              secondary: const Icon(Icons.lyrics_outlined),
-              title: Text(tr.lyricsOnline),
-              subtitle: Text(tr.lyricsOnlineHelp),
-              value: LyricsFinder.onlineEnabled,
-              onChanged: (on) async {
-                await LyricsFinder.setOnlineEnabled(on);
-                setState(() {});
-              },
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Text(tr.lyricsHelp,
-                style: muted),
-          ),
-          SectionHeader(tr.albums),
-          ListTile(
-            leading: const Icon(Icons.source_outlined),
-            title: Text(tr.musicSources),
-            subtitle: Text(tr.musicSourcesSubtitle),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () => openMusicSources(context),
-          ),
-          ListTile(
-            leading: const Icon(Icons.library_music_outlined),
-            title: Text(tr.bandcampAndSubsonic),
-            subtitle: Text(subsonic.isConfigured ? '${subsonic.displayName} · ${subsonic.username}' : tr.notConnected),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () => AlbumsPage.openSubsonic(context),
-          ),
-          SectionHeader(tr.podcasts),
-          SwitchListTile(
-            secondary: const Icon(Icons.notifications_active_outlined),
-            title: Text(tr.newEpisodes),
-            subtitle: Text(tr.newEpisodesHelp),
-            value: podcasts.alerts,
-            onChanged: podcasts.setGlobalAlerts,
-          ),
-          ListTile(
-            leading: const Icon(Icons.download_outlined),
-            title: Text(tr.keptPerPodcast(podcasts.keepCount)),
-            subtitle: Text(tr.forAutoDownload),
-            trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-              IconButton(icon: const Icon(Icons.remove), onPressed: podcasts.keepCount > 1 ? () => podcasts.setKeepCount(podcasts.keepCount - 1) : null),
-              IconButton(icon: const Icon(Icons.add), onPressed: podcasts.keepCount < 10 ? () => podcasts.setKeepCount(podcasts.keepCount + 1) : null),
+              SettingsGroup(
+                title: tr.language,
+                children: [
+                ListTile(
+                  leading: const Icon(Icons.translate),
+                  title: Text(tr.playerLanguage),
+                  trailing: DropdownButton<AppLanguage>(
+                    value: appLanguage.value,
+                    underline: const SizedBox(),
+                    items: [
+                      DropdownMenuItem(value: AppLanguage.system, child: Text(tr.systemLanguage)),
+                      // Each language is written in its own language, so it can always be recognized.
+                      const DropdownMenuItem(value: AppLanguage.fr, child: Text('Français')),
+                      const DropdownMenuItem(value: AppLanguage.en, child: Text('English')),
+                    ],
+                    onChanged: (l) => l == null ? null : setLanguage(l),
+                  ),
+                ),
+                ],
+              ),
+              SettingsGroup(
+                title: tr.alarmAndTimer,
+                footer: tr.sleepTimerHelp,
+                children: [
+                ListTile(
+                  leading: const Icon(Icons.alarm),
+                  title: Text(tr.musicAlarm),
+                  subtitle: Text(alarm.enabled ? tr.nextAlarm(alarm.nextText ?? '') : tr.off),
+                  onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AlarmPage())),
+                ),
+                ],
+              ),
+              SettingsGroup(
+                title: tr.soundAndLyrics,
+                footer: tr.lyricsHelp,
+                children: [
+                ListTile(
+                  leading: const Icon(Icons.equalizer),
+                  title: Text(tr.equalizer),
+                  subtitle: Text(!Equalizer.supported
+                      ? tr.off
+                      : !equalizer.enabled
+                          ? tr.off
+                          : (Equalizer.presets.where((p) => p.id == equalizer.presetId).firstOrNull?.label ?? tr.eqCustom)),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const EqualizerPage())),
+                ),
+                StatefulBuilder(
+                  builder: (context, setState) => SwitchListTile(
+                    secondary: const Icon(Icons.lyrics_outlined),
+                    title: Text(tr.lyricsOnline),
+                    subtitle: Text(tr.lyricsOnlineHelp),
+                    value: LyricsFinder.onlineEnabled,
+                    onChanged: (on) async {
+                      await LyricsFinder.setOnlineEnabled(on);
+                      setState(() {});
+                    },
+                  ),
+                ),
+                ],
+              ),
+              SettingsGroup(
+                title: tr.albums,
+                children: [
+                ListTile(
+                  leading: const Icon(Icons.source_outlined),
+                  title: Text(tr.musicSources),
+                  subtitle: Text(tr.musicSourcesSubtitle),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => openMusicSources(context),
+                ),
+                ListTile(
+                  leading: const Icon(Icons.library_music_outlined),
+                  title: Text(tr.bandcampAndSubsonic),
+                  subtitle: Text(subsonic.isConfigured ? '${subsonic.displayName} · ${subsonic.username}' : tr.notConnected),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => AlbumsPage.openSubsonic(context),
+                ),
+                ],
+              ),
+              SettingsGroup(
+                title: tr.podcasts,
+                footer: tr.autoDownloadHelp,
+                children: [
+                SwitchListTile(
+                  secondary: const Icon(Icons.notifications_active_outlined),
+                  title: Text(tr.newEpisodes),
+                  subtitle: Text(tr.newEpisodesHelp),
+                  value: podcasts.alerts,
+                  onChanged: podcasts.setGlobalAlerts,
+                ),
+                ListTile(
+                  leading: const Icon(Icons.download_outlined),
+                  title: Text(tr.keptPerPodcast(podcasts.keepCount)),
+                  subtitle: Text(tr.forAutoDownload),
+                  trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+                    IconButton(icon: const Icon(Icons.remove), onPressed: podcasts.keepCount > 1 ? () => podcasts.setKeepCount(podcasts.keepCount - 1) : null),
+                    IconButton(icon: const Icon(Icons.add), onPressed: podcasts.keepCount < 10 ? () => podcasts.setKeepCount(podcasts.keepCount + 1) : null),
+                  ]),
+                ),
+                ListTile(
+                  leading: const Icon(Icons.sd_storage_outlined),
+                  title: Text(tr.offlineListening),
+                  subtitle: Text(tr.megabytesUsed((downloads.totalSize / 1e6).toStringAsFixed(0))),
+                  trailing: downloads.files.isEmpty ? null : TextButton(onPressed: downloads.removeAll, child: Text(tr.deleteAll)),
+                ),
+                ],
+              ),
+              SettingsGroup(
+                title: tr.yourListening,
+                children: [
+                ListTile(
+                  leading: const Icon(Icons.bar_chart),
+                  title: Text(tr.resetListening),
+                  onTap: () async {
+                    final ok = await showDialog<bool>(
+                      context: context,
+                      builder: (c) => AlertDialog(
+                        title: Text(tr.resetListeningQuestion),
+                        actions: [
+                          TextButton(onPressed: () => Navigator.pop(c, false), child: Text(tr.cancel)),
+                          FilledButton(onPressed: () => Navigator.pop(c, true), child: Text(tr.reset)),
+                        ],
+                      ),
+                    );
+                    if (ok == true) listening.reset();
+                  },
+                ),
+                ],
+              ),
+              SettingsGroup(
+                title: tr.myRadiosAndPodcasts,
+                footer: tr.playerFolderHelp,
+                children: [
+                ListTile(
+                  leading: const Icon(Icons.file_download_outlined),
+                  title: Text(tr.importRadioPlaylist),
+                  subtitle: Text(tr.playlistFormats),
+                  onTap: () async {
+                    final paths = await pickFiles();
+                    if (paths.isEmpty) return;
+                    final n = await stations.importFiles(paths);
+                    if (context.mounted) snack(context, tr.radiosImportedCount(n));
+                  },
+                ),
+                ListTile(
+                  leading: const Icon(Icons.playlist_add),
+                  title: Text(tr.addDefaultSelection),
+                  subtitle: Text(tr.addDefaultSelectionHelp),
+                  onTap: () async {
+                    final (r, p) = await addDefaultSelection();
+                    if (context.mounted) snack(context, tr.defaultSelectionAdded(r, p));
+                  },
+                ),
+                ListTile(leading: const Icon(Icons.folder_outlined), title: Text(tr.playerFolder), subtitle: Text(dataFolder.path)),
+                ],
+              ),
+              SettingsGroup(
+                title: 'Player',
+                children: [
+                ListTile(leading: const Icon(Icons.waving_hand_outlined), title: Text(tr.seeWelcomeAgain), onTap: () => showWelcome(context)),
+                ListTile(leading: const Icon(Icons.code), title: Text(tr.githubProject), trailing: const Icon(Icons.open_in_new, size: 18), onTap: () => openLink(githubUrl)),
+                ListTile(leading: const Icon(Icons.bug_report_outlined), title: Text(tr.reportBug), trailing: const Icon(Icons.open_in_new, size: 18), onTap: () => openLink(issuesUrl)),
+                ListTile(leading: const Icon(Icons.forum_outlined), title: Text(tr.shareIdea), trailing: const Icon(Icons.open_in_new, size: 18), onTap: () => openLink(discordUrl)),
+                ListTile(leading: const Icon(Icons.info_outline), title: Text(tr.version), subtitle: Text(tr.versionBeta(appVersion, Platform.operatingSystem))),
+                ],
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(4, 16, 4, 0),
+                child: Text(tr.aboutPlayer, style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 12.5)),
+              ),
             ]),
           ),
-          ListTile(
-            leading: const Icon(Icons.sd_storage_outlined),
-            title: Text(tr.offlineListening),
-            subtitle: Text(tr.megabytesUsed((downloads.totalSize / 1e6).toStringAsFixed(0))),
-            trailing: downloads.files.isEmpty ? null : TextButton(onPressed: downloads.removeAll, child: Text(tr.deleteAll)),
-          ),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Text(tr.autoDownloadHelp,
-                style: muted),
-          ),
-          SectionHeader(tr.yourListening),
-          ListTile(
-            leading: const Icon(Icons.bar_chart),
-            title: Text(tr.resetListening),
-            onTap: () async {
-              final ok = await showDialog<bool>(
-                context: context,
-                builder: (c) => AlertDialog(
-                  title: Text(tr.resetListeningQuestion),
-                  actions: [
-                    TextButton(onPressed: () => Navigator.pop(c, false), child: Text(tr.cancel)),
-                    FilledButton(onPressed: () => Navigator.pop(c, true), child: Text(tr.reset)),
-                  ],
-                ),
-              );
-              if (ok == true) listening.reset();
-            },
-          ),
-          SectionHeader(tr.myRadiosAndPodcasts),
-          ListTile(
-            leading: const Icon(Icons.file_download_outlined),
-            title: Text(tr.importRadioPlaylist),
-            subtitle: Text(tr.playlistFormats),
-            onTap: () async {
-              final paths = await pickFiles();
-              if (paths.isEmpty) return;
-              final n = await stations.importFiles(paths);
-              if (context.mounted) snack(context, tr.radiosImportedCount(n));
-            },
-          ),
-          ListTile(
-            leading: const Icon(Icons.playlist_add),
-            title: Text(tr.addDefaultSelection),
-            subtitle: Text(tr.addDefaultSelectionHelp),
-            onTap: () async {
-              final (r, p) = await addDefaultSelection();
-              if (context.mounted) snack(context, tr.defaultSelectionAdded(r, p));
-            },
-          ),
-          ListTile(leading: const Icon(Icons.folder_outlined), title: Text(tr.playerFolder), subtitle: Text(dataFolder.path)),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Text(tr.playerFolderHelp,
-                style: muted),
-          ),
-          const SectionHeader('Player'),
-          ListTile(leading: const Icon(Icons.waving_hand_outlined), title: Text(tr.seeWelcomeAgain), onTap: () => showWelcome(context)),
-          ListTile(leading: const Icon(Icons.code), title: Text(tr.githubProject), onTap: () => openLink(githubUrl)),
-          ListTile(leading: const Icon(Icons.bug_report_outlined), title: Text(tr.reportBug), onTap: () => openLink(issuesUrl)),
-          ListTile(leading: const Icon(Icons.forum_outlined), title: Text(tr.shareIdea), onTap: () => openLink(discordUrl)),
-          ListTile(leading: const Icon(Icons.info_outline), title: Text(tr.version), subtitle: Text(tr.versionBeta(appVersion, Platform.operatingSystem))),
-          Padding(
-            padding: const EdgeInsets.all(16),
-            child: Text(tr.aboutPlayer,
-                style: muted),
-          ),
-        ]),
+        ),
       ),
+    );
+  }
+}
+
+/// Group of settings, as in Windows 11: a title, a card with hairline separators between its rows,
+/// and its help text under the card rather than between the rows.
+class SettingsGroup extends StatelessWidget {
+  const SettingsGroup({super.key, required this.title, required this.children, this.footer});
+  final String title;
+  final List<Widget> children;
+  final String? footer;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final rows = <Widget>[];
+    for (final c in children) {
+      if (rows.isNotEmpty) rows.add(Divider(height: 1, indent: 56, color: scheme.outlineVariant));
+      rows.add(c);
+    }
+    return Padding(
+      padding: const EdgeInsets.only(top: 20),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Semantics(
+          header: true,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(4, 0, 4, 8),
+            child: Text(title, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: scheme.onSurface)),
+          ),
+        ),
+        Material(
+          color: scheme.surfaceContainerLow,
+          clipBehavior: Clip.antiAlias,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(PlayerDesign.radius), side: BorderSide(color: scheme.outlineVariant)),
+          // Rows without their own rounding inside the card.
+          child: ListTileTheme(
+            data: ListTileTheme.of(context).copyWith(shape: const RoundedRectangleBorder(), iconColor: scheme.onSurfaceVariant),
+            child: Column(children: rows),
+          ),
+        ),
+        if (footer != null)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(4, 8, 4, 0),
+            child: Text(footer!, style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 12.5, height: 1.35)),
+          ),
+      ]),
     );
   }
 }
