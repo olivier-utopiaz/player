@@ -309,12 +309,19 @@ jobs:
           snap connections utopiaz-player
           # Menu entry as snapd installs it: it must launch the snap and show its icon,
           # otherwise menus such as Linux Mint's hide or misplace Player.
-          ENTREE=/var/lib/snapd/desktop/applications/utopiaz-player_utopiaz-player.desktop
+          ENTREE=$(ls /var/lib/snapd/desktop/applications/utopiaz-player_*.desktop 2>/dev/null | head -1)
+          if [ -z "$ENTREE" ]; then
+            echo "::error::snapd n'a installé aucune entrée de menu pour Player"
+            ls -la /var/lib/snapd/desktop/applications/
+            exit 1
+          fi
           cat "$ENTREE"
           grep -q '^Exec=.*/snap/bin/utopiaz-player' "$ENTREE" || { echo "::error::Entrée de menu du snap sans commande de lancement"; exit 1; }
           grep -q '^Categories=AudioVideo;' "$ENTREE" || { echo "::error::Entrée de menu du snap sans catégorie Son et vidéo"; exit 1; }
           ICONE=$(sed -n 's/^Icon=//p' "$ENTREE")
           echo "Icône : $ICONE"
+          # The icon must be a file the menu can open: a bare theme name only exists inside the snap.
+          [ -n "$ICONE" ] && [ -f "$ICONE" ] || { echo "::error::Icône de l'entrée de menu du snap introuvable : '$ICONE'"; exit 1; }
           mkdir -p captures
           clic() { DISPLAY=:99 xdotool mousemove "$1" "$2" click 1; sleep "$3"; }
           capture() { DISPLAY=:99 import -window root "captures/$1-$L.png"; }

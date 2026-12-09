@@ -303,7 +303,7 @@ Sources/Player/
   Albums/           dossiers de musique, hors ligne, Plex, pochettes en ligne
   Podcasts/         OPML, flux RSS, annuaire
   Views/            interface SwiftUI
-  Extras/           Pour toi, journal, enregistrements, chapitres, crédits, Nextcloud
+  Extras/           Mes écoutes, journal, enregistrements, chapitres, crédits, Nextcloud
 ```
 
 ---
@@ -343,7 +343,7 @@ Une seule application [Flutter](https://flutter.dev), dans le dossier [`flutter`
 * 🎙️ Chapitres, écoute hors ligne, téléchargement automatique et alertes de nouveaux épisodes ; silences raccourcis et voix renforcée sur Android
 * ⏺️ Enregistrement d'émissions, immédiat ou programmé
 * 🎧 Grand lecteur aux couleurs de la pochette, minuteur et réveil
-* Sur **Android** : lecture en arrière‑plan et commandes sur l'écran verrouillé. Sur **Windows** : un paquet prêt pour le **Microsoft Store**
+* Sur **Android** : lecture en arrière‑plan et commandes sur l'écran verrouillé
 * 🪟 **Windows** : sur le [Microsoft Store](https://apps.microsoft.com/detail/9MWGK5K09JQR)
 * 🐧 **Linux** : sur le [Snap Store](https://snapcraft.io/utopiaz-player), un paquet `.deb` pour Debian, Ubuntu, Linux Mint, Zorin OS, Pop!_OS…, un paquet `.rpm` pour Fedora et openSUSE, et une **AppImage** pour les autres distributions (Arch…). Sur Linux Mint avec le snap, ferme ta session et rouvre‑la pour voir Player dans le menu
 
@@ -355,7 +355,7 @@ Une seule application [Flutter](https://flutter.dev), dans le dossier [`flutter`
   <img src="docs/screenshots/linux/par-ou-commencer.png" width="49%" alt="Par où commencer ?">
   <img src="docs/screenshots/linux/mini-lecteur.png" width="49%" alt="Mini lecteur avec la qualité du flux">
 </p>
-<p align="center"><em>Player 1.11 sous Linux Mint</em></p>
+<p align="center"><em>Player sous Linux Mint</em></p>
 
 👉 **[Télécharger la version Android, Windows et Linux](../../releases/tag/android-windows-beta)** : `Player-Android.apk` pour ton téléphone, `Player-Windows.zip` pour ton PC (décompresse‑le et lance `player.exe`), `Player-Linux-amd64.deb`, `Player-Linux-x86_64.rpm` ou `Player-Linux-x86_64.AppImage` pour Linux. Les détails sont dans [`flutter/README.md`](flutter/README.md).
 
