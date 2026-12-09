@@ -29,7 +29,7 @@ struct ForYouView: View {
                 .frame(maxWidth: 760)
                 .frame(maxWidth: .infinity)
             }
-            .navigationTitle("Pour toi")
+            .navigationTitle("Mes écoutes")
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) { SettingsButton() }
             }

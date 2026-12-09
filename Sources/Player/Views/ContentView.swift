@@ -123,7 +123,7 @@ struct ContentView: View {
                 Label("Nouveaux épisodes", systemImage: "sparkles").tag(SidebarItem.podcastsLatest)
                 Label("Mes podcasts", systemImage: "mic.fill").badge(podcasts.podcasts.count).tag(SidebarItem.podcastsAll)
             }
-            Section("Pour toi") {
+            Section("Mes écoutes") {
                 Label("Ton écoute", systemImage: "chart.bar.xaxis").tag(SidebarItem.listening)
                 Label("Entendu à la radio", systemImage: "music.note.list").badge(History.shared.heard.count).tag(SidebarItem.journal)
                 Label("Enregistrements", systemImage: "record.circle").badge(Recorder.shared.recordings.count).tag(SidebarItem.recordings)

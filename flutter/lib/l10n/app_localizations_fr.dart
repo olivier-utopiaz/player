@@ -195,7 +195,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get podcasts => 'Podcasts';
 
   @override
-  String get forYou => 'Pour toi';
+  String get forYou => 'Mes écoutes';
 
   @override
   String get settings => 'Réglages';
@@ -1523,6 +1523,52 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get skinNeonHelp => 'Sombre, rose et bleu électrique';
+
+  @override
+  String get accentColor => 'Couleur d\'accent';
+
+  @override
+  String get accentColorHelp =>
+      'La couleur des boutons, des curseurs et de ce qui est sélectionné. « Thème » reprend celle du thème du lecteur.';
+
+  @override
+  String get accentTheme => 'Thème';
+
+  @override
+  String get accentRed => 'Rouge';
+
+  @override
+  String get accentCyan => 'Cyan';
+
+  @override
+  String get accentBlue => 'Bleu';
+
+  @override
+  String get accentGreen => 'Vert';
+
+  @override
+  String get accentViolet => 'Violet';
+
+  @override
+  String get accentAmber => 'Ambre';
+
+  @override
+  String get windowEffect => 'Transparence de la fenêtre';
+
+  @override
+  String get windowEffectHelp =>
+      'Mica sous Windows 11, acrylique sous Windows 10. Désactive-la si l\'affichage te gêne ou scintille.';
+
+  @override
+  String get supportOnKofi => 'Soutenir Player sur Ko-fi';
+
+  @override
+  String get supportOnKofiSubtitle =>
+      'Player est gratuit, sans publicité, et le restera.';
+
+  @override
+  String get supportHelp =>
+      'Player est développé avec l\'aide de Claude, une IA d\'Anthropic. Ça fait gagner du temps, mais ça ne rend pas le projet gratuit à faire vivre : l\'IA, les comptes développeur des boutiques et le matériel de test ont un coût bien réel. Si Player te rend service, un café sur Ko-fi aide à le faire avancer. C\'est entièrement libre et ne débloque rien : toutes les fonctions restent ouvertes à tout le monde.';
 
   @override
   String get appearance => 'Apparence';

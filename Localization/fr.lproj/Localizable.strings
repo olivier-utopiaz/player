@@ -461,7 +461,7 @@
 "Le projet sur GitHub" = "Le projet sur GitHub";
 "Le serveur de musique n'est pas connecté." = "Le serveur de musique n'est pas connecté.";
 "Le style d'origine, aux couleurs de la pochette" = "Le style d'origine, aux couleurs de la pochette";
-"Le temps d'écoute de « Pour toi » et le journal des titres sont calculés et gardés dans l'iPhone uniquement." = "Le temps d'écoute de « Pour toi » et le journal des titres sont calculés et gardés dans l'iPhone uniquement.";
+"Le temps d'écoute de « Mes écoutes » et le journal des titres sont calculés et gardés dans l'iPhone uniquement." = "Le temps d'écoute de « Mes écoutes » et le journal des titres sont calculés et gardés dans l'iPhone uniquement.";
 "Le thème habille le grand lecteur (⌘L) et le mini lecteur (⌘⇧M). Tu peux aussi en changer depuis l'icône palette du grand lecteur, ou le menu ••• du mini lecteur." = "Le thème habille le grand lecteur (⌘L) et le mini lecteur (⌘⇧M). Tu peux aussi en changer depuis l'icône palette du grand lecteur, ou le menu ••• du mini lecteur.";
 "Le téléchargement automatique s'active podcast par podcast, depuis son menu •••. Les épisodes écoutés sont retirés de l'iPhone. iOS vérifie les nouveautés quelques fois par jour, même quand Player est fermé." = "Le téléchargement automatique s'active podcast par podcast, depuis son menu •••. Les épisodes écoutés sont retirés de l'iPhone. iOS vérifie les nouveautés quelques fois par jour, même quand Player est fermé.";
 "Le volume du réveil suit celui de ton iPhone : vérifie‑le avant de dormir." = "Le volume du réveil suit celui de ton iPhone : vérifie‑le avant de dormir.";
@@ -637,7 +637,7 @@
 "Politique" = "Politique";
 "Pop" = "Pop";
 "Pour afficher le titre en cours quand Player est en arrière plan." = "Pour afficher le titre en cours quand Player est en arrière plan.";
-"Pour toi" = "Pour toi";
+"Mes écoutes" = "Mes écoutes";
 "Pour trouver ton serveur de musique, Plex et tes Chromecast sur ton réseau. Rien ne sort de chez toi." = "Pour trouver ton serveur de musique, Plex et tes Chromecast sur ton réseau. Rien ne sort de chez toi.";
 "Prochain réveil %@" = "Prochain réveil %@";
 "Production" = "Production";
@@ -1042,3 +1042,9 @@
 "Une notification quand il passe sur tes radios. Player te demandera ton accord." = "Une notification quand il passe sur tes radios. Player te demandera ton accord.";
 "iCloud Drive, kDrive, Google Drive, OneDrive…" = "iCloud Drive, kDrive, Google Drive, OneDrive…";
 "Étape %lld sur %lld" = "Étape %lld sur %lld";
+
+/* Support on Ko-fi (Mac settings) */
+"Soutenir Player" = "Soutenir Player";
+"Soutenir Player sur Ko-fi" = "Soutenir Player sur Ko-fi";
+"Player est gratuit, sans publicité, et le restera." = "Player est gratuit, sans publicité, et le restera.";
+"Player est développé avec l'aide de Claude, une IA d'Anthropic. Ça fait gagner du temps, mais ça ne rend pas le projet gratuit à faire vivre : l'IA, les comptes développeur des boutiques et le matériel de test ont un coût bien réel. Si Player te rend service, un café sur Ko-fi aide à le faire avancer. C'est entièrement libre et ne débloque rien : toutes les fonctions restent ouvertes à tout le monde." = "Player est développé avec l'aide de Claude, une IA d'Anthropic. Ça fait gagner du temps, mais ça ne rend pas le projet gratuit à faire vivre : l'IA, les comptes développeur des boutiques et le matériel de test ont un coût bien réel. Si Player te rend service, un café sur Ko-fi aide à le faire avancer. C'est entièrement libre et ne débloque rien : toutes les fonctions restent ouvertes à tout le monde.";

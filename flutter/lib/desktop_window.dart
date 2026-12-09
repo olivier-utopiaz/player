@@ -5,9 +5,11 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_acrylic/flutter_acrylic.dart' as acrylic;
 import 'package:window_manager/window_manager.dart';
 
 import 'audio_quality.dart';
+import 'design.dart';
 import 'l10n/l10n.dart';
 import 'player.dart';
 import 'stores.dart';
@@ -29,6 +31,63 @@ class DesktopWindow extends ChangeNotifier {
   Rect? _saved;
 
   bool get onTop => prefs.getBool('mini-on-top') ?? true;
+
+  /// Windows: the window's material (Mica on Windows 11, acrylic on Windows 10) shows behind the
+  /// sidebar and the title bar. False elsewhere, or when it could not be set: plain colors then.
+  bool translucent = false;
+  bool _acrylicReady = false;
+  Brightness? _backdropFor;
+
+  /// The user can turn the effect off in the Settings (Windows).
+  bool get effectWanted => prefs.getBool('window-effect') ?? true;
+
+  /// Windows 11 starts at build 22000; Mica needs it, Windows 10 gets acrylic.
+  static bool get _windows11 {
+    final m = RegExp(r'Build (\d+)').firstMatch(Platform.operatingSystemVersion);
+    return (int.tryParse(m?.group(1) ?? '') ?? 0) >= 22000;
+  }
+
+  /// Sets (or removes) the window's material, in light or dark. Called again when the brightness changes.
+  Future<void> applyBackdrop(Brightness b) async {
+    if (!Platform.isWindows || !_ready || _backdropFor == b) return;
+    _backdropFor = b;
+    final dark = b == Brightness.dark;
+    try {
+      if (!_acrylicReady) {
+        await acrylic.Window.initialize();
+        _acrylicReady = true;
+      }
+      if (!effectWanted) {
+        await acrylic.Window.setEffect(effect: acrylic.WindowEffect.disabled, dark: dark);
+        _setTranslucent(false);
+        return;
+      }
+      if (_windows11) {
+        await acrylic.Window.setEffect(effect: acrylic.WindowEffect.mica, dark: dark);
+      } else {
+        // Windows 10: acrylic tinted with Player's neutrals, dense enough to stay readable.
+        await acrylic.Window.setEffect(effect: acrylic.WindowEffect.acrylic, color: PlayerDesign.window(b).withValues(alpha: 0.8), dark: dark);
+      }
+      _setTranslucent(true);
+    } catch (_) {
+      // Effect unavailable (old Windows, remote session): the plain colors stay.
+      _setTranslucent(false);
+    }
+  }
+
+  void _setTranslucent(bool v) {
+    if (translucent == v) return;
+    translucent = v;
+    notifyListeners();
+  }
+
+  Future<void> setEffectWanted(bool v) async {
+    await prefs.setBool('window-effect', v);
+    final b = _backdropFor;
+    _backdropFor = null;
+    if (b != null) await applyBackdrop(b);
+    notifyListeners();
+  }
 
   Future<void> init() async {
     if (!supported) return;
@@ -55,8 +114,13 @@ class DesktopWindow extends ChangeNotifier {
     notifyListeners();
     await windowManager.setTitleBarStyle(TitleBarStyle.hidden, windowButtonVisibility: false);
     await windowManager.setMinimumSize(miniSize);
+    if (Platform.isLinux) {
+      // GTK gives a window that is not resizable its default size (the big window's 1180×800):
+      // on Linux the size is locked by equal minimum and maximum sizes instead.
+      await windowManager.setMaximumSize(miniSize);
+    }
     await windowManager.setSize(miniSize);
-    await windowManager.setResizable(false);
+    if (!Platform.isLinux) await windowManager.setResizable(false);
     await windowManager.setAlwaysOnTop(onTop);
     // Bottom right of the screen, where it bothers the least, the first time; then where it was left.
     final x = prefs.getDouble('mini-x'), y = prefs.getDouble('mini-y');
@@ -73,7 +137,12 @@ class DesktopWindow extends ChangeNotifier {
     prefs.setDouble('mini-x', pos.dx);
     prefs.setDouble('mini-y', pos.dy);
     await windowManager.setAlwaysOnTop(false);
-    await windowManager.setResizable(true);
+    if (Platform.isLinux) {
+      // No maximum size any more (negative = none).
+      await windowManager.setMaximumSize(const Size(-1, -1));
+    } else {
+      await windowManager.setResizable(true);
+    }
     await windowManager.setMinimumSize(const Size(380, 520));
     if (!customTitleBar) await windowManager.setTitleBarStyle(TitleBarStyle.normal);
     final r = _saved;
@@ -89,7 +158,8 @@ class DesktopWindow extends ChangeNotifier {
   }
 }
 
-/// Windows 11 title bar: app name, drag to move, double click to maximize, and the system buttons.
+/// Windows 11 title bar: app name, drag to move, double click to maximize, the mini player button
+/// and the system buttons. Transparent over Mica, so the window's material shows through.
 class PlayerTitleBar extends StatelessWidget {
   const PlayerTitleBar({super.key});
 
@@ -100,11 +170,21 @@ class PlayerTitleBar extends StatelessWidget {
       height: 34,
       child: WindowCaption(
         brightness: Theme.of(context).brightness,
-        backgroundColor: scheme.surfaceContainerHigh,
+        backgroundColor: PlayerDesign.windowFill(Theme.of(context).brightness, translucent: desktopWindow.translucent),
         title: Row(children: [
           Image.asset('assets/icon-rounded.png', width: 16, height: 16, errorBuilder: (_, __, ___) => const SizedBox(width: 16)),
           const SizedBox(width: 10),
           Text('Player', style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant)),
+          const Spacer(),
+          // Mini player, always visible next to the window buttons.
+          IconButton(
+            tooltip: tr.miniPlayerShortcut,
+            visualDensity: VisualDensity.compact,
+            iconSize: 16,
+            color: scheme.onSurfaceVariant,
+            icon: const Icon(Icons.picture_in_picture_alt_rounded),
+            onPressed: desktopWindow.enterMini,
+          ),
         ]),
       ),
     );
@@ -129,52 +209,98 @@ class MiniWindow extends StatelessWidget {
           builder: (context, _) {
             final c = player.current;
             final t = player.track;
-            final top = player.tint?.$1 ?? const Color(0xFF2A2A3A);
-            final bottom = player.tint?.$2 ?? const Color(0xFF15151F);
+            final top = player.tint?.$1 ?? const Color(0xFF1F2333);
+            final bottom = player.tint?.$2 ?? const Color(0xFF0B0D14);
             const white = Colors.white;
             final episode = c?.kind == MediaKind.episode;
             final q = audioQuality.current;
             return Theme(
-              data: ThemeData(brightness: Brightness.dark, colorSchemeSeed: themeSettings.accent, useMaterial3: true),
+              data: ThemeData(colorScheme: PlayerDesign.scheme(Brightness.dark, themeSettings.accentFor(Brightness.dark)), useMaterial3: true),
               child: Material(
                 child: DragToMoveArea(
                   child: AnimatedContainer(
                     duration: const Duration(milliseconds: 500),
-                    decoration: BoxDecoration(gradient: LinearGradient(colors: [top, bottom])),
+                    // Frameless window: plain background in the artwork's dark tone (a gradient left a light
+                    // band beside the artwork), and a hairline edge that keeps it neat over any background.
+                    decoration: BoxDecoration(
+                      color: Color.lerp(top, bottom, 0.7),
+                      border: Border.all(color: Colors.white.withValues(alpha: 0.10)),
+                    ),
                     child: Row(children: [
-                      Art(url: player.coverUrl, label: c?.title ?? 'Player', size: DesktopWindow.miniSize.height, radius: 0),
-                      const SizedBox(width: 12),
+                      // Artwork inset with rounded corners, as in the app's playback bar.
+                      Padding(
+                        padding: const EdgeInsets.all(12),
+                        child: Art(url: player.coverUrl, label: c?.title ?? 'Player', size: DesktopWindow.miniSize.height - 24, radius: PlayerDesign.smallRadius + 2),
+                      ),
+                      // Title and subtitle at the top of the artwork, buttons and quality on its bottom line.
                       Expanded(
-                        child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
-                          Text(c == null ? 'Player' : (t?.title ?? c.title),
-                              maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: white, fontWeight: FontWeight.w700, fontSize: 14)),
-                          Text(
-                              c == null
-                                  ? tr.chooseSomething
-                                  : player.error ?? (player.isLoading ? tr.connecting : (t != null ? '${t.artist} · ${c.title}' : (player.program ?? c.subtitle))),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(color: Colors.white70, fontSize: 12)),
-                          if (q != null && !q.isEmpty)
-                            Text(q.label, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white54, fontSize: 11, fontWeight: FontWeight.w600)),
-                          Row(children: [
-                            _btn(episode ? Icons.replay : Icons.skip_previous_rounded, episode ? tr.back15 : tr.previous,
-                                c == null ? null : () => episode ? player.skip(-15) : player.previous()),
-                            player.isLoading
-                                ? const Padding(padding: EdgeInsets.all(8), child: SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: white)))
-                                : _btn(player.isPlaying ? (player.isLive ? Icons.stop_rounded : Icons.pause_rounded) : Icons.play_arrow_rounded,
-                                    player.isPlaying ? tr.pause : tr.listen, c == null ? null : player.toggle, size: 30),
-                            _btn(episode ? Icons.forward_30 : Icons.skip_next_rounded, episode ? tr.forward30 : tr.next,
-                                c == null ? null : () => episode ? player.skip(30) : player.next()),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 12),
+                          child: Column(mainAxisAlignment: MainAxisAlignment.spaceBetween, crossAxisAlignment: CrossAxisAlignment.start, children: [
+                            Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                              Text(c == null ? 'Player' : (t?.title ?? c.title),
+                                  maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: white, fontWeight: FontWeight.w700, fontSize: 14, height: 1.2)),
+                              const SizedBox(height: 2),
+                              Text(
+                                  c == null
+                                      ? tr.chooseSomething
+                                      : player.error ?? (player.isLoading ? tr.connecting : (t != null ? '${t.artist} · ${c.title}' : (player.program ?? c.subtitle))),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(color: Colors.white70, fontSize: 12, height: 1.2)),
+                            ]),
+                            SizedBox(
+                              height: 34,
+                              child: Row(children: [
+                                _btn(episode ? Icons.replay : Icons.skip_previous_rounded, episode ? tr.back15 : tr.previous,
+                                    c == null ? null : () => episode ? player.skip(-15) : player.previous()),
+                                player.isLoading
+                                    ? const Padding(
+                                        padding: EdgeInsets.symmetric(horizontal: 11),
+                                        child: SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: white)))
+                                    : Padding(
+                                        padding: const EdgeInsets.symmetric(horizontal: 4),
+                                        child: IconButton.filled(
+                                          tooltip: player.isPlaying ? tr.pause : tr.listen,
+                                          iconSize: 22,
+                                          // No inner padding: the icon sits exactly in the middle of the circle.
+                                          padding: EdgeInsets.zero,
+                                          style: IconButton.styleFrom(fixedSize: const Size(34, 34), minimumSize: const Size(34, 34)),
+                                          icon: Icon(player.isPlaying ? (player.isLive ? Icons.stop_rounded : Icons.pause_rounded) : Icons.play_arrow_rounded),
+                                          onPressed: c == null ? null : player.toggle,
+                                        ),
+                                      ),
+                                _btn(episode ? Icons.forward_30 : Icons.skip_next_rounded, episode ? tr.forward30 : tr.next,
+                                    c == null ? null : () => episode ? player.skip(30) : player.next()),
+                                const SizedBox(width: 8),
+                                // Stream quality, as a small badge (shown once it is known).
+                                if (q != null && !q.isEmpty)
+                                  Flexible(
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                      decoration: BoxDecoration(
+                                        borderRadius: BorderRadius.circular(4),
+                                        border: Border.all(color: Colors.white.withValues(alpha: 0.22)),
+                                      ),
+                                      child: Text(q.label,
+                                          maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white70, fontSize: 10.5, fontWeight: FontWeight.w600)),
+                                    ),
+                                  ),
+                              ]),
+                            ),
                           ]),
+                        ),
+                      ),
+                      // Pin and return to the big window: on the artwork's top and bottom lines too.
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 12),
+                        child: Column(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+                          _btn(desktopWindow.onTop ? Icons.push_pin : Icons.push_pin_outlined, tr.alwaysOnTop,
+                              () => desktopWindow.setOnTop(!desktopWindow.onTop), size: 18, selected: desktopWindow.onTop),
+                          _btn(Icons.open_in_full_rounded, tr.backToBigWindow, desktopWindow.exitMini, size: 18),
                         ]),
                       ),
-                      Column(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
-                        _btn(desktopWindow.onTop ? Icons.push_pin : Icons.push_pin_outlined, tr.alwaysOnTop,
-                            () => desktopWindow.setOnTop(!desktopWindow.onTop), selected: desktopWindow.onTop),
-                        _btn(Icons.open_in_full_rounded, tr.backToBigWindow, desktopWindow.exitMini),
-                      ]),
-                      const SizedBox(width: 4),
+                      const SizedBox(width: 8),
                     ]),
                   ),
                 ),
@@ -188,7 +314,9 @@ class MiniWindow extends StatelessWidget {
 
   static Widget _btn(IconData icon, String tooltip, VoidCallback? onTap, {double size = 22, bool selected = false}) => IconButton(
         tooltip: tooltip,
-        visualDensity: VisualDensity.compact,
+        // 34 px square: the row of buttons lines up with the artwork's bottom edge.
+        padding: EdgeInsets.zero,
+        constraints: const BoxConstraints.tightFor(width: 34, height: 34),
         iconSize: size,
         color: selected ? Colors.white : Colors.white70,
         disabledColor: Colors.white24,

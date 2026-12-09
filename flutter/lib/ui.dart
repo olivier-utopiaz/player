@@ -8,6 +8,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import 'albums_page.dart';
 import 'alarm.dart';
+import 'design.dart';
 import 'desktop_window.dart';
 import 'equalizer.dart';
 import 'for_you.dart';
@@ -50,6 +51,7 @@ Future<void> openLink(Uri uri) => launchUrl(uri, mode: LaunchMode.externalApplic
 final githubUrl = Uri.parse('https://github.com/olivier-utopiaz/player');
 final issuesUrl = Uri.parse('https://github.com/olivier-utopiaz/player/issues');
 final discordUrl = Uri.parse('https://discord.gg/ZUdKePDbz9');
+final kofiUrl = Uri.parse('https://ko-fi.com/utopiazlelab');
 
 /// Cover or logo (web URL or file), otherwise initials on a gradient.
 class Art extends StatelessWidget {
@@ -272,9 +274,19 @@ class _HomeState extends State<Home> {
     setState(() => _tab = i);
   }
 
+  /// Windows: the window's material was set or removed, the backgrounds change with it.
+  void _windowChanged() => setState(() {});
+
+  @override
+  void dispose() {
+    desktopWindow.removeListener(_windowChanged);
+    super.dispose();
+  }
+
   @override
   void initState() {
     super.initState();
+    desktopWindow.addListener(_windowChanged);
     // First launch: the welcome screens, once.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
@@ -301,17 +313,25 @@ class _HomeState extends State<Home> {
       final extended = box.maxWidth >= 1100;
       final body = IndexedStack(index: _tab, children: pages);
       if (wide) {
-        // Desktop: sidebar on a tinted background, content in a rounded panel,
-        // floating mini player at the bottom.
+        // Desktop: sidebar on the window's background, content in a panel with a hairline edge,
+        // playback bar across the bottom of the window.
         final scheme = Theme.of(context).colorScheme;
+        final radius = Radius.circular(PlayerDesign.radius);
+        final brightness = Theme.of(context).brightness;
+        // Windows: Mica or acrylic behind the window, in the current brightness.
+        if (desktopWindow.available) desktopWindow.applyBackdrop(brightness);
+        final translucent = desktopWindow.translucent;
         return Scaffold(
-          backgroundColor: scheme.surfaceContainerHigh,
+          backgroundColor: PlayerDesign.windowFill(brightness, translucent: translucent),
           body: Row(children: [
             NavigationRail(
               backgroundColor: Colors.transparent,
               selectedIndex: _tab,
               onDestinationSelected: _select,
               labelType: extended ? NavigationRailLabelType.none : NavigationRailLabelType.all,
+              // Wide pane: names at the size of the rest of the text, as in Windows 11 apps.
+              selectedLabelTextStyle: extended ? TextStyle(color: scheme.onSurface, fontWeight: FontWeight.w600, fontSize: 14) : null,
+              unselectedLabelTextStyle: extended ? TextStyle(color: scheme.onSurfaceVariant, fontSize: 14) : null,
               extended: extended,
               minExtendedWidth: 220,
               minWidth: 88,
@@ -319,23 +339,12 @@ class _HomeState extends State<Home> {
               leading: Padding(
                 padding: const EdgeInsets.only(top: 12, bottom: 20),
                 child: Row(mainAxisSize: MainAxisSize.min, children: [
-                  Container(
-                  width: 44,
-                  height: 44,
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(12),
-                    gradient: LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: [scheme.primary, Color.lerp(scheme.primary, Colors.black, 0.35)!],
-                    ),
-                    boxShadow: [BoxShadow(color: scheme.primary.withValues(alpha: 0.35), blurRadius: 10, offset: const Offset(0, 4))],
-                  ),
-                  child: const Icon(Icons.graphic_eq_rounded, color: Colors.white, size: 26),
-                ),
+                  // The app icon itself, flat: the brand, without a heavy tile and shadow.
+                  Image.asset('assets/icon-rounded.png', width: 40, height: 40, filterQuality: FilterQuality.medium,
+                      errorBuilder: (_, __, ___) => Icon(Icons.radio_rounded, color: scheme.primary, size: 28)),
                   if (extended) ...[
-                    const SizedBox(width: 12),
-                    SizedBox(width: 120, child: Text('Player', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700))),
+                    const SizedBox(width: 10),
+                    SizedBox(width: 120, child: Text('Player', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600, letterSpacing: -0.2))),
                   ],
                 ]),
               ),
@@ -348,6 +357,9 @@ class _HomeState extends State<Home> {
               trailing: Padding(
                 padding: const EdgeInsets.only(bottom: 16),
                 child: Column(mainAxisSize: MainAxisSize.min, children: [
+                  // Mini player always within reach on Windows and Linux, even before anything plays.
+                  if (desktopWindow.available)
+                    _RailButton(icon: Icons.picture_in_picture_alt_rounded, label: tr.miniPlayer, tooltip: tr.miniPlayerShortcut, extended: extended, onTap: desktopWindow.enterMini),
                   if (Equalizer.supported) _RailButton(icon: Icons.equalizer, label: tr.equalizer, extended: extended, page: () => const EqualizerPage()),
                   _RailButton(icon: Icons.palette_outlined, label: tr.themes, extended: extended, page: () => const ThemesPage()),
                   _RailButton(icon: Icons.settings_outlined, label: tr.settings, extended: extended, page: () => const SettingsPage()),
@@ -356,21 +368,24 @@ class _HomeState extends State<Home> {
             ),
             Expanded(
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(0, 8, 8, 0),
+                padding: const EdgeInsets.fromLTRB(0, 6, 6, 0),
                 child: DecoratedBox(
                   decoration: BoxDecoration(
-                    borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
-                    border: Border.all(color: scheme.outlineVariant.withValues(alpha: 0.6)),
+                    borderRadius: BorderRadius.vertical(top: radius),
+                    border: Border.all(color: scheme.outlineVariant),
                   ),
-                  child: ClipRRect(
-                    borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
-                    child: Material(color: scheme.surface, child: body),
+                  child: Padding(
+                    padding: const EdgeInsets.all(1),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.vertical(top: radius),
+                      child: Material(color: PlayerDesign.panelFill(brightness, translucent: translucent), child: body),
+                    ),
                   ),
                 ),
               ),
             ),
           ]),
-          bottomNavigationBar: MiniPlayer(floating: true, inset: extended ? 220 : 88),
+          bottomNavigationBar: const MiniPlayer(floating: true),
         );
       }
       return Scaffold(
@@ -392,26 +407,30 @@ class _HomeState extends State<Home> {
 
 /// Button at the bottom of the sidebar: icon and name, opens a page.
 class _RailButton extends StatelessWidget {
-  const _RailButton({required this.icon, required this.label, required this.page, this.extended = false});
+  const _RailButton({required this.icon, required this.label, this.page, this.onTap, this.tooltip, this.extended = false});
   final IconData icon;
   final String label;
+  final String? tooltip;
+
+  /// Action instead of a page (mini player).
+  final VoidCallback? onTap;
 
   /// Wide navigation pane: icon and name side by side.
   final bool extended;
-  final Widget Function() page;
+  final Widget Function()? page;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    return Padding(
-      padding: const EdgeInsets.only(top: 8),
+    final button = Padding(
+      padding: const EdgeInsets.only(top: 4),
       child: InkWell(
-        borderRadius: BorderRadius.circular(12),
-        onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => page())),
+        borderRadius: BorderRadius.circular(PlayerDesign.radius),
+        onTap: onTap ?? () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => page!())),
         child: extended
             ? SizedBox(
                 width: 196,
-                height: 44,
+                height: 40,
                 child: Row(children: [
                   const SizedBox(width: 16),
                   Icon(icon, color: scheme.onSurfaceVariant),
@@ -432,6 +451,7 @@ class _RailButton extends StatelessWidget {
         ),
       ),
     );
+    return tooltip == null ? button : Tooltip(message: tooltip, child: button);
   }
 }
 
@@ -454,18 +474,15 @@ class SettingsButton extends StatelessWidget {
 // MARK: Mini player
 
 class MiniPlayer extends StatelessWidget {
-  const MiniPlayer({super.key, this.floating = false, this.inset = 88});
+  const MiniPlayer({super.key, this.floating = false});
 
-  /// Left margin on desktop: the width of the navigation pane.
-  final double inset;
-
-  /// On desktop: rounded card with a shadow, with the volume.
+  /// On desktop: playback bar across the bottom of the window, with the volume.
   final bool floating;
 
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: player,
+      listenable: Listenable.merge([player, desktopWindow]),
       builder: (context, _) {
         final c = player.current;
         if (c == null) return const SizedBox.shrink();
@@ -473,11 +490,7 @@ class MiniPlayer extends StatelessWidget {
         final episode = c.kind == MediaKind.episode;
         final scheme = Theme.of(context).colorScheme;
         final card = Material(
-          color: floating ? scheme.surfaceContainerLowest : scheme.surfaceContainerHigh,
-          elevation: floating ? 4 : 0,
-          shadowColor: Colors.black38,
-          borderRadius: floating ? BorderRadius.circular(16) : null,
-          clipBehavior: floating ? Clip.antiAlias : Clip.none,
+          color: floating ? Colors.transparent : scheme.surfaceContainerLow,
           child: InkWell(
             onTap: () => openNowPlaying(context),
             child: Column(mainAxisSize: MainAxisSize.min, children: [
@@ -518,7 +531,9 @@ class MiniPlayer extends StatelessWidget {
                     const Padding(padding: EdgeInsets.all(12), child: SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2)))
                   else
                     IconButton(
-                      iconSize: 32,
+                      iconSize: floating ? 26 : 32,
+                      // Desktop: round play button in the accent, the one strong spot of color in the bar.
+                      style: floating ? IconButton.styleFrom(backgroundColor: scheme.primary, foregroundColor: scheme.onPrimary, fixedSize: const Size(40, 40), padding: EdgeInsets.zero) : null,
                       tooltip: player.isPlaying ? tr.pause : tr.listen,
                       icon: Icon(player.isPlaying ? (player.isLive ? Icons.stop_rounded : Icons.pause_rounded) : Icons.play_arrow_rounded),
                       onPressed: player.toggle,
@@ -553,10 +568,15 @@ class MiniPlayer extends StatelessWidget {
             ]),
           ),
         );
-        if (!floating) return card;
+        if (!floating) {
+          return DecoratedBox(decoration: BoxDecoration(border: Border(top: BorderSide(color: scheme.outlineVariant))), child: card);
+        }
         return Container(
-          color: scheme.surfaceContainerHigh,
-          padding: EdgeInsets.fromLTRB(inset, 8, 8, 8),
+          decoration: BoxDecoration(
+            color: PlayerDesign.windowFill(Theme.of(context).brightness, translucent: desktopWindow.translucent),
+            border: Border(top: BorderSide(color: scheme.outlineVariant)),
+          ),
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
           child: card,
         );
       },
@@ -571,194 +591,303 @@ class SettingsPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final muted = TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant);
+    final b = Theme.of(context).brightness;
+    // As in Windows 11 settings: titled cards on the window's background, help under each card.
     return Scaffold(
-      appBar: AppBar(title: Text(tr.settings)),
+      backgroundColor: PlayerDesign.window(b),
+      appBar: AppBar(title: Text(tr.settings), backgroundColor: PlayerDesign.window(b)),
       body: ListenableBuilder(
         listenable: Listenable.merge([alarm, podcasts, downloads, equalizer, subsonic, themeSettings, desktopWindow]),
-        builder: (context, _) => ListView(children: [
-          SectionHeader(tr.appearance),
-          ListTile(
-            leading: const Icon(Icons.palette_outlined),
-            title: Text(tr.themes),
-            subtitle: Text('${themeSettings.skin.label} · ${appearanceLabel(themeSettings.appearance)}'),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ThemesPage())),
-          ),
-          if (desktopWindow.available) ...[
-            ListTile(
-              leading: const Icon(Icons.picture_in_picture_alt_rounded),
-              title: Text(tr.miniPlayer),
-              subtitle: Text(tr.miniPlayerHelp),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: desktopWindow.enterMini,
-            ),
-            SwitchListTile(
-              secondary: const Icon(Icons.push_pin_outlined),
-              title: Text(tr.alwaysOnTop),
-              subtitle: Text(tr.alwaysOnTopHelp),
-              value: desktopWindow.onTop,
-              onChanged: desktopWindow.setOnTop,
-            ),
-          ],
-          SectionHeader(tr.language),
-          ListTile(
-            leading: const Icon(Icons.translate),
-            title: Text(tr.playerLanguage),
-            trailing: DropdownButton<AppLanguage>(
-              value: appLanguage.value,
-              underline: const SizedBox(),
-              items: [
-                DropdownMenuItem(value: AppLanguage.system, child: Text(tr.systemLanguage)),
-                // Each language is written in its own language, so it can always be recognized.
-                const DropdownMenuItem(value: AppLanguage.fr, child: Text('Français')),
-                const DropdownMenuItem(value: AppLanguage.en, child: Text('English')),
-              ],
-              onChanged: (l) => l == null ? null : setLanguage(l),
-            ),
-          ),
-          SectionHeader(tr.alarmAndTimer),
-          ListTile(
-            leading: const Icon(Icons.alarm),
-            title: Text(tr.musicAlarm),
-            subtitle: Text(alarm.enabled ? tr.nextAlarm(alarm.nextText ?? '') : tr.off),
-            onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AlarmPage())),
-          ),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Text(tr.sleepTimerHelp,
-                style: muted),
-          ),
-          SectionHeader(tr.soundAndLyrics),
-          ListTile(
-            leading: const Icon(Icons.equalizer),
-            title: Text(tr.equalizer),
-            subtitle: Text(!Equalizer.supported
-                ? tr.off
-                : !equalizer.enabled
-                    ? tr.off
-                    : (Equalizer.presets.where((p) => p.id == equalizer.presetId).firstOrNull?.label ?? tr.eqCustom)),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const EqualizerPage())),
-          ),
-          StatefulBuilder(
-            builder: (context, setState) => SwitchListTile(
-              secondary: const Icon(Icons.lyrics_outlined),
-              title: Text(tr.lyricsOnline),
-              subtitle: Text(tr.lyricsOnlineHelp),
-              value: LyricsFinder.onlineEnabled,
-              onChanged: (on) async {
-                await LyricsFinder.setOnlineEnabled(on);
-                setState(() {});
-              },
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Text(tr.lyricsHelp,
-                style: muted),
-          ),
-          SectionHeader(tr.albums),
-          ListTile(
-            leading: const Icon(Icons.source_outlined),
-            title: Text(tr.musicSources),
-            subtitle: Text(tr.musicSourcesSubtitle),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () => openMusicSources(context),
-          ),
-          ListTile(
-            leading: const Icon(Icons.library_music_outlined),
-            title: Text(tr.bandcampAndSubsonic),
-            subtitle: Text(subsonic.isConfigured ? '${subsonic.displayName} · ${subsonic.username}' : tr.notConnected),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () => AlbumsPage.openSubsonic(context),
-          ),
-          SectionHeader(tr.podcasts),
-          SwitchListTile(
-            secondary: const Icon(Icons.notifications_active_outlined),
-            title: Text(tr.newEpisodes),
-            subtitle: Text(tr.newEpisodesHelp),
-            value: podcasts.alerts,
-            onChanged: podcasts.setGlobalAlerts,
-          ),
-          ListTile(
-            leading: const Icon(Icons.download_outlined),
-            title: Text(tr.keptPerPodcast(podcasts.keepCount)),
-            subtitle: Text(tr.forAutoDownload),
-            trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-              IconButton(icon: const Icon(Icons.remove), onPressed: podcasts.keepCount > 1 ? () => podcasts.setKeepCount(podcasts.keepCount - 1) : null),
-              IconButton(icon: const Icon(Icons.add), onPressed: podcasts.keepCount < 10 ? () => podcasts.setKeepCount(podcasts.keepCount + 1) : null),
+        builder: (context, _) => Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 820),
+            child: ListView(padding: const EdgeInsets.fromLTRB(16, 0, 16, 32), children: [
+              SettingsGroup(
+                title: tr.appearance,
+                children: [
+                ListTile(
+                  leading: const Icon(Icons.palette_outlined),
+                  title: Text(tr.themes),
+                  subtitle: Text('${themeSettings.skin.label} · ${appearanceLabel(themeSettings.appearance)}'),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ThemesPage())),
+                ),
+                if (desktopWindow.available) ...[
+                  ListTile(
+                    leading: const Icon(Icons.picture_in_picture_alt_rounded),
+                    title: Text(tr.miniPlayer),
+                    subtitle: Text(tr.miniPlayerHelp),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: desktopWindow.enterMini,
+                  ),
+                  SwitchListTile(
+                    secondary: const Icon(Icons.push_pin_outlined),
+                    title: Text(tr.alwaysOnTop),
+                    subtitle: Text(tr.alwaysOnTopHelp),
+                    value: desktopWindow.onTop,
+                    onChanged: desktopWindow.setOnTop,
+                  ),
+                  if (Platform.isWindows)
+                    SwitchListTile(
+                      secondary: const Icon(Icons.blur_on_rounded),
+                      title: Text(tr.windowEffect),
+                      subtitle: Text(tr.windowEffectHelp),
+                      value: desktopWindow.effectWanted,
+                      onChanged: desktopWindow.setEffectWanted,
+                    ),
+                ],
+                ],
+              ),
+              SettingsGroup(
+                title: tr.language,
+                children: [
+                ListTile(
+                  leading: const Icon(Icons.translate),
+                  title: Text(tr.playerLanguage),
+                  trailing: DropdownButton<AppLanguage>(
+                    value: appLanguage.value,
+                    underline: const SizedBox(),
+                    items: [
+                      DropdownMenuItem(value: AppLanguage.system, child: Text(tr.systemLanguage)),
+                      // Each language is written in its own language, so it can always be recognized.
+                      const DropdownMenuItem(value: AppLanguage.fr, child: Text('Français')),
+                      const DropdownMenuItem(value: AppLanguage.en, child: Text('English')),
+                    ],
+                    onChanged: (l) => l == null ? null : setLanguage(l),
+                  ),
+                ),
+                ],
+              ),
+              SettingsGroup(
+                title: tr.alarmAndTimer,
+                footer: tr.sleepTimerHelp,
+                children: [
+                ListTile(
+                  leading: const Icon(Icons.alarm),
+                  title: Text(tr.musicAlarm),
+                  subtitle: Text(alarm.enabled ? tr.nextAlarm(alarm.nextText ?? '') : tr.off),
+                  onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AlarmPage())),
+                ),
+                ],
+              ),
+              SettingsGroup(
+                title: tr.soundAndLyrics,
+                footer: tr.lyricsHelp,
+                children: [
+                ListTile(
+                  leading: const Icon(Icons.equalizer),
+                  title: Text(tr.equalizer),
+                  subtitle: Text(!Equalizer.supported
+                      ? tr.off
+                      : !equalizer.enabled
+                          ? tr.off
+                          : (Equalizer.presets.where((p) => p.id == equalizer.presetId).firstOrNull?.label ?? tr.eqCustom)),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const EqualizerPage())),
+                ),
+                StatefulBuilder(
+                  builder: (context, setState) => SwitchListTile(
+                    secondary: const Icon(Icons.lyrics_outlined),
+                    title: Text(tr.lyricsOnline),
+                    subtitle: Text(tr.lyricsOnlineHelp),
+                    value: LyricsFinder.onlineEnabled,
+                    onChanged: (on) async {
+                      await LyricsFinder.setOnlineEnabled(on);
+                      setState(() {});
+                    },
+                  ),
+                ),
+                ],
+              ),
+              SettingsGroup(
+                title: tr.albums,
+                children: [
+                ListTile(
+                  leading: const Icon(Icons.source_outlined),
+                  title: Text(tr.musicSources),
+                  subtitle: Text(tr.musicSourcesSubtitle),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => openMusicSources(context),
+                ),
+                ListTile(
+                  leading: const Icon(Icons.library_music_outlined),
+                  title: Text(tr.bandcampAndSubsonic),
+                  subtitle: Text(subsonic.isConfigured ? '${subsonic.displayName} · ${subsonic.username}' : tr.notConnected),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => AlbumsPage.openSubsonic(context),
+                ),
+                ],
+              ),
+              SettingsGroup(
+                title: tr.podcasts,
+                footer: tr.autoDownloadHelp,
+                children: [
+                SwitchListTile(
+                  secondary: const Icon(Icons.notifications_active_outlined),
+                  title: Text(tr.newEpisodes),
+                  subtitle: Text(tr.newEpisodesHelp),
+                  value: podcasts.alerts,
+                  onChanged: podcasts.setGlobalAlerts,
+                ),
+                ListTile(
+                  leading: const Icon(Icons.download_outlined),
+                  title: Text(tr.keptPerPodcast(podcasts.keepCount)),
+                  subtitle: Text(tr.forAutoDownload),
+                  trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+                    IconButton(icon: const Icon(Icons.remove), onPressed: podcasts.keepCount > 1 ? () => podcasts.setKeepCount(podcasts.keepCount - 1) : null),
+                    IconButton(icon: const Icon(Icons.add), onPressed: podcasts.keepCount < 10 ? () => podcasts.setKeepCount(podcasts.keepCount + 1) : null),
+                  ]),
+                ),
+                ListTile(
+                  leading: const Icon(Icons.sd_storage_outlined),
+                  title: Text(tr.offlineListening),
+                  subtitle: Text(tr.megabytesUsed((downloads.totalSize / 1e6).toStringAsFixed(0))),
+                  trailing: downloads.files.isEmpty ? null : TextButton(onPressed: downloads.removeAll, child: Text(tr.deleteAll)),
+                ),
+                ],
+              ),
+              SettingsGroup(
+                title: tr.yourListening,
+                children: [
+                ListTile(
+                  leading: const Icon(Icons.bar_chart),
+                  title: Text(tr.resetListening),
+                  onTap: () async {
+                    final ok = await showDialog<bool>(
+                      context: context,
+                      builder: (c) => AlertDialog(
+                        title: Text(tr.resetListeningQuestion),
+                        actions: [
+                          TextButton(onPressed: () => Navigator.pop(c, false), child: Text(tr.cancel)),
+                          FilledButton(onPressed: () => Navigator.pop(c, true), child: Text(tr.reset)),
+                        ],
+                      ),
+                    );
+                    if (ok == true) listening.reset();
+                  },
+                ),
+                ],
+              ),
+              SettingsGroup(
+                title: tr.myRadiosAndPodcasts,
+                footer: tr.playerFolderHelp,
+                children: [
+                ListTile(
+                  leading: const Icon(Icons.file_download_outlined),
+                  title: Text(tr.importRadioPlaylist),
+                  subtitle: Text(tr.playlistFormats),
+                  onTap: () async {
+                    final paths = await pickFiles();
+                    if (paths.isEmpty) return;
+                    final n = await stations.importFiles(paths);
+                    if (context.mounted) snack(context, tr.radiosImportedCount(n));
+                  },
+                ),
+                ListTile(
+                  leading: const Icon(Icons.playlist_add),
+                  title: Text(tr.addDefaultSelection),
+                  subtitle: Text(tr.addDefaultSelectionHelp),
+                  onTap: () async {
+                    final (r, p) = await addDefaultSelection();
+                    if (context.mounted) snack(context, tr.defaultSelectionAdded(r, p));
+                  },
+                ),
+                ListTile(leading: const Icon(Icons.folder_outlined), title: Text(tr.playerFolder), subtitle: Text(dataFolder.path)),
+                ],
+              ),
+              SettingsGroup(
+                title: 'Player',
+                footer: tr.supportHelp,
+                children: [
+                ListTile(leading: const Icon(Icons.waving_hand_outlined), title: Text(tr.seeWelcomeAgain), onTap: () => showWelcome(context)),
+                // Support on Ko-fi: free and optional, it unlocks nothing.
+                ListTile(
+                  // A little wider than the other icons, centered on the same axis so the texts stay aligned.
+                  leading: const SizedBox(width: 24, height: 28, child: OverflowBox(maxWidth: 28, child: KofiMug())),
+                  title: Text(tr.supportOnKofi, style: const TextStyle(fontWeight: FontWeight.w600)),
+                  subtitle: Text(tr.supportOnKofiSubtitle),
+                  trailing: const Icon(Icons.open_in_new, size: 18),
+                  onTap: () => openLink(kofiUrl),
+                ),
+                ListTile(leading: const Icon(Icons.code), title: Text(tr.githubProject), trailing: const Icon(Icons.open_in_new, size: 18), onTap: () => openLink(githubUrl)),
+                ListTile(leading: const Icon(Icons.bug_report_outlined), title: Text(tr.reportBug), trailing: const Icon(Icons.open_in_new, size: 18), onTap: () => openLink(issuesUrl)),
+                ListTile(leading: const Icon(Icons.forum_outlined), title: Text(tr.shareIdea), trailing: const Icon(Icons.open_in_new, size: 18), onTap: () => openLink(discordUrl)),
+                ListTile(leading: const Icon(Icons.info_outline), title: Text(tr.version), subtitle: Text(tr.versionBeta(appVersion, Platform.operatingSystem))),
+                ],
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(4, 16, 4, 0),
+                child: Text(tr.aboutPlayer, style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 12.5)),
+              ),
             ]),
           ),
-          ListTile(
-            leading: const Icon(Icons.sd_storage_outlined),
-            title: Text(tr.offlineListening),
-            subtitle: Text(tr.megabytesUsed((downloads.totalSize / 1e6).toStringAsFixed(0))),
-            trailing: downloads.files.isEmpty ? null : TextButton(onPressed: downloads.removeAll, child: Text(tr.deleteAll)),
-          ),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Text(tr.autoDownloadHelp,
-                style: muted),
-          ),
-          SectionHeader(tr.yourListening),
-          ListTile(
-            leading: const Icon(Icons.bar_chart),
-            title: Text(tr.resetListening),
-            onTap: () async {
-              final ok = await showDialog<bool>(
-                context: context,
-                builder: (c) => AlertDialog(
-                  title: Text(tr.resetListeningQuestion),
-                  actions: [
-                    TextButton(onPressed: () => Navigator.pop(c, false), child: Text(tr.cancel)),
-                    FilledButton(onPressed: () => Navigator.pop(c, true), child: Text(tr.reset)),
-                  ],
-                ),
-              );
-              if (ok == true) listening.reset();
-            },
-          ),
-          SectionHeader(tr.myRadiosAndPodcasts),
-          ListTile(
-            leading: const Icon(Icons.file_download_outlined),
-            title: Text(tr.importRadioPlaylist),
-            subtitle: Text(tr.playlistFormats),
-            onTap: () async {
-              final paths = await pickFiles();
-              if (paths.isEmpty) return;
-              final n = await stations.importFiles(paths);
-              if (context.mounted) snack(context, tr.radiosImportedCount(n));
-            },
-          ),
-          ListTile(
-            leading: const Icon(Icons.playlist_add),
-            title: Text(tr.addDefaultSelection),
-            subtitle: Text(tr.addDefaultSelectionHelp),
-            onTap: () async {
-              final (r, p) = await addDefaultSelection();
-              if (context.mounted) snack(context, tr.defaultSelectionAdded(r, p));
-            },
-          ),
-          ListTile(leading: const Icon(Icons.folder_outlined), title: Text(tr.playerFolder), subtitle: Text(dataFolder.path)),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Text(tr.playerFolderHelp,
-                style: muted),
-          ),
-          const SectionHeader('Player'),
-          ListTile(leading: const Icon(Icons.waving_hand_outlined), title: Text(tr.seeWelcomeAgain), onTap: () => showWelcome(context)),
-          ListTile(leading: const Icon(Icons.code), title: Text(tr.githubProject), onTap: () => openLink(githubUrl)),
-          ListTile(leading: const Icon(Icons.bug_report_outlined), title: Text(tr.reportBug), onTap: () => openLink(issuesUrl)),
-          ListTile(leading: const Icon(Icons.forum_outlined), title: Text(tr.shareIdea), onTap: () => openLink(discordUrl)),
-          ListTile(leading: const Icon(Icons.info_outline), title: Text(tr.version), subtitle: Text(tr.versionBeta(appVersion, Platform.operatingSystem))),
-          Padding(
-            padding: const EdgeInsets.all(16),
-            child: Text(tr.aboutPlayer,
-                style: muted),
-          ),
-        ]),
+        ),
       ),
+    );
+  }
+}
+
+/// Group of settings, as in Windows 11: a title, a card with hairline separators between its rows,
+/// and its help text under the card rather than between the rows.
+class SettingsGroup extends StatelessWidget {
+  const SettingsGroup({super.key, required this.title, required this.children, this.footer});
+  final String title;
+  final List<Widget> children;
+  final String? footer;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final rows = <Widget>[];
+    for (final c in children) {
+      if (rows.isNotEmpty) rows.add(Divider(height: 1, indent: 56, color: scheme.outlineVariant));
+      rows.add(c);
+    }
+    return Padding(
+      padding: const EdgeInsets.only(top: 20),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Semantics(
+          header: true,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(4, 0, 4, 8),
+            child: Text(title, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: scheme.onSurface)),
+          ),
+        ),
+        Material(
+          color: scheme.surfaceContainerLow,
+          clipBehavior: Clip.antiAlias,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(PlayerDesign.radius), side: BorderSide(color: scheme.outlineVariant)),
+          // Rows without their own rounding inside the card.
+          child: ListTileTheme(
+            data: ListTileTheme.of(context).copyWith(shape: const RoundedRectangleBorder(), iconColor: scheme.onSurfaceVariant),
+            child: Column(children: rows),
+          ),
+        ),
+        if (footer != null)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(4, 8, 4, 0),
+            child: Text(footer!, style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 12.5, height: 1.35)),
+          ),
+      ]),
+    );
+  }
+}
+
+/// Coffee mug on a coral tile, in Ko-fi's colors: the support link's picture.
+class KofiMug extends StatelessWidget {
+  const KofiMug({super.key, this.size = 28});
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(size * 0.28),
+        gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFFFF7A6E), Color(0xFFFF5E5B)]),
+      ),
+      child: Icon(Icons.coffee_rounded, color: Colors.white, size: size * 0.64),
     );
   }
 }

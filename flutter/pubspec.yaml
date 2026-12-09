@@ -1,7 +1,7 @@
 name: player
 description: "Player : radios, albums et podcasts, pour Android, Windows et Linux."
 publish_to: 'none'
-version: 1.10.0+12
+version: 1.11.0+13
 
 environment:
   sdk: ">=3.4.0 <4.0.0"
@@ -32,6 +32,8 @@ dependencies:
   flutter_local_notifications: ^19.0.0
   flutter_secure_storage: any
   window_manager: 0.5.2
+  # Windows: Mica (Windows 11) or acrylic (Windows 10) behind the window, see lib/desktop_window.dart.
+  flutter_acrylic: ^1.1.4
 
 dev_dependencies:
   flutter_test:
@@ -70,7 +72,7 @@ msix_config:
   publisher_display_name: Utopiaz.Net
   identity_name: Utopiaz.Net.Player-Utopiaz
   publisher: CN=D109EA1B-F7BD-43D9-9A6F-233FDDF4C890
-  msix_version: 1.10.0.0
+  msix_version: 1.11.0.0
   logo_path: assets/icon.png
   capabilities: internetClient, musicLibrary
   languages: fr-fr, en-us

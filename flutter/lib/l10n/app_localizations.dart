@@ -398,7 +398,7 @@ abstract class AppLocalizations {
   /// No description provided for @forYou.
   ///
   /// In fr, this message translates to:
-  /// **'Pour toi'**
+  /// **'Mes écoutes'**
   String get forYou;
 
   /// No description provided for @settings.
@@ -2704,6 +2704,90 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Sombre, rose et bleu électrique'**
   String get skinNeonHelp;
+
+  /// No description provided for @accentColor.
+  ///
+  /// In fr, this message translates to:
+  /// **'Couleur d\'accent'**
+  String get accentColor;
+
+  /// No description provided for @accentColorHelp.
+  ///
+  /// In fr, this message translates to:
+  /// **'La couleur des boutons, des curseurs et de ce qui est sélectionné. « Thème » reprend celle du thème du lecteur.'**
+  String get accentColorHelp;
+
+  /// No description provided for @accentTheme.
+  ///
+  /// In fr, this message translates to:
+  /// **'Thème'**
+  String get accentTheme;
+
+  /// No description provided for @accentRed.
+  ///
+  /// In fr, this message translates to:
+  /// **'Rouge'**
+  String get accentRed;
+
+  /// No description provided for @accentCyan.
+  ///
+  /// In fr, this message translates to:
+  /// **'Cyan'**
+  String get accentCyan;
+
+  /// No description provided for @accentBlue.
+  ///
+  /// In fr, this message translates to:
+  /// **'Bleu'**
+  String get accentBlue;
+
+  /// No description provided for @accentGreen.
+  ///
+  /// In fr, this message translates to:
+  /// **'Vert'**
+  String get accentGreen;
+
+  /// No description provided for @accentViolet.
+  ///
+  /// In fr, this message translates to:
+  /// **'Violet'**
+  String get accentViolet;
+
+  /// No description provided for @accentAmber.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ambre'**
+  String get accentAmber;
+
+  /// No description provided for @windowEffect.
+  ///
+  /// In fr, this message translates to:
+  /// **'Transparence de la fenêtre'**
+  String get windowEffect;
+
+  /// No description provided for @windowEffectHelp.
+  ///
+  /// In fr, this message translates to:
+  /// **'Mica sous Windows 11, acrylique sous Windows 10. Désactive-la si l\'affichage te gêne ou scintille.'**
+  String get windowEffectHelp;
+
+  /// No description provided for @supportOnKofi.
+  ///
+  /// In fr, this message translates to:
+  /// **'Soutenir Player sur Ko-fi'**
+  String get supportOnKofi;
+
+  /// No description provided for @supportOnKofiSubtitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Player est gratuit, sans publicité, et le restera.'**
+  String get supportOnKofiSubtitle;
+
+  /// No description provided for @supportHelp.
+  ///
+  /// In fr, this message translates to:
+  /// **'Player est développé avec l\'aide de Claude, une IA d\'Anthropic. Ça fait gagner du temps, mais ça ne rend pas le projet gratuit à faire vivre : l\'IA, les comptes développeur des boutiques et le matériel de test ont un coût bien réel. Si Player te rend service, un café sur Ko-fi aide à le faire avancer. C\'est entièrement libre et ne débloque rien : toutes les fonctions restent ouvertes à tout le monde.'**
+  String get supportHelp;
 
   /// No description provided for @appearance.
   ///

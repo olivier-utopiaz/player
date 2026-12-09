@@ -47,6 +47,8 @@ struct TrackInfo: Equatable {
 }
 
 enum Links {
+    /// Olivier's Ko-fi page, to support Player (Mac only: not on iPhone and iPad, see the App Store rules).
+    static let kofi = URL(string: "https://ko-fi.com/utopiazlelab")!
     static func spotify(_ q: String) -> URL? {
         URL(string: "https://open.spotify.com/search/" + (q.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? ""))
     }

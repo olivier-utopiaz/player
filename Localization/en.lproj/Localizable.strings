@@ -436,7 +436,7 @@
 "Le projet sur GitHub" = "The project on GitHub";
 "Le serveur de musique n'est pas connecté." = "The music server isn't connected.";
 "Le style d'origine, aux couleurs de la pochette" = "The original style, in the colors of the cover";
-"Le temps d'écoute de « Pour toi » et le journal des titres sont calculés et gardés dans l'iPhone uniquement." = "The listening time in “For you” and the track log are computed and kept on the iPhone only.";
+"Le temps d'écoute de « Mes écoutes » et le journal des titres sont calculés et gardés dans l'iPhone uniquement." = "The listening time in “My listening” and the track log are computed and kept on the iPhone only.";
 "Le thème habille le grand lecteur (⌘L) et le mini lecteur (⌘⇧M). Tu peux aussi en changer depuis l'icône palette du grand lecteur, ou le menu ••• du mini lecteur." = "The theme dresses the full player (⌘L) and the mini player (⌘⇧M). You can also change it from the palette icon of the full player, or the ••• menu of the mini player.";
 "Le téléchargement automatique s'active podcast par podcast, depuis son menu •••. Les épisodes écoutés sont retirés de l'iPhone. iOS vérifie les nouveautés quelques fois par jour, même quand Player est fermé." = "Automatic download is turned on podcast by podcast, from its ••• menu. Played episodes are removed from the iPhone. iOS checks for new episodes a few times a day, even when Player is closed.";
 "Le volume du réveil suit celui de ton iPhone : vérifie‑le avant de dormir." = "The alarm volume follows your iPhone's volume: check it before going to sleep.";
@@ -597,7 +597,7 @@
 "Podcast, émission, auteur" = "Podcast, show, author";
 "Politique" = "Government";
 "Pour afficher le titre en cours quand Player est en arrière plan." = "To show the current title when Player is in the background.";
-"Pour toi" = "For you";
+"Mes écoutes" = "My listening";
 "Pour trouver ton serveur de musique, Plex et tes Chromecast sur ton réseau. Rien ne sort de chez toi." = "To find your music server, Plex and your Chromecasts on your network. Nothing leaves your home.";
 "Prochain réveil %@" = "Next alarm %@";
 "Production exécutive" = "Executive producer";
@@ -988,3 +988,9 @@
 "%lld h %lld" = "%lld h %lld";
 "iCloud Drive, kDrive, Google Drive, OneDrive…" = "iCloud Drive, kDrive, Google Drive, OneDrive…";
 "Étape %lld sur %lld" = "Step %lld of %lld";
+
+/* Support on Ko-fi (Mac settings) */
+"Soutenir Player" = "Support Player";
+"Soutenir Player sur Ko-fi" = "Support Player on Ko-fi";
+"Player est gratuit, sans publicité, et le restera." = "Player is free, ad-free, and will stay that way.";
+"Player est développé avec l'aide de Claude, une IA d'Anthropic. Ça fait gagner du temps, mais ça ne rend pas le projet gratuit à faire vivre : l'IA, les comptes développeur des boutiques et le matériel de test ont un coût bien réel. Si Player te rend service, un café sur Ko-fi aide à le faire avancer. C'est entièrement libre et ne débloque rien : toutes les fonctions restent ouvertes à tout le monde." = "Player is built with the help of Claude, an AI by Anthropic. It saves time, but it doesn't make the project free to keep going: the AI, the app store developer accounts and the test devices have a very real cost. If Player is useful to you, a coffee on Ko-fi helps it move forward. It's entirely optional and unlocks nothing: every feature stays open to everyone.";

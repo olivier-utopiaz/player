@@ -122,7 +122,7 @@ struct ContentView: View {
                 .tag(AppTab.search)
             ForYouView()
                 .safeAreaInset(edge: .bottom) { MiniPlayer(showPlayer: $showPlayer) }
-                .tabItem { Label("Pour toi", systemImage: "heart.text.square") }
+                .tabItem { Label("Mes écoutes", systemImage: "heart.text.square") }
                 .tag(AppTab.forYou)
         }
         .modifier(SidebarTabs())

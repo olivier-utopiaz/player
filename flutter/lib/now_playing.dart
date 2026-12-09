@@ -14,6 +14,7 @@ import 'desktop_window.dart';
 import 'equalizer.dart';
 import 'for_you.dart';
 import 'history.dart';
+import 'design.dart';
 import 'l10n/l10n.dart';
 import 'lyrics.dart';
 import 'models.dart';
@@ -60,7 +61,7 @@ class NowPlayingPage extends StatelessWidget {
         final top = tint?.$1 ?? palette.background.first;
         final bottom = tint?.$2 ?? palette.background.last;
         return Theme(
-          data: ThemeData(brightness: Brightness.dark, colorSchemeSeed: palette.accent, useMaterial3: true, fontFamily: palette.font),
+          data: ThemeData(colorScheme: PlayerDesign.scheme(Brightness.dark, skin == PlayerSkin.standard ? themeSettings.accentFor(Brightness.dark) : palette.accent), useMaterial3: true, fontFamily: palette.font),
           child: Scaffold(
             backgroundColor: bottom,
             body: AnimatedContainer(
@@ -658,7 +659,7 @@ class _LiveBar extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
             decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.9), borderRadius: BorderRadius.circular(4)),
             child: Row(mainAxisSize: MainAxisSize.min, children: [
-              Icon(Icons.circle, size: 8, color: Color(0xFFD61A3C)),
+              Icon(Icons.circle, size: 8, color: playerRedDark),
               SizedBox(width: 5),
               Text(tr.liveBadge, style: TextStyle(color: Colors.black, fontSize: 11, fontWeight: FontWeight.w900)),
             ]),

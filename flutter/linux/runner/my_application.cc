@@ -47,12 +47,9 @@ static void my_application_activate(GApplication* application) {
     gtk_window_set_title(window, "Player");
   }
 
-  // Comfortable size on first launch, and a minimum so the player stays readable.
+  // Comfortable size on first launch. The minimum size is set from Dart (lib/desktop_window.dart):
+  // a GTK minimum here would stop the mini player from shrinking the window.
   gtk_window_set_default_size(window, 1180, 800);
-  GdkGeometry hints;
-  hints.min_width = 720;
-  hints.min_height = 560;
-  gtk_window_set_geometry_hints(window, nullptr, &hints, GDK_HINT_MIN_SIZE);
   // Same name as the app ID: this is how the packages (Flatpak, Snap, .deb) install the icon.
   gtk_window_set_icon_name(window, "net.utopiaz.player");
 
@@ -64,7 +61,7 @@ static void my_application_activate(GApplication* application) {
   GdkRGBA background_color;
   // Background defaults to black, override it here if necessary, e.g. #00000000
   // for transparent.
-  gdk_rgba_parse(&background_color, "#FFF8F7");
+  gdk_rgba_parse(&background_color, "#ECEEF3");
   fl_view_set_background_color(view, &background_color);
   gtk_widget_show(GTK_WIDGET(view));
   gtk_container_add(GTK_CONTAINER(window), GTK_WIDGET(view));

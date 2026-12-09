@@ -193,7 +193,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get podcasts => 'Podcasts';
 
   @override
-  String get forYou => 'For you';
+  String get forYou => 'My listening';
 
   @override
   String get settings => 'Settings';
@@ -1515,6 +1515,52 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get skinNeonHelp => 'Dark, pink and electric blue';
+
+  @override
+  String get accentColor => 'Accent color';
+
+  @override
+  String get accentColorHelp =>
+      'The color of buttons, sliders and what is selected. “Theme” uses the color of the player theme.';
+
+  @override
+  String get accentTheme => 'Theme';
+
+  @override
+  String get accentRed => 'Red';
+
+  @override
+  String get accentCyan => 'Cyan';
+
+  @override
+  String get accentBlue => 'Blue';
+
+  @override
+  String get accentGreen => 'Green';
+
+  @override
+  String get accentViolet => 'Violet';
+
+  @override
+  String get accentAmber => 'Amber';
+
+  @override
+  String get windowEffect => 'Window transparency';
+
+  @override
+  String get windowEffectHelp =>
+      'Mica on Windows 11, acrylic on Windows 10. Turn it off if the display bothers you or flickers.';
+
+  @override
+  String get supportOnKofi => 'Support Player on Ko-fi';
+
+  @override
+  String get supportOnKofiSubtitle =>
+      'Player is free, ad-free, and will stay that way.';
+
+  @override
+  String get supportHelp =>
+      'Player is built with the help of Claude, an AI by Anthropic. It saves time, but it doesn\'t make the project free to keep going: the AI, the app store developer accounts and the test devices have a very real cost. If Player is useful to you, a coffee on Ko-fi helps it move forward. It\'s entirely optional and unlocks nothing: every feature stays open to everyone.';
 
   @override
   String get appearance => 'Appearance';

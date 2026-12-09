@@ -63,6 +63,26 @@ struct AppearanceSettings: View {
                 LabeledContent("Mini lecteur", value: "⌘⇧M")
                 LabeledContent("Mode soirée", value: "⌘⇧F")
             }
+            Section("Soutenir Player") {
+                Link(destination: Links.kofi) {
+                    Label {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Soutenir Player sur Ko-fi").fontWeight(.semibold)
+                            Text("Player est gratuit, sans publicité, et le restera.").font(.caption).foregroundStyle(.secondary)
+                        }
+                    } icon: {
+                        // Coffee mug on a coral tile, in Ko-fi's colors.
+                        Image(systemName: "cup.and.saucer.fill")
+                            .font(.system(size: 13, weight: .semibold))
+                            .foregroundStyle(.white)
+                            .frame(width: 26, height: 26)
+                            .background(RoundedRectangle(cornerRadius: 7).fill(Color(red: 1, green: 0.37, blue: 0.36)))
+                    }
+                }
+                .buttonStyle(.plain)
+                Text("Player est développé avec l'aide de Claude, une IA d'Anthropic. Ça fait gagner du temps, mais ça ne rend pas le projet gratuit à faire vivre : l'IA, les comptes développeur des boutiques et le matériel de test ont un coût bien réel. Si Player te rend service, un café sur Ko-fi aide à le faire avancer. C'est entièrement libre et ne débloque rien : toutes les fonctions restent ouvertes à tout le monde.")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
         }
         .formStyle(.grouped)
         .confirmationDialog("Remettre ton temps d'écoute à zéro ?", isPresented: $confirmReset) {

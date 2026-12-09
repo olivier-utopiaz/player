@@ -40,7 +40,7 @@
 * Fond aux couleurs de la pochette, barre d'avancement fine avec **temps écoulé et restant**, mention EN DIRECT pour les radios
 * Volume du système, AirPlay, file d'attente, menu « ••• »
 
-**Pour toi**
+**Mes écoutes**
 * **Ton année en musique** : temps d'écoute sur 7 jours, le mois ou l'année, graphique, artistes, albums, radios et podcasts favoris, image à partager
 * **Journal des titres entendus** à la radio, groupé par jour, avec recherche et liens Spotify et Apple Music
 * **Artistes suivis** : une alerte quand l'un d'eux passe sur une de tes radios favorites Radio France

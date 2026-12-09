@@ -6,6 +6,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 
 import 'albums_page.dart';
+import 'design.dart';
 import 'folders.dart';
 import 'l10n/l10n.dart';
 import 'music_sources.dart';
@@ -32,7 +33,6 @@ Future<void> showWelcome(BuildContext context) {
     builder: (_) => wide
         ? Dialog(
             clipBehavior: Clip.antiAlias,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
             child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 680, maxHeight: 660), child: const WelcomeView()),
           )
         : const Dialog.fullscreen(child: SafeArea(child: WelcomeView())),
@@ -65,7 +65,10 @@ class _WelcomeViewState extends State<WelcomeView> {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final pages = [_intro, _privacy, _start];
-    return Column(children: [
+    // Same look as the app: neutral surface, hairline separators, accent only on what is active.
+    return Material(
+      color: Colors.transparent,
+      child: Column(children: [
       Expanded(
         child: AnimatedSwitcher(
           duration: const Duration(milliseconds: 250),
@@ -84,11 +87,12 @@ class _WelcomeViewState extends State<WelcomeView> {
             label: tr.welcomeStep(_page + 1, pages.length),
             child: Row(children: [
               for (var i = 0; i < pages.length; i++)
-                Container(
-                  width: 8,
-                  height: 8,
-                  margin: const EdgeInsets.only(right: 7),
-                  decoration: BoxDecoration(shape: BoxShape.circle, color: i == _page ? scheme.primary : scheme.outlineVariant),
+                AnimatedContainer(
+                  duration: const Duration(milliseconds: 200),
+                  width: i == _page ? 18 : 6,
+                  height: 6,
+                  margin: const EdgeInsets.only(right: 6),
+                  decoration: BoxDecoration(borderRadius: BorderRadius.circular(3), color: i == _page ? scheme.primary : scheme.outline.withValues(alpha: 0.5)),
                 ),
             ]),
           ),
@@ -103,18 +107,26 @@ class _WelcomeViewState extends State<WelcomeView> {
           ),
         ]),
       ),
-    ]);
+    ]),
+    );
   }
 
   Widget _intro(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Row(children: [
-        Image.asset('assets/icon-rounded.png', width: 76, height: 76, errorBuilder: (_, __, ___) => const SizedBox(width: 76, height: 76)),
+        // The icon with a soft halo of the accent.
+        DecoratedBox(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(22),
+            boxShadow: [BoxShadow(color: scheme.primary.withValues(alpha: 0.35), blurRadius: 32, spreadRadius: -4, offset: const Offset(0, 8))],
+          ),
+          child: Image.asset('assets/icon-rounded.png', width: 76, height: 76, errorBuilder: (_, __, ___) => const SizedBox(width: 76, height: 76)),
+        ),
         const SizedBox(width: 18),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(tr.welcomeTitle, style: Theme.of(context).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.bold)),
+            Text(tr.welcomeTitle, style: Theme.of(context).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w700, letterSpacing: -0.4)),
             const SizedBox(height: 4),
             Text(tr.welcomeSubtitle, style: TextStyle(fontSize: 16, color: scheme.onSurfaceVariant)),
           ]),
@@ -136,7 +148,7 @@ class _WelcomeViewState extends State<WelcomeView> {
   Widget _privacy(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Text(tr.welcomeAsksTitle, style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.bold)),
+      Text(tr.welcomeAsksTitle, style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700, letterSpacing: -0.3)),
       const SizedBox(height: 8),
       Text(tr.welcomeAsksText, style: TextStyle(color: scheme.onSurfaceVariant)),
       const SizedBox(height: 18),
@@ -146,7 +158,11 @@ class _WelcomeViewState extends State<WelcomeView> {
       const SizedBox(height: 8),
       Container(
         padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(color: Colors.green.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(12)),
+        decoration: BoxDecoration(
+          color: Colors.green.withValues(alpha: 0.10),
+          borderRadius: BorderRadius.circular(PlayerDesign.radius),
+          border: Border.all(color: Colors.green.withValues(alpha: 0.28)),
+        ),
         child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Icon(Icons.back_hand, color: Colors.green.shade600, size: 20),
           const SizedBox(width: 12),
@@ -199,7 +215,7 @@ class _WelcomeViewState extends State<WelcomeView> {
           onTap: () => _then((nav) async => nav.push(MaterialPageRoute(builder: (_) => const PodcastSearchPage())))),
     ];
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Text(tr.welcomeStartTitle, style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.bold)),
+      Text(tr.welcomeStartTitle, style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700, letterSpacing: -0.3)),
       const SizedBox(height: 8),
       Text(tr.welcomeStartText, style: TextStyle(color: scheme.onSurfaceVariant)),
       const SizedBox(height: 18),
@@ -223,15 +239,7 @@ class _Feature extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: 16),
       child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Container(
-          width: 38,
-          height: 38,
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(10),
-            gradient: LinearGradient(colors: [scheme.primary, Color.lerp(scheme.primary, Colors.black, 0.3)!]),
-          ),
-          child: Icon(icon, color: Colors.white, size: 20),
-        ),
+        _IconTile(icon),
         const SizedBox(width: 14),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -256,7 +264,7 @@ class _Permission extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: 14),
       child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        CircleAvatar(radius: 16, backgroundColor: scheme.primaryContainer, child: Icon(icon, size: 17, color: scheme.onPrimaryContainer)),
+        _IconTile(icon),
         const SizedBox(width: 14),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -278,16 +286,18 @@ class _StartCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final r = BorderRadius.circular(PlayerDesign.radius);
+    // Card with a hairline edge, as in the rest of the app.
     return Material(
-      color: scheme.surfaceContainerHighest.withValues(alpha: 0.6),
-      borderRadius: BorderRadius.circular(12),
+      color: scheme.surfaceContainerLow,
+      shape: RoundedRectangleBorder(borderRadius: r, side: BorderSide(color: scheme.outlineVariant)),
       child: InkWell(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: r,
         onTap: onTap,
         child: Padding(
           padding: const EdgeInsets.all(12),
           child: Row(children: [
-            Icon(icon, color: scheme.primary),
+            _IconTile(icon),
             const SizedBox(width: 12),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -298,6 +308,27 @@ class _StartCard extends StatelessWidget {
           ]),
         ),
       ),
+    );
+  }
+}
+
+/// Icon on a tinted square of the accent: the same mark on all the welcome screens.
+class _IconTile extends StatelessWidget {
+  const _IconTile(this.icon);
+  final IconData icon;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Container(
+      width: 36,
+      height: 36,
+      decoration: BoxDecoration(
+        color: scheme.primaryContainer,
+        borderRadius: BorderRadius.circular(PlayerDesign.smallRadius + 2),
+        border: Border.all(color: scheme.primary.withValues(alpha: 0.25)),
+      ),
+      child: Icon(icon, size: 19, color: scheme.primary),
     );
   }
 }

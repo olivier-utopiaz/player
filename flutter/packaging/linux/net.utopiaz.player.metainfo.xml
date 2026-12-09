@@ -58,6 +58,7 @@
   <url type="homepage">https://github.com/olivier-utopiaz/player</url>
   <url type="bugtracker">https://github.com/olivier-utopiaz/player/issues</url>
   <url type="vcs-browser">https://github.com/olivier-utopiaz/player</url>
+  <url type="donation">https://ko-fi.com/utopiazlelab</url>
   <update_contact>developer@utopiaz.net</update_contact>
 
   <categories>
@@ -125,6 +126,39 @@
   </provides>
 
   <releases>
+    <release version="1.11.0" date="2026-12-09" type="stable">
+      <url type="details">https://github.com/olivier-utopiaz/player/releases/tag/flutter-v1.11.0</url>
+      <description>
+        <p>A finer, more modern look on Windows, Linux and Android, clearer Settings and a neater mini player.</p>
+        <p xml:lang="fr">Un design plus fin et plus moderne sous Windows, Linux et Android, des Réglages plus lisibles et un mini lecteur plus soigné.</p>
+        <ul>
+          <li>New deep navy palette and a refined Player red, without the brownish tint</li>
+          <li xml:lang="fr">Nouvelle palette bleu nuit et rouge Player affiné, sans la teinte marron</li>
+          <li>Accent color to choose in Themes: red, cyan, blue, green, violet or amber</li>
+          <li xml:lang="fr">Couleur d'accent au choix dans Thèmes : rouge, cyan, bleu, vert, violet ou ambre</li>
+          <li>Thin edges, a playback bar across the window and an accent mark on what is playing</li>
+          <li xml:lang="fr">Bordures fines, barre de lecture sur toute la largeur et repère d'accent sur ce qui joue</li>
+          <li>Windows: Mica (Windows 11) or acrylic (Windows 10) transparency, can be turned off in Settings</li>
+          <li xml:lang="fr">Windows : transparence Mica (Windows 11) ou acrylique (Windows 10), désactivable dans les Réglages</li>
+          <li>Settings grouped into clear cards in a centered column, with the help under each group</li>
+          <li xml:lang="fr">Réglages regroupés en cartes dans une colonne centrée, avec l'aide sous chaque groupe</li>
+          <li>Mini player: always-visible button in the sidebar (and the title bar on Windows), cleaner layout and stream quality shown</li>
+          <li xml:lang="fr">Mini lecteur : bouton toujours visible dans la barre latérale (et la barre de titre sous Windows), mise en page plus nette et qualité du flux affichée</li>
+          <li>Welcome screens in the same style as the app</li>
+          <li xml:lang="fr">Écrans d'accueil dans le même style que l'app</li>
+          <li>The “For you” tab is now called “My listening”, on every device</li>
+          <li xml:lang="fr">L'onglet « Pour toi » s'appelle désormais « Mes écoutes », sur tous les appareils</li>
+          <li>New: support Player on Ko-fi, from the Settings (optional, unlocks nothing)</li>
+          <li xml:lang="fr">Nouveau : soutenir Player sur Ko-fi, depuis les Réglages (libre, ne débloque rien)</li>
+          <li>Fixed: on Linux, the mini player opened as a big window</li>
+          <li xml:lang="fr">Corrigé : sous Linux, le mini lecteur s'ouvrait en grande fenêtre</li>
+          <li>Fixed: the edge of the selected theme was cut at its top corners</li>
+          <li xml:lang="fr">Corrigé : le contour du thème sélectionné était coupé dans ses coins du haut</li>
+          <li>Fixed: in the mini player, play button off-center and light band beside the artwork</li>
+          <li xml:lang="fr">Corrigé : dans le mini lecteur, bouton lecture décentré et bande claire à côté de la pochette</li>
+        </ul>
+      </description>
+    </release>
     <release version="1.10.0" date="2026-12-09" type="stable">
       <url type="details">https://github.com/olivier-utopiaz/player/releases/tag/flutter-v1.10.0</url>
       <description>
