@@ -2771,6 +2771,24 @@ abstract class AppLocalizations {
   /// **'Mica sous Windows 11, acrylique sous Windows 10. Désactive-la si l\'affichage te gêne ou scintille.'**
   String get windowEffectHelp;
 
+  /// No description provided for @supportOnKofi.
+  ///
+  /// In fr, this message translates to:
+  /// **'Soutenir Player sur Ko-fi'**
+  String get supportOnKofi;
+
+  /// No description provided for @supportOnKofiSubtitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Player est gratuit, sans publicité, et le restera.'**
+  String get supportOnKofiSubtitle;
+
+  /// No description provided for @supportHelp.
+  ///
+  /// In fr, this message translates to:
+  /// **'Player est développé avec l\'aide de Claude, une IA d\'Anthropic. Ça fait gagner du temps, mais ça ne rend pas le projet gratuit à faire vivre : l\'IA, les comptes développeur des boutiques et le matériel de test ont un coût bien réel. Si Player te rend service, un café sur Ko-fi aide à le faire avancer. C\'est entièrement libre et ne débloque rien : toutes les fonctions restent ouvertes à tout le monde.'**
+  String get supportHelp;
+
   /// No description provided for @appearance.
   ///
   /// In fr, this message translates to:

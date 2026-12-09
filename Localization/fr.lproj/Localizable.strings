@@ -1042,3 +1042,9 @@
 "Une notification quand il passe sur tes radios. Player te demandera ton accord." = "Une notification quand il passe sur tes radios. Player te demandera ton accord.";
 "iCloud Drive, kDrive, Google Drive, OneDrive…" = "iCloud Drive, kDrive, Google Drive, OneDrive…";
 "Étape %lld sur %lld" = "Étape %lld sur %lld";
+
+/* Support on Ko-fi (Mac settings) */
+"Soutenir Player" = "Soutenir Player";
+"Soutenir Player sur Ko-fi" = "Soutenir Player sur Ko-fi";
+"Player est gratuit, sans publicité, et le restera." = "Player est gratuit, sans publicité, et le restera.";
+"Player est développé avec l'aide de Claude, une IA d'Anthropic. Ça fait gagner du temps, mais ça ne rend pas le projet gratuit à faire vivre : l'IA, les comptes développeur des boutiques et le matériel de test ont un coût bien réel. Si Player te rend service, un café sur Ko-fi aide à le faire avancer. C'est entièrement libre et ne débloque rien : toutes les fonctions restent ouvertes à tout le monde." = "Player est développé avec l'aide de Claude, une IA d'Anthropic. Ça fait gagner du temps, mais ça ne rend pas le projet gratuit à faire vivre : l'IA, les comptes développeur des boutiques et le matériel de test ont un coût bien réel. Si Player te rend service, un café sur Ko-fi aide à le faire avancer. C'est entièrement libre et ne débloque rien : toutes les fonctions restent ouvertes à tout le monde.";

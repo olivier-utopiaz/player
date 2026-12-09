@@ -51,6 +51,7 @@ Future<void> openLink(Uri uri) => launchUrl(uri, mode: LaunchMode.externalApplic
 final githubUrl = Uri.parse('https://github.com/olivier-utopiaz/player');
 final issuesUrl = Uri.parse('https://github.com/olivier-utopiaz/player/issues');
 final discordUrl = Uri.parse('https://discord.gg/ZUdKePDbz9');
+final kofiUrl = Uri.parse('https://ko-fi.com/utopiazlelab');
 
 /// Cover or logo (web URL or file), otherwise initials on a gradient.
 class Art extends StatelessWidget {
@@ -796,8 +797,18 @@ class SettingsPage extends StatelessWidget {
               ),
               SettingsGroup(
                 title: 'Player',
+                footer: tr.supportHelp,
                 children: [
                 ListTile(leading: const Icon(Icons.waving_hand_outlined), title: Text(tr.seeWelcomeAgain), onTap: () => showWelcome(context)),
+                // Support on Ko-fi: free and optional, it unlocks nothing.
+                ListTile(
+                  // A little wider than the other icons, centered on the same axis so the texts stay aligned.
+                  leading: const SizedBox(width: 24, height: 28, child: OverflowBox(maxWidth: 28, child: KofiMug())),
+                  title: Text(tr.supportOnKofi, style: const TextStyle(fontWeight: FontWeight.w600)),
+                  subtitle: Text(tr.supportOnKofiSubtitle),
+                  trailing: const Icon(Icons.open_in_new, size: 18),
+                  onTap: () => openLink(kofiUrl),
+                ),
                 ListTile(leading: const Icon(Icons.code), title: Text(tr.githubProject), trailing: const Icon(Icons.open_in_new, size: 18), onTap: () => openLink(githubUrl)),
                 ListTile(leading: const Icon(Icons.bug_report_outlined), title: Text(tr.reportBug), trailing: const Icon(Icons.open_in_new, size: 18), onTap: () => openLink(issuesUrl)),
                 ListTile(leading: const Icon(Icons.forum_outlined), title: Text(tr.shareIdea), trailing: const Icon(Icons.open_in_new, size: 18), onTap: () => openLink(discordUrl)),
@@ -858,6 +869,25 @@ class SettingsGroup extends StatelessWidget {
             child: Text(footer!, style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 12.5, height: 1.35)),
           ),
       ]),
+    );
+  }
+}
+
+/// Coffee mug on a coral tile, in Ko-fi's colors: the support link's picture.
+class KofiMug extends StatelessWidget {
+  const KofiMug({super.key, this.size = 28});
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(size * 0.28),
+        gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFFFF7A6E), Color(0xFFFF5E5B)]),
+      ),
+      child: Icon(Icons.coffee_rounded, color: Colors.white, size: size * 0.64),
     );
   }
 }

@@ -1560,6 +1560,17 @@ class AppLocalizationsFr extends AppLocalizations {
       'Mica sous Windows 11, acrylique sous Windows 10. Désactive-la si l\'affichage te gêne ou scintille.';
 
   @override
+  String get supportOnKofi => 'Soutenir Player sur Ko-fi';
+
+  @override
+  String get supportOnKofiSubtitle =>
+      'Player est gratuit, sans publicité, et le restera.';
+
+  @override
+  String get supportHelp =>
+      'Player est développé avec l\'aide de Claude, une IA d\'Anthropic. Ça fait gagner du temps, mais ça ne rend pas le projet gratuit à faire vivre : l\'IA, les comptes développeur des boutiques et le matériel de test ont un coût bien réel. Si Player te rend service, un café sur Ko-fi aide à le faire avancer. C\'est entièrement libre et ne débloque rien : toutes les fonctions restent ouvertes à tout le monde.';
+
+  @override
   String get appearance => 'Apparence';
 
   @override

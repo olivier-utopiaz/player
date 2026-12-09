@@ -58,6 +58,7 @@
   <url type="homepage">https://github.com/olivier-utopiaz/player</url>
   <url type="bugtracker">https://github.com/olivier-utopiaz/player/issues</url>
   <url type="vcs-browser">https://github.com/olivier-utopiaz/player</url>
+  <url type="donation">https://ko-fi.com/utopiazlelab</url>
   <update_contact>developer@utopiaz.net</update_contact>
 
   <categories>
@@ -143,6 +144,8 @@
           <li xml:lang="fr">Bouton du mini lecteur toujours visible dans la barre latérale, et dans la barre de titre sous Windows</li>
           <li>Settings grouped into clear cards, with the help under each group</li>
           <li xml:lang="fr">Réglages regroupés en cartes lisibles, avec l'aide sous chaque groupe</li>
+          <li>New: support Player on Ko-fi, from the Settings (optional, unlocks nothing)</li>
+          <li xml:lang="fr">Nouveau : soutenir Player sur Ko-fi, depuis les Réglages (libre, ne débloque rien)</li>
           <li>Welcome screens in the same style as the app</li>
           <li xml:lang="fr">Écrans d'accueil dans le même style que l'app</li>
           <li>Linux: the mini player now opens at its small size, and it has a neater look everywhere</li>
