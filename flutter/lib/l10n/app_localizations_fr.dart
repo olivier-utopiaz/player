@@ -1525,6 +1525,41 @@ class AppLocalizationsFr extends AppLocalizations {
   String get skinNeonHelp => 'Sombre, rose et bleu électrique';
 
   @override
+  String get accentColor => 'Couleur d\'accent';
+
+  @override
+  String get accentColorHelp =>
+      'La couleur des boutons, des curseurs et de ce qui est sélectionné. « Thème » reprend celle du thème du lecteur.';
+
+  @override
+  String get accentTheme => 'Thème';
+
+  @override
+  String get accentRed => 'Rouge';
+
+  @override
+  String get accentCyan => 'Cyan';
+
+  @override
+  String get accentBlue => 'Bleu';
+
+  @override
+  String get accentGreen => 'Vert';
+
+  @override
+  String get accentViolet => 'Violet';
+
+  @override
+  String get accentAmber => 'Ambre';
+
+  @override
+  String get windowEffect => 'Transparence de la fenêtre';
+
+  @override
+  String get windowEffectHelp =>
+      'Mica sous Windows 11, acrylique sous Windows 10. Désactive-la si l\'affichage te gêne ou scintille.';
+
+  @override
   String get appearance => 'Apparence';
 
   @override

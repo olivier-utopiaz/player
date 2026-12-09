@@ -32,6 +32,8 @@ dependencies:
   flutter_local_notifications: ^19.0.0
   flutter_secure_storage: any
   window_manager: 0.5.2
+  # Windows: Mica (Windows 11) or acrylic (Windows 10) behind the window, see lib/desktop_window.dart.
+  flutter_acrylic: ^1.1.4
 
 dev_dependencies:
   flutter_test:

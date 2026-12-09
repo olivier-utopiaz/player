@@ -1517,6 +1517,41 @@ class AppLocalizationsEn extends AppLocalizations {
   String get skinNeonHelp => 'Dark, pink and electric blue';
 
   @override
+  String get accentColor => 'Accent color';
+
+  @override
+  String get accentColorHelp =>
+      'The color of buttons, sliders and what is selected. “Theme” uses the color of the player theme.';
+
+  @override
+  String get accentTheme => 'Theme';
+
+  @override
+  String get accentRed => 'Red';
+
+  @override
+  String get accentCyan => 'Cyan';
+
+  @override
+  String get accentBlue => 'Blue';
+
+  @override
+  String get accentGreen => 'Green';
+
+  @override
+  String get accentViolet => 'Violet';
+
+  @override
+  String get accentAmber => 'Amber';
+
+  @override
+  String get windowEffect => 'Window transparency';
+
+  @override
+  String get windowEffectHelp =>
+      'Mica on Windows 11, acrylic on Windows 10. Turn it off if the display bothers you or flickers.';
+
+  @override
   String get appearance => 'Appearance';
 
   @override

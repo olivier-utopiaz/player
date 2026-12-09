@@ -2,6 +2,7 @@
 
 import 'package:flutter/material.dart';
 
+import 'design.dart';
 import 'l10n/l10n.dart';
 import 'models.dart';
 import 'music_info.dart' show RadioLogoPage;
@@ -234,10 +235,10 @@ class StationTile extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     return GestureDetector(
       onSecondaryTapUp: (d) => openMenu(context, station, at: d.globalPosition),
+      child: SelectionMark(
+      selected: current,
       child: ListTile(
       selected: current,
-      selectedTileColor: scheme.primaryContainer.withValues(alpha: 0.35),
-      selectedColor: scheme.onSurface,
       leading: EditableArt(
         contextMenu: false,
         tooltip: tr.changeLogo,
@@ -255,6 +256,7 @@ class StationTile extends StatelessWidget {
       ]),
       onTap: () => player.playStation(station),
       onLongPress: () => openMenu(context, station),
+    ),
     ),
     );
   }

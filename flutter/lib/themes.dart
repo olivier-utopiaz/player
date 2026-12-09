@@ -5,6 +5,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import 'design.dart';
 import 'l10n/l10n.dart';
 import 'stores.dart';
 import 'ui.dart';
@@ -12,6 +13,32 @@ import 'ui.dart';
 enum PlayerSkin { standard, retro, hifi, cassette, vinyl, neon }
 
 enum Appearance { system, light, dark }
+
+/// Accent color of the interface, chosen apart from the player theme (Android, Windows, Linux).
+enum AccentChoice { theme, red, cyan, blue, green, violet, amber }
+
+extension AccentChoiceInfo on AccentChoice {
+  String get label => switch (this) {
+        AccentChoice.theme => tr.accentTheme,
+        AccentChoice.red => tr.accentRed,
+        AccentChoice.cyan => tr.accentCyan,
+        AccentChoice.blue => tr.accentBlue,
+        AccentChoice.green => tr.accentGreen,
+        AccentChoice.violet => tr.accentViolet,
+        AccentChoice.amber => tr.accentAmber,
+      };
+
+  /// The color, tuned for dark backgrounds (darkened automatically in light mode). Null: the theme's.
+  Color? get color => switch (this) {
+        AccentChoice.theme => null,
+        AccentChoice.red => playerRedDark,
+        AccentChoice.cyan => const Color(0xFF22C7E0),
+        AccentChoice.blue => const Color(0xFF4C8DFF),
+        AccentChoice.green => const Color(0xFF34D399),
+        AccentChoice.violet => const Color(0xFF9B7BFF),
+        AccentChoice.amber => const Color(0xFFF5A524),
+      };
+}
 
 /// Colors of a theme (taken from the Player for Mac themes).
 class SkinPalette {
@@ -70,8 +97,8 @@ extension PlayerSkinInfo on PlayerSkin {
 
   SkinPalette get palette => switch (this) {
         PlayerSkin.standard => const SkinPalette(
-            background: [Color(0xFF2A2A2E), Color(0xFF121214)], accent: Color(0xFFD61A3C),
-            text: Colors.white, secondary: Colors.white60, display: Color(0xFF111114), lcd: Colors.white),
+            background: [Color(0xFF1F2333), Color(0xFF0B0D14)], accent: playerRedDark,
+            text: Colors.white, secondary: Color(0xFFA3A9BB), display: Color(0xFF0E1018), lcd: Colors.white),
         PlayerSkin.retro => const SkinPalette(
             background: [Color(0xFF2A2C36), Color(0xFF101116)], accent: Color(0xFFF0A020),
             text: Colors.white, secondary: Color(0xFF9AA0B0), display: Color(0xFF040705), lcd: Color(0xFF34FF5A), font: 'monospace'),
@@ -95,10 +122,12 @@ final themeSettings = ThemeSettings();
 class ThemeSettings extends ChangeNotifier {
   PlayerSkin skin = PlayerSkin.standard;
   Appearance appearance = Appearance.system;
+  AccentChoice accentChoice = AccentChoice.theme;
 
   void load() {
     skin = PlayerSkin.values.where((s) => s.name == prefs.getString('skin')).firstOrNull ?? PlayerSkin.standard;
     appearance = Appearance.values.where((a) => a.name == prefs.getString('appearance')).firstOrNull ?? Appearance.system;
+    accentChoice = AccentChoice.values.where((a) => a.name == prefs.getString('accent')).firstOrNull ?? AccentChoice.theme;
   }
 
   ThemeMode get mode => switch (appearance) {
@@ -107,8 +136,20 @@ class ThemeSettings extends ChangeNotifier {
         Appearance.dark => ThemeMode.dark,
       };
 
-  /// Color of the whole app: that of the chosen theme.
-  Color get accent => skin.palette.accent;
+  /// Color of the whole app: the accent chosen, otherwise that of the chosen theme.
+  Color get accent => accentChoice.color ?? skin.palette.accent;
+
+  /// Accent of the interface in light or dark mode: Player's red has a refined tone for each.
+  Color accentFor(Brightness b) {
+    final red = accentChoice == AccentChoice.red || (accentChoice == AccentChoice.theme && skin == PlayerSkin.standard);
+    return red ? (b == Brightness.dark ? playerRedDark : playerRedLight) : accent;
+  }
+
+  void setAccent(AccentChoice a) {
+    accentChoice = a;
+    prefs.setString('accent', a.name);
+    notifyListeners();
+  }
 
   void setSkin(PlayerSkin s) {
     skin = s;
@@ -164,6 +205,18 @@ class ThemesPage extends StatelessWidget {
                   onSelectionChanged: (s) => themeSettings.setAppearance(s.first),
                 ),
               ),
+              SectionHeader(tr.accentColor),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: Text(tr.accentColorHelp, style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant)),
+              ),
+              const SizedBox(height: 12),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                child: Wrap(spacing: 6, runSpacing: 6, children: [
+                  for (final a in AccentChoice.values) _AccentSwatch(a, selected: themeSettings.accentChoice == a),
+                ]),
+              ),
               SectionHeader(tr.playerTheme),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -177,6 +230,55 @@ class ThemesPage extends StatelessWidget {
                 ]),
               ),
             ]),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A round color sample with its name; the theme's choice shows the theme's own color, half.
+class _AccentSwatch extends StatelessWidget {
+  const _AccentSwatch(this.choice, {required this.selected});
+  final AccentChoice choice;
+  final bool selected;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final b = Theme.of(context).brightness;
+    final c = PlayerDesign.readableAccent(choice.color ?? themeSettings.skin.palette.accent, b);
+    return Semantics(
+      selected: selected,
+      button: true,
+      label: choice.label,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(PlayerDesign.radius),
+        onTap: () => themeSettings.setAccent(choice),
+        child: SizedBox(
+          width: 72,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            child: ExcludeSemantics(
+              child: Column(children: [
+                Container(
+                  width: 34,
+                  height: 34,
+                  padding: const EdgeInsets.all(3),
+                  decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: selected ? c : Colors.transparent, width: 2)),
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: choice == AccentChoice.theme ? null : c,
+                      gradient: choice == AccentChoice.theme ? SweepGradient(colors: [c, scheme.surfaceContainerHighest, c]) : null,
+                    ),
+                    child: selected ? Icon(Icons.check_rounded, size: 16, color: PlayerDesign.on(c)) : null,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(choice.label, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, color: selected ? scheme.onSurface : scheme.onSurfaceVariant)),
+              ]),
+            ),
           ),
         ),
       ),
@@ -198,13 +300,16 @@ class _SkinCard extends StatelessWidget {
       button: true,
       label: '${skin.label}. ${skin.description}',
       child: InkWell(
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(PlayerDesign.radius),
         onTap: () => themeSettings.setSkin(skin),
         child: Container(
           width: 228,
+          // Thin edge; the chosen theme gets the accent edge and a soft ring instead of a thick frame.
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: selected ? scheme.primary : scheme.outlineVariant, width: selected ? 3 : 1),
+            color: scheme.surfaceContainerLow,
+            borderRadius: BorderRadius.circular(PlayerDesign.radius),
+            border: Border.all(color: selected ? scheme.primary : scheme.outlineVariant, width: selected ? 1.5 : 1),
+            boxShadow: selected ? [BoxShadow(color: scheme.primary.withValues(alpha: 0.25), blurRadius: 0, spreadRadius: 3)] : null,
           ),
           clipBehavior: Clip.antiAlias,
           child: ExcludeSemantics(

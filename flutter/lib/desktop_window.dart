@@ -5,9 +5,11 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_acrylic/flutter_acrylic.dart' as acrylic;
 import 'package:window_manager/window_manager.dart';
 
 import 'audio_quality.dart';
+import 'design.dart';
 import 'l10n/l10n.dart';
 import 'player.dart';
 import 'stores.dart';
@@ -29,6 +31,63 @@ class DesktopWindow extends ChangeNotifier {
   Rect? _saved;
 
   bool get onTop => prefs.getBool('mini-on-top') ?? true;
+
+  /// Windows: the window's material (Mica on Windows 11, acrylic on Windows 10) shows behind the
+  /// sidebar and the title bar. False elsewhere, or when it could not be set: plain colors then.
+  bool translucent = false;
+  bool _acrylicReady = false;
+  Brightness? _backdropFor;
+
+  /// The user can turn the effect off in the Settings (Windows).
+  bool get effectWanted => prefs.getBool('window-effect') ?? true;
+
+  /// Windows 11 starts at build 22000; Mica needs it, Windows 10 gets acrylic.
+  static bool get _windows11 {
+    final m = RegExp(r'Build (\d+)').firstMatch(Platform.operatingSystemVersion);
+    return (int.tryParse(m?.group(1) ?? '') ?? 0) >= 22000;
+  }
+
+  /// Sets (or removes) the window's material, in light or dark. Called again when the brightness changes.
+  Future<void> applyBackdrop(Brightness b) async {
+    if (!Platform.isWindows || !_ready || _backdropFor == b) return;
+    _backdropFor = b;
+    final dark = b == Brightness.dark;
+    try {
+      if (!_acrylicReady) {
+        await acrylic.Window.initialize();
+        _acrylicReady = true;
+      }
+      if (!effectWanted) {
+        await acrylic.Window.setEffect(effect: acrylic.WindowEffect.disabled, dark: dark);
+        _setTranslucent(false);
+        return;
+      }
+      if (_windows11) {
+        await acrylic.Window.setEffect(effect: acrylic.WindowEffect.mica, dark: dark);
+      } else {
+        // Windows 10: acrylic tinted with Player's neutrals, dense enough to stay readable.
+        await acrylic.Window.setEffect(effect: acrylic.WindowEffect.acrylic, color: PlayerDesign.window(b).withValues(alpha: 0.8), dark: dark);
+      }
+      _setTranslucent(true);
+    } catch (_) {
+      // Effect unavailable (old Windows, remote session): the plain colors stay.
+      _setTranslucent(false);
+    }
+  }
+
+  void _setTranslucent(bool v) {
+    if (translucent == v) return;
+    translucent = v;
+    notifyListeners();
+  }
+
+  Future<void> setEffectWanted(bool v) async {
+    await prefs.setBool('window-effect', v);
+    final b = _backdropFor;
+    _backdropFor = null;
+    if (b != null) await applyBackdrop(b);
+    notifyListeners();
+  }
 
   Future<void> init() async {
     if (!supported) return;
@@ -89,7 +148,8 @@ class DesktopWindow extends ChangeNotifier {
   }
 }
 
-/// Windows 11 title bar: app name, drag to move, double click to maximize, and the system buttons.
+/// Windows 11 title bar: app name, drag to move, double click to maximize, the mini player button
+/// and the system buttons. Transparent over Mica, so the window's material shows through.
 class PlayerTitleBar extends StatelessWidget {
   const PlayerTitleBar({super.key});
 
@@ -100,11 +160,21 @@ class PlayerTitleBar extends StatelessWidget {
       height: 34,
       child: WindowCaption(
         brightness: Theme.of(context).brightness,
-        backgroundColor: scheme.surfaceContainerHigh,
+        backgroundColor: PlayerDesign.windowFill(Theme.of(context).brightness, translucent: desktopWindow.translucent),
         title: Row(children: [
           Image.asset('assets/icon-rounded.png', width: 16, height: 16, errorBuilder: (_, __, ___) => const SizedBox(width: 16)),
           const SizedBox(width: 10),
           Text('Player', style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant)),
+          const Spacer(),
+          // Mini player, always visible next to the window buttons.
+          IconButton(
+            tooltip: tr.miniPlayerShortcut,
+            visualDensity: VisualDensity.compact,
+            iconSize: 16,
+            color: scheme.onSurfaceVariant,
+            icon: const Icon(Icons.picture_in_picture_alt_rounded),
+            onPressed: desktopWindow.enterMini,
+          ),
         ]),
       ),
     );
@@ -135,7 +205,7 @@ class MiniWindow extends StatelessWidget {
             final episode = c?.kind == MediaKind.episode;
             final q = audioQuality.current;
             return Theme(
-              data: ThemeData(brightness: Brightness.dark, colorSchemeSeed: themeSettings.accent, useMaterial3: true),
+              data: ThemeData(colorScheme: PlayerDesign.scheme(Brightness.dark, themeSettings.accentFor(Brightness.dark)), useMaterial3: true),
               child: Material(
                 child: DragToMoveArea(
                   child: AnimatedContainer(

@@ -8,6 +8,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import 'albums_page.dart';
 import 'alarm.dart';
+import 'design.dart';
 import 'desktop_window.dart';
 import 'equalizer.dart';
 import 'for_you.dart';
@@ -272,9 +273,19 @@ class _HomeState extends State<Home> {
     setState(() => _tab = i);
   }
 
+  /// Windows: the window's material was set or removed, the backgrounds change with it.
+  void _windowChanged() => setState(() {});
+
+  @override
+  void dispose() {
+    desktopWindow.removeListener(_windowChanged);
+    super.dispose();
+  }
+
   @override
   void initState() {
     super.initState();
+    desktopWindow.addListener(_windowChanged);
     // First launch: the welcome screens, once.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
@@ -301,17 +312,25 @@ class _HomeState extends State<Home> {
       final extended = box.maxWidth >= 1100;
       final body = IndexedStack(index: _tab, children: pages);
       if (wide) {
-        // Desktop: sidebar on a tinted background, content in a rounded panel,
-        // floating mini player at the bottom.
+        // Desktop: sidebar on the window's background, content in a panel with a hairline edge,
+        // playback bar across the bottom of the window.
         final scheme = Theme.of(context).colorScheme;
+        final radius = Radius.circular(PlayerDesign.radius);
+        final brightness = Theme.of(context).brightness;
+        // Windows: Mica or acrylic behind the window, in the current brightness.
+        if (desktopWindow.available) desktopWindow.applyBackdrop(brightness);
+        final translucent = desktopWindow.translucent;
         return Scaffold(
-          backgroundColor: scheme.surfaceContainerHigh,
+          backgroundColor: PlayerDesign.windowFill(brightness, translucent: translucent),
           body: Row(children: [
             NavigationRail(
               backgroundColor: Colors.transparent,
               selectedIndex: _tab,
               onDestinationSelected: _select,
               labelType: extended ? NavigationRailLabelType.none : NavigationRailLabelType.all,
+              // Wide pane: names at the size of the rest of the text, as in Windows 11 apps.
+              selectedLabelTextStyle: extended ? TextStyle(color: scheme.onSurface, fontWeight: FontWeight.w600, fontSize: 14) : null,
+              unselectedLabelTextStyle: extended ? TextStyle(color: scheme.onSurfaceVariant, fontSize: 14) : null,
               extended: extended,
               minExtendedWidth: 220,
               minWidth: 88,
@@ -319,23 +338,12 @@ class _HomeState extends State<Home> {
               leading: Padding(
                 padding: const EdgeInsets.only(top: 12, bottom: 20),
                 child: Row(mainAxisSize: MainAxisSize.min, children: [
-                  Container(
-                  width: 44,
-                  height: 44,
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(12),
-                    gradient: LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: [scheme.primary, Color.lerp(scheme.primary, Colors.black, 0.35)!],
-                    ),
-                    boxShadow: [BoxShadow(color: scheme.primary.withValues(alpha: 0.35), blurRadius: 10, offset: const Offset(0, 4))],
-                  ),
-                  child: const Icon(Icons.graphic_eq_rounded, color: Colors.white, size: 26),
-                ),
+                  // The app icon itself, flat: the brand, without a heavy tile and shadow.
+                  Image.asset('assets/icon-rounded.png', width: 40, height: 40, filterQuality: FilterQuality.medium,
+                      errorBuilder: (_, __, ___) => Icon(Icons.radio_rounded, color: scheme.primary, size: 28)),
                   if (extended) ...[
-                    const SizedBox(width: 12),
-                    SizedBox(width: 120, child: Text('Player', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700))),
+                    const SizedBox(width: 10),
+                    SizedBox(width: 120, child: Text('Player', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600, letterSpacing: -0.2))),
                   ],
                 ]),
               ),
@@ -348,6 +356,9 @@ class _HomeState extends State<Home> {
               trailing: Padding(
                 padding: const EdgeInsets.only(bottom: 16),
                 child: Column(mainAxisSize: MainAxisSize.min, children: [
+                  // Mini player always within reach on Windows and Linux, even before anything plays.
+                  if (desktopWindow.available)
+                    _RailButton(icon: Icons.picture_in_picture_alt_rounded, label: tr.miniPlayer, tooltip: tr.miniPlayerShortcut, extended: extended, onTap: desktopWindow.enterMini),
                   if (Equalizer.supported) _RailButton(icon: Icons.equalizer, label: tr.equalizer, extended: extended, page: () => const EqualizerPage()),
                   _RailButton(icon: Icons.palette_outlined, label: tr.themes, extended: extended, page: () => const ThemesPage()),
                   _RailButton(icon: Icons.settings_outlined, label: tr.settings, extended: extended, page: () => const SettingsPage()),
@@ -356,21 +367,24 @@ class _HomeState extends State<Home> {
             ),
             Expanded(
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(0, 8, 8, 0),
+                padding: const EdgeInsets.fromLTRB(0, 6, 6, 0),
                 child: DecoratedBox(
                   decoration: BoxDecoration(
-                    borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
-                    border: Border.all(color: scheme.outlineVariant.withValues(alpha: 0.6)),
+                    borderRadius: BorderRadius.vertical(top: radius),
+                    border: Border.all(color: scheme.outlineVariant),
                   ),
-                  child: ClipRRect(
-                    borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
-                    child: Material(color: scheme.surface, child: body),
+                  child: Padding(
+                    padding: const EdgeInsets.all(1),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.vertical(top: radius),
+                      child: Material(color: PlayerDesign.panelFill(brightness, translucent: translucent), child: body),
+                    ),
                   ),
                 ),
               ),
             ),
           ]),
-          bottomNavigationBar: MiniPlayer(floating: true, inset: extended ? 220 : 88),
+          bottomNavigationBar: const MiniPlayer(floating: true),
         );
       }
       return Scaffold(
@@ -392,26 +406,30 @@ class _HomeState extends State<Home> {
 
 /// Button at the bottom of the sidebar: icon and name, opens a page.
 class _RailButton extends StatelessWidget {
-  const _RailButton({required this.icon, required this.label, required this.page, this.extended = false});
+  const _RailButton({required this.icon, required this.label, this.page, this.onTap, this.tooltip, this.extended = false});
   final IconData icon;
   final String label;
+  final String? tooltip;
+
+  /// Action instead of a page (mini player).
+  final VoidCallback? onTap;
 
   /// Wide navigation pane: icon and name side by side.
   final bool extended;
-  final Widget Function() page;
+  final Widget Function()? page;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    return Padding(
-      padding: const EdgeInsets.only(top: 8),
+    final button = Padding(
+      padding: const EdgeInsets.only(top: 4),
       child: InkWell(
-        borderRadius: BorderRadius.circular(12),
-        onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => page())),
+        borderRadius: BorderRadius.circular(PlayerDesign.radius),
+        onTap: onTap ?? () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => page!())),
         child: extended
             ? SizedBox(
                 width: 196,
-                height: 44,
+                height: 40,
                 child: Row(children: [
                   const SizedBox(width: 16),
                   Icon(icon, color: scheme.onSurfaceVariant),
@@ -432,6 +450,7 @@ class _RailButton extends StatelessWidget {
         ),
       ),
     );
+    return tooltip == null ? button : Tooltip(message: tooltip, child: button);
   }
 }
 
@@ -454,18 +473,15 @@ class SettingsButton extends StatelessWidget {
 // MARK: Mini player
 
 class MiniPlayer extends StatelessWidget {
-  const MiniPlayer({super.key, this.floating = false, this.inset = 88});
+  const MiniPlayer({super.key, this.floating = false});
 
-  /// Left margin on desktop: the width of the navigation pane.
-  final double inset;
-
-  /// On desktop: rounded card with a shadow, with the volume.
+  /// On desktop: playback bar across the bottom of the window, with the volume.
   final bool floating;
 
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: player,
+      listenable: Listenable.merge([player, desktopWindow]),
       builder: (context, _) {
         final c = player.current;
         if (c == null) return const SizedBox.shrink();
@@ -473,11 +489,7 @@ class MiniPlayer extends StatelessWidget {
         final episode = c.kind == MediaKind.episode;
         final scheme = Theme.of(context).colorScheme;
         final card = Material(
-          color: floating ? scheme.surfaceContainerLowest : scheme.surfaceContainerHigh,
-          elevation: floating ? 4 : 0,
-          shadowColor: Colors.black38,
-          borderRadius: floating ? BorderRadius.circular(16) : null,
-          clipBehavior: floating ? Clip.antiAlias : Clip.none,
+          color: floating ? Colors.transparent : scheme.surfaceContainerLow,
           child: InkWell(
             onTap: () => openNowPlaying(context),
             child: Column(mainAxisSize: MainAxisSize.min, children: [
@@ -518,7 +530,9 @@ class MiniPlayer extends StatelessWidget {
                     const Padding(padding: EdgeInsets.all(12), child: SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2)))
                   else
                     IconButton(
-                      iconSize: 32,
+                      iconSize: floating ? 26 : 32,
+                      // Desktop: round play button in the accent, the one strong spot of color in the bar.
+                      style: floating ? IconButton.styleFrom(backgroundColor: scheme.primary, foregroundColor: scheme.onPrimary, fixedSize: const Size(40, 40)) : null,
                       tooltip: player.isPlaying ? tr.pause : tr.listen,
                       icon: Icon(player.isPlaying ? (player.isLive ? Icons.stop_rounded : Icons.pause_rounded) : Icons.play_arrow_rounded),
                       onPressed: player.toggle,
@@ -553,10 +567,15 @@ class MiniPlayer extends StatelessWidget {
             ]),
           ),
         );
-        if (!floating) return card;
+        if (!floating) {
+          return DecoratedBox(decoration: BoxDecoration(border: Border(top: BorderSide(color: scheme.outlineVariant))), child: card);
+        }
         return Container(
-          color: scheme.surfaceContainerHigh,
-          padding: EdgeInsets.fromLTRB(inset, 8, 8, 8),
+          decoration: BoxDecoration(
+            color: PlayerDesign.windowFill(Theme.of(context).brightness, translucent: desktopWindow.translucent),
+            border: Border(top: BorderSide(color: scheme.outlineVariant)),
+          ),
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
           child: card,
         );
       },
@@ -600,6 +619,14 @@ class SettingsPage extends StatelessWidget {
               value: desktopWindow.onTop,
               onChanged: desktopWindow.setOnTop,
             ),
+            if (Platform.isWindows)
+              SwitchListTile(
+                secondary: const Icon(Icons.blur_on_rounded),
+                title: Text(tr.windowEffect),
+                subtitle: Text(tr.windowEffectHelp),
+                value: desktopWindow.effectWanted,
+                onChanged: desktopWindow.setEffectWanted,
+              ),
           ],
           SectionHeader(tr.language),
           ListTile(
