@@ -8,7 +8,7 @@
     <key>CFBundleExecutable</key><string>Player</string>
     <key>CFBundlePackageType</key><string>APPL</string>
     <key>CFBundleIconFile</key><string>AppIcon</string>
-    <key>CFBundleShortVersionString</key><string>1.11</string>
+    <key>CFBundleShortVersionString</key><string>1.11.0</string>
     <key>CFBundleVersion</key><string>13</string>
     <!-- French if the system is in French, English otherwise (texts in Localization/). -->
     <key>CFBundleDevelopmentRegion</key><string>en</string>
