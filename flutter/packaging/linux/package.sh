@@ -98,6 +98,7 @@ Requires:       libsecret-1.so.0()(64bit)
 Requires:       (libmpv.so.2()(64bit) or libmpv.so.1()(64bit))
 Requires:       libEGL.so.1()(64bit)
 Requires:       libGL.so.1()(64bit)
+Requires:       libGLESv2.so.2()(64bit)
 Requires:       libc.so.6($GLIBC)(64bit)
 Requires:       libstdc++.so.6($GLIBCXX)(64bit)
 Requires:       zenity
