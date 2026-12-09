@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Builds Player's Linux packages from "flutter build linux --release":
 #   Player-Linux-amd64.deb         for Debian, Ubuntu, Mint, Zorin, Pop!_OS, elementary…
+#   Player-Linux-x86_64.rpm        for Fedora, openSUSE, RHEL… (only if rpmbuild is installed)
 #   Player-Linux-x86_64.AppImage   for all other distributions
 #   Player-Linux-x86_64.tar.gz     the raw folder
 # Run from the flutter/ folder, with VERSION in the environment (e.g. 0.4.0).
@@ -63,6 +64,78 @@ command -v gtk-update-icon-cache >/dev/null && gtk-update-icon-cache -q /usr/sha
 POST
 chmod 755 "$DEB/DEBIAN/postinst"
 dpkg-deb --root-owner-group --build "$DEB" "$OUT/Player-Linux-amd64.deb"
+
+# --- .rpm package (Fedora, openSUSE, RHEL…) -----------------------------------
+# Same files as the .deb. Automatic dependency detection is turned off: it would require
+# the libraries bundled in /opt/player (and libjvm, needed by an Android-only plugin that
+# is never loaded on Linux). Dependencies are declared by library name instead, so that
+# dnf and zypper find the right package on each distribution.
+# rpm does not accept "-" in a version (1.12.0-beta.1 becomes 1.12.0~beta.1, sorted before 1.12.0).
+# The C and C++ library versions the build really needs are read from the binaries and declared
+# as minimums, so that an older distribution refuses the package instead of failing at launch.
+if command -v rpmbuild >/dev/null; then
+  RPMVER="${VERSION//-/\~}"
+  NEEDS=$(objdump -T "$BUNDLE/player" "$BUNDLE"/lib/*.so 2>/dev/null | grep -o 'GLIBC_[0-9.]*\|GLIBCXX_[0-9.]*' | sort -uV)
+  GLIBC=$(echo "$NEEDS" | grep '^GLIBC_' | tail -1)
+  GLIBCXX=$(echo "$NEEDS" | grep '^GLIBCXX_' | tail -1)
+  [ -n "$GLIBC" ] && [ -n "$GLIBCXX" ] || { echo "objdump n'a pas lu les versions de glibc et libstdc++." >&2; exit 1; }
+  RPM=/tmp/player-rpm
+  rm -rf "$RPM"
+  mkdir -p "$RPM/root" "$RPM/build"
+  cp -a "$DEB"/. "$RPM/root/"
+  rm -rf "$RPM/root/DEBIAN"
+  cat > "$RPM/player.spec" <<SPEC
+Name:           player-utopiaz
+Version:        $RPMVER
+Release:        1
+Summary:        Radio, podcasts and music
+License:        GPL-3.0-only
+URL:            https://github.com/olivier-utopiaz/player
+BuildArch:      x86_64
+AutoReqProv:    no
+Requires:       libgtk-3.so.0()(64bit)
+Requires:       libsecret-1.so.0()(64bit)
+Requires:       (libmpv.so.2()(64bit) or libmpv.so.1()(64bit))
+Requires:       libEGL.so.1()(64bit)
+Requires:       libGL.so.1()(64bit)
+Requires:       libGLESv2.so.2()(64bit)
+Requires:       libc.so.6($GLIBC)(64bit)
+Requires:       libstdc++.so.6($GLIBCXX)(64bit)
+Requires:       zenity
+%global debug_package %{nil}
+%global __os_install_post %{nil}
+%define _build_id_links none
+
+%description
+Player plays more than 50,000 radio stations, your albums (folders, Nextcloud,
+Subsonic, Bandcamp) and your podcasts. No account, no ads, no tracking.
+
+%install
+cp -a "$RPM/root/." "%{buildroot}/"
+
+%post
+command -v update-desktop-database >/dev/null && update-desktop-database -q /usr/share/applications || :
+command -v gtk-update-icon-cache >/dev/null && gtk-update-icon-cache -q /usr/share/icons/hicolor || :
+
+%postun
+command -v update-desktop-database >/dev/null && update-desktop-database -q /usr/share/applications || :
+command -v gtk-update-icon-cache >/dev/null && gtk-update-icon-cache -q /usr/share/icons/hicolor || :
+
+%files
+/opt/player
+/usr/bin/player
+/usr/share/applications/$APP_ID.desktop
+/usr/share/metainfo/$APP_ID.metainfo.xml
+/usr/share/icons/hicolor/*/apps/$APP_ID.png
+SPEC
+  rpmbuild -bb --quiet --define "_topdir $RPM/build" "$RPM/player.spec"
+  cp "$RPM"/build/RPMS/x86_64/player-utopiaz-*.rpm "$OUT/Player-Linux-x86_64.rpm"
+elif [ "${REQUIRE_RPM:-0}" = 1 ]; then
+  echo "rpmbuild est introuvable : le paquet .rpm ne peut pas être fabriqué." >&2
+  exit 1
+else
+  echo "rpmbuild absent : pas de paquet .rpm." >&2
+fi
 
 [ "${SKIP_APPIMAGE:-0}" = 1 ] && { ls -la "$OUT"/Player-Linux-*; exit 0; }
 

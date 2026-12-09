@@ -1,4 +1,4 @@
-# Builds Player for Mac (zip), Android (APK), Windows (zip) and Linux (.deb, AppImage) on GitHub's
+# Builds Player for Mac (zip), Android (APK), Windows (zip) and Linux (.deb, .rpm, AppImage) on GitHub's
 # servers, then publishes the files: the "Android, Windows and Linux" beta release, and for each new
 # version a "Player X.Y.Z" release with every platform, shown as the latest release.
 name: Mac, Android, Windows et Linux
@@ -207,7 +207,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev \
-            libstdc++-12-dev libmpv-dev mpv libsecret-1-dev imagemagick file
+            libstdc++-12-dev libmpv-dev mpv libsecret-1-dev imagemagick file rpm
       - name: Créer les dossiers de la plateforme
         run: |
           flutter create --org net.utopiaz --project-name player --platforms linux .
@@ -226,16 +226,58 @@ jobs:
           echo "c20cd71e3a4e3b80c3483cef793cda3f4e990aca14014d23c544ca3ce1270b4d  linuxdeploy" | sha256sum -c -
           echo "ed4ce84f0d9caff66f50bcca6ff6f35aae54ce8135408b3fa33abfc3cb384eb0  appimagetool" | sha256sum -c -
           chmod +x linuxdeploy appimagetool
-      - name: Paquets .deb, AppImage et archive
+      - name: Paquets .deb, .rpm, AppImage et archive
         run: |
-          VERSION=$(grep '^version:' pubspec.yaml | sed 's/version: *//; s/+.*//') bash packaging/linux/package.sh
+          VERSION=$(grep '^version:' pubspec.yaml | sed 's/version: *//; s/+.*//') REQUIRE_RPM=1 bash packaging/linux/package.sh
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: Player-Linux
           path: |
             flutter/Player-Linux-amd64.deb
+            flutter/Player-Linux-x86_64.rpm
             flutter/Player-Linux-x86_64.AppImage
             flutter/Player-Linux-x86_64.tar.gz
+
+  # The .rpm is tried out on a real Fedora: installed with dnf (which must find libmpv,
+  # GTK and the other dependencies in Fedora's own repositories), then launched.
+  fedora:
+    needs: linux
+    runs-on: ubuntu-24.04
+    container: fedora:43@sha256:f01112b9a1f1d0504ad962d9adfa401425033f8ab067e0a821904ebdde5b8ca5
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: .
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: Player-Linux
+      - name: Installer le .rpm avec dnf
+        run: |
+          # Only the package and the test tools: every library Player needs must come from the .rpm's
+          # own dependencies.
+          dnf install -y ./Player-Linux-x86_64.rpm xorg-x11-server-Xvfb ImageMagick
+          rpm -q player-utopiaz
+          rpm -q --whatprovides 'libmpv.so.2()(64bit)'
+          test -x /usr/bin/player
+      - name: Lancer Player
+        run: |
+          mkdir -p captures
+          Xvfb :99 -screen 0 1180x800x24 > /dev/null 2>&1 & XVFB=$!
+          sleep 2
+          DISPLAY=:99 LANG=fr_FR.UTF-8 timeout 120 player > captures/journal.txt 2>&1 & APP=$!
+          sleep 30
+          if ! kill -0 $APP 2>/dev/null; then echo "::error::Player s'est arrêté au lancement sur Fedora"; cat captures/journal.txt; kill $XVFB; exit 1; fi
+          DISPLAY=:99 import -window root captures/fedora.png
+          kill $APP || true; kill $XVFB || true
+          cat captures/journal.txt
+          if grep -qi "libmpv" captures/journal.txt; then echo "::error::libmpv introuvable sur Fedora"; exit 1; fi
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: Player-Fedora-essai
+          path: captures
 
   # Snap Store: the snap is built every time, then tried out (installed and launched, with a screenshot
   # in English and in French). It is only uploaded to the Snap Store from main, if the
@@ -305,7 +347,7 @@ jobs:
           snapcraft upload --release="$CANAUX" Player-Linux-amd64.snap
 
   release:
-    needs: [version, mac, android, windows, linux]
+    needs: [version, mac, android, windows, linux, fedora]
     # We only publish from main (test runs on another branch stop after the build).
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
@@ -328,6 +370,7 @@ jobs:
             dist/Player-Windows.zip
             dist/Player-Windows-Store.msix
             dist/Player-Linux-amd64.deb
+            dist/Player-Linux-x86_64.rpm
             dist/Player-Linux-x86_64.AppImage
             dist/Player-Linux-x86_64.tar.gz
           body: |
@@ -342,7 +385,9 @@ jobs:
 
             **Linux, Debian et dérivées (Ubuntu, Mint, Zorin, Pop!_OS…)** : télécharge `Player-Linux-amd64.deb` et ouvre‑le (double‑clic), ou dans un terminal : `sudo apt install ./Player-Linux-amd64.deb`. Player apparaît ensuite dans le menu des applications.
 
-            **Linux, autres distributions (Fedora, Arch, openSUSE…)** : télécharge `Player-Linux-x86_64.AppImage`, rends‑le exécutable (clic droit > Propriétés > Autoriser l'exécution, ou `chmod +x Player-Linux-x86_64.AppImage`) puis lance‑le. `Player-Linux-x86_64.tar.gz` est le dossier brut de l'app (il faut alors installer mpv soi‑même).
+            **Linux, Fedora, openSUSE et dérivées (Nobara, Ultramarine…)** : télécharge `Player-Linux-x86_64.rpm` et ouvre‑le (double‑clic), ou dans un terminal : `sudo dnf install ./Player-Linux-x86_64.rpm` (`sudo zypper install ./Player-Linux-x86_64.rpm` sur openSUSE). Les dépendances, dont libmpv, sont installées avec.
+
+            **Linux, autres distributions (Arch…)** : télécharge `Player-Linux-x86_64.AppImage`, rends‑le exécutable (clic droit > Propriétés > Autoriser l'exécution, ou `chmod +x Player-Linux-x86_64.AppImage`) puis lance‑le. `Player-Linux-x86_64.tar.gz` est le dossier brut de l'app (il faut alors installer mpv soi‑même).
 
             Un bug, une idée ? Raconte‑le dans les [issues](https://github.com/olivier-utopiaz/player/issues).
 
@@ -367,7 +412,7 @@ jobs:
                       out += ['* ' + li.text.strip() for li in el if li.get(L) == lang]
               return '\n'.join(out)
           print(texte('fr') + '\n\n**English**\n\n' + texte(None))
-          print('\nTélécharger : Mac (`Player-Mac.zip`), Android (`Player-Android.apk`), Windows (`Player-Windows.zip`), Linux (`.deb`, `AppImage`). Mode d\'emploi dans la [version bêta](https://github.com/olivier-utopiaz/player/releases/tag/android-windows-beta).')
+          print('\nTélécharger : Mac (`Player-Mac.zip`), Android (`Player-Android.apk`), Windows (`Player-Windows.zip`), Linux (`.deb`, `.rpm`, `AppImage`). Mode d\'emploi dans la [version bêta](https://github.com/olivier-utopiaz/player/releases/tag/android-windows-beta).')
           PY
           cat notes.md
       - uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2.6.2
@@ -384,5 +429,6 @@ jobs:
             dist/Player-Android.apk
             dist/Player-Windows.zip
             dist/Player-Linux-amd64.deb
+            dist/Player-Linux-x86_64.rpm
             dist/Player-Linux-x86_64.AppImage
             dist/Player-Linux-x86_64.tar.gz
