@@ -232,47 +232,75 @@ class MiniWindow extends StatelessWidget {
                         padding: const EdgeInsets.all(12),
                         child: Art(url: player.coverUrl, label: c?.title ?? 'Player', size: DesktopWindow.miniSize.height - 24, radius: PlayerDesign.smallRadius + 2),
                       ),
+                      // Title and subtitle at the top of the artwork, buttons and quality on its bottom line.
                       Expanded(
-                        child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
-                          Text(c == null ? 'Player' : (t?.title ?? c.title),
-                              maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: white, fontWeight: FontWeight.w700, fontSize: 14)),
-                          Text(
-                              c == null
-                                  ? tr.chooseSomething
-                                  : player.error ?? (player.isLoading ? tr.connecting : (t != null ? '${t.artist} · ${c.title}' : (player.program ?? c.subtitle))),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(color: Colors.white70, fontSize: 12)),
-                          if (q != null && !q.isEmpty)
-                            Text(q.label, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white54, fontSize: 11, fontWeight: FontWeight.w600)),
-                          Row(children: [
-                            _btn(episode ? Icons.replay : Icons.skip_previous_rounded, episode ? tr.back15 : tr.previous,
-                                c == null ? null : () => episode ? player.skip(-15) : player.previous()),
-                            player.isLoading
-                                ? const Padding(padding: EdgeInsets.all(8), child: SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: white)))
-                                : Padding(
-                                    padding: const EdgeInsets.symmetric(horizontal: 4),
-                                    child: IconButton.filled(
-                                      tooltip: player.isPlaying ? tr.pause : tr.listen,
-                                      iconSize: 22,
-                                      // No inner padding: the icon sits exactly in the middle of the circle.
-                                      padding: EdgeInsets.zero,
-                                      style: IconButton.styleFrom(fixedSize: const Size(34, 34), minimumSize: const Size(34, 34)),
-                                      icon: Icon(player.isPlaying ? (player.isLive ? Icons.stop_rounded : Icons.pause_rounded) : Icons.play_arrow_rounded),
-                                      onPressed: c == null ? null : player.toggle,
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 12),
+                          child: Column(mainAxisAlignment: MainAxisAlignment.spaceBetween, crossAxisAlignment: CrossAxisAlignment.start, children: [
+                            Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                              Text(c == null ? 'Player' : (t?.title ?? c.title),
+                                  maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: white, fontWeight: FontWeight.w700, fontSize: 14, height: 1.2)),
+                              const SizedBox(height: 2),
+                              Text(
+                                  c == null
+                                      ? tr.chooseSomething
+                                      : player.error ?? (player.isLoading ? tr.connecting : (t != null ? '${t.artist} · ${c.title}' : (player.program ?? c.subtitle))),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(color: Colors.white70, fontSize: 12, height: 1.2)),
+                            ]),
+                            SizedBox(
+                              height: 34,
+                              child: Row(children: [
+                                _btn(episode ? Icons.replay : Icons.skip_previous_rounded, episode ? tr.back15 : tr.previous,
+                                    c == null ? null : () => episode ? player.skip(-15) : player.previous()),
+                                player.isLoading
+                                    ? const Padding(
+                                        padding: EdgeInsets.symmetric(horizontal: 11),
+                                        child: SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: white)))
+                                    : Padding(
+                                        padding: const EdgeInsets.symmetric(horizontal: 4),
+                                        child: IconButton.filled(
+                                          tooltip: player.isPlaying ? tr.pause : tr.listen,
+                                          iconSize: 22,
+                                          // No inner padding: the icon sits exactly in the middle of the circle.
+                                          padding: EdgeInsets.zero,
+                                          style: IconButton.styleFrom(fixedSize: const Size(34, 34), minimumSize: const Size(34, 34)),
+                                          icon: Icon(player.isPlaying ? (player.isLive ? Icons.stop_rounded : Icons.pause_rounded) : Icons.play_arrow_rounded),
+                                          onPressed: c == null ? null : player.toggle,
+                                        ),
+                                      ),
+                                _btn(episode ? Icons.forward_30 : Icons.skip_next_rounded, episode ? tr.forward30 : tr.next,
+                                    c == null ? null : () => episode ? player.skip(30) : player.next()),
+                                const SizedBox(width: 8),
+                                // Stream quality, as a small badge (shown once it is known).
+                                if (q != null && !q.isEmpty)
+                                  Flexible(
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                      decoration: BoxDecoration(
+                                        borderRadius: BorderRadius.circular(4),
+                                        border: Border.all(color: Colors.white.withValues(alpha: 0.22)),
+                                      ),
+                                      child: Text(q.label,
+                                          maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white70, fontSize: 10.5, fontWeight: FontWeight.w600)),
                                     ),
                                   ),
-                            _btn(episode ? Icons.forward_30 : Icons.skip_next_rounded, episode ? tr.forward30 : tr.next,
-                                c == null ? null : () => episode ? player.skip(30) : player.next()),
+                              ]),
+                            ),
                           ]),
+                        ),
+                      ),
+                      // Pin and return to the big window: on the artwork's top and bottom lines too.
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 12),
+                        child: Column(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+                          _btn(desktopWindow.onTop ? Icons.push_pin : Icons.push_pin_outlined, tr.alwaysOnTop,
+                              () => desktopWindow.setOnTop(!desktopWindow.onTop), size: 18, selected: desktopWindow.onTop),
+                          _btn(Icons.open_in_full_rounded, tr.backToBigWindow, desktopWindow.exitMini, size: 18),
                         ]),
                       ),
-                      Column(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
-                        _btn(desktopWindow.onTop ? Icons.push_pin : Icons.push_pin_outlined, tr.alwaysOnTop,
-                            () => desktopWindow.setOnTop(!desktopWindow.onTop), selected: desktopWindow.onTop),
-                        _btn(Icons.open_in_full_rounded, tr.backToBigWindow, desktopWindow.exitMini),
-                      ]),
-                      const SizedBox(width: 4),
+                      const SizedBox(width: 8),
                     ]),
                   ),
                 ),
@@ -286,7 +314,9 @@ class MiniWindow extends StatelessWidget {
 
   static Widget _btn(IconData icon, String tooltip, VoidCallback? onTap, {double size = 22, bool selected = false}) => IconButton(
         tooltip: tooltip,
-        visualDensity: VisualDensity.compact,
+        // 34 px square: the row of buttons lines up with the artwork's bottom edge.
+        padding: EdgeInsets.zero,
+        constraints: const BoxConstraints.tightFor(width: 34, height: 34),
         iconSize: size,
         color: selected ? Colors.white : Colors.white70,
         disabledColor: Colors.white24,
