@@ -1,4 +1,7 @@
-<?xml version="1.0" encoding="UTF-8"?>
+// Podcast feed used by feeds_test.dart: two episodes with audio, one item without (to be skipped),
+// dates with a time zone, durations in both formats, HTML description and chapters.
+
+const feedXml = r'''<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0" xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd"
      xmlns:podcast="https://podcastindex.org/namespace/1.0" xmlns:psc="http://podlove.org/simple-chapters">
   <channel>
@@ -9,7 +12,7 @@
     <item>
       <title>Episode 2</title>
       <enclosure url="https://example.com/ep2.mp3" type="audio/mpeg" length="1"/>
-      <pubDate>Tue, 03 Dec 2026 06:00:00 +0100</pubDate>
+      <pubDate>Thu, 03 Dec 2026 06:00:00 +0100</pubDate>
       <itunes:duration>1:02:03</itunes:duration>
       <description>&lt;p&gt;Hello&amp;nbsp;&lt;b&gt;world&lt;/b&gt;&lt;/p&gt;</description>
       <itunes:image href="https://example.com/ep2.jpg"/>
@@ -22,7 +25,7 @@
     <item>
       <title>Episode 1</title>
       <enclosure url="https://example.com/ep1.mp3" type="audio/mpeg" length="1"/>
-      <pubDate>Mon, 02 Dec 2026 18:30:00 GMT</pubDate>
+      <pubDate>Wed, 02 Dec 2026 18:30:00 GMT</pubDate>
       <itunes:duration>754</itunes:duration>
       <psc:chapters version="1.2">
         <psc:chapter start="00:00:00" title="Intro"/>
@@ -31,3 +34,4 @@
     </item>
   </channel>
 </rss>
+''';

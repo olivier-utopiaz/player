@@ -65,10 +65,11 @@ class FakeAudioPlayer extends AudioPlayerPlatform {
         androidAudioSessionId: null,
       ));
 
-  /// Simulates the end of the current item, as the engine reports it.
+  /// Simulates the end of the current item, as the engine reports it. The position is left as it is
+  /// on purpose: a position near the end would already mark an episode as played on its own
+  /// (EpisodeProgress.save), and the tests could not tell whether the end of playback did it.
   void complete() {
     _state = ProcessingStateMessage.completed;
-    _position = sourceDuration;
     _emit();
   }
 

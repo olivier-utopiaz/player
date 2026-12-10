@@ -11,6 +11,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// Resets the globals that the app reads (`prefs`, `dataFolder`, language) before a test.
 ///
 /// [values] are the preferences stored "before launch", as SharedPreferences keys.
+///
+/// Not reset: EpisodeProgress keeps a private in-memory cache for the whole test file, which the
+/// app offers no way to clear. Tests that use it must give each episode its own id.
 Future<void> setUpTestEnv([Map<String, Object> values = const {}]) async {
   TestWidgetsFlutterBinding.ensureInitialized();
   SharedPreferences.setMockInitialValues(values);

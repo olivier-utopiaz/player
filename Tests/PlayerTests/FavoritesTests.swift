@@ -6,21 +6,24 @@ import XCTest
 @MainActor
 final class FavoritesTests: XCTestCase {
     private var original: [String] = []
+    private var stored: Any?
 
     private func station(_ name: String) -> Station {
         Station(title: name, url: "https://\(name).example/live", group: "Radios", style: "", image: "")
     }
 
-    // AppSettings is shared by the whole process: each test starts with no favorites and the
-    // previous list is put back afterwards.
+    // AppSettings is shared by the whole process: each test starts with no favorites, and both the
+    // list and the stored preference are put back as they were afterwards.
     override func setUp() async throws {
         try await super.setUp()
         original = AppSettings.shared.favorites
+        stored = UserDefaults.standard.object(forKey: "favorites")
         AppSettings.shared.setFavorites([])
     }
 
     override func tearDown() async throws {
         AppSettings.shared.setFavorites(original)
+        if let stored { UserDefaults.standard.set(stored, forKey: "favorites") } else { UserDefaults.standard.removeObject(forKey: "favorites") }
         try await super.tearDown()
     }
 

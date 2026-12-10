@@ -1,12 +1,11 @@
 // RSS and OPML parsing (podcasts). Feeds are served from memory by a MockClient: no network access.
 
-import 'dart:io';
-
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:player/models.dart';
 
+import 'fixtures/feed.dart';
 import 'support/test_env.dart';
 
 const _feedUrl = 'https://example.com/feed.xml';
@@ -16,10 +15,9 @@ Future<T> _offline<T>(Future<T> Function() body, Future<http.Response> Function(
     http.runWithClient(body, () => MockClient(handler));
 
 Future<Podcast?> _loadFixture({String title = ''}) {
-  final xml = File('test/fixtures/feed.xml').readAsStringSync();
   return _offline(
     () => Feeds.load(Podcast(title: title, feedUrl: _feedUrl)),
-    (r) async => r.url.toString() == _feedUrl ? http.Response(xml, 200, headers: {'content-type': 'application/rss+xml; charset=utf-8'}) : http.Response('', 404),
+    (r) async => r.url.toString() == _feedUrl ? http.Response(feedXml, 200, headers: {'content-type': 'application/rss+xml; charset=utf-8'}) : http.Response('', 404),
   );
 }
 

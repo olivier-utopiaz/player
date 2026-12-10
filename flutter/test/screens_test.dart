@@ -34,7 +34,14 @@ void main() {
     stations.list = [];
     stations.favorites = [];
     podcasts.list = [];
-    player.current = null;
+    // The app-wide player is shared by all the tests of this file: start each one from a stopped player.
+    player
+      ..current = null
+      ..queue = []
+      ..queueIndex = 0
+      ..isPlaying = false
+      ..isLoading = false
+      ..error = null;
   });
 
   group('Radios screen', () {

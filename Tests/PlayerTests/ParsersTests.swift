@@ -14,7 +14,7 @@ final class ParsersTests: XCTestCase {
         <item>
           <title>Episode 2</title>
           <enclosure url="https://example.com/ep2.mp3" type="audio/mpeg" length="1"/>
-          <pubDate>Tue, 03 Dec 2026 06:00:00 +0100</pubDate>
+          <pubDate>Thu, 03 Dec 2026 06:00:00 +0100</pubDate>
           <itunes:duration>1:02:03</itunes:duration>
           <description>&lt;p&gt;Hello&amp;nbsp;&lt;b&gt;world&lt;/b&gt;&lt;/p&gt;</description>
         </item>
