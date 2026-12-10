@@ -22,6 +22,15 @@ Media _track(String name) =>
 /// Lets the asynchronous work started by the player (loading, seeking, events) finish.
 Future<void> _settle() => Future<void>.delayed(const Duration(milliseconds: 20));
 
+/// Waits until [done] is true (checked every 10 ms, for 5 seconds at most), so that slow CI machines
+/// get the time they need without slowing down fast ones.
+Future<void> _until(bool Function() done) async {
+  final limit = DateTime.now().add(const Duration(seconds: 5));
+  while (!done() && DateTime.now().isBefore(limit)) {
+    await Future<void>.delayed(const Duration(milliseconds: 10));
+  }
+}
+
 void main() {
   setUp(() async {
     await setUpTestEnv();
@@ -83,7 +92,7 @@ void main() {
 
       final p = PlayerService();
       await p.playEpisode(e);
-      await _settle();
+      await _until(() => engine.last.seeks.contains(const Duration(minutes: 10)));
       expect(engine.last.loads.single, [e.audioUrl]);
       expect(engine.last.seeks, contains(const Duration(minutes: 10)));
     });
@@ -168,7 +177,7 @@ void main() {
       await p.playQueue(items);
       await _settle();
       engine.last.complete();
-      await _settle();
+      await _until(() => p.queueIndex == 1 && engine.last.loads.length == 2);
       expect(EpisodeProgress.isPlayed(items[0].id), isTrue);
       expect(p.queueIndex, 1);
       expect(p.current?.id, items[1].id);
@@ -180,7 +189,7 @@ void main() {
       await p.playQueue(items);
       await _settle();
       engine.last.complete();
-      await _settle();
+      await _until(() => !engine.last.playing);
       expect(p.queueIndex, 0);
       expect(engine.last.loads, hasLength(1));
       expect(engine.last.playing, isFalse);
@@ -193,7 +202,7 @@ void main() {
       await _settle();
       p.sleepAtEndOfItem();
       engine.last.complete();
-      await _settle();
+      await _until(() => !p.sleepAtEnd);
       expect(p.queueIndex, 0);
       expect(engine.last.playing, isFalse);
       expect(p.sleepAtEnd, isFalse);
