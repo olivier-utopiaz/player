@@ -329,6 +329,7 @@ flutter test
 ```
 
 La compilation automatique (`.github/workflows/flutter.yml`) lance ces tests avant chaque compilation, sur Mac, Android, Windows et Linux : si un test échoue, la compilation s'arrête et rien n'est publié.
+Sur chaque pull request, `.github/workflows/tests.yml` lance aussi les tests Flutter et Mac (sans compiler l'app), pour voir un test cassé avant la fusion.
 
 ---
 

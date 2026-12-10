@@ -13,7 +13,6 @@ on:
       - "Resources/**"
       - "Localization/**"
       - "Package.swift"
-      - "Tests/**"
       - "build.sh"
   workflow_dispatch:
 
@@ -301,7 +300,8 @@ jobs:
   # in English and in French). It is only uploaded to the Snap Store from main, if the
   # SNAPCRAFT_STORE_CREDENTIALS secret exists: edge channel every time, and stable for a new version.
   snap:
-    needs: version
+    # After the linux job, whose Tests step must pass: a failing test never reaches the Snap Store.
+    needs: [version, linux]
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0

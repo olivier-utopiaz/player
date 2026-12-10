@@ -4,6 +4,7 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/intl.dart';
 import 'package:player/l10n/l10n.dart';
 import 'package:player/stores.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -25,4 +26,5 @@ Future<void> setUpTestEnv([Map<String, Object> values = const {}]) async {
   });
   // English everywhere, whatever the language of the machine running the tests.
   appLanguage.value = AppLanguage.en;
+  Intl.defaultLocale = 'en';
 }
