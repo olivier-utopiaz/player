@@ -4,7 +4,6 @@
 .flutter-plugins-dependencies
 .packages
 build/
-test/
 windows/
 android/*
 !android/app/

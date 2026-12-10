@@ -2,6 +2,7 @@
 # Builds Player.app from the sources, with only Apple's command line tools.
 # Usage: ./build.sh          (the app is then in build/Player.app)
 #        ./build.sh install  (also copies the app to /Applications)
+#        ./build.sh test     (runs the automated tests only)
 set -euo pipefail
 cd "$(dirname "$0")"
 
@@ -10,6 +11,14 @@ cd "$(dirname "$0")"
 SCRATCH=".build"
 if ! ln -sf . .linktest 2>/dev/null; then SCRATCH="$HOME/Library/Caches/Player-build"; fi
 rm -f .linktest 2>/dev/null || true
+
+# ./build.sh test: runs the automated tests (Tests/PlayerTests) and stops, without building the app.
+if [[ "${1:-}" == "test" ]]; then
+  echo "▶ Tests…"
+  swift test --scratch-path "$SCRATCH"
+  echo "✅ Tests réussis"
+  exit 0
+fi
 
 mkdir -p build
 LOG="build/compilation.log"

@@ -315,6 +315,21 @@ Sources/Player/
   Extras/           Mes écoutes, journal, enregistrements, chapitres, crédits, Nextcloud
 ```
 
+### 🧪 Tests automatisés
+
+Les tests vérifient la logique la plus sensible de Player sans réseau ni son : reprise d'un podcast là où on s'était arrêté, file d'écoute, favoris, lecture des flux RSS, OPML et playlists.
+
+```sh
+# Mac (Swift, XCTest) : tests dans Tests/PlayerTests
+zsh build.sh test        # ou : swift test
+
+# Android, Windows, Linux (Flutter) : tests dans flutter/test
+cd flutter
+flutter test
+```
+
+La compilation automatique (`.github/workflows/flutter.yml`) lance ces tests avant chaque compilation, sur Mac, Android, Windows et Linux : si un test échoue, la compilation s'arrête et rien n'est publié.
+
 ---
 
 ## 📱 Player pour iPhone et iPad (bêta, version 0.4)

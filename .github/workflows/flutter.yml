@@ -13,6 +13,7 @@ on:
       - "Resources/**"
       - "Localization/**"
       - "Package.swift"
+      - "Tests/**"
       - "build.sh"
   workflow_dispatch:
 
@@ -79,12 +80,17 @@ jobs:
         working-directory: .
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
-      - name: Compilation de Player.app
+      - name: Choix de Xcode
         run: |
           # Xcode 26 (macOS 26 SDK), as on Olivier's Mac: the macOS 15 SDK rejects AudioProcessor.swift.
           XCODE=$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)
           sudo xcode-select -s "$XCODE"
           swift --version
+      # Automated tests (Tests/PlayerTests): the job stops here if one of them fails.
+      - name: Tests
+        run: zsh build.sh test
+      - name: Compilation de Player.app
+        run: |
           zsh build.sh || { cat build/compilation.log | grep -E "error|warning: unre" | head -50; exit 1; }
           ditto -c -k --norsrc --keepParent "$HOME/Desktop/Player.app" Player-Mac.zip
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -108,7 +114,8 @@ jobs:
       - name: Créer les dossiers de la plateforme
         run: |
           flutter create --org net.utopiaz --project-name player --platforms android .
-          rm -rf test
+          # flutter create adds a sample test (test/widget_test.dart) that does not match this app: remove it, keep ours.
+          rm -f test/widget_test.dart
           # permission_handler requires compiling against Android 37 (the target stays unchanged)
           sed -i 's/compileSdk = flutter.compileSdkVersion/compileSdk = 37/' android/app/build.gradle.kts
           grep -n "compileSdk" android/app/build.gradle.kts
@@ -125,6 +132,9 @@ jobs:
       - name: Icône
         run: dart run flutter_launcher_icons
       - run: flutter analyze --no-fatal-infos --no-fatal-warnings
+      # Automated tests (test/): the job stops here if one of them fails.
+      - name: Tests
+        run: flutter test
       - run: flutter build apk --release
       - name: Renommer
         run: cp build/app/outputs/flutter-apk/app-release.apk Player-Android.apk
@@ -146,7 +156,8 @@ jobs:
         shell: bash
         run: |
           flutter create --org net.utopiaz --project-name player --platforms windows .
-          rm -rf test
+          # flutter create adds a sample test (test/widget_test.dart) that does not match this app: remove it, keep ours.
+          rm -f test/widget_test.dart
           # Window and app name
           sed -i 's/L"player"/L"Player"/' windows/runner/main.cpp
           sed -i 's/"player"/"Player"/g' windows/runner/Runner.rc
@@ -156,6 +167,9 @@ jobs:
       - run: flutter pub get --enforce-lockfile
       - name: Icône
         run: dart run flutter_launcher_icons
+      # Automated tests (test/): the job stops here if one of them fails.
+      - name: Tests
+        run: flutter test
       - run: flutter build windows --release
       - name: Archiver
         shell: pwsh
@@ -211,10 +225,14 @@ jobs:
       - name: Créer les dossiers de la plateforme
         run: |
           flutter create --org net.utopiaz --project-name player --platforms linux .
-          rm -rf test
+          # flutter create adds a sample test (test/widget_test.dart) that does not match this app: remove it, keep ours.
+          rm -f test/widget_test.dart
           # The window (size, title bar, icon) comes from the repository: flutter create does not replace it.
           grep -q "gtk_header_bar_new" linux/runner/my_application.cc
       - run: flutter pub get --enforce-lockfile
+      # Automated tests (test/): the job stops here if one of them fails.
+      - name: Tests
+        run: flutter test
       - run: flutter build linux --release
       - name: Outils AppImage
         working-directory: .

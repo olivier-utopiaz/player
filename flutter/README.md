@@ -91,6 +91,20 @@ Les paquets .deb, .rpm et AppImage sont fabriqués par `packaging/linux/package.
 
 La compilation automatique est décrite dans `.github/workflows/flutter.yml`.
 
+### Tests
+
+```sh
+cd flutter
+flutter test                          # tous les tests
+flutter test test/player_test.dart    # un seul fichier
+```
+
+Les tests sont dans `test/` : logique (reprise des podcasts, file d'écoute, favoris, RSS, OPML, XSPF, M3U) et écrans
+principaux (radios, podcasts, grand lecteur). Ils n'utilisent ni le réseau ni la carte son : les flux sont servis par un
+`MockClient` (package `http`) et le moteur audio est remplacé par `test/support/fake_audio.dart`. `flutter create` ajoute
+un exemple `test/widget_test.dart` qui ne correspond pas à Player : supprime‑le (la CI le fait aussi). Dans la CI, l'étape
+« Tests » des jobs Android, Windows et Linux passe avant la compilation et arrête le job si un test échoue.
+
 ### Traduction
 
 Les textes de l'interface sont dans `lib/l10n/app_fr.arb` (le modèle) et `lib/l10n/app_en.arb`.
