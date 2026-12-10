@@ -1,0 +1,61 @@
+# Runs the automated tests on every pull request, so a broken test shows up before the merge.
+# Only the tests: the full builds and the releases stay in flutter.yml (main and manual runs).
+name: Tests
+
+on:
+  pull_request:
+    paths:
+      - "flutter/**"
+      - "Sources/**"
+      - "Resources/**"
+      - "Localization/**"
+      - "Tests/**"
+      - "Package.swift"
+      - "build.sh"
+      - ".github/workflows/tests.yml"
+
+# Read-only token: pull requests (forks included) never get write access or secrets here.
+permissions:
+  contents: read
+
+# A new push on the same pull request cancels the run still going for the previous one.
+concurrency:
+  group: tests-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  # Flutter tests (flutter/test): same Flutter version and pinned building blocks as flutter.yml.
+  flutter:
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: flutter
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          channel: stable
+          flutter-version: 3.50.2
+          cache: true
+      - run: flutter pub get --enforce-lockfile
+      - run: flutter analyze --no-fatal-infos --no-fatal-warnings
+      - name: Tests
+        run: flutter test
+
+  # Mac tests (Tests/PlayerTests), with the same Xcode as the Mac build in flutter.yml.
+  mac:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - name: Choix de Xcode
+        run: |
+          # Xcode 26 (macOS 26 SDK): the macOS 15 SDK rejects AudioProcessor.swift.
+          XCODE=$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)
+          sudo xcode-select -s "$XCODE"
+          swift --version
+      - name: Tests
+        run: zsh build.sh test
