@@ -9,6 +9,12 @@ let package = Package(
         .executableTarget(
             name: "Player",
             path: "Sources/Player"
+        ),
+        // Automated tests of the Mac app's logic (`swift test` or `./build.sh test`). Not part of Player.app.
+        .testTarget(
+            name: "PlayerTests",
+            dependencies: ["Player"],
+            path: "Tests/PlayerTests"
         )
     ]
 )
