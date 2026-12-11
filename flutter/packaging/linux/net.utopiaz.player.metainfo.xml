@@ -126,6 +126,17 @@
   </provides>
 
   <releases>
+    <release version="1.11.1" date="2026-12-11" type="stable">
+      <url type="details">https://github.com/olivier-utopiaz/player/releases/tag/flutter-v1.11.1</url>
+      <description>
+        <p>A fix for the Mac app; nothing changes on Windows, Linux and Android.</p>
+        <p xml:lang="fr">Une correction pour l'app Mac ; rien ne change sous Windows, Linux et Android.</p>
+        <ul>
+          <li>Fixed: on Mac, the title scrolling in the menu bar shook and moved the radio icon; it now slides smoothly</li>
+          <li xml:lang="fr">Corrigé : sur Mac, le titre qui défile dans la barre des menus tremblait et faisait bouger l'icône radio ; il glisse maintenant en douceur</li>
+        </ul>
+      </description>
+    </release>
     <release version="1.11.0" date="2026-12-09" type="stable">
       <url type="details">https://github.com/olivier-utopiaz/player/releases/tag/flutter-v1.11.0</url>
       <description>
