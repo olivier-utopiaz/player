@@ -14,7 +14,7 @@
   <img src="https://img.shields.io/badge/iPhone-iOS%2017%20et%20plus-black?logo=apple" alt="iPhone, iOS 17 et plus">
   <img src="https://img.shields.io/badge/Android%2C%20Windows%2C%20Linux-Flutter-02569B?logo=flutter" alt="Android, Windows et Linux avec Flutter">
   <img src="https://img.shields.io/badge/Swift-SwiftUI-orange?logo=swift" alt="Swift et SwiftUI">
-  <img src="https://img.shields.io/badge/version-1.11.0-ff3d5c" alt="Version 1.11.0">
+  <img src="https://img.shields.io/badge/version-1.11.1-ff3d5c" alt="Version 1.11.1">
   <img src="https://img.shields.io/badge/licence-GPL%20v3-blue" alt="Licence GPL v3">
   <img src="https://img.shields.io/badge/statut-b%C3%AAta-ff3d5c" alt="Bêta">
 </p>
