@@ -41,7 +41,7 @@ final class AlarmClock: ObservableObject {
 
     private var task: Task<Void, Never>?
     /// Identifier of the one-time notification; repeating ones add the weekday ("player-alarm-2").
-    static let notificationID = "player-alarm"
+    nonisolated static let notificationID = "player-alarm"
     private static var allNotificationIDs: [String] { [notificationID] + (1...7).map { "\(notificationID)-\($0)" } }
     /// Last time the alarm started the station, so that two ways of ringing (Player opening,
     /// the alarm's button, the notification) do not start it twice.
