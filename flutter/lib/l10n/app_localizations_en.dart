@@ -1169,7 +1169,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get copyrightNoContent =>
-      'Player is an audio player. It does not broadcast, host or redistribute any content: radio stations and podcasts are played directly from the public streams their publishers put online, and the albums played are the ones you already have on your device.';
+      'Player is an audio player. It does not broadcast, host or redistribute any content: radio stations and podcasts are played directly from the public streams their publishers put online, and the albums played are the ones you already own, on your device or on your own servers.';
 
   @override
   String get copyrightOwnFiles =>

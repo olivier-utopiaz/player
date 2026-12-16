@@ -2060,13 +2060,13 @@ abstract class AppLocalizations {
   /// No description provided for @copyrightNoContent.
   ///
   /// In fr, this message translates to:
-  /// **'Player est un lecteur audio. Il ne diffuse, n\'héberge et ne redistribue aucun contenu : les radios et les podcasts sont lus directement depuis les flux publics mis en ligne par leurs éditeurs, et les albums lus sont ceux que vous possédez déjà sur votre appareil.'**
+  /// **'Player est un lecteur audio. Il ne diffuse, n\'héberge et ne redistribue aucun contenu : les radios et les podcasts sont lus directement depuis les flux publics mis en ligne par leurs éditeurs, et les albums lus sont ceux que tu possèdes déjà, sur ton appareil ou sur tes propres serveurs.'**
   String get copyrightNoContent;
 
   /// No description provided for @copyrightOwnFiles.
   ///
   /// In fr, this message translates to:
-  /// **'Vous êtes seul responsable des fichiers que vous écoutez avec Player et de leur origine. L\'éditeur de Player n\'a aucun moyen de vérifier ces fichiers et ne peut être tenu responsable de la lecture de contenus obtenus de manière illicite, comme des albums piratés.'**
+  /// **'Tu es seul responsable des fichiers que tu écoutes avec Player et de leur origine. L\'éditeur de Player n\'a aucun moyen de vérifier ces fichiers et ne peut être tenu responsable de la lecture de contenus obtenus de manière illicite, comme des albums piratés.'**
   String get copyrightOwnFiles;
 
   /// No description provided for @copyrightRights.
@@ -2078,7 +2078,7 @@ abstract class AppLocalizations {
   /// No description provided for @copyrightNoBypass.
   ///
   /// In fr, this message translates to:
-  /// **'Player ne contourne aucune protection technique ni restriction géographique : si une source n\'est pas disponible dans votre pays ou requiert une autorisation, elle reste inaccessible.'**
+  /// **'Player ne contourne aucune protection technique ni restriction géographique : si une source n\'est pas disponible dans ton pays ou requiert une autorisation, elle reste inaccessible.'**
   String get copyrightNoBypass;
 
   /// No description provided for @copyrightRecording.
@@ -2090,7 +2090,7 @@ abstract class AppLocalizations {
   /// No description provided for @copyrightPrivacy.
   ///
   /// In fr, this message translates to:
-  /// **'Player ne collecte aucune donnée personnelle : pas de compte, pas de publicité, pas de pistage. Vos écoutes restent sur votre appareil.'**
+  /// **'Player ne collecte aucune donnée personnelle : pas de compte, pas de publicité, pas de pistage. Tes écoutes restent sur ton appareil.'**
   String get copyrightPrivacy;
 
   /// No description provided for @dataRadios.
