@@ -192,7 +192,13 @@ final class NotificationRouter: NSObject, UNUserNotificationCenterDelegate {
         #if !APP_STORE
         let record = info["record"] as? String, minutes = info["minutes"] as? Int ?? 60
         #endif
+        let isAlarm = response.notification.request.identifier.hasPrefix(AlarmClock.notificationID)
         Task { @MainActor in
+            if isAlarm {
+                AlarmClock.shared.ringFromAlarm()
+                completionHandler()
+                return
+            }
             #if !APP_STORE
             if let record {
                 Recorder.shared.startFromNotification(stationURL: record, minutes: minutes)

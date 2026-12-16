@@ -23,7 +23,8 @@ struct AlarmSettings: Codable, Equatable {
 /// - on iOS 26 and later, AlarmKit rings at the set time, even when Player is closed, with a
 ///   "Listen to the radio" button that opens Player and starts the station;
 /// - on iOS 17 to 25, a local notification rings at the set time and starts the station when touched.
-/// In both cases, if Player happens to be running at that time, it starts the station itself.
+/// In both cases, if Player happens to be running at that time, it starts the station itself
+/// (on iOS 26, this also stops the system alarm).
 @MainActor
 final class AlarmClock: ObservableObject {
     static let shared = AlarmClock()
@@ -39,9 +40,12 @@ final class AlarmClock: ObservableObject {
     @Published private(set) var nextFire: Date?
 
     private var task: Task<Void, Never>?
-    private static let notificationID = "player-alarm"
-    /// Set while the pending ring is handled by AlarmKit rather than by a notification.
-    private static let systemKey = "alarm-system"
+    /// Identifier of the one-time notification; repeating ones add the weekday ("player-alarm-2").
+    static let notificationID = "player-alarm"
+    private static var allNotificationIDs: [String] { [notificationID] + (1...7).map { "\(notificationID)-\($0)" } }
+    /// Last time the alarm started the station, so that two ways of ringing (Player opening,
+    /// the alarm's button, the notification) do not start it twice.
+    private var lastRing: Date?
 
     private init() {
         if let data = UserDefaults.standard.data(forKey: "alarm"),
@@ -74,49 +78,55 @@ final class AlarmClock: ObservableObject {
 
     func reschedule() {
         task?.cancel()
-        UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: [Self.notificationID])
+        UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: Self.allNotificationIDs)
         cancelSystemAlarm()
         guard settings.enabled, let fire = nextDate() else {
             nextFire = nil
             UserDefaults.standard.removeObject(forKey: "alarm-pending")
-            UserDefaults.standard.removeObject(forKey: Self.systemKey)
             return
         }
         nextFire = fire
         UserDefaults.standard.set(fire.timeIntervalSince1970, forKey: "alarm-pending")
-        UserDefaults.standard.removeObject(forKey: Self.systemKey)
 
         #if canImport(AlarmKit)
         if #available(iOS 26.0, *) {
             let s = settings
             task = Task {
-                if await SystemAlarm.schedule(hour: s.hour, minute: s.minute, days: s.days) {
-                    guard !Task.isCancelled else { return }
-                    UserDefaults.standard.set(true, forKey: Self.systemKey)
-                } else {
-                    // Alarms refused in the system settings: fall back to a notification.
+                if !(await SystemAlarm.schedule(hour: s.hour, minute: s.minute, days: s.days)) {
+                    // Alarms refused in the system settings: fall back to notifications.
                     guard !Task.isCancelled else { return }
                     self.requestNotifications()
-                    self.scheduleNotification(at: fire)
-                    await self.ringWhenRunning(at: fire)
+                    self.scheduleNotifications(at: fire)
                 }
+                await self.ringWhenRunning(at: fire)
             }
             return
         }
         #endif
-        scheduleNotification(at: fire)
+        scheduleNotifications(at: fire)
         task = Task { await self.ringWhenRunning(at: fire) }
     }
 
-    /// Notification at the set time: touching it opens Player, which then starts the station (`catchUp`).
-    private func scheduleNotification(at fire: Date) {
+    /// Notifications at the set time: one for a one-time alarm, one repeating per day otherwise, so that
+    /// the alarm keeps ringing on the following days even if Player stays closed. Touching one opens Player,
+    /// which starts the station (`NotificationRouter`, `catchUp`).
+    private func scheduleNotifications(at fire: Date) {
         let content = UNMutableNotificationContent()
         content.title = "⏰ Réveil Player".loc
         content.body = String(localized: "Touche ici pour lancer \(station?.cleanTitle ?? "ta radio".loc).")
         content.sound = .default
-        let comps = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute], from: fire)
-        UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: Self.notificationID, content: content,
-                                         trigger: UNCalendarNotificationTrigger(dateMatching: comps, repeats: false)))
+        let center = UNUserNotificationCenter.current()
+        if settings.days.isEmpty {
+            let comps = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute], from: fire)
+            center.add(UNNotificationRequest(identifier: Self.notificationID, content: content,
+                                             trigger: UNCalendarNotificationTrigger(dateMatching: comps, repeats: false)))
+            return
+        }
+        for day in settings.days where (1...7).contains(day) {
+            let comps = DateComponents(hour: settings.hour, minute: settings.minute, weekday: day)
+            center.add(UNNotificationRequest(identifier: "\(Self.notificationID)-\(day)", content: content,
+                                             trigger: UNCalendarNotificationTrigger(dateMatching: comps, repeats: true)))
+        }
     }
 
     /// If Player is still running at the set time (for example while playing), it starts the station itself.
@@ -132,8 +142,10 @@ final class AlarmClock: ObservableObject {
         #endif
     }
 
-    /// "Listen to the radio" button of the system alarm (iOS 26 and later).
-    func ringFromSystemAlarm() {
+    /// The alarm's notification was touched, or its "Listen to the radio" button (iOS 26 and later):
+    /// the station starts, however late.
+    func ringFromAlarm() {
+        if let last = lastRing, Date().timeIntervalSince(last) < 120 { return }
         ring()
     }
 
@@ -141,24 +153,31 @@ final class AlarmClock: ObservableObject {
     @discardableResult
     func catchUp() -> Bool {
         let pending = UserDefaults.standard.double(forKey: "alarm-pending")
-        guard settings.enabled, pending > 0 else { return false }
-        let late = Date().timeIntervalSince1970 - pending
-        // The system alarm already rang: the station only starts from its button, not when Player opens.
-        if UserDefaults.standard.bool(forKey: Self.systemKey) {
-            guard late >= 0 else { return false }
-            UserDefaults.standard.removeObject(forKey: "alarm-pending")
-            if settings.days.isEmpty { settings.enabled = false } else { reschedule() }
-            return true
+        guard settings.enabled, pending > 0, let due = lastDue(since: Date(timeIntervalSince1970: pending)) else { return false }
+        if Date().timeIntervalSince(due) < 20 * 60 { ringFromAlarm() } else { reschedule() }
+        return true
+    }
+
+    /// Most recent alarm time between `start` (the pending ring) and now: a repeating alarm may have
+    /// rung on several days while Player stayed closed.
+    private func lastDue(since start: Date) -> Date? {
+        let now = Date()
+        guard start <= now else { return nil }
+        guard !settings.days.isEmpty else { return start }
+        let cal = Calendar.current
+        for offset in 0...7 {
+            guard let day = cal.date(byAdding: .day, value: -offset, to: now),
+                  let fire = cal.date(bySettingHour: settings.hour, minute: settings.minute, second: 0, of: day),
+                  fire <= now, fire >= start else { continue }
+            if settings.days.contains(cal.component(.weekday, from: fire)) { return fire }
         }
-        if late >= 0 && late < 20 * 60 { ring(); return true }
-        if late >= 20 * 60 { reschedule(); return true }
-        return false
+        return start
     }
 
     private func ring() {
+        lastRing = Date()
         UserDefaults.standard.removeObject(forKey: "alarm-pending")
-        UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: [Self.notificationID])
-        UNUserNotificationCenter.current().removeDeliveredNotifications(withIdentifiers: [Self.notificationID])
+        UNUserNotificationCenter.current().removeDeliveredNotifications(withIdentifiers: Self.allNotificationIDs)
         let engine = AudioEngine.shared
         engine.stations = StationStore.shared.loaded().stations
         if let s = station {
@@ -254,7 +273,7 @@ struct WakeUpRadioIntent: LiveActivityIntent {
 
     @MainActor
     func perform() async throws -> some IntentResult {
-        AlarmClock.shared.ringFromSystemAlarm()
+        AlarmClock.shared.ringFromAlarm()
         return .result()
     }
 }
