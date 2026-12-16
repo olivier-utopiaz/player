@@ -79,6 +79,8 @@ final class AudioEngine: ObservableObject {
     private var sleepTask: Task<Void, Never>?
     private var playToken = UUID()
     private var resumeAfterInterruption = false
+    /// When the last interruption (call, voice message, Siri…) stopped playback.
+    private var interruptedAt = Date.distantPast
     private var lastSave = Date.distantPast
     private var timeObserver: Any?
 
@@ -162,6 +164,7 @@ final class AudioEngine: ObservableObject {
 
     private func start(_ item: MediaItem, streamURL: String? = nil) {
         saveProgress(force: true)
+        resumeAfterInterruption = false
         let token = UUID()
         playToken = token
         current = item
@@ -378,6 +381,8 @@ final class AudioEngine: ObservableObject {
     // MARK: Controls
 
     func togglePlay() {
+        // The user (or the end of an interruption) decides: nothing left to resume.
+        resumeAfterInterruption = false
         if isPlaying {
             if isLive { stop() } else { pause() }
         } else if let c = current {
@@ -396,6 +401,7 @@ final class AudioEngine: ObservableObject {
     }
 
     func pause() {
+        resumeAfterInterruption = false
         guard isPlaying else { return }
         if isLive { stop(); return }
         player.pause(); isPlaying = false
@@ -406,6 +412,7 @@ final class AudioEngine: ObservableObject {
 
     /// A live radio does not pause: we stop it, and resume at the live point.
     func stop() {
+        resumeAfterInterruption = false
         saveProgress(force: true)
         playToken = UUID()
         liveTask?.cancel()
@@ -455,6 +462,12 @@ final class AudioEngine: ObservableObject {
         }
         if let n = nextPrepared, n.index == queueIndex + 1, queue.indices.contains(n.index) { adopt(n) }
         else if queueIndex + 1 < queue.count { queueIndex += 1; start(queue[queueIndex]) }
+        else if current?.kind == .episode, PodcastStore.shared.autoplayNext, let id = current?.id,
+                let next = PodcastStore.shared.nextEpisode(after: id) {
+            // End of an episode: the next one follows, like in Podcasts.
+            queue = [next.item]; queueIndex = 0
+            start(next.item)
+        }
         else { currentAVItem = nil; isPlaying = false; position = 0; updateNowPlaying() }
     }
 
@@ -514,14 +527,25 @@ final class AudioEngine: ObservableObject {
         guard let raw = info?[AVAudioSessionInterruptionTypeKey] as? UInt,
               let type = AVAudioSession.InterruptionType(rawValue: raw) else { return }
         if type == .began {
-            // Call, alarm, Siri: we stop and note that we may need to resume.
-            resumeAfterInterruption = isPlaying
-            if isPlaying { pause() }
+            // Call, alarm, Siri, voice message: we stop and note that we may need to resume.
+            let wasPlaying = isPlaying
+            if wasPlaying { pause() }
+            resumeAfterInterruption = wasPlaying
+            if wasPlaying { interruptedAt = Date() }
         } else {
             let opts = (info?[AVAudioSessionInterruptionOptionKey] as? UInt).map { AVAudioSession.InterruptionOptions(rawValue: $0) } ?? []
+            // Without "should resume" (Messages often omits it), the flag is kept:
+            // playback resumes when the user comes back to Player.
             if resumeAfterInterruption, opts.contains(.shouldResume) { togglePlay() }
-            resumeAfterInterruption = false
         }
+    }
+
+    /// Player comes back to the foreground: resumes what an interruption stopped,
+    /// if the user has not paused or played anything since (and not after hours).
+    func resumeAfterInterruptionIfNeeded() {
+        guard resumeAfterInterruption, !isPlaying else { resumeAfterInterruption = false; return }
+        guard Date().timeIntervalSince(interruptedAt) < 3600 else { resumeAfterInterruption = false; return }
+        togglePlay()
     }
 
     // MARK: Sleep timer

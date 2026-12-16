@@ -129,9 +129,13 @@
     <release version="1.11.3" date="2026-12-16" type="stable">
       <url type="details">https://github.com/olivier-utopiaz/player/releases/tag/flutter-v1.11.3</url>
       <description>
-        <p>Two fixes for iPhone and iPad; nothing changes on Windows, Linux and Android.</p>
-        <p xml:lang="fr">Deux corrections pour iPhone et iPad ; rien ne change sous Windows, Linux et Android.</p>
+        <p>Podcast episodes now play back to back on Apple devices, plus fixes for iPhone and iPad; nothing changes on Windows, Linux and Android.</p>
+        <p xml:lang="fr">Les épisodes de podcast s'enchaînent maintenant sur les appareils Apple, et plusieurs corrections pour iPhone et iPad ; rien ne change sous Windows, Linux et Android.</p>
         <ul>
+          <li>Mac, iPhone, iPad: when an episode ends, the next unplayed one of the same podcast starts (option "Play episodes back to back", on by default); on iPhone and iPad, then an episode of another podcast with the same topic</li>
+          <li xml:lang="fr">Mac, iPhone, iPad : à la fin d'un épisode, le suivant non écouté du même podcast démarre (option « Enchaîner les épisodes », activée par défaut) ; sur iPhone et iPad, ensuite un épisode d'un autre podcast de la même thématique</li>
+          <li>iPhone, iPad: playback stopped by a voice message or a call resumes when you come back to Player</li>
+          <li xml:lang="fr">iPhone, iPad : la lecture coupée par un message audio ou un appel reprend quand tu reviens dans Player</li>
           <li>A radio logo picked from the photo library or the Files app is now kept after the app is relaunched</li>
           <li xml:lang="fr">Un logo de radio choisi dans la photothèque ou dans Fichiers est maintenant gardé après la relance de l'app</li>
           <li>Settings: the "Copyright and use" row has the same red color as the other rows</li>

@@ -98,6 +98,7 @@ struct SettingsView: View {
 
                 Section {
                     Toggle(isOn: $episodeAlerts) { Label("Nouveaux épisodes", systemImage: "bell.badge") }
+                    Toggle(isOn: $podcasts.autoplayNext) { Label("Enchaîner les épisodes", systemImage: "text.line.first.and.arrowtriangle.forward") }
                     Stepper(value: $podcasts.keepCount, in: 1...10) {
                         Label(podcasts.keepCount > 1 ? "\(podcasts.keepCount) épisodes gardés par podcast" : "1 épisode gardé par podcast", systemImage: "arrow.down.circle")
                     }
@@ -105,6 +106,7 @@ struct SettingsView: View {
                     Text("Podcasts")
                 } footer: {
                     VStack(alignment: .leading, spacing: 10) {
+                        Text("À la fin d'un épisode, Player lit le suivant non écouté du même podcast, puis un épisode d'un autre podcast de la même thématique.")
                         Text("Le téléchargement automatique s'active podcast par podcast, depuis son menu •••. Les épisodes écoutés sont retirés de l'iPhone. iOS vérifie les nouveautés quelques fois par jour, même quand Player est fermé.")
                         if episodeAlerts { NotificationHint() }
                     }
