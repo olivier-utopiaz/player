@@ -545,6 +545,8 @@ final class AudioEngine: ObservableObject {
     func resumeAfterInterruptionIfNeeded() {
         guard resumeAfterInterruption, !isPlaying else { resumeAfterInterruption = false; return }
         guard Date().timeIntervalSince(interruptedAt) < 3600 else { resumeAfterInterruption = false; return }
+        // Still in a call, or the voice message is still playing: wait for the next return to Player.
+        guard !AVAudioSession.sharedInstance().isOtherAudioPlaying else { return }
         togglePlay()
     }
 
