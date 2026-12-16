@@ -45,7 +45,7 @@ struct WelcomeView: View {
             .controlSize(.large)
             .padding(.horizontal, 24).padding(.vertical, 16)
         }
-        .frame(width: 660, height: 620)
+        .frame(width: 660, height: 660)
     }
 
     // MARK: Pages
