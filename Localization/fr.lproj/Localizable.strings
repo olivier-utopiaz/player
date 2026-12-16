@@ -1,6 +1,10 @@
 /* Player : textes de l'interface. La clé est le texte français ; ici la valeur reste en français (le fichier sert de référence et évite tout repli sur l'anglais).
    Voir Localization/README.md pour ajouter ou modifier un texte. */
 
+/* Welcome screens: support the artists. */
+"Soutiens les artistes" = "Soutiens les artistes";
+"Player lit ta musique, mais rien ne remplace un vrai soutien : achète leurs albums, en CD, en vinyle ou en téléchargement, et va les voir en concert." = "Player lit ta musique, mais rien ne remplace un vrai soutien : achète leurs albums, en CD, en vinyle ou en téléchargement, et va les voir en concert.";
+
 /* Copyright and use notice (Settings). */
 "Droits d'auteur et utilisation" = "Droits d'auteur et utilisation";
 "Droits d'auteur" = "Droits d'auteur";

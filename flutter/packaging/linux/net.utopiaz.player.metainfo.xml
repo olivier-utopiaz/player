@@ -134,6 +134,8 @@
         <ul>
           <li>New: Settings › Copyright and use explains that Player hosts no content, plays public streams and your own files, and bypasses no protection</li>
           <li xml:lang="fr">Nouveau : Réglages › Droits d'auteur et utilisation explique que Player n'héberge aucun contenu, lit les flux publics et tes propres fichiers, et ne contourne aucune protection</li>
+          <li>Welcome screens: a reminder to support artists, by buying their albums and going to their concerts</li>
+          <li xml:lang="fr">Écrans d'accueil : un rappel pour soutenir les artistes, en achetant leurs albums et en allant les voir en concert</li>
         </ul>
       </description>
     </release>

@@ -1693,6 +1693,13 @@ class AppLocalizationsEn extends AppLocalizations {
       'On this device, a drive, Nextcloud, Bandcamp or your Subsonic server, with the sound quality shown.';
 
   @override
+  String get welcomeArtistsTitle => 'Support the artists';
+
+  @override
+  String get welcomeArtistsText =>
+      'Player plays your music, but nothing beats real support: buy their albums, on CD, on vinyl or as downloads, and go see them live.';
+
+  @override
   String get welcomePodcastsTitle => 'Your podcasts';
 
   @override

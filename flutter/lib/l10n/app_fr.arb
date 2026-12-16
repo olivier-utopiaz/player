@@ -886,6 +886,8 @@
   "welcomeRadiosText": "Plus de 50 000 stations à chercher par nom, ville ou style, avec le titre en cours et sa pochette.",
   "welcomeAlbumsTitle": "Tes albums, où qu'ils soient",
   "welcomeAlbumsText": "Sur cet appareil, un disque, Nextcloud, Bandcamp ou ton serveur Subsonic, avec la qualité du son affichée.",
+  "welcomeArtistsTitle": "Soutiens les artistes",
+  "welcomeArtistsText": "Player lit ta musique, mais rien ne remplace un vrai soutien : achète leurs albums, en CD, en vinyle ou en téléchargement, et va les voir en concert.",
   "welcomePodcastsTitle": "Tes podcasts",
   "welcomePodcastsText": "Abonne-toi depuis l'annuaire Apple Podcasts. Player se souvient où tu t'es arrêté.",
   "welcomeMoreTitle": "Et tout le reste",

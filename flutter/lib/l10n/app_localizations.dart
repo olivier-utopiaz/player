@@ -2987,6 +2987,18 @@ abstract class AppLocalizations {
   /// **'Sur cet appareil, un disque, Nextcloud, Bandcamp ou ton serveur Subsonic, avec la qualité du son affichée.'**
   String get welcomeAlbumsText;
 
+  /// No description provided for @welcomeArtistsTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Soutiens les artistes'**
+  String get welcomeArtistsTitle;
+
+  /// No description provided for @welcomeArtistsText.
+  ///
+  /// In fr, this message translates to:
+  /// **'Player lit ta musique, mais rien ne remplace un vrai soutien : achète leurs albums, en CD, en vinyle ou en téléchargement, et va les voir en concert.'**
+  String get welcomeArtistsText;
+
   /// No description provided for @welcomePodcastsTitle.
   ///
   /// In fr, this message translates to:

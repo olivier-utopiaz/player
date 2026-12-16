@@ -341,6 +341,8 @@ private struct WelcomeIntroPage: View {
                                    text: "Plus de 50 000 stations, avec le titre en cours et sa pochette.")
                     WelcomeFeature(symbol: "square.stack", title: "Tes albums, où qu'ils soient",
                                    text: "Dans iCloud Drive, Nextcloud, kDrive, Google Drive, OneDrive ou sur ton serveur Plex.")
+                    WelcomeFeature(symbol: "heart", title: "Soutiens les artistes",
+                                   text: "Player lit ta musique, mais rien ne remplace un vrai soutien : achète leurs albums, en CD, en vinyle ou en téléchargement, et va les voir en concert.")
                     WelcomeFeature(symbol: "mic", title: "Tes podcasts",
                                    text: "Abonne‑toi depuis l'annuaire Apple Podcasts. Player se souvient où tu t'es arrêté.")
                     WelcomeFeature(symbol: "alarm", title: "Réveil en musique et écoute hors ligne",

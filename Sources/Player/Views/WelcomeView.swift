@@ -64,6 +64,8 @@ struct WelcomeView: View {
                     text: "Plus de 50 000 stations à chercher par nom, ville ou style, avec le titre en cours et sa pochette.")
             Feature(symbol: "externaldrive.connected.to.line.below", title: "Tes albums, où qu'ils soient",
                     text: "Sur ce Mac, un disque, ton serveur (NAS, Raspberry Pi) ou Plex, avec une copie hors ligne de tes préférés.")
+            Feature(symbol: "heart", title: "Soutiens les artistes",
+                    text: "Player lit ta musique, mais rien ne remplace un vrai soutien : achète leurs albums, en CD, en vinyle ou en téléchargement, et va les voir en concert.")
             Feature(symbol: "mic", title: "Tes podcasts",
                     text: "Abonne-toi depuis l'annuaire Apple Podcasts. Player se souvient où tu t'es arrêté.")
             Feature(symbol: "airplayaudio", title: "Partout dans la maison",

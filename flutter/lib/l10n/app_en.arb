@@ -482,6 +482,8 @@
   "welcomeRadiosText": "Over 50,000 stations to search by name, city or style, with the current song and its cover.",
   "welcomeAlbumsTitle": "Your albums, wherever they are",
   "welcomeAlbumsText": "On this device, a drive, Nextcloud, Bandcamp or your Subsonic server, with the sound quality shown.",
+  "welcomeArtistsTitle": "Support the artists",
+  "welcomeArtistsText": "Player plays your music, but nothing beats real support: buy their albums, on CD, on vinyl or as downloads, and go see them live.",
   "welcomePodcastsTitle": "Your podcasts",
   "welcomePodcastsText": "Subscribe from the Apple Podcasts directory. Player remembers where you stopped.",
   "welcomeMoreTitle": "And everything else",

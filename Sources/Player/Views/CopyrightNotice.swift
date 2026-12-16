@@ -13,7 +13,8 @@ struct CopyrightNotice: View {
                 Text("Vous êtes seul responsable des fichiers que vous écoutez avec Player et de leur origine. L'éditeur de Player n'a aucun moyen de vérifier ces fichiers et ne peut être tenu responsable de la lecture de contenus obtenus de manière illicite, comme des albums piratés.")
                 Text("Les droits d'auteur et droits voisins liés aux programmes écoutés relèvent de leurs éditeurs : ce sont les stations de radio et les créateurs de podcasts qui gèrent les autorisations nécessaires à leur diffusion (pour la musique, notamment auprès de la SACEM). Les noms, logos et marques des stations et des podcasts appartiennent à leurs titulaires respectifs et sont affichés uniquement pour identifier les sources ; leur présence dans Player n'implique aucun partenariat officiel.")
                 Text("Player ne contourne aucune protection technique ni restriction géographique : si une source n'est pas disponible dans votre pays ou requiert une autorisation, elle reste inaccessible.")
-                // Radio recording is not part of App Store builds (see the APP_STORE condition in iOS/project.yml).
+                // Radio recording is not part of App Store builds: Release builds of the iOS app define APP_STORE
+                // in iOS/project.yml (added with the App Store preparation, PR #31). Other builds show this paragraph.
                 #if !APP_STORE
                 Text("La fonction d'enregistrement de la radio est destinée à un usage strictement personnel, dans le cadre de l'exception de copie privée prévue par le Code de la propriété intellectuelle (article L.122-5), à partir d'une source licite. Les enregistrements ne doivent être ni partagés, ni mis en ligne, ni diffusés publiquement.")
                 #endif
