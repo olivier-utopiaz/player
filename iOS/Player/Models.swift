@@ -152,7 +152,8 @@ enum PlaylistWriter {
             x += "    <track>\n"
             x += "      <location>\(esc(s.url))</location>\n"
             x += "      <title>\(esc(s.title))</title>\n"
-            if !s.image.isEmpty, !s.image.hasPrefix("file://") { x += "      <image>\(esc(s.image))</image>\n" }
+            // Logos picked from the photo library are file:// paths: keep them, this file is where they are saved.
+            if !s.image.isEmpty { x += "      <image>\(esc(s.image))</image>\n" }
             x += "      <annotation>\(esc(s.subtitle))</annotation>\n"
             x += "    </track>\n"
         }
