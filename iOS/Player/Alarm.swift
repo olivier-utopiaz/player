@@ -200,12 +200,12 @@ final class AlarmClock: ObservableObject {
 enum SystemAlarm {
     struct Metadata: AlarmMetadata {}
 
-    private static let idKey = "alarm-system-id"
-
+    /// Cancels every alarm Player scheduled: Player only ever keeps one.
     static func cancel() {
-        guard let text = UserDefaults.standard.string(forKey: idKey), let id = UUID(uuidString: text) else { return }
-        try? AlarmManager.shared.cancel(id: id)
-        UserDefaults.standard.removeObject(forKey: idKey)
+        let manager = AlarmManager.shared
+        for alarm in (try? manager.alarms) ?? [] {
+            try? manager.cancel(id: alarm.id)
+        }
     }
 
     /// Schedules the alarm. Returns false if the person refused alarms for Player.
@@ -235,7 +235,9 @@ enum SystemAlarm {
         let id = UUID()
         do {
             _ = try await manager.schedule(id: id, configuration: configuration)
-            UserDefaults.standard.set(id.uuidString, forKey: idKey)
+            // The settings changed while scheduling: `cancel()` already ran for the new ones,
+            // so this outdated alarm must not stay behind.
+            if Task.isCancelled { try? manager.cancel(id: id) }
             return true
         } catch {
             return false
