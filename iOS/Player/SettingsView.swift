@@ -157,6 +157,7 @@ struct SettingsView: View {
                         dismiss()
                         AppRouter.shared.replayWelcome()
                     } label: { Label("Revoir l'accueil", systemImage: "hand.wave") }
+                    NavigationLink { CopyrightNotice() } label: { Label("Droits d'auteur et utilisation", systemImage: "c.circle") }
                     Link(destination: Links.github) { Label("Le projet sur GitHub", systemImage: "chevron.left.forwardslash.chevron.right") }
                     Link(destination: Links.issues) { Label("Signaler un bug", systemImage: "ladybug") }
                     Link(destination: Links.discord) { Label("Partager une idée sur Discord", systemImage: "bubble.left.and.bubble.right") }

@@ -135,6 +135,7 @@ class _WelcomeViewState extends State<WelcomeView> {
       const SizedBox(height: 24),
       _Feature(icon: Icons.radio, title: tr.welcomeRadiosTitle, text: tr.welcomeRadiosText),
       _Feature(icon: Icons.album, title: tr.welcomeAlbumsTitle, text: tr.welcomeAlbumsText),
+      _Feature(icon: Icons.favorite_border, title: tr.welcomeArtistsTitle, text: tr.welcomeArtistsText),
       _Feature(icon: Icons.mic, title: tr.welcomePodcastsTitle, text: tr.welcomePodcastsText),
       _Feature(
           icon: Icons.tune,

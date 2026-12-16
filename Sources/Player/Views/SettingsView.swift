@@ -8,6 +8,7 @@ struct SettingsView: View {
             SoundSettings().tabItem { Label("Son", systemImage: "slider.vertical.3") }
             Form { SyncSettingsSection() }.formStyle(.grouped)
                 .tabItem { Label("Synchro", systemImage: "icloud") }
+            CopyrightNotice().tabItem { Label("Droits d'auteur", systemImage: "c.circle") }
         }
         .frame(width: 600, height: 560)
     }

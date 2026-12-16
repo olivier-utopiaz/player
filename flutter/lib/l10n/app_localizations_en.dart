@@ -1165,6 +1165,33 @@ class AppLocalizationsEn extends AppLocalizations {
       'Player is free software under the GNU GPL v3 license, created by Olivier with Claude (Anthropic). No account, no ads, no tracking: your log and listening time stay on your device.';
 
   @override
+  String get copyrightTitle => 'Copyright and use';
+
+  @override
+  String get copyrightNoContent =>
+      'Player is an audio player. It does not broadcast, host or redistribute any content: radio stations and podcasts are played directly from the public streams their publishers put online, and the albums played are the ones you already own, on your device or on your own servers.';
+
+  @override
+  String get copyrightOwnFiles =>
+      'You alone are responsible for the files you play with Player and where they come from. Player\'s publisher has no way to check these files and cannot be held responsible for playing content obtained unlawfully, such as pirated albums.';
+
+  @override
+  String get copyrightRights =>
+      'Copyright and related rights for the programs you listen to belong to their publishers: radio stations and podcast creators handle the permissions needed to broadcast them (for music, notably with collecting societies such as SACEM in France). Station and podcast names, logos and trademarks belong to their respective owners and are shown only to identify the sources; their presence in Player does not imply any official partnership.';
+
+  @override
+  String get copyrightNoBypass =>
+      'Player does not bypass any technical protection or geographic restriction: if a source is not available in your country or requires permission, it stays inaccessible.';
+
+  @override
+  String get copyrightRecording =>
+      'The radio recording feature is for strictly personal use, under the private copy exception of the French Intellectual Property Code (article L.122-5), from a lawful source. Recordings must not be shared, uploaded or broadcast publicly.';
+
+  @override
+  String get copyrightPrivacy =>
+      'Player collects no personal data: no account, no ads, no tracking. Your listening stays on your device.';
+
+  @override
   String get dataRadios => 'Radios';
 
   @override
@@ -1664,6 +1691,13 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get welcomeAlbumsText =>
       'On this device, a drive, Nextcloud, Bandcamp or your Subsonic server, with the sound quality shown.';
+
+  @override
+  String get welcomeArtistsTitle => 'Support the artists';
+
+  @override
+  String get welcomeArtistsText =>
+      'Player plays your music, but nothing beats real support: buy their albums, on CD, on vinyl or as downloads, and go see them live.';
 
   @override
   String get welcomePodcastsTitle => 'Your podcasts';

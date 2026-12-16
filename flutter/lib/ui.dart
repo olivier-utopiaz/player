@@ -800,6 +800,12 @@ class SettingsPage extends StatelessWidget {
                 footer: tr.supportHelp,
                 children: [
                 ListTile(leading: const Icon(Icons.waving_hand_outlined), title: Text(tr.seeWelcomeAgain), onTap: () => showWelcome(context)),
+                ListTile(
+                  leading: const Icon(Icons.copyright_outlined),
+                  title: Text(tr.copyrightTitle),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const CopyrightPage())),
+                ),
                 // Support on Ko-fi: free and optional, it unlocks nothing.
                 ListTile(
                   // A little wider than the other icons, centered on the same axis so the texts stay aligned.
@@ -820,6 +826,36 @@ class SettingsPage extends StatelessWidget {
                 child: Text(tr.aboutPlayer, style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 12.5)),
               ),
             ]),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// "Copyright and use" notice: Player only plays public streams and the user's own files.
+class CopyrightPage extends StatelessWidget {
+  const CopyrightPage({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final paragraphs = [tr.copyrightNoContent, tr.copyrightOwnFiles, tr.copyrightRights, tr.copyrightNoBypass, tr.copyrightRecording, tr.copyrightPrivacy];
+    return Scaffold(
+      appBar: AppBar(title: Text(tr.copyrightTitle)),
+      body: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 680),
+          child: SelectionArea(
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
+              children: [
+                for (final p in paragraphs)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 14),
+                    child: Text(p, style: const TextStyle(height: 1.4)),
+                  ),
+              ],
+            ),
           ),
         ),
       ),

@@ -1172,6 +1172,33 @@ class AppLocalizationsFr extends AppLocalizations {
       'Player est un logiciel libre sous licence GNU GPL v3, créé par Olivier avec Claude (Anthropic). Ni compte, ni publicité, ni pistage : ton journal et ton temps d\'écoute restent sur ton appareil.';
 
   @override
+  String get copyrightTitle => 'Droits d\'auteur et utilisation';
+
+  @override
+  String get copyrightNoContent =>
+      'Player est un lecteur audio. Il ne diffuse, n\'héberge et ne redistribue aucun contenu : les radios et les podcasts sont lus directement depuis les flux publics mis en ligne par leurs éditeurs, et les albums lus sont ceux que tu possèdes déjà, sur ton appareil ou sur tes propres serveurs.';
+
+  @override
+  String get copyrightOwnFiles =>
+      'Tu es seul responsable des fichiers que tu écoutes avec Player et de leur origine. L\'éditeur de Player n\'a aucun moyen de vérifier ces fichiers et ne peut être tenu responsable de la lecture de contenus obtenus de manière illicite, comme des albums piratés.';
+
+  @override
+  String get copyrightRights =>
+      'Les droits d\'auteur et droits voisins liés aux programmes écoutés relèvent de leurs éditeurs : ce sont les stations de radio et les créateurs de podcasts qui gèrent les autorisations nécessaires à leur diffusion (pour la musique, notamment auprès de la SACEM). Les noms, logos et marques des stations et des podcasts appartiennent à leurs titulaires respectifs et sont affichés uniquement pour identifier les sources ; leur présence dans Player n\'implique aucun partenariat officiel.';
+
+  @override
+  String get copyrightNoBypass =>
+      'Player ne contourne aucune protection technique ni restriction géographique : si une source n\'est pas disponible dans ton pays ou demande une autorisation, elle reste inaccessible.';
+
+  @override
+  String get copyrightRecording =>
+      'La fonction d\'enregistrement de la radio est destinée à un usage strictement personnel, dans le cadre de l\'exception de copie privée prévue par le Code de la propriété intellectuelle (article L.122-5), à partir d\'une source licite. Les enregistrements ne doivent être ni partagés, ni mis en ligne, ni diffusés publiquement.';
+
+  @override
+  String get copyrightPrivacy =>
+      'Player ne collecte aucune donnée personnelle : pas de compte, pas de publicité, pas de pistage. Tes écoutes restent sur ton appareil.';
+
+  @override
   String get dataRadios => 'Radios';
 
   @override
@@ -1672,6 +1699,13 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get welcomeAlbumsText =>
       'Sur cet appareil, un disque, Nextcloud, Bandcamp ou ton serveur Subsonic, avec la qualité du son affichée.';
+
+  @override
+  String get welcomeArtistsTitle => 'Soutiens les artistes';
+
+  @override
+  String get welcomeArtistsText =>
+      'Player lit ta musique, mais rien ne remplace un vrai soutien : achète leurs albums, en CD, en vinyle ou en téléchargement, et va les voir en concert.';
 
   @override
   String get welcomePodcastsTitle => 'Tes podcasts';
