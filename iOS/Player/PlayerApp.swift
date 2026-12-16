@@ -34,7 +34,9 @@ struct PlayerApp: App {
                     PlayerShortcuts.updateAppShortcutParameters()
                     _ = AlarmClock.shared
                     UNUserNotificationCenter.current().delegate = NotificationRouter.shared
+                    #if !APP_STORE
                     _ = Recorder.shared
+                    #endif
                     WidgetSync.shared.update()
                     History.shared.startWatching()
                     Task { await podcasts.load() }

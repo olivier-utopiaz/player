@@ -22,7 +22,9 @@ struct ForYouView: View {
 
                     heardSection
                     followedSection
+                    #if !APP_STORE
                     recordingsLink
+                    #endif
                 }
                 .padding(.horizontal, 20)
                 .padding(.vertical, 8)
@@ -65,6 +67,7 @@ struct ForYouView: View {
 
     // MARK: Recordings
 
+    #if !APP_STORE
     @ObservedObject private var recorder = Recorder.shared
 
     private var recordingsLink: some View {
@@ -91,6 +94,7 @@ struct ForYouView: View {
         }
         .buttonStyle(.plain)
     }
+    #endif
 
     // MARK: Followed artists
 

@@ -189,11 +189,18 @@ final class NotificationRouter: NSObject, UNUserNotificationCenterDelegate {
         let info = response.notification.request.content.userInfo
         let url = info["station"] as? String
         let episode = info["episode"] as? String, feed = info["podcast"] as? String
+        #if !APP_STORE
         let record = info["record"] as? String, minutes = info["minutes"] as? Int ?? 60
+        #endif
         Task { @MainActor in
+            #if !APP_STORE
             if let record {
                 Recorder.shared.startFromNotification(stationURL: record, minutes: minutes)
-            } else if let url, let s = StationStore.shared.stations.first(where: { $0.url == url }) {
+                completionHandler()
+                return
+            }
+            #endif
+            if let url, let s = StationStore.shared.stations.first(where: { $0.url == url }) {
                 AudioEngine.shared.play(s)
             } else if let episode, let feed,
                       let e = PodcastStore.shared.podcast(feed)?.episodes.first(where: { $0.id == episode }) {
