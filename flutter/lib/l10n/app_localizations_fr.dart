@@ -1188,7 +1188,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get copyrightNoBypass =>
-      'Player ne contourne aucune protection technique ni restriction géographique : si une source n\'est pas disponible dans ton pays ou requiert une autorisation, elle reste inaccessible.';
+      'Player ne contourne aucune protection technique ni restriction géographique : si une source n\'est pas disponible dans ton pays ou demande une autorisation, elle reste inaccessible.';
 
   @override
   String get copyrightRecording =>

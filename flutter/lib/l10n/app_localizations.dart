@@ -2078,7 +2078,7 @@ abstract class AppLocalizations {
   /// No description provided for @copyrightNoBypass.
   ///
   /// In fr, this message translates to:
-  /// **'Player ne contourne aucune protection technique ni restriction géographique : si une source n\'est pas disponible dans ton pays ou requiert une autorisation, elle reste inaccessible.'**
+  /// **'Player ne contourne aucune protection technique ni restriction géographique : si une source n\'est pas disponible dans ton pays ou demande une autorisation, elle reste inaccessible.'**
   String get copyrightNoBypass;
 
   /// No description provided for @copyrightRecording.
