@@ -8,6 +8,8 @@ struct Podcast: Identifiable, Hashable {
     var feedURL: String
     var author: String = ""
     var artwork: String?
+    /// Serial show (itunes:type "serial"): episodes are meant to be heard in order, oldest first.
+    var serial = false
     var episodes: [Episode] = []
     var loaded = false
 }
@@ -221,6 +223,22 @@ final class PodcastStore: ObservableObject {
         error = nil
     }
 
+    /// The episode to play after `id`: the next unplayed one of the same podcast
+    /// (older ones first, or newer ones first for a serial show). Nil when there is none left.
+    func nextEpisode(after id: String) -> MediaItem? {
+        Self.nextEpisode(after: id, in: podcasts, isPlayed: EpisodeProgress.isPlayed).flatMap { items([$0]).first }
+    }
+
+    static func nextEpisode(after id: String, in podcasts: [Podcast], isPlayed: (String) -> Bool) -> Episode? {
+        guard let p = podcasts.first(where: { $0.episodes.contains { $0.id == id } }) else { return nil }
+        // Newest first, whatever the order of the feed.
+        let list = p.episodes.sorted { ($0.date ?? .distantPast) > ($1.date ?? .distantPast) }
+        guard let i = list.firstIndex(where: { $0.id == id }) else { return nil }
+        let newer = Array(list[..<i].reversed()), older = Array(list[(i + 1)...])
+        let order = p.serial ? newer + older : older + newer
+        return order.first { $0.id != id && !isPlayed($0.id) }
+    }
+
     func items(_ episodes: [Episode]) -> [MediaItem] {
         episodes.map { e in
             MediaItem(id: e.audioURL, kind: .episode, title: e.title, subtitle: e.podcastTitle,
@@ -315,6 +333,7 @@ final class RSSParser: NSObject, XMLParserDelegate {
             switch name {
             case "title" where podcast.title.isEmpty && !inImage: podcast.title = v
             case "itunes:author": podcast.author = v
+            case "itunes:type": podcast.serial = v.lowercased() == "serial"
             case "url" where inImage && podcast.artwork == nil: podcast.artwork = v
             case "image": inImage = false
             default: break

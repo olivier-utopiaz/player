@@ -11,6 +11,8 @@ struct Podcast: Identifiable, Hashable {
     var artwork: String?
     /// Category announced by the feed (itunes:category tag), usually in English.
     var category: String?
+    /// Serial show (itunes:type "serial"): episodes are meant to be heard in order, oldest first.
+    var serial = false
     var episodes: [Episode] = []
     var loaded = false
 }
@@ -212,6 +214,34 @@ final class PodcastStore: ObservableObject {
     }
 
     func podcast(_ feedURL: String) -> Podcast? { podcasts.first { $0.feedURL == feedURL } }
+
+    // MARK: Play the next episode
+
+    /// Plays the next episode automatically at the end of one (on by default).
+    @Published var autoplayNext: Bool = UserDefaults.standard.object(forKey: "podcast-autoplay-next") as? Bool ?? true {
+        didSet { UserDefaults.standard.set(autoplayNext, forKey: "podcast-autoplay-next") }
+    }
+
+    /// The episode to play after `id`: the next unplayed one of the same podcast (older ones first,
+    /// or newer ones first for a serial show), then the newest unplayed episode of another podcast
+    /// with the same topic. Nil when there is nothing left to play.
+    func nextEpisode(after id: String) -> Episode? {
+        guard let p = podcasts.first(where: { $0.episodes.contains { $0.id == id } }) else { return nil }
+        let unplayed = { (e: Episode) in e.id != id && !EpisodeProgress.isPlayed(e.id) }
+        // Newest first, whatever the order of the feed.
+        let list = p.episodes.sorted { ($0.date ?? .distantPast) > ($1.date ?? .distantPast) }
+        if let i = list.firstIndex(where: { $0.id == id }) {
+            let newer = Array(list[..<i].reversed()), older = Array(list[(i + 1)...])
+            let order = p.serial ? newer + older : older + newer
+            if let e = order.first(where: unplayed) { return e }
+        }
+        let topic = theme(of: p)
+        guard topic != "…" else { return nil }
+        return podcasts
+            .filter { $0.feedURL != p.feedURL && theme(of: $0) == topic }
+            .flatMap { $0.episodes.filter(unplayed) }
+            .max { ($0.date ?? .distantPast) < ($1.date ?? .distantPast) }
+    }
 
     // MARK: Topics
 
@@ -416,6 +446,7 @@ final class RSSParser: NSObject, XMLParserDelegate {
             switch name {
             case "title" where podcast.title.isEmpty && !inImage: podcast.title = v
             case "itunes:author": podcast.author = v
+            case "itunes:type": podcast.serial = v.lowercased() == "serial"
             case "url" where inImage && podcast.artwork == nil: podcast.artwork = v
             case "image": inImage = false
             default: break

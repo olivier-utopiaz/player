@@ -46,7 +46,10 @@ struct PlayerApp: App {
                     await plex.start()
                 }
                 .onChange(of: scenePhase) { _, phase in
-                    if phase == .active { AlarmClock.shared.catchUp() }
+                    if phase == .active {
+                        engine.resumeAfterInterruptionIfNeeded()
+                        AlarmClock.shared.catchUp()
+                    }
                     if phase == .background {
                         engine.saveProgressNow()
                         ListeningStats.shared.save()

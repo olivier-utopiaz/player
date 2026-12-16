@@ -353,6 +353,12 @@ final class AudioEngine: ObservableObject {
         if repeatMode == .one, let c = current { start(c); return }
         if let n = nextPrepared, n.index == queueIndex + 1, queue.indices.contains(n.index) { adopt(n); return }
         if queueIndex + 1 < queue.count { queueIndex += 1; start(queue[queueIndex]) }
+        else if current?.kind == .episode, UserDefaults.standard.object(forKey: "podcast-autoplay-next") as? Bool ?? true,
+                let id = current?.id, let next = Hub.podcasts?.nextEpisode(after: id) {
+            // End of an episode: the next one of the same podcast follows.
+            queue = [next]; queueIndex = 0
+            start(next)
+        }
         else if repeatMode == .all, !queue.isEmpty { queueIndex = 0; start(queue[0]) }
         else { isPlaying = false; position = 0; updateNowPlaying() }
     }
