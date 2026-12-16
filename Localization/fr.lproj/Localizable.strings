@@ -1008,7 +1008,6 @@
 "Choisis une première étape. Tout reste possible plus tard, depuis chaque onglet." = "Choisis une première étape. Tout reste possible plus tard, depuis chaque onglet.";
 "Dans iCloud Drive, Nextcloud, kDrive, Google Drive, OneDrive ou sur ton serveur Plex." = "Dans iCloud Drive, Nextcloud, kDrive, Google Drive, OneDrive ou sur ton serveur Plex.";
 "Depuis Player Mac ou VLC (.xspf, .m3u)" = "Depuis Player Mac ou VLC (.xspf, .m3u)";
-"En activant le réveil, Player te demandera d'afficher des notifications : si iOS ferme l'app pendant la nuit, une alerte sonne à l'heure prévue pour lancer ta radio." = "En activant le réveil, Player te demandera d'afficher des notifications : si iOS ferme l'app pendant la nuit, une alerte sonne à l'heure prévue pour lancer ta radio.";
 "En programmant, Player te demandera d'afficher des notifications : si l'app est fermée à l'heure prévue, une alerte te permet de lancer l'enregistrement." = "En programmant, Player te demandera d'afficher des notifications : si l'app est fermée à l'heure prévue, une alerte te permet de lancer l'enregistrement.";
 "FIP, jazz, rock… parmi plus de 50 000 stations" = "FIP, jazz, rock… parmi plus de 50 000 stations";
 "Ferme l'accueil et ouvre tes radios" = "Ferme l'accueil et ouvre tes radios";
@@ -1048,3 +1047,8 @@
 "Soutenir Player sur Ko-fi" = "Soutenir Player sur Ko-fi";
 "Player est gratuit, sans publicité, et le restera." = "Player est gratuit, sans publicité, et le restera.";
 "Player est développé avec l'aide de Claude, une IA d'Anthropic. Ça fait gagner du temps, mais ça ne rend pas le projet gratuit à faire vivre : l'IA, les comptes développeur des boutiques et le matériel de test ont un coût bien réel. Si Player te rend service, un café sur Ko-fi aide à le faire avancer. C'est entièrement libre et ne débloque rien : toutes les fonctions restent ouvertes à tout le monde." = "Player est développé avec l'aide de Claude, une IA d'Anthropic. Ça fait gagner du temps, mais ça ne rend pas le projet gratuit à faire vivre : l'IA, les comptes développeur des boutiques et le matériel de test ont un coût bien réel. Si Player te rend service, un café sur Ko-fi aide à le faire avancer. C'est entièrement libre et ne débloque rien : toutes les fonctions restent ouvertes à tout le monde.";
+"Le réveil sonne à l'heure prévue, même si Player est fermé. Touche « Écouter la radio » pour lancer ta radio." = "Le réveil sonne à l'heure prévue, même si Player est fermé. Touche « Écouter la radio » pour lancer ta radio.";
+"En activant le réveil, Player te demandera d'afficher des notifications : une alerte sonne à l'heure prévue, touche-la pour lancer ta radio." = "En activant le réveil, Player te demandera d'afficher des notifications : une alerte sonne à l'heure prévue, touche-la pour lancer ta radio.";
+"Écouter la radio" = "Écouter la radio";
+"Écouter la radio du réveil" = "Écouter la radio du réveil";
+"Politique de confidentialité" = "Politique de confidentialité";

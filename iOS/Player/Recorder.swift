@@ -63,11 +63,15 @@ final class Recorder: ObservableObject {
            let list = try? JSONDecoder().decode([Recording].self, from: data) {
             recordings = list.filter { FileManager.default.fileExists(atPath: $0.url.path) }
         }
+        // Radio recording is not part of App Store builds (App Review guideline 5.2.3):
+        // recordings scheduled with a build made from source never start there.
+        #if !APP_STORE
         if let data = UserDefaults.standard.data(forKey: "recordings-scheduled"),
            let list = try? JSONDecoder().decode([ScheduledRecording].self, from: data) {
             scheduled = list.filter { $0.start.addingTimeInterval(Double($0.minutes) * 60) > Date() }
         }
         watch()
+        #endif
     }
 
     var isRecording: Bool { active != nil }

@@ -1,2 +1,3 @@
 /* Textes d'Info.plist (iPhone, iPad), en anglais. */
 "NSLocalNetworkUsageDescription" = "Player connects to your Plex or Nextcloud server on your home network to play your albums.";
+"NSAlarmKitUsageDescription" = "Player schedules your music alarm so that it rings even when the app is closed.";
