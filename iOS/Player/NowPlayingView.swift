@@ -12,7 +12,9 @@ struct NowPlayingView: View {
     @State private var morning: MorningSource?
     @State private var showChapters = false
     @AppStorage("show-lyrics") private var showLyrics = false
+    #if !APP_STORE
     @ObservedObject private var recorder = Recorder.shared
+    #endif
 
     @Environment(\.dismiss) private var dismiss
 
@@ -179,6 +181,7 @@ struct NowPlayingView: View {
             if let m = MorningSource.current(engine) {
                 Button { morning = m } label: { Label("Album du matin", systemImage: "sun.horizon") }
             }
+            #if !APP_STORE
             if let s = c.station {
                 if Recorder.shared.isRecording(s) {
                     Button(role: .destructive) { Recorder.shared.stop() } label: { Label("Arrêter l'enregistrement", systemImage: "stop.circle") }
@@ -191,6 +194,7 @@ struct NowPlayingView: View {
                     } label: { Label("Enregistrer", systemImage: "record.circle") }
                 }
             }
+            #endif
             if let t = engine.track, c.kind == .radio {
                 Button { History.shared.toggleFollow(t.artist) } label: {
                     FollowLabel(artist: t.artist, followed: History.shared.isFollowed(t.artist))
@@ -412,7 +416,9 @@ struct LiveBar: View {
         VStack(spacing: 6) {
             Capsule().fill(.white.opacity(0.22)).frame(height: 7).frame(height: 20)
             HStack(spacing: 6) {
+                #if !APP_STORE
                 RecordingBadge()
+                #endif
                 Text("EN DIRECT")
                     .font(.caption2.weight(.heavy))
                     .padding(.horizontal, 6).padding(.vertical, 2)

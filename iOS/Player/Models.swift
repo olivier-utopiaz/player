@@ -261,6 +261,8 @@ enum Links {
     static let github = URL(string: "https://github.com/olivier-utopiaz/player")!
     static let issues = URL(string: "https://github.com/olivier-utopiaz/player/issues")!
     static let discord = URL(string: "https://discord.gg/ZUdKePDbz9")!
+    /// Privacy policy (required in the app by App Review guideline 5.1.1).
+    static let privacy = URL(string: "https://github.com/olivier-utopiaz/player/blob/main/PRIVACY.md")!
 }
 
 extension String {

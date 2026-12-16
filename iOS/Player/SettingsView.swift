@@ -161,6 +161,7 @@ struct SettingsView: View {
                     Link(destination: Links.github) { Label("Le projet sur GitHub", systemImage: "chevron.left.forwardslash.chevron.right") }
                     Link(destination: Links.issues) { Label("Signaler un bug", systemImage: "ladybug") }
                     Link(destination: Links.discord) { Label("Partager une idée sur Discord", systemImage: "bubble.left.and.bubble.right") }
+                    Link(destination: Links.privacy) { Label("Politique de confidentialité", systemImage: "hand.raised") }
                 }
 
                 Section {

@@ -51,6 +51,12 @@ targets:
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
         GENERATE_INFOPLIST_FILE: NO
+      configs:
+        # Release builds are the ones archived for the App Store: the APP_STORE condition
+        # hides the features App Review does not accept (radio recording, guideline 5.2.3).
+        # Builds run from Xcode (Debug) keep everything.
+        Release:
+          SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) APP_STORE"
     info:
       path: Player/Info.plist
       properties:
@@ -67,6 +73,7 @@ targets:
            UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
         ITSAppUsesNonExemptEncryption: false
         UIFileSharingEnabled: true
+        NSAlarmKitUsageDescription: Player programme ton réveil en musique pour qu'il sonne même quand l'app est fermée.
         NSLocalNetworkUsageDescription: Player se connecte à ton serveur Plex ou Nextcloud sur le réseau de ta maison pour lire tes albums.
         CFBundleDevelopmentRegion: en
         CFBundleLocalizations: [fr, en]

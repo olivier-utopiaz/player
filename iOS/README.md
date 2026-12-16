@@ -67,5 +67,10 @@
 Avec un compte gratuit, l'app doit être réinstallée tous les 7 jours (▶ dans Xcode).
 
 **Bon à savoir pour le réveil** : iOS ne laisse pas une app lancer une radio toute seule quand elle dort.
-Tant que le réveil est réglé, Player reste éveillé en arrière‑plan ; ne le ferme pas depuis le sélecteur
-d'apps et branche ton iPhone la nuit. Une notification de secours sonne si iOS l'a quand même fermé.
+Sur iOS 26 et plus, le réveil est une vraie alarme du système : elle sonne même si Player est fermé,
+et le bouton « Écouter la radio » lance ta radio. Sur iOS 17 à 25, une notification sonne à l'heure prévue :
+touche‑la pour lancer ta radio.
+
+**Version App Store** : l'enregistrement des radios n'y figure pas (règles d'Apple). Il reste disponible
+quand tu installes Player depuis Xcode comme ci‑dessus. Techniquement, les builds Release
+(Product › Archive) définissent la condition `APP_STORE`, qui masque cette fonction.
