@@ -2051,6 +2051,48 @@ abstract class AppLocalizations {
   /// **'Player est un logiciel libre sous licence GNU GPL v3, créé par Olivier avec Claude (Anthropic). Ni compte, ni publicité, ni pistage : ton journal et ton temps d\'écoute restent sur ton appareil.'**
   String get aboutPlayer;
 
+  /// No description provided for @copyrightTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Droits d\'auteur et utilisation'**
+  String get copyrightTitle;
+
+  /// No description provided for @copyrightNoContent.
+  ///
+  /// In fr, this message translates to:
+  /// **'Player est un lecteur audio. Il ne diffuse, n\'héberge et ne redistribue aucun contenu : les radios et les podcasts sont lus directement depuis les flux publics mis en ligne par leurs éditeurs, et les albums lus sont ceux que vous possédez déjà sur votre appareil.'**
+  String get copyrightNoContent;
+
+  /// No description provided for @copyrightOwnFiles.
+  ///
+  /// In fr, this message translates to:
+  /// **'Vous êtes seul responsable des fichiers que vous écoutez avec Player et de leur origine. L\'éditeur de Player n\'a aucun moyen de vérifier ces fichiers et ne peut être tenu responsable de la lecture de contenus obtenus de manière illicite, comme des albums piratés.'**
+  String get copyrightOwnFiles;
+
+  /// No description provided for @copyrightRights.
+  ///
+  /// In fr, this message translates to:
+  /// **'Les droits d\'auteur et droits voisins liés aux programmes écoutés relèvent de leurs éditeurs : ce sont les stations de radio et les créateurs de podcasts qui gèrent les autorisations nécessaires à leur diffusion (pour la musique, notamment auprès de la SACEM). Les noms, logos et marques des stations et des podcasts appartiennent à leurs titulaires respectifs et sont affichés uniquement pour identifier les sources ; leur présence dans Player n\'implique aucun partenariat officiel.'**
+  String get copyrightRights;
+
+  /// No description provided for @copyrightNoBypass.
+  ///
+  /// In fr, this message translates to:
+  /// **'Player ne contourne aucune protection technique ni restriction géographique : si une source n\'est pas disponible dans votre pays ou requiert une autorisation, elle reste inaccessible.'**
+  String get copyrightNoBypass;
+
+  /// No description provided for @copyrightRecording.
+  ///
+  /// In fr, this message translates to:
+  /// **'La fonction d\'enregistrement de la radio est destinée à un usage strictement personnel, dans le cadre de l\'exception de copie privée prévue par le Code de la propriété intellectuelle (article L.122-5), à partir d\'une source licite. Les enregistrements ne doivent être ni partagés, ni mis en ligne, ni diffusés publiquement.'**
+  String get copyrightRecording;
+
+  /// No description provided for @copyrightPrivacy.
+  ///
+  /// In fr, this message translates to:
+  /// **'Player ne collecte aucune donnée personnelle : pas de compte, pas de publicité, pas de pistage. Vos écoutes restent sur votre appareil.'**
+  String get copyrightPrivacy;
+
   /// No description provided for @dataRadios.
   ///
   /// In fr, this message translates to:

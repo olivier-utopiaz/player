@@ -126,6 +126,17 @@
   </provides>
 
   <releases>
+    <release version="1.11.2" date="2026-12-16" type="stable">
+      <url type="details">https://github.com/olivier-utopiaz/player/releases/tag/flutter-v1.11.2</url>
+      <description>
+        <p>A new "Copyright and use" page in Settings, on every platform.</p>
+        <p xml:lang="fr">Une nouvelle page « Droits d'auteur et utilisation » dans les Réglages, sur toutes les plateformes.</p>
+        <ul>
+          <li>New: Settings › Copyright and use explains that Player hosts no content, plays public streams and your own files, and bypasses no protection</li>
+          <li xml:lang="fr">Nouveau : Réglages › Droits d'auteur et utilisation explique que Player n'héberge aucun contenu, lit les flux publics et tes propres fichiers, et ne contourne aucune protection</li>
+        </ul>
+      </description>
+    </release>
     <release version="1.11.1" date="2026-12-11" type="stable">
       <url type="details">https://github.com/olivier-utopiaz/player/releases/tag/flutter-v1.11.1</url>
       <description>
