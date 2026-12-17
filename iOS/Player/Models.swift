@@ -262,8 +262,12 @@ enum Links {
     static let github = URL(string: "https://github.com/olivier-utopiaz/player")!
     static let issues = URL(string: "https://github.com/olivier-utopiaz/player/issues")!
     static let discord = URL(string: "https://discord.gg/ZUdKePDbz9")!
-    /// Privacy policy (required in the app by App Review guideline 5.1.1).
-    static let privacy = URL(string: "https://github.com/olivier-utopiaz/player/blob/main/PRIVACY.md")!
+    /// Privacy policy on the app's website, in the app's language (required in the app by App Review guideline 5.1.1).
+    static var privacy: URL {
+        Bundle.main.preferredLocalizations.first == "fr"
+            ? URL(string: "https://player.utopiaz.net/confidentialite/")!
+            : URL(string: "https://player.utopiaz.net/en/privacy/")!
+    }
 }
 
 extension String {

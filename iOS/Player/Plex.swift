@@ -263,7 +263,9 @@ enum Keychain {
     static func write(_ key: String, _ value: String) {
         delete(key)
         let q: [String: Any] = [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: service,
-                                kSecAttrAccount as String: key, kSecValueData as String: Data(value.utf8)]
+                                kSecAttrAccount as String: key, kSecValueData as String: Data(value.utf8),
+                                // Kept on this iPhone only: not copied into backups or to another device.
+                                kSecAttrAccessible as String: kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly]
         SecItemAdd(q as CFDictionary, nil)
     }
 
