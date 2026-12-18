@@ -348,6 +348,7 @@ struct LyricsView: View {
     var fontSize: CGFloat = 24
     var alignment: HorizontalAlignment = .leading
     @State private var translating = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         Group {
@@ -383,7 +384,8 @@ struct LyricsView: View {
             .onAppear { if let current { proxy.scrollTo(current, anchor: .center) } }
             .onChange(of: current) { _, i in
                 guard let i else { return }
-                withAnimation(.easeInOut(duration: 0.45)) { proxy.scrollTo(i, anchor: .center) }
+                // With Reduce Motion, jump to the current line instead of scrolling to it.
+                withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.45)) { proxy.scrollTo(i, anchor: .center) }
             }
         }
         .modifier(TranslateLyrics(text: l.plainText, isPresented: $translating))
@@ -405,8 +407,8 @@ struct LyricsView: View {
                     .font(.system(size: fontSize, weight: .bold))
                     .multilineTextAlignment(alignment == .center ? .center : .leading)
                     .foregroundStyle(.white.opacity(isCurrent ? 1 : (past ? 0.4 : 0.5)))
-                    .scaleEffect(isCurrent ? 1 : 0.97, anchor: alignment == .center ? .center : .leading)
-                    .animation(.spring(duration: 0.35), value: isCurrent)
+                    .scaleEffect(isCurrent || reduceMotion ? 1 : 0.97, anchor: alignment == .center ? .center : .leading)
+                    .animation(reduceMotion ? .easeOut(duration: 0.15) : .spring(duration: 0.35), value: isCurrent)
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
@@ -434,7 +436,7 @@ struct LyricsView: View {
 
     private func message(_ title: String, detail: String?, retry: Bool) -> some View {
         VStack(spacing: 10) {
-            Image(systemName: "quote.bubble").font(.system(size: 30)).foregroundStyle(.white.opacity(0.5))
+            Image(systemName: "quote.bubble").scaledFont(size: 30).foregroundStyle(.white.opacity(0.5))
             Text(title.loc).font(.headline).foregroundStyle(.white)
             if let detail {
                 Text(detail.loc).font(.callout).foregroundStyle(.white.opacity(0.6)).multilineTextAlignment(.center)

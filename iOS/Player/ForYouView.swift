@@ -135,13 +135,14 @@ struct YearCard: View {
         let total = stats.total(.year)
         VStack(alignment: .leading, spacing: 14) {
             HStack {
-                Text("TON ANNÉE \(year)").font(.system(size: 12, weight: .bold)).tracking(1.4).foregroundStyle(.white.opacity(0.75))
+                Text("TON ANNÉE \(year)").scaledFont(size: 12, weight: .bold).tracking(1.4).foregroundStyle(.white.opacity(0.75))
                 Spacer()
                 Image(systemName: "chevron.right").font(.footnote.weight(.bold)).foregroundStyle(.white.opacity(0.6))
             }
             VStack(alignment: .leading, spacing: 2) {
                 Text(total < 60 ? "À toi de jouer".loc : ListeningStats.hours(total))
-                    .font(.system(size: 44, weight: .heavy, design: .rounded))
+                    .scaledFont(size: 44, weight: .heavy, design: .rounded, maxScale: 1.25)
+                    .lineLimit(1).minimumScaleFactor(0.6)
                     .contentTransition(.numericText())
                 Text(total < 60 ? "Ton temps d'écoute s'affichera ici." : "d'écoute, sur \(stats.activeDays(.year)) jours")
                     .font(.subheadline.weight(.medium)).foregroundStyle(.white.opacity(0.8))
@@ -478,7 +479,8 @@ struct StatsView: View {
         return VStack(alignment: .leading, spacing: 16) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(ListeningStats.hours(total))
-                    .font(.system(size: 56, weight: .heavy, design: .rounded))
+                    .scaledFont(size: 56, weight: .heavy, design: .rounded, maxScale: 1.25)
+                    .lineLimit(1).minimumScaleFactor(0.6)
                     .contentTransition(.numericText())
                 Text("d'écoute, sur \(stats.activeDays(period)) jour\(stats.activeDays(period) > 1 ? "s" : "")")
                     .font(.headline).foregroundStyle(.secondary)
@@ -545,7 +547,7 @@ struct RankList: View {
                 SectionTitle(title)
                 ForEach(Array(ranks.enumerated()), id: \.element.id) { i, r in
                     HStack(spacing: 14) {
-                        Text("\(i + 1)").font(.system(size: 26, weight: .heavy, design: .rounded))
+                        Text("\(i + 1)").scaledFont(size: 26, weight: .heavy, design: .rounded)
                             .foregroundStyle(i == 0 ? AnyShapeStyle(TintShapeStyle()) : AnyShapeStyle(HierarchicalShapeStyle.tertiary))
                             .frame(width: 30)
                         if round {

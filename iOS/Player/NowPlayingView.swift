@@ -17,6 +17,7 @@ struct NowPlayingView: View {
     #endif
 
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         GeometryReader { geo in
@@ -91,7 +92,7 @@ struct NowPlayingView: View {
     private var closeBar: some View {
         HStack {
             Button { dismiss() } label: {
-                Image(systemName: "chevron.down").font(.system(size: 20, weight: .semibold))
+                Image(systemName: "chevron.down").scaledFont(size: 20, weight: .semibold, maxScale: 1.3)
                     .frame(width: 44, height: 44)
                     .background(.white.opacity(0.12), in: Circle())
             }
@@ -135,7 +136,8 @@ struct NowPlayingView: View {
             NowPlayingArt(size: side, corner: 12)
                 .shadow(color: .black.opacity(engine.isPlaying ? 0.4 : 0.2), radius: engine.isPlaying ? 28 : 12, y: engine.isPlaying ? 14 : 6)
                 .frame(width: width, height: width)
-                .animation(.spring(response: 0.5, dampingFraction: 0.75), value: engine.isPlaying)
+                // With Reduce Motion, the artwork changes size with a short ease instead of a bounce.
+                .animation(reduceMotion ? .easeOut(duration: 0.2) : .spring(response: 0.5, dampingFraction: 0.75), value: engine.isPlaying)
                 .transition(.opacity)
         }
     }
@@ -153,10 +155,11 @@ struct NowPlayingView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             if let s = c.station, store.contains(s.url) {
                 Button { store.toggleFavorite(s) } label: {
-                    Image(systemName: store.isFavorite(s) ? "star.fill" : "star").font(.system(size: 24))
+                    Image(systemName: store.isFavorite(s) ? "star.fill" : "star").scaledFont(size: 24, maxScale: 1.3)
                         .frame(width: 44, height: 44).contentShape(Rectangle())
                 }
                 .accessibilityLabel(store.isFavorite(s) ? "Retirer des favoris" : "Ajouter aux favoris")
+                .sensoryFeedback(.selection, trigger: store.isFavorite(s))
             }
             moreMenu(c)
         }
@@ -205,7 +208,7 @@ struct NowPlayingView: View {
             }
             Button { showAlarm = true } label: { Label("Réveil", systemImage: "alarm") }
         } label: {
-            Image(systemName: "ellipsis").font(.system(size: 22, weight: .bold)).frame(width: 44, height: 44).contentShape(Rectangle())
+            Image(systemName: "ellipsis").scaledFont(size: 22, weight: .bold, maxScale: 1.3).frame(width: 44, height: 44).contentShape(Rectangle())
         }
         .accessibilityLabel("Plus d'options")
     }
@@ -218,21 +221,21 @@ struct NowPlayingView: View {
         return HStack(spacing: 0) {
             Button { episode ? engine.skip(-15) : engine.previous() } label: {
                 Image(systemName: episode ? "gobackward.15" : "backward.fill")
-                    .font(.system(size: episode ? 30 : 32, weight: .regular))
+                    .scaledFont(size: episode ? 30 : 32, weight: .regular, maxScale: 1.3)
                     .frame(maxWidth: .infinity, minHeight: 60)
             }
             .accessibilityLabel(episode ? "Reculer de 15 secondes" : "Précédent")
             Button { engine.togglePlay() } label: {
                 ZStack {
                     if engine.isLoading { ProgressView().controlSize(.large).tint(.white) }
-                    else { Image(systemName: playIcon).font(.system(size: 44)).contentTransition(.symbolEffect(.replace)) }
+                    else { Image(systemName: playIcon).scaledFont(size: 44, maxScale: 1.3).contentTransition(.symbolEffect(.replace)) }
                 }
                 .frame(maxWidth: .infinity, minHeight: 60)
             }
             .accessibilityLabel(engine.isPlaying ? "Pause" : "Écouter")
             Button { episode ? engine.skip(30) : engine.next() } label: {
                 Image(systemName: episode ? "goforward.30" : "forward.fill")
-                    .font(.system(size: episode ? 30 : 32, weight: .regular))
+                    .scaledFont(size: episode ? 30 : 32, weight: .regular, maxScale: 1.3)
                     .frame(maxWidth: .infinity, minHeight: 60)
             }
             .accessibilityLabel(episode ? "Avancer de 30 secondes" : "Suivant")
@@ -243,9 +246,9 @@ struct NowPlayingView: View {
 
     private var volume: some View {
         HStack(spacing: 12) {
-            Image(systemName: "speaker.fill").font(.system(size: 13)).foregroundStyle(.white.opacity(0.6))
+            Image(systemName: "speaker.fill").scaledFont(size: 13, maxScale: 1.3).foregroundStyle(.white.opacity(0.6))
             VolumeSlider().frame(height: 24)
-            Image(systemName: "speaker.wave.3.fill").font(.system(size: 13)).foregroundStyle(.white.opacity(0.6))
+            Image(systemName: "speaker.wave.3.fill").scaledFont(size: 13, maxScale: 1.3).foregroundStyle(.white.opacity(0.6))
         }
     }
 
@@ -256,13 +259,13 @@ struct NowPlayingView: View {
             if c.kind == .episode { speedMenu.frame(maxWidth: .infinity) }
             sleepMenu(c).frame(maxWidth: .infinity)
             if c.kind == .radio {
-                Button { showAlarm = true } label: { Image(systemName: "alarm").font(.system(size: 21)).frame(width: 44, height: 44) }
+                Button { showAlarm = true } label: { Image(systemName: "alarm").scaledFont(size: 21, maxScale: 1.3).frame(width: 44, height: 44) }
                     .accessibilityLabel("Réveil")
                     .frame(maxWidth: .infinity)
             }
             if c.kind == .track {
-                Button { withAnimation(.easeInOut(duration: 0.3)) { showLyrics.toggle() } } label: {
-                    Image(systemName: showLyrics ? "quote.bubble.fill" : "quote.bubble").font(.system(size: 21)).frame(width: 44, height: 44)
+                Button { withAnimation(.easeInOut(duration: reduceMotion ? 0.15 : 0.3)) { showLyrics.toggle() } } label: {
+                    Image(systemName: showLyrics ? "quote.bubble.fill" : "quote.bubble").scaledFont(size: 21, maxScale: 1.3).frame(width: 44, height: 44)
                 }
                 .accessibilityLabel(showLyrics ? "Masquer les paroles" : "Afficher les paroles")
                 .frame(maxWidth: .infinity)
@@ -270,13 +273,13 @@ struct NowPlayingView: View {
             AirPlayButton(tint: UIColor.white.withAlphaComponent(0.8)).frame(width: 44, height: 44).frame(maxWidth: .infinity)
             if c.kind == .episode, !engine.chapters.isEmpty {
                 Button { showChapters = true } label: {
-                    Image(systemName: "list.bullet.rectangle.portrait").font(.system(size: 21)).frame(width: 44, height: 44)
+                    Image(systemName: "list.bullet.rectangle.portrait").scaledFont(size: 21, maxScale: 1.3).frame(width: 44, height: 44)
                 }
                 .accessibilityLabel("Chapitres")
                 .frame(maxWidth: .infinity)
             }
             if c.kind != .radio {
-                Button { showQueue = true } label: { Image(systemName: "list.bullet").font(.system(size: 21)).frame(width: 44, height: 44) }
+                Button { showQueue = true } label: { Image(systemName: "list.bullet").scaledFont(size: 21, maxScale: 1.3).frame(width: 44, height: 44) }
                     .disabled(engine.queue.count < 2)
                     .opacity(engine.queue.count < 2 ? 0.35 : 1)
                     .accessibilityLabel("À suivre")
@@ -305,7 +308,7 @@ struct NowPlayingView: View {
             }
         } label: {
             Text(Self.speed(engine.rate))
-                .font(.system(size: 15, weight: .bold, design: .rounded))
+                .scaledFont(size: 15, weight: .bold, design: .rounded, maxScale: 1.3)
                 .padding(.horizontal, 10).frame(minWidth: 44, minHeight: 30)
                 .background(.white.opacity(engine.rate == 1 && !engine.skipSilence && !engine.voiceBoost ? 0.0 : 0.18), in: Capsule())
                 .overlay(Capsule().strokeBorder(.white.opacity(0.5), lineWidth: 1.2))
@@ -343,10 +346,13 @@ struct NowPlayingView: View {
                     Text("Fin").font(.caption)
                 }
             }
-            .font(.system(size: 21))
+            .scaledFont(size: 21, maxScale: 1.3)
             .frame(minWidth: 44, minHeight: 44)
         }
         .accessibilityLabel("Minuteur")
+        // A tick when a timer is set, not when it runs out or is turned off.
+        .sensoryFeedback(.selection, trigger: engine.sleepAt) { _, new in new != nil }
+        .sensoryFeedback(.selection, trigger: engine.sleepAtEnd) { _, new in new }
     }
 
     private func shareText(_ t: TrackInfo, _ c: MediaItem) -> String {
@@ -363,6 +369,11 @@ struct ScrubBar: View {
     @ObservedObject var clock: PlaybackClock
     @EnvironmentObject private var engine: AudioEngine
     @State private var dragging: Double?
+    /// Position under the finger when the drag began: the bar moves relative to it, so grabbing
+    /// the bar never makes the position jump (as in Music).
+    @State private var dragStart: Double?
+    /// Bumped on each seek, for the haptic tick.
+    @State private var seeks = 0
 
     var body: some View {
         let total = max(engine.duration, 1)
@@ -379,14 +390,26 @@ struct ScrubBar: View {
                 .frame(maxHeight: .infinity)
                 .contentShape(Rectangle())
                 .gesture(DragGesture(minimumDistance: 0)
-                    .onChanged { v in dragging = min(max(0, v.location.x / geo.size.width), 1) * total }
-                    .onEnded { _ in
-                        if let d = dragging { engine.seek(to: d) }
+                    .onChanged { v in
+                        // The bar thickens as soon as the finger lands, then follows it 1:1.
+                        let start = dragStart ?? min(clock.position, total)
+                        if dragStart == nil { dragStart = start }
+                        let delta = geo.size.width > 0 ? v.translation.width / geo.size.width * total : 0
+                        dragging = min(max(0, start + delta), total)
+                    }
+                    .onEnded { v in
+                        // A plain tap only shows the bar: it does not move the position.
+                        if let d = dragging, abs(v.translation.width) > 2 {
+                            engine.seek(to: d)
+                            seeks += 1
+                        }
                         dragging = nil
+                        dragStart = nil
                     })
                 .animation(.spring(response: 0.3), value: active)
             }
             .frame(height: 20)
+            .sensoryFeedback(.impact(flexibility: .soft), trigger: seeks)
             HStack {
                 Text(formatTime(pos))
                 Spacer()
@@ -455,8 +478,7 @@ struct QueueSheet: View {
                         }
                     }
                     .opacity(i < engine.queueIndex ? 0.5 : 1)
-                    .contentShape(Rectangle())
-                    .onTapGesture { engine.jump(to: i) }
+                    .tappableRow { engine.jump(to: i) }
                 }
             }
             .listStyle(.plain)

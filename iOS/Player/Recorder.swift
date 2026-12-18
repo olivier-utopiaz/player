@@ -274,12 +274,14 @@ final class StreamCapture: NSObject, URLSessionDataDelegate {
 /// Red "ENR" badge with the duration, in the full player.
 struct RecordingBadge: View {
     @ObservedObject private var recorder = Recorder.shared
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         if let a = recorder.active {
             HStack(spacing: 6) {
+                // A steady dot with Reduce Motion: no endless blinking.
                 Circle().fill(.red).frame(width: 8, height: 8)
-                    .phaseAnimator([1.0, 0.3]) { c, o in c.opacity(o) } animation: { _ in .easeInOut(duration: 0.8) }
+                    .phaseAnimator(reduceMotion ? [1.0] : [1.0, 0.3]) { c, o in c.opacity(o) } animation: { _ in .easeInOut(duration: 0.8) }
                 Text("ENR").font(.caption2.weight(.heavy))
                 Text(a.started, style: .timer).font(.caption.monospacedDigit())
             }

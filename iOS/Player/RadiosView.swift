@@ -12,6 +12,9 @@ let playlistTypes: [UTType] = {
 struct RadiosView: View {
     @EnvironmentObject private var store: StationStore
     @EnvironmentObject private var engine: AudioEngine
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// Bumped each time a favorite is added or removed here, for the haptic tick.
+    @State private var favoriteToggles = 0
     @State private var filter = ""
     @State private var editing: Station?
     @State private var adding = false
@@ -42,11 +45,12 @@ struct RadiosView: View {
                 }
             }
             .navigationTitle("Radios")
+            .sensoryFeedback(.selection, trigger: favoriteToggles)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) { SettingsButton() }
                 if !store.stations.isEmpty {
                     ToolbarItem(placement: .topBarTrailing) {
-                        Button { withAnimation { layout = layout == "grille" ? "liste" : "grille" } } label: {
+                        Button { withAnimation(reduceMotion ? nil : .default) { layout = layout == "grille" ? "liste" : "grille" } } label: {
                             Image(systemName: layout == "grille" ? "list.bullet" : "square.grid.2x2")
                         }
                         .accessibilityLabel(layout == "grille" ? "Afficher en liste" : "Afficher en grille")
@@ -115,9 +119,9 @@ struct RadiosView: View {
             LazyHStack(alignment: .top, spacing: 14) {
                 ForEach(store.favoriteStations) { s in
                     FavoriteTile(station: s, playing: engine.current?.id == s.url && engine.isPlaying)
-                        .onTapGesture { engine.play(s) }
+                        .tappableRow { engine.play(s) }
                         .contextMenu {
-                            Button { store.toggleFavorite(s) } label: { Label("Retirer des favoris", systemImage: "star.slash") }
+                            Button { store.toggleFavorite(s); favoriteToggles += 1 } label: { Label("Retirer des favoris", systemImage: "star.slash") }
                             Button { logoFor = s } label: { Label("Changer le logo", systemImage: "photo") }
                             Button { editing = s } label: { Label("Modifier", systemImage: "pencil") }
                         }
@@ -151,7 +155,7 @@ struct RadiosView: View {
                             LazyVGrid(columns: [GridItem(.adaptive(minimum: 96), spacing: 14)], spacing: 16) {
                                 ForEach(items) { s in
                                     FavoriteTile(station: s, playing: engine.current?.id == s.url && engine.isPlaying)
-                                        .onTapGesture { engine.play(s) }
+                                        .tappableRow { engine.play(s) }
                                         .contextMenu { menu(s) }
                                 }
                             }
@@ -166,7 +170,7 @@ struct RadiosView: View {
     }
 
     @ViewBuilder private func menu(_ s: Station) -> some View {
-        Button { store.toggleFavorite(s) } label: {
+        Button { store.toggleFavorite(s); favoriteToggles += 1 } label: {
             Label(store.isFavorite(s) ? "Retirer des favoris" : "Ajouter aux favoris", systemImage: store.isFavorite(s) ? "star.slash" : "star")
         }
         Button { logoFor = s } label: { Label("Changer le logo", systemImage: "photo") }
@@ -176,10 +180,9 @@ struct RadiosView: View {
 
     private func row(_ s: Station) -> some View {
         StationRow(station: s, playing: engine.current?.id == s.url && engine.isPlaying)
-            .contentShape(Rectangle())
-            .onTapGesture { engine.play(s) }
+            .tappableRow { engine.play(s) }
             .swipeActions(edge: .leading) {
-                Button { store.toggleFavorite(s) } label: {
+                Button { store.toggleFavorite(s); favoriteToggles += 1 } label: {
                     Label(store.isFavorite(s) ? "Retirer" : "Favori", systemImage: store.isFavorite(s) ? "star.slash" : "star")
                 }
                 .tint(.yellow)
@@ -189,7 +192,7 @@ struct RadiosView: View {
                 Button { editing = s } label: { Label("Modifier", systemImage: "pencil") }.tint(.gray)
             }
             .contextMenu {
-                Button { store.toggleFavorite(s) } label: {
+                Button { store.toggleFavorite(s); favoriteToggles += 1 } label: {
                     Label(store.isFavorite(s) ? "Retirer des favoris" : "Ajouter aux favoris", systemImage: "star")
                 }
                 Button { logoFor = s } label: { Label("Changer le logo", systemImage: "photo") }

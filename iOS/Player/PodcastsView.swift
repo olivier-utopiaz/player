@@ -52,6 +52,8 @@ struct DownloadButton: View {
         }
         .buttonStyle(.plain)
         .foregroundStyle(done ? Color.accentColor : Color.secondary)
+        // Success tick when a download finishes while the button is on screen.
+        .sensoryFeedback(.success, trigger: done) { old, new in !old && new }
         .accessibilityLabel(running ? "Annuler le téléchargement" : done ? "Supprimer de l'iPhone" : "Télécharger pour l'écoute hors ligne")
     }
 }
@@ -268,6 +270,9 @@ struct EpisodeRow: View {
     @EnvironmentObject private var engine: AudioEngine
     @ObservedObject private var progress = ProgressSignal.shared
 
+    /// Bumped when the episode is marked played or unplayed by hand, for the haptic tick.
+    @State private var marks = 0
+
     private var played: Bool { EpisodeProgress.isPlayed(episode.id) }
 
     var body: some View {
@@ -303,9 +308,9 @@ struct EpisodeRow: View {
                 DownloadButton(items: [episode.item])
                 Menu {
                     if played {
-                        Button { EpisodeProgress.markUnplayed(episode.id) } label: { Label("Marquer comme non écouté", systemImage: "circle") }
+                        Button { EpisodeProgress.markUnplayed(episode.id); marks += 1 } label: { Label("Marquer comme non écouté", systemImage: "circle") }
                     } else {
-                        Button { EpisodeProgress.markPlayed(episode.id) } label: { Label("Marquer comme écouté", systemImage: "checkmark.circle") }
+                        Button { EpisodeProgress.markPlayed(episode.id); marks += 1 } label: { Label("Marquer comme écouté", systemImage: "checkmark.circle") }
                     }
                     if let u = URL(string: episode.audioURL) {
                         ShareLink(item: u) { Label("Partager l'épisode", systemImage: "square.and.arrow.up") }
@@ -319,11 +324,12 @@ struct EpisodeRow: View {
             .padding(.leading, showPodcast ? 76 : 0)
         }
         .padding(.vertical, 6)
+        .sensoryFeedback(.success, trigger: marks)
         .swipeActions(edge: .leading) {
             if played {
-                Button { EpisodeProgress.markUnplayed(episode.id) } label: { Label("Non écouté", systemImage: "circle") }.tint(.blue)
+                Button { EpisodeProgress.markUnplayed(episode.id); marks += 1 } label: { Label("Non écouté", systemImage: "circle") }.tint(.blue)
             } else {
-                Button { EpisodeProgress.markPlayed(episode.id) } label: { Label("Écouté", systemImage: "checkmark.circle") }.tint(.green)
+                Button { EpisodeProgress.markPlayed(episode.id); marks += 1 } label: { Label("Écouté", systemImage: "checkmark.circle") }.tint(.green)
             }
         }
     }
@@ -435,7 +441,9 @@ struct PodcastDetail: View {
                         .accessibilityLabel("Thématique : \(podcasts.theme(of: p).loc). Changer")
                         if let next {
                             Button { engine.play([next.item]) } label: {
+                                // Explicit white: the icon otherwise took the accent color and vanished on the filled button.
                                 Label(EpisodeProgress.isInProgress(next.id) ? "Reprendre" : "Écouter le dernier épisode", systemImage: "play.fill")
+                                    .labelStyle(.titleAndIcon).foregroundStyle(.white)
                                     .font(.headline).frame(maxWidth: 280).padding(.vertical, 4)
                             }
                             .buttonStyle(.borderedProminent)

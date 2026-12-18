@@ -265,3 +265,47 @@ struct NotificationHint: View {
         }
     }
 }
+
+// MARK: Touch feedback and Dynamic Type helpers
+
+extension View {
+    /// Turns a whole row or tile into a real button: it dims the moment the finger lands
+    /// (instead of waiting for the finger to lift, as `onTapGesture` does) and VoiceOver
+    /// announces it as a button. Use it only on content without buttons of its own.
+    func tappableRow(_ action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            // Plain text stays in the primary color rather than the accent tint of buttons.
+            self.foregroundStyle(.primary).contentShape(Rectangle())
+        }
+        .buttonStyle(RowPressStyle())
+    }
+
+    /// A system font that grows with the user's text size, like the text styles do,
+    /// up to `maxScale` times its base size so that dense layouts (full player, cards) still fit.
+    func scaledFont(size: CGFloat, weight: Font.Weight = .regular, design: Font.Design = .default,
+                    maxScale: CGFloat = 1.5) -> some View {
+        modifier(ScaledFont(size: size, weight: weight, design: design, maxScale: maxScale))
+    }
+}
+
+struct ScaledFont: ViewModifier {
+    @ScaledMetric private var scaled: CGFloat
+    let size: CGFloat
+    let weight: Font.Weight
+    let design: Font.Design
+    let maxScale: CGFloat
+
+    init(size: CGFloat, weight: Font.Weight, design: Font.Design, maxScale: CGFloat) {
+        // Scale along the text style closest to the base size, as Apple's type ramp does.
+        let style: Font.TextStyle = size <= 13 ? .caption : size <= 17 ? .body : size <= 24 ? .title3 : .largeTitle
+        _scaled = ScaledMetric(wrappedValue: size, relativeTo: style)
+        self.size = size
+        self.weight = weight
+        self.design = design
+        self.maxScale = maxScale
+    }
+
+    func body(content: Content) -> some View {
+        content.font(.system(size: min(scaled, size * maxScale), weight: weight, design: design))
+    }
+}
