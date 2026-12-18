@@ -208,9 +208,12 @@ struct SkinArtwork: View {
             if meters {
                 TimelineView(.animation(minimumInterval: 1 / 30, paused: !spinning)) { ctx in
                     let t = ctx.date.timeIntervalSinceReferenceDate
-                    ForEach(0..<2, id: \.self) { i in
-                        VUDial(level: spinning ? Self.level(t, channel: i) : 0)
-                            .placed(CGRect(x: i == 0 ? 0.266 : 0.523, y: 0.668, width: 0.211, height: 0.108), in: size)
+                    // The ZStack keeps both dials in place (a bare ForEach is laid out as a stack).
+                    ZStack {
+                        ForEach(0..<2, id: \.self) { i in
+                            VUDial(level: spinning ? Self.level(t, channel: i) : 0)
+                                .placed(CGRect(x: i == 0 ? 0.266 : 0.523, y: 0.668, width: 0.211, height: 0.108), in: size)
+                        }
                     }
                 }
             }
