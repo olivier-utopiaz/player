@@ -126,6 +126,17 @@
   </provides>
 
   <releases>
+    <release version="1.13.1" date="2026-12-18" type="stable">
+      <url type="details">https://github.com/olivier-utopiaz/player/releases/tag/flutter-v1.13.1</url>
+      <description>
+        <p>Preparation of the App Store version for iPhone and iPad; nothing changes on Mac, Windows, Linux and Android.</p>
+        <p xml:lang="fr">Préparation de la version App Store pour iPhone et iPad ; rien ne change sur Mac, Windows, Linux et Android.</p>
+        <ul>
+          <li>The App Store version leaves out the Pocket theme and no longer shows "beta" next to the version number</li>
+          <li xml:lang="fr">La version App Store n'a pas le thème Baladeur et n'affiche plus « bêta » à côté du numéro de version</li>
+        </ul>
+      </description>
+    </release>
     <release version="1.13.0" date="2026-12-18" type="stable">
       <url type="details">https://github.com/olivier-utopiaz/player/releases/tag/flutter-v1.13.0</url>
       <description>
