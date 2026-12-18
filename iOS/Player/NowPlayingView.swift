@@ -83,8 +83,8 @@ struct NowPlayingView: View {
                 if c.kind == .radio { LiveBar(program: engine.program) } else { ScrubBar(clock: engine.clock) }
             }
             .padding(.top, c.kind == .episode && !engine.chapters.isEmpty ? 10 : 22)
-            // Pocket theme: the wheel already has these buttons.
-            if skin != .pocket { controls(c).padding(.top, 18) }
+            // Pocket theme: the wheel already has these buttons (unless the lyrics hide it).
+            if skin != .pocket || (showLyrics && c.kind == .track) { controls(c).padding(.top, 18) }
             volume.padding(.top, 26)
             bottomBar(c).padding(.top, 22).padding(.bottom, 8)
         }

@@ -1,8 +1,10 @@
 // "Pocket" theme: a silver pocket music player. The case is a picture; the color screen and the
-// scroll wheel are drawn here, and the wheel really works: turn it for the volume, press its edges
-// for menu, previous, next and play/pause, and its center for play/pause.
+// scroll wheel are drawn here, and the wheel really works: turn it for the volume (Windows, Linux) or
+// to move in the track (Android, whose volume belongs to the phone's buttons), press its edges for
+// menu, previous, next and play/pause, and its center for play/pause.
 
 import 'dart:async';
+import 'dart:io' show Platform;
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -34,6 +36,10 @@ class PocketGeometry {
 
   /// Volume change for a turn of the wheel by [radians] (clockwise is positive): a full turn = 100 %.
   static double volumeDelta(double radians) => radians / (2 * math.pi);
+
+  /// Whether the wheel sets the player's volume. Elsewhere (Android), the phone's buttons own the
+  /// volume, so the wheel moves in the track instead, 5 seconds a notch.
+  static bool get wheelIsVolume => Platform.isWindows || Platform.isLinux || Platform.isMacOS;
 }
 
 enum PocketZone { none, center, top, right, bottom, left }
@@ -99,9 +105,14 @@ class _PocketPlayerState extends State<PocketPlayer> {
     while (_turned.abs() >= notch) {
       final step = _turned.sign * notch;
       _turned -= step;
-      player.setVolume((player.volume + PocketGeometry.volumeDelta(step)).clamp(0.0, 1.0));
+      if (PocketGeometry.wheelIsVolume) {
+        player.setVolume((player.volume + PocketGeometry.volumeDelta(step)).clamp(0.0, 1.0));
+      } else if (widget.media.kind != MediaKind.radio) {
+        player.skip(step > 0 ? 5 : -5);
+      }
       HapticFeedback.selectionClick();
     }
+    if (!PocketGeometry.wheelIsVolume) return;
     _hideVolume?.cancel();
     if (!_showVolume) setState(() => _showVolume = true);
     _hideVolume = Timer(const Duration(milliseconds: 1500), () {
@@ -205,18 +216,19 @@ class _PocketPlayerState extends State<PocketPlayer> {
                     child: SizedBox.square(dimension: PocketGeometry.buttonRadius * w * 2),
                   ),
                 ),
-                Positioned.fill(
-                  child: Semantics(
-                    slider: true,
-                    label: tr.pocketWheel,
-                    value: '${(player.volume * 100).round()} %',
-                    increasedValue: '${((player.volume + 0.05).clamp(0.0, 1.0) * 100).round()} %',
-                    decreasedValue: '${((player.volume - 0.05).clamp(0.0, 1.0) * 100).round()} %',
-                    onIncrease: () => player.setVolume((player.volume + 0.05).clamp(0.0, 1.0)),
-                    onDecrease: () => player.setVolume((player.volume - 0.05).clamp(0.0, 1.0)),
-                    child: const SizedBox.expand(),
+                if (PocketGeometry.wheelIsVolume)
+                  Positioned.fill(
+                    child: Semantics(
+                      slider: true,
+                      label: tr.pocketWheel,
+                      value: '${(player.volume * 100).round()} %',
+                      increasedValue: '${((player.volume + 0.05).clamp(0.0, 1.0) * 100).round()} %',
+                      decreasedValue: '${((player.volume - 0.05).clamp(0.0, 1.0) * 100).round()} %',
+                      onIncrease: () => player.setVolume((player.volume + 0.05).clamp(0.0, 1.0)),
+                      onDecrease: () => player.setVolume((player.volume - 0.05).clamp(0.0, 1.0)),
+                      child: const SizedBox.expand(),
+                    ),
                   ),
-                ),
               ]),
             ),
           ),

@@ -203,8 +203,8 @@ class NowPlayingPage extends StatelessWidget {
         const SizedBox(height: 18),
         c.kind == MediaKind.radio ? _LiveBar(program: player.program) : const _ScrubBar(),
         const SizedBox(height: 14),
-        // Pocket theme: the wheel already has these buttons.
-        if (themeSettings.skin != PlayerSkin.pocket) _controls(c),
+        // Pocket theme: the wheel already has these buttons (unless the lyrics hide it).
+        if (themeSettings.skin != PlayerSkin.pocket || _showLyrics(c)) _controls(c),
         if (Platform.isWindows || Platform.isLinux) ...[const SizedBox(height: 14), _volume()],
         const SizedBox(height: 26),
         _bottomBar(context, c),
