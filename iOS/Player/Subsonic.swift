@@ -236,7 +236,7 @@ final class SubsonicLibrary: ObservableObject {
         guard let password, var c = URLComponents(string: server + "/rest/\(method).view") else { return nil }
         var q = [URLQueryItem(name: "u", value: username), URLQueryItem(name: "v", value: "1.16.1"),
                  URLQueryItem(name: "c", value: "Player")]
-        if plainAuth {
+        if plainAuth, URL(string: server)?.scheme?.lowercased() == "https" {
             q.append(URLQueryItem(name: "p", value: "enc:" + Data(password.utf8).map { String(format: "%02x", $0) }.joined()))
         } else {
             let token = Insecure.MD5.hash(data: Data((password + salt).utf8)).map { String(format: "%02x", $0) }.joined()
@@ -264,8 +264,9 @@ final class SubsonicLibrary: ObservableObject {
         if (body["status"] as? String) == "ok" { return .success(body) }
         let err = body["error"] as? [String: Any]
         let errCode = Self.int(err?["code"]) ?? 0
-        // 41: the server does not accept tokens. We retry with the encoded password.
-        if errCode == 41, retry, !plainAuth {
+        // 41: the server does not accept tokens. We retry with the encoded password, which is
+        // reversible: only over HTTPS, so that someone on the network cannot fake this answer to read it.
+        if errCode == 41, retry, !plainAuth, URL(string: server)?.scheme?.lowercased() == "https" {
             plainAuth = true
             UserDefaults.standard.set(true, forKey: "subsonic-plain-auth")
             return await call(method, params, retry: false)

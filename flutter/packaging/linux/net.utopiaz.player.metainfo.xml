@@ -126,6 +126,19 @@
   </provides>
 
   <releases>
+    <release version="1.11.4" date="2026-12-17" type="stable">
+      <url type="details">https://github.com/olivier-utopiaz/player/releases/tag/flutter-v1.11.4</url>
+      <description>
+        <p>Security and privacy fixes for Mac, iPhone and iPad; nothing changes on Windows, Linux and Android.</p>
+        <p xml:lang="fr">Corrections de sécurité et de confidentialité pour Mac, iPhone et iPad ; rien ne change sous Windows, Linux et Android.</p>
+        <ul>
+          <li>Subsonic: the password is never sent in a reversible form over an unencrypted (http) connection</li>
+          <li xml:lang="fr">Subsonic : le mot de passe n'est plus jamais envoyé sous une forme réversible sur une connexion non chiffrée (http)</li>
+          <li>iPhone, iPad: the privacy policy link opens the Player website; the Plex and Subsonic sign-ins stay on the device and are not copied into backups</li>
+          <li xml:lang="fr">iPhone, iPad : le lien de confidentialité ouvre le site de Player ; les connexions Plex et Subsonic restent sur l'appareil et ne sont pas copiées dans les sauvegardes</li>
+        </ul>
+      </description>
+    </release>
     <release version="1.11.3" date="2026-12-16" type="stable">
       <url type="details">https://github.com/olivier-utopiaz/player/releases/tag/flutter-v1.11.3</url>
       <description>
