@@ -195,8 +195,7 @@ struct AlbumDetail: View {
                         }
                         if let d = item.duration { Text(formatTime(d)).font(.caption.monospacedDigit()).foregroundStyle(.secondary) }
                     }
-                    .contentShape(Rectangle())
-                    .onTapGesture { engine.play(items, from: i) }
+                    .tappableRow { engine.play(items, from: i) }
                 }
             }
             AlbumCreditsSection(artist: album.artist, title: album.title)
@@ -544,8 +543,7 @@ struct FolderAlbumDetail: View {
                             Text(formatTime(d)).font(.callout.monospacedDigit()).foregroundStyle(.secondary)
                         }
                     }
-                    .contentShape(Rectangle())
-                    .onTapGesture { engine.play(items, from: i) }
+                    .tappableRow { engine.play(items, from: i) }
                 }
             } footer: {
                 Text(library.isRemote(album.rootID)
