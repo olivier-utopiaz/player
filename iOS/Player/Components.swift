@@ -124,6 +124,9 @@ struct MiniPlayer: View {
         return "play.fill"
     }
 
+    /// The accessory has a fixed height: its buttons stop growing there.
+    private var button: CGFloat { inAccessory ? min(buttonSize, compact ? 36 : 44) : buttonSize }
+
     var body: some View {
         if let c = engine.current {
             HStack(spacing: inAccessory ? 10 : 12) {
@@ -146,7 +149,7 @@ struct MiniPlayer: View {
                             if engine.isLoading { ProgressView() }
                             else { Image(systemName: playIcon).font(.title2) }
                         }
-                        .frame(width: buttonSize, height: buttonSize)
+                        .frame(width: button, height: button)
                         .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
@@ -154,7 +157,7 @@ struct MiniPlayer: View {
                     if !compact {
                         Button { c.kind == .episode ? engine.skip(30) : engine.next() } label: {
                             Image(systemName: c.kind == .episode ? "goforward.30" : "forward.fill").font(.title3)
-                                .frame(width: buttonSize, height: buttonSize)
+                                .frame(width: button, height: button)
                                 .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
@@ -202,7 +205,7 @@ struct MiniPlayerAccessory: ViewModifier {
     let zoom: Namespace.ID
 
     func body(content: Content) -> some View {
-        if #available(iOS 26.1, *) {
+        if #available(iOS 26.1, *), Self.isAvailable {
             content
                 .tabViewBottomAccessory(isEnabled: engine.current != nil) {
                     AccessoryMiniPlayer(showPlayer: $showPlayer)
@@ -214,9 +217,10 @@ struct MiniPlayerAccessory: ViewModifier {
         }
     }
 
-    /// Whether this iOS shows the mini player in the accessory (the tabs then skip their own bar).
+    /// Whether the mini player is shown in the accessory (the tabs then skip their own bar).
+    /// iPhone only: on iPad the tabs can become a sidebar, which has no bottom accessory.
     static var isAvailable: Bool {
-        if #available(iOS 26.1, *) { return true }
+        if #available(iOS 26.1, *) { return UIDevice.current.userInterfaceIdiom == .phone }
         return false
     }
 }
@@ -228,6 +232,8 @@ private struct AccessoryMiniPlayer: View {
 
     var body: some View {
         MiniPlayer(showPlayer: $showPlayer, inAccessory: true, compact: placement == .inline)
+            // The accessory keeps its height: the texts stop growing at the largest standard size.
+            .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
     }
 }
 
