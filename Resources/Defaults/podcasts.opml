@@ -5,7 +5,6 @@
   </head>
   <body>
     <outline type="rss" text="Double Slash" xmlUrl="https://double-slash.dev/podcast-rss-feed.xml"/>
-    <outline type="rss" text="Torréfaction" xmlUrl="https://www.geekzone.fr/feed/torrefaction/"/>
     <outline type="rss" text="Tech&amp;Co, la quotidienne" xmlUrl="https://feeds.simplecast.com/MdgHX7eu"/>
     <outline type="rss" text="Les Clairvoyants" xmlUrl="https://www.geekzone.fr/feed/les-clairvoyants"/>
     <outline type="rss" text="Silicon Carne" xmlUrl="https://feed.ausha.co/vVW80F6lQwAm"/>

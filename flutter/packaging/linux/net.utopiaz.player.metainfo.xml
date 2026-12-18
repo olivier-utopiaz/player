@@ -126,6 +126,13 @@
   </provides>
 
   <releases>
+    <release version="1.13.3" date="2026-12-18" type="stable">
+      <url type="details">https://github.com/olivier-utopiaz/player/releases/tag/flutter-v1.13.3</url>
+      <description>
+        <p>The Torréfaction podcast is no longer part of the podcasts suggested on first launch, at its author's request.</p>
+        <p xml:lang="fr">Le podcast Torréfaction ne fait plus partie des podcasts proposés au premier lancement, à la demande de son auteur.</p>
+      </description>
+    </release>
     <release version="1.13.2" date="2026-12-18" type="stable">
       <url type="details">https://github.com/olivier-utopiaz/player/releases/tag/flutter-v1.13.2</url>
       <description>
