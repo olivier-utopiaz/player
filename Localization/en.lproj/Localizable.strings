@@ -1017,3 +1017,4 @@
 "Enchaîner les épisodes" = "Play episodes back to back";
 "À la fin d'un épisode, Player lit le suivant non écouté du même podcast, puis un épisode d'un autre podcast de la même thématique." = "When an episode ends, Player plays the next unplayed one of the same podcast, then an episode of another podcast with the same topic.";
 "Enchaîner les épisodes d'un podcast" = "Play a podcast's episodes back to back";
+"Lance la lecture de l'épisode" = "Starts playing the episode";
