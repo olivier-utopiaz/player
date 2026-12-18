@@ -374,6 +374,9 @@ struct ScrubBar: View {
     @State private var dragStart: Double?
     /// Bumped on each seek, for the haptic tick.
     @State private var seeks = 0
+    /// True while a finger is on the bar. Unlike `onEnded`, it also resets when the system cancels
+    /// the gesture (sheet dismissal, call, Control Center), which clears the drag state below.
+    @GestureState private var touching = false
 
     var body: some View {
         let total = max(engine.duration, 1)
@@ -390,6 +393,7 @@ struct ScrubBar: View {
                 .frame(maxHeight: .infinity)
                 .contentShape(Rectangle())
                 .gesture(DragGesture(minimumDistance: 0)
+                    .updating($touching) { _, state, _ in state = true }
                     .onChanged { v in
                         // The bar thickens as soon as the finger lands, then follows it 1:1.
                         let start = dragStart ?? min(clock.position, total)
@@ -407,6 +411,9 @@ struct ScrubBar: View {
                         dragStart = nil
                     })
                 .animation(.spring(response: 0.3), value: active)
+                .onChange(of: touching) { _, now in
+                    if !now { dragging = nil; dragStart = nil }
+                }
             }
             .frame(height: 20)
             .sensoryFeedback(.impact(flexibility: .soft), trigger: seeks)
