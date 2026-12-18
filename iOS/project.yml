@@ -12,10 +12,12 @@ options:
 settings:
   base:
     SWIFT_VERSION: "5.0"
-    MARKETING_VERSION: "1.13.1"
-    CURRENT_PROJECT_VERSION: "20"
+    MARKETING_VERSION: "1.13.2"
+    CURRENT_PROJECT_VERSION: "21"
     CODE_SIGN_STYLE: Automatic
-    DEVELOPMENT_TEAM: ""
+    # Apple Developer team of the publisher (Olivier.R - Utopiaz Le Lab). Contributors building
+    # with another account can override it in Xcode (Signing & Capabilities).
+    DEVELOPMENT_TEAM: M6KT5FX9U7
 targets:
   Player:
     type: application
@@ -48,7 +50,8 @@ targets:
         com.apple.security.application-groups: [group.net.utopiaz.player]
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: net.utopiaz.player.ios
+        # Same identifier as the Mac app: one App Store record for iPhone, iPad and Mac (universal purchase).
+        PRODUCT_BUNDLE_IDENTIFIER: net.utopiaz.player
         PRODUCT_NAME: Player
         TARGETED_DEVICE_FAMILY: "1,2"
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
@@ -108,7 +111,7 @@ targets:
         com.apple.security.application-groups: [group.net.utopiaz.player]
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: net.utopiaz.player.ios.widget
+        PRODUCT_BUNDLE_IDENTIFIER: net.utopiaz.player.widget
         PRODUCT_NAME: PlayerWidget
         TARGETED_DEVICE_FAMILY: "1,2"
         SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) WIDGET"
