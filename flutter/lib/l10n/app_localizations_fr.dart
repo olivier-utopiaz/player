@@ -1531,6 +1531,9 @@ class AppLocalizationsFr extends AppLocalizations {
   String get skinNeon => 'Néon';
 
   @override
+  String get skinPocket => 'Baladeur';
+
+  @override
   String get skinStandardHelp =>
       'Le style d\'origine, aux couleurs de la pochette';
 
@@ -1543,13 +1546,27 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get skinCassetteHelp =>
-      'Une cassette dont les bobines tournent pendant l\'écoute';
+      'Une cassette des années 80 dont les bobines tournent pendant l\'écoute';
 
   @override
-  String get skinVinylHelp => 'Un disque qui tourne, la pochette en étiquette';
+  String get skinVinylHelp =>
+      'Une platine DJ en métal : le disque tourne et le bras se pose dessus';
 
   @override
   String get skinNeonHelp => 'Sombre, rose et bleu électrique';
+
+  @override
+  String get skinPocketHelp =>
+      'Un baladeur en métal argenté : écran couleur et molette qui fonctionne vraiment';
+
+  @override
+  String get pocketWheel => 'Molette : tourner pour le volume';
+
+  @override
+  String get pocketMenu => 'MENU';
+
+  @override
+  String get volume => 'Volume';
 
   @override
   String get accentColor => 'Couleur d\'accent';

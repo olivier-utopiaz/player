@@ -1523,6 +1523,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get skinNeon => 'Neon';
 
   @override
+  String get skinPocket => 'Pocket';
+
+  @override
   String get skinStandardHelp =>
       'The original style, in the colours of the artwork';
 
@@ -1534,14 +1537,28 @@ class AppLocalizationsEn extends AppLocalizations {
   String get skinHifiHelp => 'Aluminium front and blue display';
 
   @override
-  String get skinCassetteHelp => 'A cassette whose reels turn while you listen';
+  String get skinCassetteHelp =>
+      'An 80s cassette whose reels turn while you listen';
 
   @override
   String get skinVinylHelp =>
-      'A spinning record, with the artwork as its label';
+      'A metal DJ turntable: the record spins and the arm sets down on it';
 
   @override
   String get skinNeonHelp => 'Dark, pink and electric blue';
+
+  @override
+  String get skinPocketHelp =>
+      'A silver pocket player: color screen and a scroll wheel that really works';
+
+  @override
+  String get pocketWheel => 'Wheel: turn for volume';
+
+  @override
+  String get pocketMenu => 'MENU';
+
+  @override
+  String get volume => 'Volume';
 
   @override
   String get accentColor => 'Accent color';

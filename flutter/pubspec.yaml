@@ -51,6 +51,8 @@ flutter:
     - assets/icon-rounded.png
     - assets/defaults/radios.xspf
     - assets/defaults/podcasts.opml
+    # Pictures of the player themes: copy of Resources/Skins (shared with Player for Mac and iPhone).
+    - assets/skins/
   # Interface texts: lib/l10n/app_fr.arb (template) and app_en.arb, see l10n.yaml.
   generate: true
 
