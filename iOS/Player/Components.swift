@@ -232,8 +232,8 @@ private struct AccessoryMiniPlayer: View {
 
     var body: some View {
         MiniPlayer(showPlayer: $showPlayer, inAccessory: true, compact: placement == .inline)
-            // The accessory keeps its height: the texts stop growing at the largest standard size.
-            .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+            // The accessory keeps a fixed height: its texts stop growing at x-large (the full player keeps growing).
+            .dynamicTypeSize(...DynamicTypeSize.xLarge)
     }
 }
 
