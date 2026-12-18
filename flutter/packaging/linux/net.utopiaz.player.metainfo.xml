@@ -126,6 +126,21 @@
   </provides>
 
   <releases>
+    <release version="1.13.0" date="2026-12-18" type="stable">
+      <url type="details">https://github.com/olivier-utopiaz/player/releases/tag/flutter-v1.13.0</url>
+      <description>
+        <p>iPhone and iPad: a new mini player for iOS 26.</p>
+        <p xml:lang="fr">iPhone et iPad : un nouveau mini lecteur pour iOS 26.</p>
+        <ul>
+          <li>On iOS 26, the mini player sits in Liquid Glass above the tabs and shrinks beside them when you scroll</li>
+          <li xml:lang="fr">Sur iOS 26, le mini lecteur se place en Liquid Glass au-dessus des onglets et se réduit à côté d'eux quand tu fais défiler</li>
+          <li>The full player zooms out of the mini player; swipe the mini player up to open it</li>
+          <li xml:lang="fr">Le grand lecteur s'ouvre en zoom depuis le mini lecteur ; fais glisser le mini lecteur vers le haut pour l'ouvrir</li>
+          <li>In very large text, the play and 30-second buttons no longer touch</li>
+          <li xml:lang="fr">En très grand texte, les boutons lecture et 30 secondes ne se touchent plus</li>
+        </ul>
+      </description>
+    </release>
     <release version="1.12.0" date="2026-12-18" type="stable">
       <url type="details">https://github.com/olivier-utopiaz/player/releases/tag/flutter-v1.12.0</url>
       <description>

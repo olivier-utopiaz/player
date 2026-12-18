@@ -583,25 +583,27 @@ private struct GlossBar: View {
 struct MiniSkinEmblem: View {
     @EnvironmentObject private var engine: AudioEngine
     let skin: PlayerSkin
+    /// Smaller in the iOS 26 accessory above the tab bar, which is lower than the old bar.
+    var scale: CGFloat = 1
 
     var body: some View {
         Group {
             switch skin {
             case .standard:
-                NowPlayingArt(size: 44, corner: 8)
+                NowPlayingArt(size: 44 * scale, corner: 8 * scale)
             case .cassette, .vinyl:
-                SkinArtwork(skin: skin, width: 62, compact: true)
+                SkinArtwork(skin: skin, width: 62 * scale, compact: true)
             case .retro, .hifi:
-                SkinArtwork(skin: skin, width: 44, compact: true)
+                SkinArtwork(skin: skin, width: 44 * scale, compact: true)
             case .pocket:
-                PocketThumbnail(height: 48)
+                PocketThumbnail(height: 48 * scale)
             case .neon:
-                NowPlayingArt(size: 40, corner: 6)
-                    .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(rgb(0xFF9AD5), lineWidth: 2))
-                    .shadow(color: rgb(0xFF3CAC).opacity(engine.isPlaying ? 0.9 : 0.4), radius: 6)
+                NowPlayingArt(size: 40 * scale, corner: 6 * scale)
+                    .overlay(RoundedRectangle(cornerRadius: 6 * scale).strokeBorder(rgb(0xFF9AD5), lineWidth: 2))
+                    .shadow(color: rgb(0xFF3CAC).opacity(engine.isPlaying ? 0.9 : 0.4), radius: 6 * scale)
             }
         }
-        .frame(minWidth: 44, minHeight: 44)
+        .frame(minWidth: 44 * scale, minHeight: 44 * scale)
         .accessibilityHidden(true)
     }
 }

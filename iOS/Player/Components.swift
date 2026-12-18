@@ -102,63 +102,154 @@ struct NowPlayingArt: View {
 }
 
 /// Playback bar at the bottom of the screen.
+/// Before iOS 26.1 it floats above the tab bar with its own background; from iOS 26.1 it sits in the
+/// system's Liquid Glass accessory (see MiniPlayerAccessory), which draws the glass and the shape.
 struct MiniPlayer: View {
     @EnvironmentObject private var engine: AudioEngine
     @Binding var showPlayer: Bool
+    /// Inside the iOS 26 tab bar accessory: no own background, smaller emblem.
+    var inAccessory = false
+    /// The accessory is inline with the minimized tab bar: only the title and play/pause fit.
+    var compact = false
     @AppStorage("skin") private var skin = PlayerSkin.standard
 
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.dynamicTypeSize) private var typeSize
+    /// Button sizes and gaps grow with the text size, so ▶ and 30 s never touch in very large text.
+    @ScaledMetric(relativeTo: .title2) private var buttonSize: CGFloat = 44
+    @ScaledMetric(relativeTo: .title2) private var buttonGap: CGFloat = 4
 
     private var playIcon: String {
         if engine.isPlaying { return engine.isLive ? "stop.fill" : "pause.fill" }
         return "play.fill"
     }
 
+    /// The accessory has a fixed height: its buttons stop growing there.
+    private var button: CGFloat { inAccessory ? min(buttonSize, compact ? 36 : 44) : buttonSize }
+
     var body: some View {
         if let c = engine.current {
-            HStack(spacing: 12) {
+            HStack(spacing: inAccessory ? 10 : 12) {
                 // The chosen theme shows its object here too (cassette, turntable, pocket player…).
-                MiniSkinEmblem(skin: skin)
+                // In very large text the titles need the room more than the picture.
+                if !typeSize.isAccessibilitySize {
+                    MiniSkinEmblem(skin: skin, scale: inAccessory ? (compact ? 0.6 : 0.75) : 1)
+                }
                 VStack(alignment: .leading, spacing: 2) {
                     Text(engine.track?.title ?? c.title).font(.subheadline.weight(.semibold)).lineLimit(1)
-                    Text(engine.track.map { "\($0.artist) · \(c.title)" } ?? (engine.program ?? c.subtitle))
-                        .font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                    if !compact {
+                        Text(engine.track.map { "\($0.artist) · \(c.title)" } ?? (engine.program ?? c.subtitle))
+                            .font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                    }
                 }
                 Spacer(minLength: 0)
-                Button { engine.togglePlay() } label: {
-                    Group {
-                        if engine.isLoading { ProgressView() }
-                        else { Image(systemName: playIcon).font(.title2) }
+                HStack(spacing: buttonGap) {
+                    Button { engine.togglePlay() } label: {
+                        Group {
+                            if engine.isLoading { ProgressView() }
+                            else { Image(systemName: playIcon).font(.title2) }
+                        }
+                        .frame(width: button, height: button)
+                        .contentShape(Rectangle())
                     }
-                    .frame(width: 44, height: 44)
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(engine.isPlaying ? "Pause" : "Écouter")
+                    if !compact {
+                        Button { c.kind == .episode ? engine.skip(30) : engine.next() } label: {
+                            Image(systemName: c.kind == .episode ? "goforward.30" : "forward.fill").font(.title3)
+                                .frame(width: button, height: button)
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(c.kind == .episode ? "Avancer de 30 secondes" : "Suivant")
+                    }
                 }
-                .buttonStyle(.plain)
-                .accessibilityLabel(engine.isPlaying ? "Pause" : "Écouter")
-                Button { c.kind == .episode ? engine.skip(30) : engine.next() } label: {
-                    Image(systemName: c.kind == .episode ? "goforward.30" : "forward.fill").font(.title3).frame(width: 36, height: 44)
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(c.kind == .episode ? "Avancer de 30 secondes" : "Suivant")
             }
-            .padding(.horizontal, 12).padding(.vertical, 8)
+            .padding(.horizontal, inAccessory ? 14 : 12).padding(.vertical, inAccessory ? 2 : 8)
             .overlay(alignment: .bottom) {
-                if c.kind != .radio { MiniProgress(clock: engine.clock).padding(.horizontal, 16).padding(.bottom, 3) }
+                if c.kind != .radio && !compact {
+                    MiniProgress(clock: engine.clock).padding(.horizontal, 16).padding(.bottom, inAccessory ? 0 : 3)
+                }
             }
             .background {
-                let shape = RoundedRectangle(cornerRadius: 16, style: .continuous)
-                if skin == .standard {
-                    shape.fill(.regularMaterial)
-                } else {
-                    // The theme's colors, darkened so the texts stay readable.
-                    shape.fill(LinearGradient(colors: skin.background, startPoint: .top, endPoint: .bottom))
-                        .overlay(shape.fill(.black.opacity(0.3)))
+                if !inAccessory {
+                    let shape = RoundedRectangle(cornerRadius: 16, style: .continuous)
+                    if skin == .standard {
+                        shape.fill(.regularMaterial)
+                    } else {
+                        // The theme's colors, darkened so the texts stay readable.
+                        shape.fill(LinearGradient(colors: skin.background, startPoint: .top, endPoint: .bottom))
+                            .overlay(shape.fill(.black.opacity(0.3)))
+                    }
                 }
             }
-            .environment(\.colorScheme, skin == .standard ? colorScheme : .dark)
-            .shadow(color: .black.opacity(0.12), radius: 12, y: 4)
-            .padding(.horizontal, 10).padding(.bottom, 6)
+            .environment(\.colorScheme, skin == .standard || inAccessory ? colorScheme : .dark)
+            .shadow(color: .black.opacity(inAccessory ? 0 : 0.12), radius: 12, y: 4)
+            .padding(.horizontal, inAccessory ? 0 : 10).padding(.bottom, inAccessory ? 0 : 6)
             .contentShape(Rectangle())
             .onTapGesture { showPlayer = true }
+            // Swipe up to open the full player, as in Music.
+            .simultaneousGesture(DragGesture(minimumDistance: 16).onEnded { v in
+                if v.translation.height < -24 && abs(v.translation.height) > abs(v.translation.width) { showPlayer = true }
+            })
+            .accessibilityAction(named: Text("Ouvrir le grand lecteur")) { showPlayer = true }
+        }
+    }
+}
+
+/// From iOS 26.1, the mini player lives in the tab bar's accessory: Liquid Glass, it shrinks
+/// next to the tab bar when the bar minimizes on scroll, and the full player zooms out of it.
+struct MiniPlayerAccessory: ViewModifier {
+    @EnvironmentObject private var engine: AudioEngine
+    @Binding var showPlayer: Bool
+    let zoom: Namespace.ID
+
+    func body(content: Content) -> some View {
+        if #available(iOS 26.1, *), Self.isAvailable {
+            content
+                .tabViewBottomAccessory(isEnabled: engine.current != nil) {
+                    AccessoryMiniPlayer(showPlayer: $showPlayer)
+                        .matchedTransitionSource(id: PlayerZoom.id, in: zoom)
+                }
+                .tabBarMinimizeBehavior(.onScrollDown)
+        } else {
+            content
+        }
+    }
+
+    /// Whether the mini player is shown in the accessory (the tabs then skip their own bar).
+    /// iPhone only: on iPad the tabs can become a sidebar, which has no bottom accessory.
+    static var isAvailable: Bool {
+        if #available(iOS 26.1, *) { return UIDevice.current.userInterfaceIdiom == .phone }
+        return false
+    }
+}
+
+@available(iOS 26.0, *)
+private struct AccessoryMiniPlayer: View {
+    @Binding var showPlayer: Bool
+    @Environment(\.tabViewBottomAccessoryPlacement) private var placement
+
+    var body: some View {
+        MiniPlayer(showPlayer: $showPlayer, inAccessory: true, compact: placement == .inline)
+            // The accessory keeps a fixed height: its texts stop growing at x-large (the full player keeps growing).
+            .dynamicTypeSize(...DynamicTypeSize.xLarge)
+    }
+}
+
+/// The full player zooms out of the mini player (iOS 18 and later; iOS 17 keeps the usual slide).
+enum PlayerZoom {
+    static let id = "mini-player"
+}
+
+struct ZoomFromMiniPlayer: ViewModifier {
+    let zoom: Namespace.ID?
+
+    func body(content: Content) -> some View {
+        if #available(iOS 18.0, *), let zoom {
+            content.navigationTransition(.zoom(sourceID: PlayerZoom.id, in: zoom))
+        } else {
+            content
         }
     }
 }
