@@ -108,6 +108,8 @@ struct SkinArtwork: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let skin: PlayerSkin
     let width: CGFloat
+    /// Mini player: no title on the cassette label, too small to read.
+    var compact = false
 
     private var spinning: Bool { engine.isPlaying && !engine.isLoading && !reduceMotion }
 
@@ -145,10 +147,12 @@ struct SkinArtwork: View {
             }
             HStack(spacing: width * 0.03) {
                 NowPlayingArt(size: size.height * 0.2, corner: 2)
-                Text(engine.track?.title ?? engine.current?.title ?? "")
-                    .font(.system(size: width * 0.045, weight: .semibold, design: .rounded).italic())
-                    .foregroundStyle(rgb(0x1D3F8F))
-                    .lineLimit(2)
+                if !compact {
+                    Text(engine.track?.title ?? engine.current?.title ?? "")
+                        .font(.system(size: width * 0.045, weight: .semibold, design: .rounded).italic())
+                        .foregroundStyle(rgb(0x1D3F8F))
+                        .lineLimit(2)
+                }
                 Spacer(minLength: 0)
             }
             .placed(CGRect(x: 0.1, y: 0.105, width: 0.8, height: 0.2), in: size)
@@ -567,6 +571,52 @@ private struct GlossBar: View {
             }
             .overlay(Rectangle().strokeBorder(Color(white: 0.5), lineWidth: 0.6))
         }
+    }
+}
+
+// MARK: - Mini player
+
+/// The theme's object, small, in the mini player at the bottom of the screen.
+struct MiniSkinEmblem: View {
+    @EnvironmentObject private var engine: AudioEngine
+    let skin: PlayerSkin
+
+    var body: some View {
+        Group {
+            switch skin {
+            case .standard:
+                NowPlayingArt(size: 44, corner: 8)
+            case .cassette, .vinyl:
+                SkinArtwork(skin: skin, width: 62, compact: true)
+            case .retro, .hifi:
+                SkinArtwork(skin: skin, width: 44, compact: true)
+            case .pocket:
+                PocketThumbnail(height: 48)
+            case .neon:
+                NowPlayingArt(size: 40, corner: 6)
+                    .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(rgb(0xFF9AD5), lineWidth: 2))
+                    .shadow(color: rgb(0xFF3CAC).opacity(engine.isPlaying ? 0.9 : 0.4), radius: 6)
+            }
+        }
+        .frame(minWidth: 44, minHeight: 44)
+        .accessibilityHidden(true)
+    }
+}
+
+/// Small Pocket picture, with the artwork on its screen.
+private struct PocketThumbnail: View {
+    let height: CGFloat
+
+    var body: some View {
+        let w = height * PocketWheel.aspect
+        ZStack {
+            SkinPicture.image("pocket").resizable()
+            NowPlayingArt(size: PocketWheel.screen.width * w, corner: 0)
+                .frame(width: PocketWheel.screen.width * w, height: PocketWheel.screen.height * height)
+                .clipped()
+                .placed(PocketWheel.screen, in: CGSize(width: w, height: height))
+        }
+        .frame(width: w, height: height)
     }
 }
 

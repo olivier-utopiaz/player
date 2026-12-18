@@ -105,6 +105,9 @@ struct NowPlayingArt: View {
 struct MiniPlayer: View {
     @EnvironmentObject private var engine: AudioEngine
     @Binding var showPlayer: Bool
+    @AppStorage("skin") private var skin = PlayerSkin.standard
+
+    @Environment(\.colorScheme) private var colorScheme
 
     private var playIcon: String {
         if engine.isPlaying { return engine.isLive ? "stop.fill" : "pause.fill" }
@@ -114,7 +117,8 @@ struct MiniPlayer: View {
     var body: some View {
         if let c = engine.current {
             HStack(spacing: 12) {
-                NowPlayingArt(size: 44, corner: 8)
+                // The chosen theme shows its object here too (cassette, turntable, pocket player…).
+                MiniSkinEmblem(skin: skin)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(engine.track?.title ?? c.title).font(.subheadline.weight(.semibold)).lineLimit(1)
                     Text(engine.track.map { "\($0.artist) · \(c.title)" } ?? (engine.program ?? c.subtitle))
@@ -140,7 +144,17 @@ struct MiniPlayer: View {
             .overlay(alignment: .bottom) {
                 if c.kind != .radio { MiniProgress(clock: engine.clock).padding(.horizontal, 16).padding(.bottom, 3) }
             }
-            .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .background {
+                let shape = RoundedRectangle(cornerRadius: 16, style: .continuous)
+                if skin == .standard {
+                    shape.fill(.regularMaterial)
+                } else {
+                    // The theme's colors, darkened so the texts stay readable.
+                    shape.fill(LinearGradient(colors: skin.background, startPoint: .top, endPoint: .bottom))
+                        .overlay(shape.fill(.black.opacity(0.3)))
+                }
+            }
+            .environment(\.colorScheme, skin == .standard ? colorScheme : .dark)
             .shadow(color: .black.opacity(0.12), radius: 12, y: 4)
             .padding(.horizontal, 10).padding(.bottom, 6)
             .contentShape(Rectangle())
