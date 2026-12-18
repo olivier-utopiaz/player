@@ -12,6 +12,7 @@ struct NowPlayingView: View {
     @State private var morning: MorningSource?
     @State private var showChapters = false
     @AppStorage("show-lyrics") private var showLyrics = false
+    @AppStorage("skin") private var skin = PlayerSkin.standard
     #if !APP_STORE
     @ObservedObject private var recorder = Recorder.shared
     #endif
@@ -82,7 +83,8 @@ struct NowPlayingView: View {
                 if c.kind == .radio { LiveBar(program: engine.program) } else { ScrubBar(clock: engine.clock) }
             }
             .padding(.top, c.kind == .episode && !engine.chapters.isEmpty ? 10 : 22)
-            controls(c).padding(.top, 18)
+            // Pocket theme: the wheel already has these buttons.
+            if skin != .pocket { controls(c).padding(.top, 18) }
             volume.padding(.top, 26)
             bottomBar(c).padding(.top, 22).padding(.bottom, 8)
         }
@@ -107,7 +109,9 @@ struct NowPlayingView: View {
     private var background: some View {
         ZStack {
             Color(white: 0.14)
-            if let t = engine.tint {
+            if skin != .standard {
+                LinearGradient(colors: skin.background, startPoint: .top, endPoint: .bottom)
+            } else if let t = engine.tint {
                 LinearGradient(colors: [t.top, t.bottom], startPoint: .top, endPoint: .bottom)
             } else if let s = engine.station {
                 LinearGradient(colors: [StationLogo.tint(for: s.title).opacity(0.6), Color(white: 0.12)], startPoint: .top, endPoint: .bottom)
@@ -130,6 +134,11 @@ struct NowPlayingView: View {
                 .mask(LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .black, location: 0.1),
                                              .init(color: .black, location: 0.9), .init(color: .clear, location: 1)],
                                      startPoint: .top, endPoint: .bottom))
+                .transition(.opacity)
+        } else if skin != .standard {
+            // The themes dress the artwork (cassette, turntable, front panels, neon, pocket player).
+            SkinArtwork(skin: skin, width: width)
+                .frame(width: width, height: width)
                 .transition(.opacity)
         } else {
             let side = engine.isPlaying ? width : width * 0.78
@@ -207,6 +216,10 @@ struct NowPlayingView: View {
                 Button { showQueue = true } label: { Label("À suivre", systemImage: "list.bullet") }
             }
             Button { showAlarm = true } label: { Label("Réveil", systemImage: "alarm") }
+            Picker(selection: $skin) {
+                ForEach(PlayerSkin.allCases) { s in Text(s.name).tag(s) }
+            } label: { Label("Thème du lecteur", systemImage: "paintpalette") }
+            .pickerStyle(.menu)
         } label: {
             Image(systemName: "ellipsis").scaledFont(size: 22, weight: .bold, maxScale: 1.3).frame(width: 44, height: 44).contentShape(Rectangle())
         }

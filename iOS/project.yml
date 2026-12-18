@@ -12,8 +12,8 @@ options:
 settings:
   base:
     SWIFT_VERSION: "5.0"
-    MARKETING_VERSION: "1.11.4"
-    CURRENT_PROJECT_VERSION: "17"
+    MARKETING_VERSION: "1.12.0"
+    CURRENT_PROJECT_VERSION: "18"
     CODE_SIGN_STYLE: Automatic
     DEVELOPMENT_TEAM: ""
 targets:
@@ -36,6 +36,9 @@ targets:
       - path: ../Resources/Defaults/radios.xspf
         buildPhase: resources
       - path: ../Resources/Defaults/podcasts.opml
+        buildPhase: resources
+      # Pictures of the player themes (shared with the Mac and Flutter).
+      - path: ../Resources/Skins
         buildPhase: resources
     dependencies:
       - target: PlayerWidget

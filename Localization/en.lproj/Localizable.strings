@@ -1018,3 +1018,19 @@
 "À la fin d'un épisode, Player lit le suivant non écouté du même podcast, puis un épisode d'un autre podcast de la même thématique." = "When an episode ends, Player plays the next unplayed one of the same podcast, then an episode of another podcast with the same topic.";
 "Enchaîner les épisodes d'un podcast" = "Play a podcast's episodes back to back";
 "Lance la lecture de l'épisode" = "Starts playing the episode";
+
+/* Player themes: photo-realistic themes and Pocket */
+"Baladeur" = "Pocket";
+"Un baladeur en métal argenté : écran couleur et molette qui fonctionne vraiment" = "A silver pocket player: color screen and a scroll wheel that really works";
+"Une cassette des années 80 dont les bobines tournent pendant l'écoute" = "An 80s cassette whose reels turn while you listen";
+"Une platine DJ en métal : le disque tourne et le bras se pose dessus" = "A metal DJ turntable: the record spins and the arm sets down on it";
+"Lecture en cours" = "Now playing";
+"Fermer le grand lecteur" = "Close the full player";
+"Molette : tourner pour le volume" = "Wheel: turn for volume";
+"MENU" = "MENU";
+"Pause" = "Pause";
+"Afficheur vert, comme les lecteurs MP3 des années 2000" = "Green display, like the MP3 players of the 2000s";
+"Façade alu et afficheur bleu" = "Aluminium front and blue display";
+"Molette" = "Wheel";
+"Tourner pour avancer ou reculer dans le morceau" = "Turn to move forward or back in the track";
+"Habille le grand lecteur. Le thème Baladeur a une molette : tourne-la pour avancer ou reculer dans le morceau." = "Dresses the full player. The Pocket theme has a wheel: turn it to move forward or back in the track.";

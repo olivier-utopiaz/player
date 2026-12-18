@@ -10,7 +10,7 @@ fileprivate func rgb(_ v: UInt32) -> Color {
 
 /// The themes offered in Settings and in the player menu.
 enum PlayerSkin: String, CaseIterable, Identifiable {
-    case standard, retro, hifi, cassette, vinyl, neon
+    case standard, retro, hifi, cassette, vinyl, neon, pocket
 
     var id: String { rawValue }
 
@@ -22,6 +22,7 @@ enum PlayerSkin: String, CaseIterable, Identifiable {
         case .cassette: return "Cassette".loc
         case .vinyl: return "Vinyle".loc
         case .neon: return "Néon".loc
+        case .pocket: return "Baladeur".loc
         }
     }
 
@@ -30,9 +31,10 @@ enum PlayerSkin: String, CaseIterable, Identifiable {
         case .standard: return "Le style d'origine, aux couleurs de la pochette".loc
         case .retro: return "Afficheur vert, spectre et liste de lecture, comme les lecteurs MP3 des années 2000".loc
         case .hifi: return "Façade alu, vumètres à aiguille et afficheur bleu".loc
-        case .cassette: return "Une cassette dont les bobines tournent pendant l'écoute".loc
-        case .vinyl: return "Une platine, un disque qui tourne et son bras de lecture".loc
+        case .cassette: return "Une cassette des années 80 dont les bobines tournent pendant l'écoute".loc
+        case .vinyl: return "Une platine DJ en métal : le disque tourne et le bras se pose dessus".loc
         case .neon: return "Sombre, rose et bleu électrique".loc
+        case .pocket: return "Un baladeur en métal argenté : écran couleur et molette qui fonctionne vraiment".loc
         }
     }
 
@@ -44,6 +46,7 @@ enum PlayerSkin: String, CaseIterable, Identifiable {
         case .cassette: return "recordingtape"
         case .vinyl: return "opticaldisc"
         case .neon: return "sparkles"
+        case .pocket: return "ipod"
         }
     }
 
@@ -79,6 +82,23 @@ enum PlayerSkin: String, CaseIterable, Identifiable {
                                edgeLight: rgb(0xFF3CAC), edgeDark: rgb(0x2B0B3F), display: rgb(0x07020C), lcd: rgb(0x2DE2FF),
                                accent: rgb(0xFF3CAC), text: .white, secondary: rgb(0xC6A8FF), ink: .white,
                                buttonTop: rgb(0x2A1244), buttonBottom: rgb(0x12071D), symbol: rgb(0x2DE2FF), design: .rounded)
+        case .pocket:
+            return SkinPalette(background: [rgb(0x3A3F4A), rgb(0x121418)], panel: rgb(0xC9CDD3),
+                               edgeLight: .white, edgeDark: rgb(0x80858D), display: .white, lcd: rgb(0x111418),
+                               accent: rgb(0x3C82E6), text: .white, secondary: rgb(0xB4BAC4), ink: rgb(0x23262B),
+                               buttonTop: rgb(0xF0F2F5), buttonBottom: rgb(0xA9AEB6), symbol: rgb(0x2A2D33), design: .default)
+        }
+    }
+
+    /// Picture that stands for the theme in the gallery (nil: drawn).
+    var picture: String? {
+        switch self {
+        case .retro: return "retro"
+        case .hifi: return "hifi"
+        case .cassette: return "cassette"
+        case .vinyl: return "turntable"
+        case .pocket: return "pocket"
+        case .standard, .neon: return nil
         }
     }
 
@@ -241,15 +261,12 @@ struct SkinPanel: View {
         let shape = RoundedRectangle(cornerRadius: corner, style: .continuous)
         ZStack {
             shape.fill(LinearGradient(colors: [p.panel.opacity(1), p.panel.opacity(0.82)], startPoint: .top, endPoint: .bottom))
-            if skin == .hifi {
-                Canvas { g, size in
-                    var y: CGFloat = 0
-                    while y < size.height {
-                        g.fill(Path(CGRect(x: 0, y: y, width: size.width, height: 0.7)), with: .color(.white.opacity(0.22)))
-                        y += 2.2
-                    }
-                }
-                .clipShape(shape)
+            if skin == .hifi || skin == .retro {
+                // Photo texture: brushed aluminium or graphite plastic, lit from above.
+                PanelTexture(skin: skin)
+                    .overlay(LinearGradient(colors: [.white.opacity(0.18), .clear, .black.opacity(0.18)], startPoint: .top, endPoint: .bottom))
+                    .clipShape(shape)
+                if skin == .hifi { PanelScrews() }
             }
             shape.strokeBorder(LinearGradient(colors: [p.edgeLight, p.edgeDark], startPoint: .topLeading, endPoint: .bottomTrailing),
                                lineWidth: 1.5)
@@ -473,94 +490,7 @@ struct CassetteBody: View {
     let width: CGFloat
 
     var body: some View {
-        let p = PlayerSkin.cassette.palette
-        let h = width * 0.63
-        let progress: CGFloat = engine.duration > 0 ? CGFloat(min(1, clock.position / engine.duration)) : 0.5
-        let spinning = engine.isPlaying && !engine.isLoading
-        ZStack {
-            SkinPanel(skin: .cassette, corner: width * 0.04)
-            // Screws.
-            ForEach(0..<4, id: \.self) { i in
-                Circle().fill(rgb(0x8C8890)).frame(width: width * 0.025, height: width * 0.025)
-                    .offset(x: CGFloat(i % 2 == 0 ? -1 : 1) * width * 0.46, y: CGFloat(i < 2 ? -1 : 1) * h * 0.43)
-            }
-            VStack(spacing: 0) {
-                // Label.
-                ZStack(alignment: .topLeading) {
-                    RoundedRectangle(cornerRadius: 6).fill(p.display)
-                    VStack(spacing: 0) {
-                        Spacer()
-                        Rectangle().fill(rgb(0xF08A3C)).frame(height: h * 0.035)
-                        Rectangle().fill(rgb(0xC2412D)).frame(height: h * 0.035)
-                            .padding(.bottom, h * 0.05)
-                    }
-                    HStack(alignment: .top, spacing: 10) {
-                        NowArtwork()
-                            .frame(width: h * 0.2, height: h * 0.2)
-                            .clipShape(RoundedRectangle(cornerRadius: 3))
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(NowLines.primary(engine))
-                                .font(.system(size: width * 0.04, weight: .semibold, design: .rounded).italic())
-                                .lineLimit(1)
-                            Text(NowLines.secondary(engine))
-                                .font(.system(size: width * 0.03, design: .rounded).italic())
-                                .lineLimit(1)
-                                .opacity(0.8)
-                        }
-                        .foregroundStyle(p.lcd)
-                        Spacer(minLength: 0)
-                        Text(engine.current?.kind == .radio ? "FM" : "A")
-                            .font(.system(size: width * 0.06, weight: .heavy, design: .rounded))
-                            .foregroundStyle(rgb(0xC2412D))
-                    }
-                    .padding(10)
-                }
-                .frame(height: h * 0.44)
-                .overlay(alignment: .bottom) {
-                    // Window and reels.
-                    ZStack {
-                        Capsule().fill(rgb(0x18161A))
-                        Capsule().fill(.white.opacity(0.06)).padding(3)
-                        TimelineView(.animation(minimumInterval: 1 / 30, paused: !spinning)) { ctx in
-                            let a = ctx.date.timeIntervalSinceReferenceDate * 140
-                            HStack(spacing: width * 0.17) {
-                                Reel(angle: a, tape: 1 - progress, color: rgb(0xEDE6D6))
-                                Reel(angle: a + 20, tape: progress, color: rgb(0xEDE6D6))
-                            }
-                            .padding(.vertical, 3)
-                        }
-                    }
-                    .frame(width: width * 0.62, height: h * 0.3)
-                    .offset(y: h * 0.17)
-                }
-                .padding(.horizontal, width * 0.06)
-                .padding(.top, h * 0.09)
-                Spacer(minLength: 0)
-                // The trapezoidal bottom of the cassette.
-                TrapezoidShape()
-                    .fill(rgb(0x232025))
-                    .overlay(TrapezoidShape().stroke(rgb(0x5E5A60), lineWidth: 1))
-                    .frame(width: width * 0.66, height: h * 0.17)
-                    .overlay {
-                        HStack(spacing: width * 0.12) {
-                            ForEach(0..<4, id: \.self) { _ in Circle().fill(rgb(0x0D0C0E)).frame(width: h * 0.05, height: h * 0.05) }
-                        }
-                    }
-            }
-        }
-        .frame(width: width, height: h)
-    }
-}
-
-struct TrapezoidShape: Shape {
-    func path(in r: CGRect) -> Path {
-        var p = Path()
-        p.move(to: CGPoint(x: r.minX + r.width * 0.08, y: r.minY))
-        p.addLine(to: CGPoint(x: r.maxX - r.width * 0.08, y: r.minY))
-        p.addLine(to: CGPoint(x: r.maxX, y: r.maxY))
-        p.addLine(to: CGPoint(x: r.minX, y: r.maxY))
-        p.closeSubpath()
-        return p
+        PhotoCassette(engine: engine, width: width)
     }
 }
 
@@ -571,31 +501,17 @@ struct TurntableView: View {
     var compact = false
 
     var body: some View {
+        if compact { record } else { PhotoTurntable(engine: engine, width: size * 1.32) }
+    }
+
+    /// Mini player: just the spinning record.
+    private var record: some View {
         let spinning = engine.isPlaying && !engine.isLoading
-        ZStack(alignment: .topTrailing) {
-            if !compact {
-                RoundedRectangle(cornerRadius: 16, style: .continuous)
-                    .fill(LinearGradient(colors: [rgb(0x2A211C), rgb(0x16110E)], startPoint: .top, endPoint: .bottom))
-                    .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(rgb(0x8A6A4A).opacity(0.6), lineWidth: 1))
-                    .shadow(color: .black.opacity(0.5), radius: 16, y: 10)
-            }
-            HStack {
-                TimelineView(.animation(minimumInterval: 1 / 30, paused: !spinning)) { ctx in
-                    Record(size: compact ? size : size * 0.86)
-                        .rotationEffect(.degrees(ctx.date.timeIntervalSinceReferenceDate * 200))
-                }
-                .padding(compact ? 0 : size * 0.07)
-                if !compact { Spacer(minLength: 0) }
-            }
-            if !compact {
-                Tonearm(length: size * 0.78)
-                    .rotationEffect(.degrees(spinning ? 24 : 2), anchor: .top)
-                    .animation(.easeInOut(duration: 0.9), value: spinning)
-                    .padding(.top, size * 0.08)
-                    .padding(.trailing, size * 0.12)
-            }
+        return TimelineView(.animation(minimumInterval: 1 / 30, paused: !spinning)) { ctx in
+            Record(size: size)
+                .rotationEffect(.degrees(ctx.date.timeIntervalSinceReferenceDate * 200))
         }
-        .frame(width: compact ? size : size * 1.32, height: compact ? size : size)
+        .frame(width: size, height: size)
     }
 }
 
@@ -626,38 +542,42 @@ struct Record: View {
     }
 }
 
-struct Tonearm: View {
-    let length: CGFloat
-
-    var body: some View {
-        VStack(spacing: 0) {
-            Circle()
-                .fill(LinearGradient(colors: [rgb(0xE8E8E8), rgb(0x8A8A8A)], startPoint: .top, endPoint: .bottom))
-                .frame(width: length * 0.16, height: length * 0.16)
-            Capsule()
-                .fill(LinearGradient(colors: [rgb(0xF2F2F2), rgb(0x9A9A9A)], startPoint: .leading, endPoint: .trailing))
-                .frame(width: length * 0.035, height: length * 0.8)
-            RoundedRectangle(cornerRadius: 2).fill(rgb(0x2A2A2A))
-                .frame(width: length * 0.08, height: length * 0.12)
-        }
-        .shadow(color: .black.opacity(0.5), radius: 4, x: 3, y: 4)
-    }
-}
-
-/// Artwork surrounded by neon lights.
+/// Artwork framed by two glowing tubes, pink and electric blue, mirrored on a glossy floor.
 struct NeonArtwork: View {
     @EnvironmentObject private var engine: AudioEngine
     let size: CGFloat
+    var reflection = true
 
     var body: some View {
+        VStack(spacing: size * 0.04) {
+            framed
+            if reflection {
+                framed
+                    .scaleEffect(x: 1, y: -1)
+                    .frame(height: size * 0.14, alignment: .top)
+                    .clipped()
+                    .mask(LinearGradient(colors: [.black.opacity(0.4), .clear], startPoint: .top, endPoint: .bottom))
+                    .allowsHitTesting(false)
+            }
+        }
+    }
+
+    private var framed: some View {
         let p = PlayerSkin.neon.palette
-        NowArtwork()
+        let lit = engine.isPlaying
+        let outer = RoundedRectangle(cornerRadius: size * 0.08, style: .continuous)
+        let inner = RoundedRectangle(cornerRadius: size * 0.05, style: .continuous)
+        return NowArtwork()
             .frame(width: size, height: size)
-            .clipShape(RoundedRectangle(cornerRadius: size * 0.06, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: size * 0.06, style: .continuous).strokeBorder(p.accent, lineWidth: 2.5))
-            .shadow(color: p.accent.opacity(engine.isPlaying ? 0.9 : 0.4), radius: 18)
-            .shadow(color: p.lcd.opacity(engine.isPlaying ? 0.6 : 0.2), radius: 40)
-            .animation(.easeInOut(duration: 0.6), value: engine.isPlaying)
+            .clipShape(inner)
+            .overlay(inner.strokeBorder(rgb(0x9CF0FF), lineWidth: 2))
+            .shadow(color: p.lcd.opacity(lit ? 0.9 : 0.35), radius: 8)
+            .padding(size * 0.045)
+            .background(outer.fill(rgb(0x0B0412)))
+            .overlay(outer.strokeBorder(rgb(0xFF9AD5), lineWidth: 3))
+            .shadow(color: p.accent.opacity(lit ? 0.95 : 0.4), radius: 10)
+            .shadow(color: p.accent.opacity(lit ? 0.6 : 0.2), radius: 34)
+            .animation(.easeInOut(duration: 0.6), value: lit)
     }
 }
 
@@ -1067,7 +987,8 @@ struct SkinnedPlayerView: View {
         case .hifi: return CGSize(width: 640 + side, height: 570)
         case .cassette: return CGSize(width: 640 + side, height: 600)
         case .vinyl: return CGSize(width: 640 + side, height: 620)
-        case .neon: return CGSize(width: 640 + side, height: 650)
+        case .neon: return CGSize(width: 640 + side, height: 720)
+        case .pocket: return CGSize(width: 640 + side, height: 680)
         case .standard: return CGSize(width: 1100, height: 880)
         }
     }
@@ -1136,12 +1057,17 @@ struct SkinnedPlayerView: View {
             }
         case .neon:
             VStack(spacing: 12) {
-                NeonArtwork(size: 260)
+                NeonArtwork(size: 240)
                 SkinTitles(skin: skin)
                 SkinSpectrum(active: engine.isPlaying && !engine.isLoading, bars: 32,
                              colors: [skin.palette.lcd, rgb(0x8A5CFF), skin.palette.accent], glow: true)
                     .frame(width: 340, height: 30)
                 controls
+            }
+        case .pocket:
+            VStack(spacing: 14) {
+                PocketDeck(height: 560)
+                SkinExtras()
             }
         case .standard:
             EmptyView()
@@ -1412,7 +1338,9 @@ struct SkinnedMiniView: View {
         case .vinyl:
             TurntableView(size: 84, compact: true)
         case .neon:
-            NeonArtwork(size: 74)
+            NeonArtwork(size: 66, reflection: false)
+        case .pocket:
+            PocketThumbnail(height: 84)
         case .standard:
             NowArtwork()
         }
@@ -1464,7 +1392,10 @@ struct SkinCard: View {
         VStack(alignment: .leading, spacing: 6) {
             ZStack {
                 LinearGradient(colors: p.background, startPoint: .top, endPoint: .bottom)
-                if skin.hasDisplay {
+                if let picture = skin.picture {
+                    SkinPicture.image(picture).resizable().scaledToFit().padding(6)
+                        .shadow(color: .black.opacity(0.4), radius: 3, y: 2)
+                } else if skin.hasDisplay {
                     RoundedRectangle(cornerRadius: 3).fill(p.display)
                         .overlay {
                             HStack {
