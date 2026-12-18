@@ -154,6 +154,14 @@ struct SettingsView: View {
                     Text("Le temps d'écoute de « Mes écoutes » et le journal des titres sont calculés et gardés dans l'iPhone uniquement.")
                 }
 
+                Section {
+                    SkinGallery()
+                } header: {
+                    Text("Thème du lecteur")
+                } footer: {
+                    Text("Habille le grand lecteur. Le thème Baladeur a une molette : tourne-la pour avancer ou reculer dans le morceau.")
+                }
+
                 Section("Player") {
                     Button {
                         dismiss()

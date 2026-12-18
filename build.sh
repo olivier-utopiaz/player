@@ -66,6 +66,8 @@ for LPROJ in Localization/*.lproj; do
 done
 # Selection of radio stations and podcasts copied on the very first launch (shared with the iPhone and Flutter).
 cp Resources/Defaults/radios.xspf Resources/Defaults/podcasts.opml "$APP/Contents/Resources/"
+# Pictures of the player themes (shared with iPhone and Flutter).
+cp Resources/Skins/*.webp "$APP/Contents/Resources/"
 # Strips the debug symbols, which contain the paths of the build files.
 strip -S "$APP/Contents/MacOS/Player" 2>/dev/null || true
 

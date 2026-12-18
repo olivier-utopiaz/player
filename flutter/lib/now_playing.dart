@@ -19,6 +19,7 @@ import 'l10n/l10n.dart';
 import 'lyrics.dart';
 import 'models.dart';
 import 'player.dart';
+import 'pocket_player.dart';
 import 'radios_page.dart' show StationTile;
 import 'recorder.dart';
 import 'stores.dart';
@@ -202,7 +203,8 @@ class NowPlayingPage extends StatelessWidget {
         const SizedBox(height: 18),
         c.kind == MediaKind.radio ? _LiveBar(program: player.program) : const _ScrubBar(),
         const SizedBox(height: 14),
-        _controls(c),
+        // Pocket theme: the wheel already has these buttons (unless the lyrics hide it).
+        if (themeSettings.skin != PlayerSkin.pocket || _showLyrics(c)) _controls(c),
         if (Platform.isWindows || Platform.isLinux) ...[const SizedBox(height: 14), _volume()],
         const SizedBox(height: 26),
         _bottomBar(context, c),
@@ -215,6 +217,14 @@ class NowPlayingPage extends StatelessWidget {
   Widget _artwork(double width, Media c) {
     if (width < 80) width = 80;
     final skin = themeSettings.skin;
+    if (skin == PlayerSkin.pocket) {
+      // The pocket player stands upright in the artwork's place; its wheel holds the controls.
+      return SizedBox(
+        width: width,
+        height: width,
+        child: Center(child: Builder(builder: (context) => PocketPlayer(height: width, media: c, onMenu: () => Navigator.maybePop(context)))),
+      );
+    }
     if (skin != PlayerSkin.standard) {
       // Themes dress the artwork (record, cassette, front panel, neon); it keeps its size.
       return SizedBox(
@@ -225,6 +235,7 @@ class NowPlayingPage extends StatelessWidget {
             skin: skin,
             size: width * 0.92,
             playing: player.isPlaying,
+            label: player.track?.title ?? c.title,
             child: Art(url: player.coverUrl, label: c.title, size: width, radius: 0),
           ),
         ),

@@ -2711,6 +2711,12 @@ abstract class AppLocalizations {
   /// **'Néon'**
   String get skinNeon;
 
+  /// No description provided for @skinPocket.
+  ///
+  /// In fr, this message translates to:
+  /// **'Baladeur'**
+  String get skinPocket;
+
   /// No description provided for @skinStandardHelp.
   ///
   /// In fr, this message translates to:
@@ -2732,13 +2738,13 @@ abstract class AppLocalizations {
   /// No description provided for @skinCassetteHelp.
   ///
   /// In fr, this message translates to:
-  /// **'Une cassette dont les bobines tournent pendant l\'écoute'**
+  /// **'Une cassette des années 80 dont les bobines tournent pendant l\'écoute'**
   String get skinCassetteHelp;
 
   /// No description provided for @skinVinylHelp.
   ///
   /// In fr, this message translates to:
-  /// **'Un disque qui tourne, la pochette en étiquette'**
+  /// **'Une platine DJ en métal : le disque tourne et le bras se pose dessus'**
   String get skinVinylHelp;
 
   /// No description provided for @skinNeonHelp.
@@ -2746,6 +2752,30 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Sombre, rose et bleu électrique'**
   String get skinNeonHelp;
+
+  /// No description provided for @skinPocketHelp.
+  ///
+  /// In fr, this message translates to:
+  /// **'Un baladeur en métal argenté : écran couleur et molette qui fonctionne vraiment'**
+  String get skinPocketHelp;
+
+  /// No description provided for @pocketWheel.
+  ///
+  /// In fr, this message translates to:
+  /// **'Molette : tourner pour le volume'**
+  String get pocketWheel;
+
+  /// No description provided for @pocketMenu.
+  ///
+  /// In fr, this message translates to:
+  /// **'MENU'**
+  String get pocketMenu;
+
+  /// No description provided for @volume.
+  ///
+  /// In fr, this message translates to:
+  /// **'Volume'**
+  String get volume;
 
   /// No description provided for @accentColor.
   ///

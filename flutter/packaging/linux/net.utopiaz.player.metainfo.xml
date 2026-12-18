@@ -126,6 +126,25 @@
   </provides>
 
   <releases>
+    <release version="1.12.0" date="2026-12-18" type="stable">
+      <url type="details">https://github.com/olivier-utopiaz/player/releases/tag/flutter-v1.12.0</url>
+      <description>
+        <p>Photo-realistic player themes and a new Pocket theme, on every device.</p>
+        <p xml:lang="fr">Des thèmes de lecteur presque photo et un nouveau thème Baladeur, sur tous les appareils.</p>
+        <ul>
+          <li>Cassette: a real 80s tape whose reels turn, with the title written on the label</li>
+          <li xml:lang="fr">Cassette : une vraie cassette des années 80 dont les bobines tournent, le titre écrit sur l'étiquette</li>
+          <li>Vinyl: a metal DJ turntable; the record spins and the arm sets down on it</li>
+          <li xml:lang="fr">Vinyle : une platine DJ en métal ; le disque tourne et le bras se pose dessus</li>
+          <li>New Pocket theme: a silver pocket player with a color screen and a scroll wheel that really works</li>
+          <li xml:lang="fr">Nouveau thème Baladeur : un baladeur argenté avec écran couleur et molette qui fonctionne vraiment</li>
+          <li>Retro 2000, Hi-fi 80 and Neon: new realistic front panels, moving VU meters and glowing tubes</li>
+          <li xml:lang="fr">Rétro 2000, Hi-fi 80 et Néon : nouvelles façades réalistes, vumètres qui bougent et tubes lumineux</li>
+          <li>iPhone and iPad: the player themes arrive, in Settings and in the player's menu</li>
+          <li xml:lang="fr">iPhone et iPad : les thèmes du lecteur arrivent, dans Réglages et dans le menu du lecteur</li>
+        </ul>
+      </description>
+    </release>
     <release version="1.11.4" date="2026-12-17" type="stable">
       <url type="details">https://github.com/olivier-utopiaz/player/releases/tag/flutter-v1.11.4</url>
       <description>
