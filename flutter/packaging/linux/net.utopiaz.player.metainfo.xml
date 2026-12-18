@@ -126,6 +126,13 @@
   </provides>
 
   <releases>
+    <release version="1.13.2" date="2026-12-18" type="stable">
+      <url type="details">https://github.com/olivier-utopiaz/player/releases/tag/flutter-v1.13.2</url>
+      <description>
+        <p>iPhone and iPad: signing set up for the App Store, with the same app identifier as the Mac; nothing changes for the app's features.</p>
+        <p xml:lang="fr">iPhone et iPad : signature préparée pour l'App Store, avec le même identifiant d'app que le Mac ; aucune fonction ne change.</p>
+      </description>
+    </release>
     <release version="1.13.1" date="2026-12-18" type="stable">
       <url type="details">https://github.com/olivier-utopiaz/player/releases/tag/flutter-v1.13.1</url>
       <description>
