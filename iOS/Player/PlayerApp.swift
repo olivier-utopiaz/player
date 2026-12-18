@@ -81,12 +81,14 @@ struct PlayerApp: App {
 /// The full player: as a sheet on iPhone, full screen on iPad.
 struct PlayerPresentation: ViewModifier {
     @Binding var isPresented: Bool
+    /// Where the full player zooms out from (the iOS 26 mini player), if any.
+    var zoom: Namespace.ID? = nil
 
     func body(content: Content) -> some View {
         if UIDevice.current.userInterfaceIdiom == .pad {
-            content.fullScreenCover(isPresented: $isPresented) { NowPlayingView() }
+            content.fullScreenCover(isPresented: $isPresented) { NowPlayingView().modifier(ZoomFromMiniPlayer(zoom: zoom)) }
         } else {
-            content.sheet(isPresented: $isPresented) { NowPlayingView() }
+            content.sheet(isPresented: $isPresented) { NowPlayingView().modifier(ZoomFromMiniPlayer(zoom: zoom)) }
         }
     }
 }
@@ -108,7 +110,10 @@ struct AppTabItem: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .safeAreaInset(edge: .bottom) { MiniPlayer(showPlayer: $showPlayer) }
+            .safeAreaInset(edge: .bottom) {
+                // From iOS 26.1 the mini player is the tab bar's accessory instead (MiniPlayerAccessory).
+                if !MiniPlayerAccessory.isAvailable { MiniPlayer(showPlayer: $showPlayer) }
+            }
             .tabItem { Label(title, systemImage: icon) }
             .tag(tab)
     }
@@ -122,6 +127,7 @@ struct ContentView: View {
     @ObservedObject private var router = AppRouter.shared
     @AppStorage(AppRouter.welcomeKey) private var welcomeSeen = false
     @State private var showPlayer = false
+    @Namespace private var playerZoom
 
     var body: some View {
         TabView(selection: $router.tab) {
@@ -137,7 +143,8 @@ struct ContentView: View {
                 .modifier(AppTabItem(title: "Mes écoutes", icon: "heart.text.square", tab: .forYou, showPlayer: $showPlayer))
         }
         .modifier(SidebarTabs())
-        .modifier(PlayerPresentation(isPresented: $showPlayer))
+        .modifier(MiniPlayerAccessory(showPlayer: $showPlayer, zoom: playerZoom))
+        .modifier(PlayerPresentation(isPresented: $showPlayer, zoom: MiniPlayerAccessory.isAvailable ? playerZoom : nil))
         .onChange(of: showPlayer) { _, open in UserDefaults.standard.set(open, forKey: AppRouter.playerOpenKey) }
         .onReceive(router.$reopenPlayer) { reopen in
             // Not on top of the welcome screens.
