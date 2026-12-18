@@ -271,39 +271,52 @@ struct EpisodeRow: View {
     private var played: Bool { EpisodeProgress.isPlayed(episode.id) }
 
     var body: some View {
-        HStack(alignment: .top, spacing: 12) {
-            if showPodcast { CoverImage(url: episode.artwork, size: 64, corner: 8, placeholder: "mic") }
-            VStack(alignment: .leading, spacing: 5) {
-                HStack(spacing: 6) {
-                    if let d = episode.date { Text(episodeDate(d)) }
-                    if showPodcast { Text("·"); Text(episode.podcastTitle.uppercased()).lineLimit(1) }
-                }
-                .font(.caption2.weight(.semibold)).foregroundStyle(.secondary)
-                Text(episode.title).font(.headline).lineLimit(3)
-                    .foregroundStyle(played ? Color.secondary : Color.primary)
-                if !episode.summary.isEmpty {
-                    Text(episode.summary).font(.subheadline).foregroundStyle(.secondary).lineLimit(2)
-                }
-                HStack(spacing: 10) {
-                    PlayPill(episode: episode)
-                    Spacer(minLength: 0)
-                    DownloadButton(items: [episode.item])
-                    Menu {
-                        if played {
-                            Button { EpisodeProgress.markUnplayed(episode.id) } label: { Label("Marquer comme non écouté", systemImage: "circle") }
-                        } else {
-                            Button { EpisodeProgress.markPlayed(episode.id) } label: { Label("Marquer comme écouté", systemImage: "checkmark.circle") }
+        VStack(alignment: .leading, spacing: 7) {
+            // The cover, date, title and summary form one button that plays the episode,
+            // so tapping anywhere on the text starts it (as the play pill below does).
+            // The pill, download and menu stay separate buttons: in a list, each plain-styled
+            // button keeps its own hit area instead of triggering the whole row.
+            Button { playOrToggle(episode, engine: engine) } label: {
+                HStack(alignment: .top, spacing: 12) {
+                    if showPodcast { CoverImage(url: episode.artwork, size: 64, corner: 8, placeholder: "mic") }
+                    VStack(alignment: .leading, spacing: 5) {
+                        HStack(spacing: 6) {
+                            if let d = episode.date { Text(episodeDate(d)) }
+                            if showPodcast { Text("·"); Text(episode.podcastTitle.uppercased()).lineLimit(1) }
                         }
-                        if let u = URL(string: episode.audioURL) {
-                            ShareLink(item: u) { Label("Partager l'épisode", systemImage: "square.and.arrow.up") }
+                        .font(.caption2.weight(.semibold)).foregroundStyle(.secondary)
+                        Text(episode.title).font(.headline).lineLimit(3)
+                            .foregroundStyle(played ? Color.secondary : Color.primary)
+                        if !episode.summary.isEmpty {
+                            Text(episode.summary).font(.subheadline).foregroundStyle(.secondary).lineLimit(2)
                         }
-                    } label: {
-                        Image(systemName: "ellipsis").font(.body.weight(.semibold)).frame(width: 44, height: 44).contentShape(Rectangle())
                     }
-                    .foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 }
-                .padding(.top, 2)
+                .contentShape(Rectangle())
             }
+            .buttonStyle(RowPressStyle())
+            .accessibilityHint(Text("Lance la lecture de l'épisode"))
+            HStack(spacing: 10) {
+                PlayPill(episode: episode)
+                Spacer(minLength: 0)
+                DownloadButton(items: [episode.item])
+                Menu {
+                    if played {
+                        Button { EpisodeProgress.markUnplayed(episode.id) } label: { Label("Marquer comme non écouté", systemImage: "circle") }
+                    } else {
+                        Button { EpisodeProgress.markPlayed(episode.id) } label: { Label("Marquer comme écouté", systemImage: "checkmark.circle") }
+                    }
+                    if let u = URL(string: episode.audioURL) {
+                        ShareLink(item: u) { Label("Partager l'épisode", systemImage: "square.and.arrow.up") }
+                    }
+                } label: {
+                    Image(systemName: "ellipsis").font(.body.weight(.semibold)).frame(width: 44, height: 44).contentShape(Rectangle())
+                }
+                .foregroundStyle(.secondary)
+            }
+            // Line the controls up with the text when a cover sits on the left.
+            .padding(.leading, showPodcast ? 76 : 0)
         }
         .padding(.vertical, 6)
         .swipeActions(edge: .leading) {
@@ -327,9 +340,7 @@ struct PlayPill: View {
         let playing = current && engine.isPlaying
         let played = EpisodeProgress.isPlayed(episode.id)
         let remaining = EpisodeProgress.remaining(for: episode.id)
-        Button {
-            if playing { engine.pause() } else if current { engine.togglePlay() } else { engine.play([episode.item]) }
-        } label: {
+        Button { playOrToggle(episode, engine: engine) } label: {
             HStack(spacing: 6) {
                 if playing {
                     Image(systemName: "pause.fill")
@@ -352,6 +363,25 @@ struct PlayPill: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(playing ? "Pause" : "Écouter \(episode.title)")
+    }
+}
+
+/// Plays an episode, or pauses / resumes it when it is already the current one.
+@MainActor
+func playOrToggle(_ episode: Episode, engine: AudioEngine) {
+    let current = engine.current?.id == episode.id
+    if current && engine.isPlaying { engine.pause() }
+    else if current { engine.togglePlay() }
+    else { engine.play([episode.item]) }
+}
+
+/// Press feedback for a tappable list row: the content dims the moment the finger
+/// lands, and comes back as soon as it lifts or slides away.
+struct RowPressStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .opacity(configuration.isPressed ? 0.55 : 1)
+            .animation(.easeOut(duration: 0.1), value: configuration.isPressed)
     }
 }
 
