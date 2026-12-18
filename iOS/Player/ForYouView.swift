@@ -548,6 +548,7 @@ struct RankList: View {
                 ForEach(Array(ranks.enumerated()), id: \.element.id) { i, r in
                     HStack(spacing: 14) {
                         Text("\(i + 1)").scaledFont(size: 26, weight: .heavy, design: .rounded)
+                            .lineLimit(1).minimumScaleFactor(0.5)
                             .foregroundStyle(i == 0 ? AnyShapeStyle(TintShapeStyle()) : AnyShapeStyle(HierarchicalShapeStyle.tertiary))
                             .frame(width: 30)
                         if round {
