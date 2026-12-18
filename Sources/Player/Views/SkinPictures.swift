@@ -37,6 +37,8 @@ private let labelInk = Color(red: 0x1D / 255, green: 0x3F / 255, blue: 0x8F / 25
 struct PhotoCassette: View {
     @ObservedObject var engine: AudioEngine
     let width: CGFloat
+    /// Mini player: no title on the label, too small to read.
+    var compact = false
 
     // Geometry of cassette.webp, as fractions of its width and height.
     static let aspect: CGFloat = 1200 / 743
@@ -66,15 +68,17 @@ struct PhotoCassette: View {
                     .aspectRatio(1, contentMode: .fit)
                     .clipShape(RoundedRectangle(cornerRadius: 2))
                     .shadow(color: .black.opacity(0.25), radius: 1, y: 1)
-                VStack(alignment: .leading, spacing: 1) {
-                    Text(NowLines.primary(engine))
-                        .font(.system(size: width * 0.042, weight: .semibold, design: .rounded).italic())
-                    Text(NowLines.secondary(engine))
-                        .font(.system(size: width * 0.03, design: .rounded).italic())
-                        .opacity(0.8)
+                if !compact {
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(NowLines.primary(engine))
+                            .font(.system(size: width * 0.042, weight: .semibold, design: .rounded).italic())
+                        Text(NowLines.secondary(engine))
+                            .font(.system(size: width * 0.03, design: .rounded).italic())
+                            .opacity(0.8)
+                    }
+                    .lineLimit(1)
+                    .foregroundStyle(labelInk)
                 }
-                .lineLimit(1)
-                .foregroundStyle(labelInk)
                 Spacer(minLength: 0)
             }
             .placed(CGRect(x: 0.1, y: 0.105, width: 0.8, height: 0.2), in: size)

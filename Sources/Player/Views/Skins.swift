@@ -449,31 +449,6 @@ struct VUMeter: View {
     }
 }
 
-/// Cassette reel.
-struct Reel: View {
-    var angle: Double
-    var tape: CGFloat  // from 0 to 1: amount of tape wound
-    let color: Color
-
-    var body: some View {
-        GeometryReader { geo in
-            let d = min(geo.size.width, geo.size.height)
-            ZStack {
-                Circle().fill(rgb(0x3B2A20)).frame(width: d * (0.42 + 0.58 * tape), height: d * (0.42 + 0.58 * tape))
-                Circle().fill(color).frame(width: d * 0.42, height: d * 0.42)
-                ForEach(0..<6, id: \.self) { i in
-                    Capsule().fill(rgb(0x2D2A2E)).frame(width: d * 0.05, height: d * 0.13)
-                        .offset(y: -d * 0.14)
-                        .rotationEffect(.degrees(Double(i) * 60))
-                }
-                Circle().strokeBorder(rgb(0x2D2A2E), lineWidth: d * 0.025).frame(width: d * 0.42, height: d * 0.42)
-            }
-            .rotationEffect(.degrees(angle))
-            .frame(width: geo.size.width, height: geo.size.height)
-        }
-    }
-}
-
 /// A cassette whose label shows the artwork and the title.
 struct CassetteView: View {
     @EnvironmentObject private var engine: AudioEngine
@@ -1320,23 +1295,11 @@ struct SkinnedMiniView: View {
         case .hifi:
             VUMeter(active: engine.isPlaying && !engine.isLoading, skin: skin, label: "VU")
         case .cassette:
-            ZStack {
-                RoundedRectangle(cornerRadius: 8).fill(p.panel)
-                    .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(p.edgeLight, lineWidth: 1))
-                NowArtwork().frame(width: 30, height: 30).clipShape(RoundedRectangle(cornerRadius: 3)).offset(y: -20)
-                TimelineView(.animation(minimumInterval: 1 / 30, paused: !(engine.isPlaying && !engine.isLoading))) { ctx in
-                    let a = ctx.date.timeIntervalSinceReferenceDate * 140
-                    HStack(spacing: 8) {
-                        Reel(angle: a, tape: 0.6, color: rgb(0xEDE6D6))
-                        Reel(angle: a + 20, tape: 0.4, color: rgb(0xEDE6D6))
-                    }
-                    .frame(height: 32)
-                    .padding(.horizontal, 6)
-                }
-                .offset(y: 18)
-            }
+            // The same photo cassette as the full player, its hubs turning.
+            PhotoCassette(engine: engine, width: 84, compact: true)
         case .vinyl:
-            TurntableView(size: 84, compact: true)
+            // The same metal turntable as the full player, its arm on the record while playing.
+            PhotoTurntable(engine: engine, width: 84)
         case .neon:
             NeonArtwork(size: 66, reflection: false)
         case .pocket:
