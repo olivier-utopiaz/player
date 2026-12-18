@@ -20,7 +20,12 @@ struct SettingsView: View {
 
     private var version: String {
         let v = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "?"
+        #if APP_STORE
+        // App Review does not accept apps presented as betas (guideline 2.2).
+        return v
+        #else
         return String(localized: "\(v) bêta")
+        #endif
     }
 
     private var equalizerStatus: Text {
@@ -159,7 +164,11 @@ struct SettingsView: View {
                 } header: {
                     Text("Thème du lecteur")
                 } footer: {
+                    #if APP_STORE
+                    Text("Habille le grand lecteur.")
+                    #else
                     Text("Habille le grand lecteur. Le thème Baladeur a une molette : tourne-la pour avancer ou reculer dans le morceau.")
+                    #endif
                 }
 
                 Section("Player") {

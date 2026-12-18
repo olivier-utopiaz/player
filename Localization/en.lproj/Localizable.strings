@@ -1034,3 +1034,6 @@
 "Molette" = "Wheel";
 "Tourner pour avancer ou reculer dans le morceau" = "Turn to move forward or back in the track";
 "Habille le grand lecteur. Le thème Baladeur a une molette : tourne-la pour avancer ou reculer dans le morceau." = "Dresses the full player. The Pocket theme has a wheel: turn it to move forward or back in the track.";
+
+/* Theme footer in App Store builds (no Pocket theme). */
+"Habille le grand lecteur." = "Dresses the full player.";
