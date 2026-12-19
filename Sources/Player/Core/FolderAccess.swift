@@ -39,7 +39,8 @@ enum FolderAccess {
 
     /// Opens every remembered folder that can be reached now. Called at launch and when a disk
     /// or a network share is mounted or unmounted: folders whose disk went away are closed, so
-    /// they can be opened again when it comes back.
+    /// they can be opened again when it comes back. Never mounts a share nor asks for a password
+    /// (the main thread must not wait for a server): unreachable folders are simply skipped.
     static func restore() {
         let fm = FileManager.default
         for (path, url) in opened where !fm.fileExists(atPath: path) {
@@ -50,7 +51,7 @@ enum FolderAccess {
         var refreshed = false
         for (path, data) in all where opened[path] == nil {
             var stale = false
-            guard let url = try? URL(resolvingBookmarkData: data, options: [.withSecurityScope],
+            guard let url = try? URL(resolvingBookmarkData: data, options: [.withSecurityScope, .withoutMounting, .withoutUI],
                                      relativeTo: nil, bookmarkDataIsStale: &stale),
                   url.startAccessingSecurityScopedResource() else { continue }
             opened[path] = url

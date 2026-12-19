@@ -669,9 +669,12 @@ struct MoreActionsMenu: View {
 
     #if APP_STORE
     private var recording: Bool { false }
+    /// Without recording, the menu can have nothing to offer: it is then disabled rather than empty.
+    private var empty: Bool { MorningSource.current(engine) == nil && !(engine.track != nil && engine.isLive) }
     private var help: LocalizedStringKey { "Album du matin, suivre l'artiste" }
     #else
     private var recording: Bool { recorder.isRecording }
+    private var empty: Bool { false }
     private var help: LocalizedStringKey { "Album du matin, suivre l'artiste, enregistrer" }
     #endif
 
@@ -708,7 +711,7 @@ struct MoreActionsMenu: View {
         }
         .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
         .help(help)
-        .disabled(engine.current == nil)
+        .disabled(engine.current == nil || empty)
     }
 }
 

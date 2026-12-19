@@ -177,10 +177,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     static let playerWindowKey = "player-window-open"
 
     func applicationWillTerminate(_ notification: Notification) {
+        Self.saveState(engine)
+    }
+
+    /// Saves what the next launch picks up: listening position and full player window.
+    static func saveState(_ engine: AudioEngine?) {
         engine?.saveProgressNow()
         // SwiftUI names the window after its id ("player-AppWindow-1").
         let open = NSApp.windows.contains { $0.isVisible && ($0.identifier?.rawValue.hasPrefix("player") ?? false) }
-        UserDefaults.standard.set(open, forKey: Self.playerWindowKey)
+        UserDefaults.standard.set(open, forKey: playerWindowKey)
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {

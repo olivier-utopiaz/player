@@ -133,8 +133,10 @@ final class LocalLibrary: ObservableObject {
         else if let first = folders.first { panel.directoryURL = URL(fileURLWithPath: first) }
         else { panel.directoryURL = URL(fileURLWithPath: "/Volumes") }
         guard panel.runModal() == .OK else { return }
-        for url in panel.urls where !folders.contains(url.path) {
+        for url in panel.urls {
+            // Also for a folder already listed: picking it again gives back its access (App Sandbox).
             FolderAccess.remember(url)
+            guard !folders.contains(url.path) else { continue }
             folders.append(url.path)
             learnServer(from: url)
         }
@@ -145,7 +147,9 @@ final class LocalLibrary: ObservableObject {
 
     func removeFolder(_ folder: String) {
         folders.removeAll { $0 == folder }
-        if folder != offlineFolder { FolderAccess.forget(folder) }
+        if folder != offlineFolder && !offline.values.contains(where: { $0.hasPrefix(folder + "/") }) {
+            FolderAccess.forget(folder)
+        }
         UserDefaults.standard.set(folders, forKey: "music-folders")
         index = index.filter { !$0.key.hasPrefix(folder) }
         refreshAvailability()
@@ -409,7 +413,7 @@ final class LocalLibrary: ObservableObject {
         panel.message = "Où ranger les copies hors ligne des albums de ta bibliothèque ?".loc
         panel.directoryURL = URL(fileURLWithPath: "/Volumes")
         guard panel.runModal() == .OK, let url = panel.url else { return }
-        if !folders.contains(offlineFolder) { FolderAccess.forget(offlineFolder) }
+        // The previous folder keeps its access: copies made there are still listed and can be deleted.
         FolderAccess.remember(url)
         offlineFolder = url.path
         Task { await syncOffline() }
