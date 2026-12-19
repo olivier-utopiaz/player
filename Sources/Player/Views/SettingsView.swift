@@ -66,6 +66,8 @@ struct AppearanceSettings: View {
                 LabeledContent("Mini lecteur", value: "⌘⇧M")
                 LabeledContent("Mode soirée", value: "⌘⇧F")
             }
+            // No external payment link in the Mac App Store build (guideline 3.1.1), as on iPhone and iPad.
+            #if !APP_STORE
             Section("Soutenir Player") {
                 Link(destination: Links.kofi) {
                     Label {
@@ -86,6 +88,7 @@ struct AppearanceSettings: View {
                 Text("Player est développé avec l'aide de Claude, une IA d'Anthropic. Ça fait gagner du temps, mais ça ne rend pas le projet gratuit à faire vivre : l'IA, les comptes développeur des boutiques et le matériel de test ont un coût bien réel. Si Player te rend service, un café sur Ko-fi aide à le faire avancer. C'est entièrement libre et ne débloque rien : toutes les fonctions restent ouvertes à tout le monde.")
                     .font(.caption).foregroundStyle(.secondary)
             }
+            #endif
         }
         .formStyle(.grouped)
         .confirmationDialog("Remettre ton temps d'écoute à zéro ?", isPresented: $confirmReset) {

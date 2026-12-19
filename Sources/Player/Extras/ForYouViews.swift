@@ -661,9 +661,22 @@ struct ChapterLabel: View {
 struct MoreActionsMenu: View {
     @EnvironmentObject private var engine: AudioEngine
     @EnvironmentObject private var ui: UIState
+    #if !APP_STORE
     @ObservedObject private var recorder = Recorder.shared
+    #endif
     @ObservedObject private var history = History.shared
     var size: CGFloat = 13
+
+    #if APP_STORE
+    private var recording: Bool { false }
+    /// Without recording, the menu can have nothing to offer: it is then disabled rather than empty.
+    private var empty: Bool { MorningSource.current(engine) == nil && !(engine.track != nil && engine.isLive) }
+    private var help: LocalizedStringKey { "Album du matin, suivre l'artiste" }
+    #else
+    private var recording: Bool { recorder.isRecording }
+    private var empty: Bool { false }
+    private var help: LocalizedStringKey { "Album du matin, suivre l'artiste, enregistrer" }
+    #endif
 
     var body: some View {
         Menu {
@@ -676,6 +689,8 @@ struct MoreActionsMenu: View {
                           systemImage: history.isFollowed(t.artist) ? "bell.slash" : "bell")
                 }
             }
+            // Radio recording is not part of App Store builds (guideline 5.2.3), as on iOS.
+            #if !APP_STORE
             if let s = engine.station {
                 if recorder.isRecording(s) {
                     Button { recorder.stop() } label: { Label("Arrêter l'enregistrement", systemImage: "stop.circle") }
@@ -688,14 +703,15 @@ struct MoreActionsMenu: View {
                     }
                 }
             }
+            #endif
         } label: {
-            Image(systemName: recorder.isRecording ? "record.circle" : "ellipsis.circle")
+            Image(systemName: recording ? "record.circle" : "ellipsis.circle")
                 .font(.system(size: size + 2))
-                .foregroundStyle(recorder.isRecording ? AnyShapeStyle(Color.red) : AnyShapeStyle(.secondary))
+                .foregroundStyle(recording ? AnyShapeStyle(Color.red) : AnyShapeStyle(.secondary))
         }
         .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
-        .help("Album du matin, suivre l'artiste, enregistrer")
-        .disabled(engine.current == nil)
+        .help(help)
+        .disabled(engine.current == nil || empty)
     }
 }
 

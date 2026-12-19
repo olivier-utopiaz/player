@@ -12,6 +12,12 @@ fileprivate func rgb(_ v: UInt32) -> Color {
 enum PlayerSkin: String, CaseIterable, Identifiable {
     case standard, retro, hifi, cassette, vinyl, neon, pocket
 
+    #if APP_STORE
+    /// App Store builds leave out Pocket: its scroll wheel and "MENU" recall an Apple product
+    /// too closely for App Review (guideline 5.2.5). It stays in build.sh builds, as on iOS.
+    static var allCases: [PlayerSkin] { [.standard, .retro, .hifi, .cassette, .vinyl, .neon] }
+    #endif
+
     var id: String { rawValue }
 
     var name: String {
