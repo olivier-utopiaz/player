@@ -716,7 +716,8 @@
   "lyricsFromFile": "Paroles : fichier .lrc",
   "lyricsFromLrclib": "Paroles : LRCLIB",
   "noLyrics": "Pas de paroles trouvées pour ce morceau.",
-  "noLyricsHelp": "Ajoute un fichier .lrc du même nom à côté du morceau, ou réessaie plus tard.",
+  "noLyricsHelp": "Réessaie plus tard : de nouvelles paroles sont ajoutées régulièrement.",
+  "noLyricsOfflineHelp": "Active la recherche des paroles sur Internet dans les réglages, ou ajoute un fichier .lrc du même nom à côté du morceau.",
   "instrumental": "Morceau instrumental",
   "goTo": "Aller à {time}",
   "@goTo": {
