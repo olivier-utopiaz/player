@@ -126,6 +126,13 @@
   </provides>
 
   <releases>
+    <release version="1.13.4" date="2026-12-19" type="stable">
+      <url type="details">https://github.com/olivier-utopiaz/player/releases/tag/flutter-v1.13.4</url>
+      <description>
+        <p>Lyrics of album tracks are found on their own more often, and "Try again" really searches again.</p>
+        <p xml:lang="fr">Les paroles des albums sont trouvées toutes seules plus souvent, et « Réessayer » relance vraiment la recherche.</p>
+      </description>
+    </release>
     <release version="1.13.3" date="2026-12-18" type="stable">
       <url type="details">https://github.com/olivier-utopiaz/player/releases/tag/flutter-v1.13.3</url>
       <description>

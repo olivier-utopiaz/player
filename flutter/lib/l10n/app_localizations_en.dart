@@ -1340,7 +1340,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get noLyricsHelp =>
-      'Add a .lrc file with the same name next to the track, or try again later.';
+      'Try again later: new lyrics are added regularly.';
+
+  @override
+  String get noLyricsOfflineHelp =>
+      'Turn on the internet lyrics search in the settings, or add a .lrc file with the same name next to the track.';
 
   @override
   String get instrumental => 'Instrumental track';

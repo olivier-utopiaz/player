@@ -87,7 +87,8 @@
 "Ajoute ensuite le dossier de musique. Player lit les tags (artiste, album, année, style) et les pochettes, puis garde tout en cache : les analyses suivantes ne relisent que les nouveaux fichiers." = "Then add the music folder. Player reads the tags (artist, album, year, style) and the covers, then caches everything: later scans only read new files.";
 "Ajoute ton dossier de musique" = "Add your music folder";
 "Ajoute un dossier de musique : sur ce Mac, sur un disque, ou sur ton serveur (NAS, Raspberry Pi) une fois son partage connecté dans le Finder. Player lit les tags et les pochettes, et garde le tout en cache." = "Add a music folder: on this Mac, on a drive, or on your server (NAS, Raspberry Pi) once its share is connected in the Finder. Player reads the tags and covers, and caches everything.";
-"Ajoute un fichier .lrc du même nom à côté du morceau, ou réessaie plus tard." = "Add a .lrc file with the same name next to the track, or try again later.";
+"Active la recherche des paroles sur Internet dans les réglages, ou ajoute un fichier .lrc du même nom à côté du morceau." = "Turn on the internet lyrics search in the settings, or add a .lrc file with the same name next to the track.";
+"Réessaie plus tard : de nouvelles paroles sont ajoutées régulièrement." = "Try again later: new lyrics are added regularly.";
 "Ajouter" = "Add";
 "Ajouter Nextcloud" = "Add Nextcloud";
 "Ajouter aux favoris" = "Add to favorites";

@@ -118,6 +118,9 @@ class Lrc {
 
 // MARK: Search
 
+/// What we ask LRCLIB for. `guess`: deduced from the names rather than read, so the answer is checked more closely.
+typedef LyricsQuery = ({String artist, String album, String title, bool guess});
+
 class LyricsFinder {
   /// Online search allowed ("Search for lyrics on the internet" setting).
   static bool get onlineEnabled => prefs.getBool('lyrics-online') ?? true;
@@ -130,7 +133,81 @@ class LyricsFinder {
     return ('', m.subtitle);
   }
 
-  static Future<Lyrics?> find(Media m, Duration duration) async {
+  /// Questions to ask LRCLIB, in order, from folder and file names: first the names as they are, then the other
+  /// usual ways of naming files ("Artist - Title", "Artist - Album", album directly in a genre folder).
+  /// Those are guesses: we only make them when the duration is known, to reject another track's lyrics.
+  static List<LyricsQuery> queries({required String title, required String artist, required String album, required bool hasDuration}) {
+    final inTitle = _halves(title), inAlbum = _halves(album);
+    // "Artist - Title" with the artist we already know: the title is what follows.
+    if (inTitle != null && artist.isNotEmpty && _same(inTitle.$1, artist) && !_version.hasMatch(inTitle.$2)) {
+      return [(artist: artist, album: album, title: inTitle.$2, guess: false)];
+    }
+    final out = <LyricsQuery>[(artist: artist, album: album, title: title, guess: false)];
+    if (!hasDuration) return out;
+    var realAlbum = album;
+    if (inAlbum != null) {
+      realAlbum = inAlbum.$2;
+      // "1994 - Album": a year is not an artist.
+      if (!RegExp(r'^\d{4}$').hasMatch(inAlbum.$1) && !_same(inAlbum.$1, artist)) {
+        final t = inTitle != null && _same(inTitle.$1, inAlbum.$1) ? inTitle.$2 : title;
+        out.add((artist: inAlbum.$1, album: realAlbum, title: t, guess: true));
+      }
+    }
+    // "Title - Live" is not "Artist - Title".
+    if (inTitle != null && !_version.hasMatch(inTitle.$2)) {
+      out.add((artist: inTitle.$1, album: realAlbum, title: inTitle.$2, guess: true));
+    }
+    if (realAlbum.isNotEmpty) out.add((artist: '', album: realAlbum, title: title, guess: true));
+    return out.toSet().toList();
+  }
+
+  /// "Live", "Live at the Olympia", "2011 Remaster"… but not "Live Forever".
+  static final _version = RegExp(
+      r'^(live|live (at|in|from|on|à|au|en)\b.*|(.*\s)?(remaster(ed)?|version|mix|remix|edit|demo|acoustic|acoustique|instrumental|mono|stereo|bonus|bonus track)(\s+\d{4})?)$',
+      caseSensitive: false);
+
+  /// "Left - Right", if both sides have something.
+  static (String, String)? _halves(String s) {
+    final i = s.indexOf(' - ');
+    if (i < 0) return null;
+    final left = s.substring(0, i).trim(), right = s.substring(i + 3).trim();
+    return left.isEmpty || right.isEmpty ? null : (left, right);
+  }
+
+  static bool _same(String a, String b) => a.toLowerCase() == b.toLowerCase();
+
+  /// Accents in file names can be stored in two pieces (e + ^), which LRCLIB does not recognize.
+  static String clean(String s) {
+    final out = StringBuffer();
+    final chars = s.trim().runes.toList();
+    for (var i = 0; i < chars.length; i++) {
+      final c = String.fromCharCode(chars[i]);
+      final accents = i + 1 < chars.length ? _accents[chars[i + 1]] : null;
+      final at = accents?.$1.indexOf(c) ?? -1;
+      if (at >= 0) {
+        out.write(accents!.$2[at]);
+        i++;
+      } else {
+        out.write(c);
+      }
+    }
+    return out.toString();
+  }
+
+  /// Combining accent: letters, then the same letters with the accent.
+  static const _accents = <int, (String, String)>{
+    0x300: ('AEIOUaeiou', 'ÀÈÌÒÙàèìòù'),
+    0x301: ('AEIOUYaeiouyCcNnSsZz', 'ÁÉÍÓÚÝáéíóúýĆćŃńŚśŹź'),
+    0x302: ('AEIOUaeiou', 'ÂÊÎÔÛâêîôû'),
+    0x303: ('ANOano', 'ÃÑÕãñõ'),
+    0x308: ('AEIOUYaeiouy', 'ÄËÏÖÜŸäëïöüÿ'),
+    0x30A: ('AUau', 'ÅŮåů'),
+    0x30C: ('CDENRSTZcenrsz', 'ČĎĚŇŘŠŤŽčěňřšž'),
+    0x327: ('CScs', 'ÇŞçş'),
+  };
+
+  /// `retry`: asked by hand, so a "nothing found" kept in cache does not count.
+  static Future<Lyrics?> find(Media m, Duration duration, {bool retry = false, bool Function()? stopped}) async {
     Lyrics? fallback;
     final text = await sidecar(m.url);
     if (text != null) {
@@ -142,7 +219,7 @@ class LyricsFinder {
       }
     }
     if (onlineEnabled) {
-      final online = await LrcLib.lyrics(m, duration);
+      final online = await LrcLib.lyrics(m, duration, retry: retry, stopped: stopped);
       if (online != null && (online.synced || online.instrumental || fallback == null)) return online;
     }
     return fallback;
@@ -204,9 +281,24 @@ class LrcLib {
     return _folder = dir;
   }
 
-  static Future<Lyrics?> lyrics(Media m, Duration duration) async {
-    final (artist, album) = LyricsFinder.artistAlbum(m);
-    final title = m.title.trim();
+  /// How the search is done; "nothing found" kept by an older version is searched again.
+  static const searchVersion = 2;
+
+  /// "Nothing found" is retried after a week (LRCLIB grows on its own), when asked by hand,
+  /// or when it comes from an older way of searching.
+  static bool isUsable(Map<String, dynamic> c, {required bool retry, DateTime? now}) {
+    if (c['synced'] != null || c['plain'] != null || c['instrumental'] == true) return true;
+    final age = (now ?? DateTime.now()).difference(DateTime.tryParse(c['date'] as String? ?? '') ?? DateTime(1970));
+    return !retry && c['search'] == searchVersion && age < const Duration(days: 7);
+  }
+
+  /// Beyond this, we ask nothing more: the user is waiting.
+  static const _patience = Duration(seconds: 20);
+
+  static Future<Lyrics?> lyrics(Media m, Duration duration, {bool retry = false, bool Function()? stopped}) async {
+    final names = LyricsFinder.artistAlbum(m);
+    final artist = LyricsFinder.clean(names.$1), album = LyricsFinder.clean(names.$2);
+    final title = LyricsFinder.clean(m.title);
     if (title.isEmpty) return null;
     final file = File('${(await _cache()).path}${Platform.pathSeparator}${_key('$artist|$album|$title')}.json');
 
@@ -214,22 +306,39 @@ class LrcLib {
     try {
       if (await file.exists()) {
         final c = jsonDecode(await file.readAsString()) as Map<String, dynamic>;
-        final found = c['synced'] != null || c['plain'] != null || c['instrumental'] == true;
-        final age = DateTime.now().difference(DateTime.tryParse(c['date'] as String? ?? '') ?? DateTime(1970));
-        // "Nothing found" is retried after a week: LRCLIB grows on its own.
-        if (found || age < const Duration(days: 7)) cached = c;
+        if (isUsable(c, retry: retry)) cached = c;
       }
     } catch (_) {}
 
     if (cached == null) {
-      final (ok, record) = await _fetch(artist, album, title, duration);
+      Map<String, dynamic>? record;
+      var failed = false;
+      final watch = Stopwatch()..start();
+      for (final q in LyricsFinder.queries(title: title, artist: artist, album: album, hasDuration: duration > Duration.zero)) {
+        // The track has changed, or the server is too slow.
+        if ((stopped?.call() ?? false) || watch.elapsed > _patience) {
+          failed = true;
+          break;
+        }
+        final (ok, answer) = await _fetch(q, duration);
+        if (!ok) {
+          failed = true;
+          continue;
+        }
+        if (answer != null) {
+          record = answer;
+          break;
+        }
+      }
       // Network error: we keep nothing, and will try again.
-      if (!ok) return null;
+      if (record == null && failed) return null;
+      // Without the duration, the search was not complete: "nothing found" will not be kept.
       cached = {
         'synced': record?['syncedLyrics'],
         'plain': record?['plainLyrics'],
         'instrumental': record?['instrumental'] == true,
         'date': DateTime.now().toIso8601String(),
+        'search': duration > Duration.zero ? searchVersion : null,
       };
       try {
         await file.writeAsString(jsonEncode(cached));
@@ -244,8 +353,11 @@ class LrcLib {
   }
 
   /// (false, null): network error; (true, null): LRCLIB does not know this track.
-  static Future<(bool, Map<String, dynamic>?)> _fetch(String artist, String album, String title, Duration duration) async {
+  static Future<(bool, Map<String, dynamic>?)> _fetch(LyricsQuery query, Duration duration) async {
+    final (:artist, :album, :title, :guess) = query;
     final seconds = duration.inMilliseconds / 1000;
+    bool has(Map<String, dynamic> r, String k) => (r[k] as String?)?.isNotEmpty ?? false;
+    bool hasLyrics(Map<String, dynamic> r) => has(r, 'syncedLyrics') || has(r, 'plainLyrics') || r['instrumental'] == true;
     // 1. Exact match (artist, title, album, duration within ±2 s).
     if (artist.isNotEmpty) {
       final q = {
@@ -256,7 +368,7 @@ class LrcLib {
       };
       final (ok, data) = await _get('get', q);
       if (!ok) return (false, null);
-      if (data is Map<String, dynamic>) return (true, data);
+      if (data is Map<String, dynamic> && hasLyrics(data)) return (true, data);
     }
     // 2. Broader search, without "(Remastered 2011)" or "- Live": we keep the best answer.
     final q = {
@@ -268,11 +380,15 @@ class LrcLib {
     if (data is! List) return (true, null);
     final near = data.whereType<Map<String, dynamic>>().where((r) {
       final d = (r['duration'] as num?)?.toDouble();
+      if (guess) {
+        if (d == null || (d - seconds).abs() > 2) return false;
+        // Without the artist, the album must be the right one.
+        return artist.isNotEmpty || cleaned(r['albumName'] as String? ?? '').toLowerCase() == cleaned(album).toLowerCase();
+      }
       return seconds <= 0 || d == null || (d - seconds).abs() <= 4;
     }).toList();
-    bool has(Map<String, dynamic> r, String k) => (r[k] as String?)?.isNotEmpty ?? false;
     final best = near.where((r) => has(r, 'syncedLyrics')).firstOrNull ??
-        near.where((r) => has(r, 'plainLyrics') || r['instrumental'] == true).firstOrNull;
+        near.where(hasLyrics).firstOrNull;
     return (true, best);
   }
 
@@ -319,7 +435,7 @@ class LyricsModel extends ChangeNotifier {
   /// Lyrics shown in place of the artwork in the full player.
   final visible = ValueNotifier<bool>(false);
 
-  Future<void> load(Media? m) async {
+  Future<void> load(Media? m, {bool retry = false}) async {
     if (m == null || m.kind != MediaKind.track) {
       _itemId = null;
       _set(LyricsState.idle, null);
@@ -332,9 +448,11 @@ class LyricsModel extends ChangeNotifier {
     var duration = m.duration ?? player.duration.value ?? Duration.zero;
     for (var i = 0; i < 10 && duration <= Duration.zero; i++) {
       await Future<void>.delayed(const Duration(milliseconds: 300));
+      // Another track has started: this duration is no longer ours.
+      if (_itemId != m.id) return;
       duration = player.duration.value ?? Duration.zero;
     }
-    final found = await LyricsFinder.find(m, duration);
+    final found = await LyricsFinder.find(m, duration, retry: retry, stopped: () => _itemId != m.id);
     if (_itemId != m.id) return;
     _set(found == null ? LyricsState.none : LyricsState.loaded, found);
   }
@@ -342,7 +460,7 @@ class LyricsModel extends ChangeNotifier {
   /// New attempt (after a network outage, or a .lrc added since).
   Future<void> reload(Media? m) {
     _itemId = null;
-    return load(m);
+    return load(m, retry: true);
   }
 
   void _set(LyricsState s, Lyrics? l) {
@@ -415,7 +533,7 @@ class _LyricsViewState extends State<LyricsView> {
         final l = lyricsModel.lyrics;
         if (lyricsModel.state == LyricsState.none || (lyricsModel.state == LyricsState.loaded && l == null)) {
           return _message(tr.noLyrics,
-              detail: tr.noLyricsHelp, retry: true);
+              detail: LyricsFinder.onlineEnabled ? tr.noLyricsHelp : tr.noLyricsOfflineHelp, retry: true);
         }
         if (l == null) return const Center(child: CircularProgressIndicator(color: Colors.white));
         if (l.instrumental) return _message(tr.instrumental);

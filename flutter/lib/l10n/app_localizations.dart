@@ -2384,8 +2384,14 @@ abstract class AppLocalizations {
   /// No description provided for @noLyricsHelp.
   ///
   /// In fr, this message translates to:
-  /// **'Ajoute un fichier .lrc du même nom à côté du morceau, ou réessaie plus tard.'**
+  /// **'Réessaie plus tard : de nouvelles paroles sont ajoutées régulièrement.'**
   String get noLyricsHelp;
+
+  /// No description provided for @noLyricsOfflineHelp.
+  ///
+  /// In fr, this message translates to:
+  /// **'Active la recherche des paroles sur Internet dans les réglages, ou ajoute un fichier .lrc du même nom à côté du morceau.'**
+  String get noLyricsOfflineHelp;
 
   /// No description provided for @instrumental.
   ///

@@ -1347,7 +1347,11 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get noLyricsHelp =>
-      'Ajoute un fichier .lrc du même nom à côté du morceau, ou réessaie plus tard.';
+      'Réessaie plus tard : de nouvelles paroles sont ajoutées régulièrement.';
+
+  @override
+  String get noLyricsOfflineHelp =>
+      'Active la recherche des paroles sur Internet dans les réglages, ou ajoute un fichier .lrc du même nom à côté du morceau.';
 
   @override
   String get instrumental => 'Morceau instrumental';

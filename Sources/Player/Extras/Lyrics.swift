@@ -114,7 +114,84 @@ enum LyricsFinder {
         return ("", item.subtitle)
     }
 
-    static func find(for item: MediaItem, duration: Double) async -> Lyrics? {
+    /// What we ask LRCLIB for.
+    struct Query: Hashable {
+        var artist: String
+        var album: String
+        var title: String
+        /// Deduced from the names rather than read: the answer is checked more closely.
+        var isGuess = false
+    }
+
+    /// Questions to ask in order, from folder and file names: first the names as they are, then the other usual
+    /// ways of naming files ("Artist - Title", "Artist - Album", album directly in a genre folder).
+    /// Those are guesses: we only make them when the duration is known, to reject another track's lyrics.
+    static func queries(title: String, artist: String, album: String, hasDuration: Bool) -> [Query] {
+        let names = Query(artist: artist, album: album, title: title)
+        let inTitle = halves(title), inAlbum = halves(album)
+        // "Artist - Title" with the artist we already know: the title is what follows.
+        if let t = inTitle, !artist.isEmpty, same(t.0, artist), !isVersion(t.1) {
+            return [Query(artist: artist, album: album, title: t.1)]
+        }
+        guard hasDuration else { return [names] }
+        var out = [names]
+        var realAlbum = album
+        if let a = inAlbum {
+            realAlbum = a.1
+            // "1994 - Album": a year is not an artist.
+            if a.0.range(of: #"^\d{4}$"#, options: .regularExpression) == nil, !same(a.0, artist) {
+                let t = inTitle.flatMap { same($0.0, a.0) ? $0.1 : nil } ?? title
+                out.append(Query(artist: a.0, album: realAlbum, title: t, isGuess: true))
+            }
+        }
+        // "Title - Live" is not "Artist - Title".
+        if let t = inTitle, !isVersion(t.1) {
+            out.append(Query(artist: t.0, album: realAlbum, title: t.1, isGuess: true))
+        }
+        if !realAlbum.isEmpty { out.append(Query(artist: "", album: realAlbum, title: title, isGuess: true)) }
+        var seen = Set<Query>()
+        return out.filter { seen.insert($0).inserted }
+    }
+
+    /// "Left - Right", if both sides have something.
+    private static func halves(_ s: String) -> (String, String)? {
+        guard let r = s.range(of: " - ") else { return nil }
+        let left = s[..<r.lowerBound].trimmingCharacters(in: .whitespaces)
+        let right = s[r.upperBound...].trimmingCharacters(in: .whitespaces)
+        return left.isEmpty || right.isEmpty ? nil : (left, right)
+    }
+
+    /// "Live", "Live at the Olympia", "2011 Remaster"… but not "Live Forever".
+    private static func isVersion(_ s: String) -> Bool {
+        let version = #"^(live|live (at|in|from|on|à|au|en)\b.*|(.*\s)?(remaster(ed)?|version|mix|remix|edit|demo|acoustic|acoustique|instrumental|mono|stereo|bonus|bonus track)(\s+\d{4})?)$"#
+        return s.range(of: version, options: [.regularExpression, .caseInsensitive]) != nil
+    }
+
+    static func same(_ a: String, _ b: String) -> Bool {
+        a.compare(b, options: [.caseInsensitive, .diacriticInsensitive]) == .orderedSame
+    }
+
+    /// Artist, album and title embedded in the file (local files only, as for embedded lyrics).
+    static func tags(_ url: URL) async -> Query? {
+        guard url.isFileURL, let items = try? await AVURLAsset(url: url).load(.commonMetadata) else { return nil }
+        func text(_ id: AVMetadataIdentifier) async -> String {
+            for it in AVMetadataItem.metadataItems(from: items, filteredByIdentifier: id) {
+                if let s = try? await it.load(.stringValue) { return clean(s) }
+            }
+            return ""
+        }
+        let title = await text(.commonIdentifierTitle)
+        guard !title.isEmpty else { return nil }
+        return Query(artist: await text(.commonIdentifierArtist), album: await text(.commonIdentifierAlbumName), title: title)
+    }
+
+    /// Accents in file names can be stored in two pieces (e + ^), which LRCLIB does not recognize.
+    static func clean(_ s: String) -> String {
+        s.precomposedStringWithCanonicalMapping.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    /// `retry`: asked by hand, so a "nothing found" kept in cache does not count.
+    static func find(for item: MediaItem, duration: Double, retry: Bool = false) async -> Lyrics? {
         let url = URL(string: item.streamURL)
         var fallback: Lyrics?
 
@@ -138,7 +215,7 @@ enum LyricsFinder {
                 }
             }
         }
-        if onlineEnabled, let online = await LRCLib.lyrics(for: item, duration: duration) {
+        if onlineEnabled, let online = await LRCLib.lyrics(for: item, duration: duration, retry: retry) {
             if online.synced || online.instrumental || fallback == nil { return online }
         }
         return fallback
@@ -191,19 +268,33 @@ enum LRCLib {
     private struct Record: Decodable {
         var trackName: String?
         var artistName: String?
+        var albumName: String?
         var duration: Double?
         var instrumental: Bool?
         var plainLyrics: String?
         var syncedLyrics: String?
+
+        var hasLyrics: Bool { syncedLyrics?.isEmpty == false || plainLyrics?.isEmpty == false || instrumental == true }
     }
 
     /// Response kept in cache, even "nothing found", so as not to ask again on every play.
-    private struct Cached: Codable {
+    struct Cached: Codable {
         var synced: String?
         var plain: String?
         var instrumental: Bool
         var date: Date
+        /// How the search was done; empty before 1.13.4, which missed lyrics that LRCLIB has.
+        var search: Int?
+
+        /// "Nothing found" is retried after a week (LRCLIB grows on its own), when asked by hand,
+        /// or when it comes from an older way of searching.
+        func isUsable(retry: Bool, now: Date = Date()) -> Bool {
+            if synced != nil || plain != nil || instrumental { return true }
+            return !retry && search == LRCLib.searchVersion && now.timeIntervalSince(date) < 7 * 86400
+        }
     }
+
+    static let searchVersion = 2
 
     static let userAgent = "Player (https://github.com/olivier-utopiaz/player)"
 
@@ -214,26 +305,49 @@ enum LRCLib {
         return dir
     }()
 
-    static func lyrics(for item: MediaItem, duration: Double) async -> Lyrics? {
-        let (artist, album) = LyricsFinder.artistAlbum(item)
-        let title = item.title.trimmingCharacters(in: .whitespaces)
+    /// Beyond this, we ask nothing more: the user is waiting.
+    private static let patience: TimeInterval = 20
+
+    static func lyrics(for item: MediaItem, duration: Double, retry: Bool = false) async -> Lyrics? {
+        let names = LyricsFinder.artistAlbum(item)
+        let artist = LyricsFinder.clean(names.artist), album = LyricsFinder.clean(names.album)
+        let title = LyricsFinder.clean(item.title)
         guard !title.isEmpty else { return nil }
-        let file = folder.appendingPathComponent(key(artist + "|" + album + "|" + title) + ".json")
+        // The tags embedded in the file are more reliable than its name.
+        var tags: LyricsFinder.Query?
+        if let url = URL(string: item.streamURL), var t = await LyricsFinder.tags(url) {
+            if t.artist.isEmpty { t.artist = artist }
+            if t.album.isEmpty { t.album = album }
+            tags = t
+        }
+        let shown = tags ?? LyricsFinder.Query(artist: artist, album: album, title: title)
+        let file = folder.appendingPathComponent(key(shown.artist + "|" + shown.album + "|" + shown.title) + ".json")
 
         var cached: Cached?
-        if let data = try? Data(contentsOf: file), let c = try? JSONDecoder().decode(Cached.self, from: data) {
-            // "Nothing found" is retried after a week: LRCLIB grows on its own.
-            if c.synced != nil || c.plain != nil || c.instrumental || Date().timeIntervalSince(c.date) < 7 * 86400 {
-                cached = c
-            }
+        if let data = try? Data(contentsOf: file), let c = try? JSONDecoder().decode(Cached.self, from: data),
+           c.isUsable(retry: retry) {
+            cached = c
         }
         if cached == nil {
-            guard let record = await fetch(artist: artist, album: album, title: title, duration: duration) else {
-                // Network error: we keep nothing, and will try again.
-                return nil
+            var queries = LyricsFinder.queries(title: title, artist: artist, album: album, hasDuration: duration > 0)
+            if let tags {
+                queries.removeAll { $0 == tags }
+                queries.insert(tags, at: 0)
             }
+            var record: Record?
+            var failed = false
+            let start = Date()
+            for q in queries {
+                // The track has changed, or the server is too slow.
+                if Task.isCancelled || Date().timeIntervalSince(start) > patience { failed = true; break }
+                guard let answer = await fetch(q, duration: duration) else { failed = true; continue }
+                if let answer, answer.hasLyrics { record = answer; break }
+            }
+            // Network error: we keep nothing, and will try again.
+            if record == nil, failed { return nil }
+            // Without the duration, the search was not complete: "nothing found" will not be kept.
             let c = Cached(synced: record?.syncedLyrics, plain: record?.plainLyrics,
-                           instrumental: record?.instrumental ?? false, date: Date())
+                           instrumental: record?.instrumental ?? false, date: Date(), search: duration > 0 ? searchVersion : nil)
             if let data = try? JSONEncoder().encode(c) { try? data.write(to: file, options: .atomic) }
             cached = c
         }
@@ -247,7 +361,8 @@ enum LRCLib {
     }
 
     /// `nil`: network error; `.some(nil)`: LRCLIB does not know this track.
-    private static func fetch(artist: String, album: String, title: String, duration: Double) async -> Record?? {
+    private static func fetch(_ query: LyricsFinder.Query, duration: Double) async -> Record?? {
+        let artist = query.artist, album = query.album, title = query.title
         // 1. Exact match (artist, title, album, duration within ±2 s).
         if !artist.isEmpty {
             var q = [URLQueryItem(name: "artist_name", value: artist), URLQueryItem(name: "track_name", value: title)]
@@ -256,7 +371,7 @@ enum LRCLib {
             switch await get("get", q) {
             case .none: return nil
             case .some(let data?):
-                if let r = try? JSONDecoder().decode(Record.self, from: data) { return .some(r) }
+                if let r = try? JSONDecoder().decode(Record.self, from: data), r.hasLyrics { return .some(r) }
             case .some(nil): break
             }
         }
@@ -268,6 +383,11 @@ enum LRCLib {
         guard let result = await get("search", q) else { return nil }
         guard let data = result, let list = try? JSONDecoder().decode([Record].self, from: data) else { return .some(nil) }
         let near = list.filter { r in
+            if query.isGuess {
+                guard let d = r.duration, abs(d - duration) <= 2 else { return false }
+                // Without the artist, the album must be the right one.
+                return !artist.isEmpty || LyricsFinder.same(cleaned(r.albumName ?? ""), cleaned(album))
+            }
             guard duration > 0, let d = r.duration else { return true }
             return abs(d - duration) <= 4
         }
@@ -314,27 +434,46 @@ final class LyricsModel: ObservableObject {
 
     @Published private(set) var state: State = .idle
     private var itemID: String?
+    private var search: Task<Void, Never>?
+    private let find: (MediaItem, Double, Bool) async -> Lyrics?
+
+    init(find: @escaping (MediaItem, Double, Bool) async -> Lyrics? = { await LyricsFinder.find(for: $0, duration: $1, retry: $2) }) {
+        self.find = find
+    }
 
     func load(_ item: MediaItem?, engine: AudioEngine) async {
-        guard let item, item.kind == .track else { itemID = nil; state = .idle; return }
+        await load(item, retry: false) { engine.duration }
+    }
+
+    func load(_ item: MediaItem?, retry: Bool, currentDuration: @escaping @MainActor () -> Double) async {
+        guard let item, item.kind == .track else { search?.cancel(); itemID = nil; state = .idle; return }
         if itemID == item.id, state != .idle { return }
         itemID = item.id
         state = .loading
-        // The exact duration helps LRCLIB find the right version: we wait a few seconds for it.
-        var duration = item.duration ?? 0
-        for _ in 0..<10 where duration <= 0 {
-            try? await Task.sleep(nanoseconds: 300_000_000)
-            duration = engine.duration
+        // In a task of its own: closing the panel cancels the view's task, and an interrupted search
+        // would pass for "no lyrics". Only another search stops it.
+        search?.cancel()
+        let task = Task {
+            // The exact duration helps LRCLIB find the right version: we wait a few seconds for it.
+            var duration = item.duration ?? 0
+            for _ in 0..<10 where duration <= 0 {
+                try? await Task.sleep(nanoseconds: 300_000_000)
+                // Another track has started: this duration is no longer ours.
+                guard !Task.isCancelled else { return }
+                duration = currentDuration()
+            }
+            let found = await find(item, duration, retry)
+            guard !Task.isCancelled, itemID == item.id else { return }
+            if let found { state = .loaded(found) } else { state = .none }
         }
-        let found = await LyricsFinder.find(for: item, duration: duration)
-        guard itemID == item.id else { return }
-        if let found { state = .loaded(found) } else { state = .none }
+        search = task
+        await task.value
     }
 
     /// New attempt (after a network outage, or a .lrc added since).
     func reload(_ item: MediaItem?, engine: AudioEngine) async {
         itemID = nil
-        await load(item, engine: engine)
+        await load(item, retry: true) { engine.duration }
     }
 }
 
@@ -356,7 +495,10 @@ struct LyricsView: View {
                 ProgressView().tint(.white).frame(maxWidth: .infinity, maxHeight: .infinity)
             case .none:
                 message("Pas de paroles trouvées pour ce morceau.",
-                        detail: "Ajoute un fichier .lrc du même nom à côté du morceau, ou réessaie plus tard.", retry: true)
+                        detail: LyricsFinder.onlineEnabled
+                            ? "Réessaie plus tard : de nouvelles paroles sont ajoutées régulièrement."
+                            : "Active la recherche des paroles sur Internet dans les réglages, ou ajoute un fichier .lrc du même nom à côté du morceau.",
+                        retry: true)
             case .loaded(let l) where l.instrumental:
                 message("Morceau instrumental", detail: nil, retry: false)
             case .loaded(let l):
