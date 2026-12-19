@@ -33,6 +33,9 @@ final class AppSettings: ObservableObject {
         visualizer = d.object(forKey: "visualizer") as? Bool ?? true
         miniOnTop = d.object(forKey: "miniOnTop") as? Bool ?? true
         skin = PlayerSkin(rawValue: d.string(forKey: "skin") ?? "") ?? .standard
+        #if APP_STORE
+        if !PlayerSkin.allCases.contains(skin) { skin = .standard }
+        #endif
         favorites = d.stringArray(forKey: "favorites") ?? []
         onboarded = d.bool(forKey: "onboarded")
     }

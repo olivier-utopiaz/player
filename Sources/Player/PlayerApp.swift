@@ -24,7 +24,10 @@ struct PlayerApp: App {
                     appDelegate.engine = engine
                     Hub.engine = engine; Hub.store = store; Hub.podcasts = podcasts; Hub.local = local
                     UNUserNotificationCenter.current().delegate = NotificationRouter.shared
+                    // Radio recording is not part of App Store builds (guideline 5.2.3), as on iOS.
+                    #if !APP_STORE
                     _ = Recorder.shared
+                    #endif
                     History.shared.startWatching()
                     engine.cast = cast
                     cast.engine = engine

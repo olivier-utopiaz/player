@@ -194,9 +194,16 @@ final class NotificationRouter: NSObject, UNUserNotificationCenterDelegate {
         let record = info["record"] as? String, minutes = info["minutes"] as? Int ?? 60
         Task { @MainActor in
             NSApp.activate(ignoringOtherApps: true)
+            #if !APP_STORE
             if let record {
                 Recorder.shared.startFromNotification(stationURL: record, minutes: minutes)
-            } else if let url, let s = Hub.store?.stations.first(where: { $0.url == url }) {
+                completionHandler()
+                return
+            }
+            #else
+            _ = (record, minutes)
+            #endif
+            if let url, let s = Hub.store?.stations.first(where: { $0.url == url }) {
                 Hub.engine?.play(station: s)
             } else if let episode, let feed, let store = Hub.podcasts,
                       let e = store.podcasts.first(where: { $0.feedURL == feed })?.episodes.first(where: { $0.id == episode }) {

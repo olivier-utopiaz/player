@@ -158,7 +158,15 @@ struct FolderSyncBackend: SyncBackend {
     static func restore() -> FolderSyncBackend? {
         guard let data = UserDefaults.standard.data(forKey: "sync-folder") else { return nil }
         var stale = false
-        guard let url = try? URL(resolvingBookmarkData: data, options: [], relativeTo: nil, bookmarkDataIsStale: &stale) else { return nil }
+        #if os(macOS)
+        // Security-scoped on the Mac: required by the App Sandbox (Mac App Store build).
+        let resolve: URL.BookmarkResolutionOptions = .withSecurityScope
+        #else
+        let resolve: URL.BookmarkResolutionOptions = []
+        #endif
+        // Falls back to a plain resolution for folders remembered before the bookmarks were security-scoped.
+        guard let url = (try? URL(resolvingBookmarkData: data, options: resolve, relativeTo: nil, bookmarkDataIsStale: &stale))
+                ?? (try? URL(resolvingBookmarkData: data, options: [], relativeTo: nil, bookmarkDataIsStale: &stale)) else { return nil }
         if stale { remember(url) }
         return FolderSyncBackend(folder: url)
     }
@@ -169,7 +177,7 @@ struct FolderSyncBackend: SyncBackend {
         let scoped = url.startAccessingSecurityScopedResource()
         defer { if scoped { url.stopAccessingSecurityScopedResource() } }
         #if os(macOS)
-        let options: URL.BookmarkCreationOptions = []
+        let options: URL.BookmarkCreationOptions = .withSecurityScope
         #else
         let options: URL.BookmarkCreationOptions = .minimalBookmark
         #endif
