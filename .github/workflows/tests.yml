@@ -11,6 +11,7 @@ on:
       - "Localization/**"
       - "Tests/**"
       - "Package.swift"
+      - "Mac/**"
       - "build.sh"
       - ".github/workflows/tests.yml"
       - ".github/workflows/flutter.yml"
@@ -60,3 +61,31 @@ jobs:
           swift --version
       - name: Tests
         run: zsh build.sh test
+
+  # Mac App Store build (Mac/project.yml): Release, so with APP_STORE, compiled without signing.
+  # Catches code that only breaks in that configuration, which the tests above never build.
+  mac-app-store:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - name: Xcode choice
+        run: |
+          XCODE=$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)
+          sudo xcode-select -s "$XCODE"
+      - name: Xcode project
+        # XcodeGen pinned to a release and checked against its checksum, like the actions above.
+        env:
+          XCODEGEN_VERSION: "2.49.1"
+          XCODEGEN_SHA256: "85a9fc411a8d0c1679093b9cd56f6cc4d6b360758eb8a0819cc730e10730f63b"
+        run: |
+          curl -sSLf -o "$RUNNER_TEMP/xcodegen.zip" \
+            "https://github.com/yonaskolb/XcodeGen/releases/download/$XCODEGEN_VERSION/xcodegen.zip"
+          echo "$XCODEGEN_SHA256  $RUNNER_TEMP/xcodegen.zip" | shasum -a 256 -c -
+          unzip -q "$RUNNER_TEMP/xcodegen.zip" -d "$RUNNER_TEMP"
+          cd Mac && "$RUNNER_TEMP/xcodegen/bin/xcodegen"
+      - name: Release build (App Store configuration)
+        run: |
+          xcodebuild -project Mac/PlayerMac.xcodeproj -scheme Player -configuration Release \
+            -destination "generic/platform=macOS" CODE_SIGNING_ALLOWED=NO build

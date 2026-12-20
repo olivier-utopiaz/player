@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- Entitlements of the Mac App Store build: the App Sandbox, and only what Player needs. -->
+<plist version="1.0">
+<dict>
+	<key>com.apple.security.app-sandbox</key>
+	<true/>
+	<!-- Radio streams, podcast feeds, Plex, Subsonic, Nextcloud, lyrics, covers and Chromecast. -->
+	<key>com.apple.security.network.client</key>
+	<true/>
+	<!-- Music folders, offline copies folder, sync folder, imported playlists and pictures, picked in an open panel. -->
+	<key>com.apple.security.files.user-selected.read-write</key>
+	<true/>
+	<!-- Keeps access to those folders after a restart (security-scoped bookmarks, see FolderAccess.swift). -->
+	<key>com.apple.security.files.bookmarks.app-scope</key>
+	<true/>
+	<!-- Music › Radios and Music › Podcasts hold the station and podcast lists, shared with VLC
+	     and other podcast apps; Music › Player Hors ligne holds the offline copies by default. -->
+	<key>com.apple.security.assets.music.read-write</key>
+	<true/>
+</dict>
+</plist>

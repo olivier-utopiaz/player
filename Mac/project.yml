@@ -1,0 +1,63 @@
+# Player for Mac, as an Xcode project: the Mac App Store build (signed, App Sandbox).
+# build.sh stays the way to build the GitHub releases; both compile the same Sources/Player.
+# To (re)generate PlayerMac.xcodeproj:
+#   brew install xcodegen   (only once)
+#   cd Mac && xcodegen
+# Release builds (the ones archived for the App Store) define APP_STORE, like on iOS: no Ko-fi
+# link (guideline 3.1.1), no radio recording (5.2.3), no Pocket theme (5.2.5).
+name: PlayerMac
+options:
+  bundleIdPrefix: net.utopiaz
+  deploymentTarget:
+    macOS: "14.0"
+  createIntermediateGroups: true
+  developmentLanguage: en
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    # Keep in step with Resources/Info.plist, which build.sh uses too.
+    MARKETING_VERSION: "1.13.4"
+    CURRENT_PROJECT_VERSION: "23"
+    CODE_SIGN_STYLE: Automatic
+    # Apple Developer team of the publisher (Olivier.R - Utopiaz Le Lab). Contributors building
+    # with another account can override it in Xcode (Signing & Capabilities).
+    DEVELOPMENT_TEAM: M6KT5FX9U7
+targets:
+  Player:
+    type: application
+    platform: macOS
+    sources:
+      - path: ../Sources/Player
+        excludes:
+          - "**/._*"
+          - "**/.DS_Store"
+      # Translations shared with the iPhone (French, English).
+      - path: ../Localization
+        excludes:
+          - "**/._*"
+          - "README.md"
+      # Mac Info.plist translations, default selection of radios and podcasts, theme pictures:
+      # the same files build.sh copies into the app.
+      - path: ../Resources
+        buildPhase: resources
+        excludes:
+          - "**/._*"
+          - "**/.DS_Store"
+          - "Info.plist"
+          - "AppIcon-1024.png"
+      - path: Assets.xcassets
+      - path: PrivacyInfo.xcprivacy
+        buildPhase: resources
+    settings:
+      base:
+        # Same identifier as the iPhone and iPad app: one App Store record (universal purchase).
+        PRODUCT_BUNDLE_IDENTIFIER: net.utopiaz.player
+        PRODUCT_NAME: Player
+        INFOPLIST_FILE: ../Resources/Info.plist
+        GENERATE_INFOPLIST_FILE: NO
+        CODE_SIGN_ENTITLEMENTS: Player.entitlements
+        ENABLE_HARDENED_RUNTIME: YES
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+      configs:
+        Release:
+          SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) APP_STORE"

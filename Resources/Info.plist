@@ -20,6 +20,8 @@
     <key>LSMinimumSystemVersion</key><string>14.0</string>
     <key>LSApplicationCategoryType</key><string>public.app-category.music</string>
     <key>NSHighResolutionCapable</key><true/>
+    <!-- Only Apple's standard HTTPS: no export compliance documents needed (App Store Connect). -->
+    <key>ITSAppUsesNonExemptEncryption</key><false/>
     <key>NSHumanReadableCopyright</key><string>© 2026 Olivier (utopiaz.net). Développé avec Claude (Anthropic). Licence GNU GPL v3.</string>
     <!-- Many radio stations still stream over http, and Plex answers on the local network. -->
     <key>NSAppTransportSecurity</key>
