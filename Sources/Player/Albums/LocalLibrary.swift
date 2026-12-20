@@ -145,6 +145,42 @@ final class LocalLibrary: ObservableObject {
         Task { await scan() }
     }
 
+    /// Whether the App Sandbox keeps this folder out of reach until the user picks it again.
+    /// This happens to folders carried over from the GitHub version: macOS moves its settings
+    /// into the App Store version, but not the permission to read the folders they list.
+    func needsAccess(_ folder: String) -> Bool {
+        #if APP_STORE
+        return !FolderAccess.isRemembered(folder)
+        #else
+        return false
+        #endif
+    }
+
+    /// Folders of the library waiting for the user's permission (App Store version).
+    var foldersNeedingAccess: [String] { folders.filter(needsAccess) }
+
+    /// Whether the offline copies folder is waiting for the user's permission (App Store version).
+    var offlineNeedsAccess: Bool { offlineFolder != Self.defaultOfflineFolder && needsAccess(offlineFolder) }
+
+    /// Asks the user to pick a folder again, to give Player back the permission to read it.
+    func grantAccess(to folder: String) {
+        let panel = NSOpenPanel()
+        panel.canChooseDirectories = true
+        panel.canChooseFiles = false
+        panel.directoryURL = URL(fileURLWithPath: folder)
+        panel.prompt = "Autoriser".loc
+        panel.message = String(localized: "Pour lire « \(URL(fileURLWithPath: folder).lastPathComponent) », Player a besoin de ton accord : sélectionne ce dossier, puis clique sur Autoriser.")
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        // If another folder was picked, nothing is granted for this one: it keeps asking.
+        FolderAccess.remember(url)
+        objectWillChange.send()
+        refreshAvailability()
+        Task {
+            await scan()
+            await syncOffline()
+        }
+    }
+
     func removeFolder(_ folder: String) {
         folders.removeAll { $0 == folder }
         if folder != offlineFolder && !offline.values.contains(where: { $0.hasPrefix(folder + "/") }) {
