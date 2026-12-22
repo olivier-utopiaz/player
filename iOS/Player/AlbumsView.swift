@@ -82,13 +82,41 @@ struct AlbumsView: View {
 
 // MARK: Record crate
 
+/// Folders are sorted by genre, then artist: one crate per genre, or everything in the same one.
 private struct FolderCrate: View {
     @EnvironmentObject private var library: FolderLibrary
+    /// Empty: every genre.
+    @AppStorage("crate-genre") private var chosenGenre = ""
 
     var body: some View {
-        AlbumCrate(albums: library.albums) { CrateSleeve(id: $0.id, title: $0.title, artist: $0.artist) }
+        let genres = library.genres
+        // The genre may be gone since the last time.
+        let genre = genres.contains(chosenGenre) ? chosenGenre : ""
+        VStack(spacing: 0) {
+            if genres.count > 1 {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 8) {
+                        GenreChip(title: "Tous", selected: genre.isEmpty) { chosenGenre = "" }
+                            .accessibilityAddTraits(genre.isEmpty ? .isSelected : [])
+                        ForEach(genres, id: \.self) { g in
+                            GenreChip(title: g, selected: genre == g) { chosenGenre = genre == g ? "" : g }
+                                .accessibilityAddTraits(genre == g ? .isSelected : [])
+                        }
+                    }
+                    .padding(.horizontal)
+                }
+                .padding(.bottom, 8)
+                .environment(\.colorScheme, .dark)
+                .zIndex(1)
+            }
+            AlbumCrate(albums: genre.isEmpty ? library.albums : library.albums.filter { $0.genre == genre }) {
+                CrateSleeve(id: $0.id, title: $0.title, artist: $0.artist)
+            }
             artwork: { library.artworkURL($0) }
             tracks: { library.items(for: $0) }
+            // Another crate: it starts from its first record.
+            .id(genre)
+        }
     }
 }
 
