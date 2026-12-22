@@ -180,15 +180,14 @@ struct SkinArtwork: View {
         return ZStack {
             SkinPicture.image("turntable").resizable()
                 .shadow(color: .black.opacity(0.5), radius: 16, y: 10)
-            ZStack {
-                VinylDisc(size: r * 2)
-                TimelineView(.animation(minimumInterval: 1 / 30, paused: !spinning)) { ctx in
-                    VinylLabel(size: r * 2)
-                        .rotationEffect(.degrees(spinning ? ctx.date.timeIntervalSinceReferenceDate * 200 : 0))
-                        // Flattened into one picture: during the tab bar's animation, the parts of a
-                        // rotating view would otherwise slide off the turntable.
-                        .drawingGroup()
-                }
+            TimelineView(.animation(minimumInterval: 1 / 30, paused: !spinning)) { ctx in
+                VinylRecord(size: r * 2)
+                    .rotationEffect(.degrees(spinning ? ctx.date.timeIntervalSinceReferenceDate * 200 : 0))
+                    // Flattened into one picture: during the tab bar's animation, the parts of a rotating
+                    // view would otherwise slide off the turntable. The padding leaves room for the shadow.
+                    .padding(r * 0.2)
+                    .drawingGroup()
+                    .padding(-r * 0.2)
             }
             .position(x: 0.389 * size.width, y: 0.499 * size.height)
             ZStack {
@@ -242,9 +241,8 @@ struct SkinArtwork: View {
     }
 }
 
-/// A black record with fine grooves. It looks the same at any angle, so it is drawn once and never
-/// turns: only what lies on it does (see VinylLabel).
-private struct VinylDisc: View {
+/// A black record with fine grooves, the artwork as its label.
+private struct VinylRecord: View {
     let size: CGFloat
 
     var body: some View {
@@ -262,17 +260,6 @@ private struct VinylDisc: View {
                     i += 1
                 }
             }
-        }
-        .frame(width: size, height: size)
-    }
-}
-
-/// The turning part of the record: light on the grooves, the artwork as the label, the spindle.
-private struct VinylLabel: View {
-    let size: CGFloat
-
-    var body: some View {
-        ZStack {
             Circle().fill(AngularGradient(colors: [.clear, .white.opacity(0.14), .clear, .clear, .white.opacity(0.1), .clear], center: .center))
             NowPlayingArt(size: size * 0.34, corner: size * 0.17)
                 .clipShape(Circle())
