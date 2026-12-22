@@ -15,14 +15,45 @@ final class PlaybackClock: ObservableObject {
 enum AudioSessionActivator {
     private static let queue = DispatchQueue(label: "net.utopiaz.player.audio-session", qos: .userInitiated)
 
+    /// The session plays next to other apps (`share`). Only used on `queue`.
+    nonisolated(unsafe) private static var isShared = false
+
     /// Returns once the session is active (or activation failed: playback then tries anyway, as before).
     static func activate() async {
         await withCheckedContinuation { (done: CheckedContinuation<Void, Never>) in
             queue.async {
+                let session = AVAudioSession.sharedInstance()
+                do {
+                    if isShared { try setPlaybackCategory() }
+                    try session.setActive(true)
+                    isShared = false
+                } catch {
+                    // In the background, iOS may refuse to stop another app's audio: the alarm then plays next to it.
+                    if isShared { try? setSharedCategory(); try? session.setActive(true) }
+                }
+                done.resume()
+            }
+        }
+    }
+
+    /// Activates the session without stopping other apps' audio (silence of the alarm's direct start).
+    static func share() async {
+        await withCheckedContinuation { (done: CheckedContinuation<Void, Never>) in
+            queue.async {
+                if !isShared { try? setSharedCategory() }
+                isShared = true
                 try? AVAudioSession.sharedInstance().setActive(true)
                 done.resume()
             }
         }
+    }
+
+    static func setPlaybackCategory() throws {
+        try AVAudioSession.sharedInstance().setCategory(.playback, mode: .default, policy: .longFormAudio)
+    }
+
+    private static func setSharedCategory() throws {
+        try AVAudioSession.sharedInstance().setCategory(.playback, mode: .default, options: .mixWithOthers)
     }
 }
 
@@ -135,7 +166,7 @@ final class AudioEngine: ObservableObject {
     }
 
     private func configureSession() {
-        try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .default, policy: .longFormAudio)
+        try? AudioSessionActivator.setPlaybackCategory()
     }
 
     // MARK: Starting playback

@@ -15,8 +15,8 @@ struct AlarmSettings: Codable, Equatable {
     var days: Set<Int> = [2, 3, 4, 5, 6]
     var stationURL: String?
     var gradual = true
-    /// The station starts by itself at the set time, launched by an automation of the Shortcuts app
-    /// (`StartAlarmRadioIntent`). The system alarm then only rings if the radio did not start.
+    /// The station starts by itself at the set time, because Player stays awake until then (`KeepAwake`).
+    /// The system alarm then only rings if the radio did not start.
     var direct = false
 
     init() {}
@@ -109,15 +109,15 @@ struct AlarmPlan: Equatable {
 }
 
 /// Music alarm.
-/// iOS does not let an app start a stream by itself while it is suspended, and App Review does not allow
-/// keeping an app awake with a silent sound (guideline 2.5.4). So:
+/// iOS does not let an app start a stream by itself while it is suspended. So:
 /// - on iOS 26 and later, AlarmKit rings at the set time, even when Player is closed, with a
 ///   "Listen to the radio" button that opens Player and starts the station;
 /// - on iOS 17 to 25, a local notification rings at the set time and starts the station when touched.
 /// In both cases, if Player happens to be running at that time, it starts the station itself
 /// (on iOS 26, this also stops the system alarm).
-/// With the "start the radio directly" option (iOS 26 and later), a "Time of Day" automation of the Shortcuts
-/// app launches Player at the set time (`StartAlarmRadioIntent`): the station starts without touching anything.
+/// With the "start the radio directly" option (iOS 26 and later, off by default), Player stays awake in the background
+/// with a silent sound as long as the alarm is on, and starts the station itself. The screen and the notes for
+/// App Review say so: guideline 2.5.4 leaves room for interpretation, hence an option and not the default.
 /// The system alarm is scheduled two minutes later. Once the radio is really heard, it is moved five minutes further
 /// in case the radio drops out, then cancelled. If Player is suspended or closed in the meantime, it rings.
 @MainActor
@@ -129,6 +129,7 @@ final class AlarmClock: ObservableObject {
             guard settings != oldValue else { return }
             if let data = try? JSONEncoder().encode(settings) { UserDefaults.standard.set(data, forKey: "alarm") }
             if settings.enabled, !oldValue.enabled, !Self.usesSystemAlarm { requestNotifications() }
+            updateKeepAwake()
             // Direct start in progress: another station or volume does not change the alarm that is under way.
             if watch != nil, settings.enabled == oldValue.enabled, settings.hour == oldValue.hour,
                settings.minute == oldValue.minute, settings.days == oldValue.days { return }
@@ -136,17 +137,17 @@ final class AlarmClock: ObservableObject {
         }
     }
     @Published private(set) var nextFire: Date?
-    /// Last time the Shortcuts automation ran, so that the person can check their setup.
-    @Published private(set) var lastAutomation = UserDefaults.standard.object(forKey: "alarm-automation-last") as? Date
 
     private var task: Task<Void, Never>?
     /// Direct start: makes sure the radio is heard before the backup alarm is cancelled.
     private var watch: Task<Void, Never>?
+    /// Direct start: keeps Player awake until the alarm.
+    private let keepAwake = KeepAwake()
     /// Last registration of the alarm with the system. Each one waits for the previous one.
     private var scheduling: Task<Bool, Never>?
     /// Last time the radio of the alarm was really heard.
     private var lastHeard = Date.distantPast
-    /// Player was launched in the background by one of the alarm's actions: the station must not start as it does
+    /// Player was launched in the background by the "Stop" button of the alarm: the station must not start as it does
     /// when the person opens Player.
     static var launchedInBackground = false
     /// Identifier of the one-time notification; repeating ones add the weekday ("player-alarm-2").
@@ -162,13 +163,18 @@ final class AlarmClock: ObservableObject {
         let now = Date()
         if Self.launchedInBackground, settings.enabled,
            settings.justDue(at: now) != nil || unfinishedAlarm().map({ now.timeIntervalSince($0) < 20 * 60 }) ?? false {
-            // The action decides (`ringFromAutomation`, `stopFromAlarm`). The backup alarm may be ringing right now: it is left alone.
+            // `stopFromAlarm` decides.
         } else if !catchUp() {
             reschedule()
         }
         NotificationCenter.default.addObserver(forName: .NSSystemTimeZoneDidChange, object: nil, queue: .main) { [weak self] _ in
             Task { @MainActor in self?.rescheduleIfTimeZoneChanged() }
         }
+        updateKeepAwake()
+    }
+
+    private func updateKeepAwake() {
+        if settings.enabled, settings.direct, Self.usesSystemAlarm { keepAwake.start() } else { keepAwake.stop() }
     }
 
     var station: Station? {
@@ -260,7 +266,7 @@ final class AlarmClock: ObservableObject {
         }
         // Woken up long after (Player was suspended): `catchUp` decides when the app opens.
         guard !Task.isCancelled, Date().timeIntervalSince(fire) < 60 else { return }
-        // Already started by the Shortcuts automation.
+        // Already started, for example by opening Player at that very moment.
         if let last = lastRing, last >= fire { return }
         ring()
     }
@@ -361,31 +367,6 @@ final class AlarmClock: ObservableObject {
 
     private static func minutes(_ n: Int, after date: Date) -> Date { date.addingTimeInterval(Double(n) * 60) }
 
-    /// The Shortcuts automation has just run. Outside the alarm time (day not chosen, alarm switched off,
-    /// automation set to another time), nothing starts. Returns once the radio is heard, or after a while:
-    /// iOS can suspend Player as soon as the action ends if nothing is playing.
-    func ringFromAutomation() async {
-        let now = Date()
-        lastAutomation = now
-        UserDefaults.standard.set(now, forKey: "alarm-automation-last")
-        if settings.enabled, let due = settings.justDue(at: now) {
-            // One-time alarm of a previous day, stopped without opening Player: it is over.
-            // 20 hours and not 24: the stored time does not follow a change of time zone.
-            if settings.days.isEmpty, let previous = unfinishedAlarm(), due.timeIntervalSince(previous) > 20 * 3600 {
-                finishRing()
-                _ = await scheduling?.value
-                return
-            }
-            // Not if this alarm already rang: the person may have stopped the radio.
-            if lastRing.map({ $0 < due }) ?? true { ring() }
-            for _ in 0..<40 where !AudioEngine.shared.isHeard {
-                try? await Task.sleep(nanoseconds: 500_000_000)
-            }
-        }
-        // Launched on a day without an alarm: the alarm must be registered before iOS suspends Player.
-        _ = await scheduling?.value
-    }
-
     private enum RadioState { case heard, silent, stoppedByPerson }
 
     /// Follows the radio until just before each backup alarm. The alarm is put off, then cancelled, only if the radio
@@ -415,9 +396,22 @@ final class AlarmClock: ObservableObject {
                         return
                     }
                 }
-                if !Task.isCancelled { self.watch = nil }
+                if !Task.isCancelled {
+                    self.watch = nil
+                    self.finishLater(after: due)
+                }
                 return
             }
+        }
+    }
+
+    /// The backup alarm rings. If nobody answers it, Player, still awake, prepares the next day half an hour later.
+    private func finishLater(after due: Date) {
+        task?.cancel()
+        task = Task {
+            try? await Task.sleep(nanoseconds: UInt64(max(0, Self.minutes(30, after: due).timeIntervalSinceNow) * 1_000_000_000))
+            guard !Task.isCancelled, self.unfinishedAlarm() != nil else { return }
+            self.finishRing()
         }
     }
 
@@ -598,24 +592,65 @@ struct StopAlarmRadioIntent: LiveActivityIntent {
 }
 #endif
 
-/// Action for a "Time of Day" automation of the Shortcuts app: starts the alarm's station in the background.
-/// iOS launches Player for it, even closed; there is no need to stay awake during the night.
-struct StartAlarmRadioIntent: AudioPlaybackIntent {
-    static let title: LocalizedStringResource = "Lancer la radio du réveil"
-    static let description = IntentDescription("À utiliser dans une automatisation à l'heure de ton réveil Player : ta radio démarre toute seule.")
+/// Direct start of the alarm: keeps Player awake in the background with a silent sound, next to other apps' audio.
+@MainActor
+final class KeepAwake {
+    private let silence = SilenceKeeper()
+    private var loop: Task<Void, Never>?
+    private var observer: NSObjectProtocol?
 
-    @MainActor
-    func perform() async throws -> some IntentResult {
-        // Option switched off but automation still there: the system alarm rings alone, as chosen.
-        guard AlarmSettings.saved().direct else { return .result() }
-        AlarmClock.launchedInBackground = true
-        await AlarmClock.shared.ringFromAutomation()
-        return .result()
+    func start() {
+        guard loop == nil else { return }
+        observer = NotificationCenter.default.addObserver(forName: AVAudioSession.interruptionNotification, object: nil, queue: .main) { [weak self] _ in
+            Task { @MainActor in await self?.recover() }
+        }
+        loop = Task {
+            while !Task.isCancelled {
+                await self.check()
+                try? await Task.sleep(nanoseconds: 30_000_000_000)
+            }
+        }
+    }
+
+    func stop() {
+        loop?.cancel()
+        loop = nil
+        if let observer { NotificationCenter.default.removeObserver(observer) }
+        observer = nil
+        silence.stop()
+    }
+
+    /// Makes sure the silence is playing, without stopping the music of another app.
+    private func check() async {
+        if !AudioEngine.shared.isPlaying {
+            let others = AVAudioSession.sharedInstance().isOtherAudioPlaying
+            if others { await AudioSessionActivator.share() } else { await AudioSessionActivator.activate() }
+        }
+        guard loop != nil else { return }
+        silence.resume()
+    }
+
+    /// A call or another app has just stopped the silence, or has just finished: iOS suspends Player within seconds
+    /// if nothing plays, so this asks for a little time and tries again.
+    private func recover() async {
+        let app = UIApplication.shared
+        var id = UIBackgroundTaskIdentifier.invalid
+        id = app.beginBackgroundTask {
+            app.endBackgroundTask(id)
+            id = .invalid
+        }
+        for _ in 0..<10 {
+            try? await Task.sleep(nanoseconds: 2_000_000_000)
+            guard loop != nil else { break }
+            await check()
+            if silence.isPlaying { break }
+        }
+        if id != .invalid { app.endBackgroundTask(id) }
     }
 }
 
-/// Plays a silent sound in a loop so that iOS keeps Player awake (scheduled radio recordings only,
-/// in builds made from source: radio recording is not part of App Store builds).
+/// Plays a silent sound in a loop so that iOS keeps Player awake: direct start of the alarm (`KeepAwake`), and scheduled
+/// radio recordings, only in builds made from source (radio recording is not part of App Store builds).
 @MainActor
 final class SilenceKeeper {
     private var player: AVAudioPlayer?
@@ -623,13 +658,25 @@ final class SilenceKeeper {
     /// Whether the silence should be playing: `stop()` can come before the audio session is active.
     private var wanted = false
 
+    var isPlaying: Bool { player?.isPlaying == true }
+
+    private func prepare() {
+        guard player == nil else { return }
+        player = try? AVAudioPlayer(data: Self.silentWAV())
+        player?.numberOfLoops = -1
+        player?.volume = 0
+    }
+
+    /// Plays right away: the audio session is already active.
+    func resume() {
+        prepare()
+        wanted = true
+        if !isPlaying { player?.play() }
+    }
+
     func start() {
         guard player?.isPlaying != true else { return }
-        if player == nil {
-            player = try? AVAudioPlayer(data: Self.silentWAV())
-            player?.numberOfLoops = -1
-            player?.volume = 0
-        }
+        prepare()
         wanted = true
         Task {
             await AudioSessionActivator.activate()
@@ -762,36 +809,15 @@ struct AlarmView: View {
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("OK") { dismiss() } } }
         }
     }
-    /// Direct start: the switch, then the automation to create once in the Shortcuts app
-    /// (iOS does not let an app create it).
+    /// Direct start: the switch, and what it involves.
     private var directSection: some View {
         Section {
             Toggle("Démarrer directement la radio", isOn: $alarm.settings.direct)
-            if alarm.settings.direct {
-                if #available(iOS 27.0, *) {
-                    Text("1. Dans Raccourcis, crée un raccourci avec l'action « Lancer la radio du réveil » de Player.")
-                    Text("2. Touche Modifier, puis Automatisation, et choisis l'heure de la journée : la même heure que ton réveil, tous les jours.")
-                    Text("3. Dans les informations du raccourci, ouvre Confidentialité et autorise l'exécution quand l'iPhone est verrouillé.")
-                } else {
-                    Text("1. Dans Raccourcis, onglet Automatisation, ajoute une automatisation « Heure de la journée » : la même heure que ton réveil, tous les jours.")
-                    Text("2. Choisis l'exécution immédiate, sans demander de confirmation.")
-                    Text("3. Ajoute l'action « Lancer la radio du réveil » de Player.")
-                }
-                if let url = URL(string: "shortcuts://") {
-                    Link(destination: url) { Label("Ouvrir Raccourcis", systemImage: "arrow.up.forward.app") }
-                }
-                if let last = alarm.lastAutomation {
-                    Text("Dernière exécution de l'automatisation : \(last.formatted(Date.FormatStyle(date: .abbreviated, time: .shortened, locale: Locale.app)))")
-                        .foregroundStyle(.secondary)
-                } else {
-                    Text("L'automatisation n'a encore jamais été exécutée.").foregroundStyle(.secondary)
-                }
-            }
         } footer: {
             if alarm.settings.direct {
-                Text("À faire une seule fois : iOS ne laisse pas Player créer l'automatisation. Si tu changes l'heure du réveil, change‑la aussi dans Raccourcis. Les jours sans réveil, l'automatisation ne lance rien.")
+                Text("Tant que le réveil est activé, Player joue un son muet pour rester actif en arrière‑plan. Laisse‑le ouvert, sans le fermer depuis le sélecteur d'apps, et branche ton iPhone pour la nuit : la batterie se vide un peu plus vite. Si l'iPhone redémarre, ouvre Player une fois.")
             } else {
-                Text("Ta radio te réveille sans rien toucher, grâce à une automatisation de l'app Raccourcis. La sonnerie reste en secours.")
+                Text("Ta radio te réveille sans rien toucher, avec la sonnerie en secours. Player doit rester ouvert en arrière‑plan, et la batterie se vide un peu plus vite.")
             }
         }
     }
