@@ -61,6 +61,15 @@ final class LocalScannerTests: XCTestCase {
         XCTAssertEqual(Set(left.keys), ["/a/kept.mp3", "/a/locked/x.mp3", "/ab/other.mp3", "/b/offline.mp3"])
     }
 
+    func testRenamedFolderHidesItsFormerTracks() {
+        var old = track("/a/Albm/01.mp3"), new = track("/a/Album/01.mp3"), other = track("/a/Albm/02.mp3")
+        (old.title, old.track) = ("Song", 1)
+        (new.title, new.track) = ("Song", 1)
+        (other.title, other.track) = ("Other", 2)
+        let left = LocalScanner.withoutFormerCopies([old, new, other], seen: [new.path])
+        XCTAssertEqual(left.map(\.path), [new.path, other.path])
+    }
+
     func testUnreachableFileIsLeftForTheNextScan() async {
         let tracks = await LocalScanner.read([.init(path: root + "/gone.mp3", modified: 0)])
         XCTAssertTrue(tracks.isEmpty)

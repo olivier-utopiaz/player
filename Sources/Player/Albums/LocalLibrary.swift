@@ -68,7 +68,9 @@ final class LocalLibrary: ObservableObject {
     private var index: [String: LocalTrack] = [:]
     /// Folders reachable at the last check.
     private var reachable: Set<String> = []
-    /// A folder was added or came back during a scan: another one follows.
+    /// Folders covered by the running scan. One that is removed or goes away leaves the set.
+    private var scanned: Set<String> = []
+    /// A folder is not covered by the running scan: another one follows.
     private var scanAgain = false
     private var observers: [NSObjectProtocol] = []
     static let defaultOfflineFolder = FileManager.default.homeDirectoryForCurrentUser
@@ -110,6 +112,7 @@ final class LocalLibrary: ObservableObject {
     private func refreshAvailability() {
         reachable = Set(folders.filter { isAvailable($0) })
         serverOnline = !reachable.isEmpty
+        scanned.formIntersection(reachable)
     }
 
     private func volumesChanged() async {
@@ -143,6 +146,7 @@ final class LocalLibrary: ObservableObject {
         for url in panel.urls {
             // Also for a folder already listed: picking it again gives back its access (App Sandbox).
             FolderAccess.remember(url)
+            scanned.remove(url.path)
             guard !folders.contains(url.path) else { continue }
             folders.append(url.path)
             learnServer(from: url)
@@ -187,7 +191,11 @@ final class LocalLibrary: ObservableObject {
     // MARK: Scan
 
     func scan() async {
-        guard !scanning else { scanAgain = true; return }
+        guard !scanning else {
+            refreshAvailability()
+            if !reachable.isSubset(of: scanned) { scanAgain = true }
+            return
+        }
         scanning = true
         repeat {
             scanAgain = false
@@ -208,16 +216,21 @@ final class LocalLibrary: ObservableObject {
             status = folders.isEmpty ? "" : "Le serveur de musique n'est pas connecté.".loc
             return
         }
+        scanned = Set(roots)
+        defer { scanned = [] }
         status = "Recherche des morceaux…".loc
 
         var seen = Set<String>()
         var listed: [String] = []
         var unread: [String] = []
         var added = 0
+        var unshown = false
         var unsaved = false
         var nextRebuild = Date.distantPast
         var nextSave = Date().addingTimeInterval(30)
         for await step in LocalScanner.steps(in: roots) {
+            // A folder was removed or went away: starts again with the others.
+            guard scanned.isSuperset(of: roots) else { scanAgain = true; break }
             guard case .files(let root, let files) = step else {
                 if case .end(let root, let failed) = step { listed.append(root); unread += failed }
                 continue
@@ -228,26 +241,29 @@ final class LocalLibrary: ObservableObject {
                 return known.modified != f.modified || known.v != LocalScanner.version
             }
             for start in stride(from: 0, to: todo.count, by: 12) {
-                // Removed from the library during the scan.
-                guard folders.contains(root) else { break }
                 let tracks = await LocalScanner.read(Array(todo[start..<min(start + 12, todo.count)]))
-                guard folders.contains(root) else { break }
+                guard scanned.contains(root) else { break }
                 for t in tracks { index[t.path] = t }
                 added += tracks.count
-                unsaved = unsaved || !tracks.isEmpty
+                if !tracks.isEmpty { unshown = true; unsaved = true }
                 status = String(localized: "Import en cours : \(added) morceaux lus. Les albums prêts s'écoutent déjà.")
+                if unshown, Date() >= nextRebuild {
+                    let began = Date()
+                    rebuild(seen: seen)
+                    unshown = false
+                    // A big library takes longer to group: refreshed less often.
+                    nextRebuild = Date().addingTimeInterval(max(2, Date().timeIntervalSince(began) * 20))
+                }
+                if unsaved, Date() >= nextSave {
+                    unsaved = false
+                    await saveProgress()
+                    nextSave = Date().addingTimeInterval(30)
+                }
             }
-            guard unsaved else { continue }
-            if Date() >= nextRebuild {
-                let began = Date()
-                rebuild()
-                // A big library takes longer to group: refreshed less often.
-                nextRebuild = Date().addingTimeInterval(max(2, Date().timeIntervalSince(began) * 20))
-            }
-            if Date() >= nextSave {
-                await saveProgress()
-                unsaved = false
-                nextSave = Date().addingTimeInterval(30)
+            // Folders already known bring no new track: what was just read must still show up.
+            if unshown, Date() >= nextRebuild {
+                rebuild(seen: seen)
+                unshown = false
             }
         }
         // Deleted files leave the library; tracks from disconnected folders, or from folders
@@ -267,12 +283,15 @@ final class LocalLibrary: ObservableObject {
         if folders != before { saveIndex() }
     }
 
-    private func rebuild() {
+    /// During a scan, `seen` holds the files found so far: a track read again from a renamed
+    /// folder hides its former copy, which leaves the index at the end of the scan.
+    private func rebuild(seen: Set<String>? = nil) {
         var groups: [String: [LocalTrack]] = [:]
         for t in index.values {
             let artist = t.albumArtist.isEmpty ? t.artist : t.albumArtist
             groups[(artist + "|" + t.album).lowercased(), default: []].append(t)
         }
+        if let seen { groups = groups.mapValues { LocalScanner.withoutFormerCopies($0, seen: seen) } }
         albums = groups.map { key, tracks in
             let sorted = tracks.sorted {
                 ($0.disc ?? 1, $0.track ?? 999, $0.path) < ($1.disc ?? 1, $1.track ?? 999, $1.path)
@@ -420,6 +439,8 @@ final class LocalLibrary: ObservableObject {
         }
         copying[a.id] = nil
         saveOffline()
+        // An import can add tracks to the album during the copy.
+        if let now = album(id: a.id), now.tracks.count > a.tracks.count, saved.contains(a.id) { await makeOffline(now) }
     }
 
     func removeOffline(_ a: LocalAlbum) {
@@ -567,6 +588,13 @@ enum LocalScanner {
         return index.filter { path, _ in
             seen.contains(path) || !listed.contains { inside(path, $0) } || unread.contains { inside(path, $0) }
         }
+    }
+
+    /// Tracks of an album without those not found yet that have the same number and title as one just found.
+    static func withoutFormerCopies(_ tracks: [LocalTrack], seen: Set<String>) -> [LocalTrack] {
+        func key(_ t: LocalTrack) -> String { "\(t.disc ?? 1)|\(t.track ?? 0)|\(t.title)" }
+        let found = Set(tracks.filter { seen.contains($0.path) }.map(key))
+        return tracks.filter { seen.contains($0.path) || !found.contains(key($0)) }
     }
 
     static func read(_ files: [File]) async -> [LocalTrack] {
