@@ -38,7 +38,7 @@ icon: snap/gui/icon.png
 contact: developer@utopiaz.net
 issues: https://github.com/olivier-utopiaz/player/issues
 source-code: https://github.com/olivier-utopiaz/player
-website: https://github.com/olivier-utopiaz/player
+website: https://player.utopiaz.net
 grade: stable
 confinement: strict
 
