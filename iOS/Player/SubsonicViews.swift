@@ -21,6 +21,16 @@ enum SubsonicCache {
     }
 }
 
+extension SubsonicLibrary {
+    /// The tracks of an album ready to play: from the server, or those already seen when it does not answer.
+    func playableItems(of album: SubsonicAlbum) async -> [MediaItem] {
+        let fresh = items(await tracks(of: album))
+        guard !fresh.isEmpty else { return SubsonicCache.items(album.id) }
+        SubsonicCache.remember(fresh, for: album.id)
+        return fresh
+    }
+}
+
 struct SubsonicAlbumsContent: View {
     @ObservedObject private var lib = SubsonicLibrary.shared
     @State private var showAll = true
@@ -287,10 +297,7 @@ struct SubsonicAlbumDetail: View {
         }
         .task {
             loading = true
-            let tracks = await lib.tracks(of: album)
-            let fresh = lib.items(tracks)
-            items = fresh.isEmpty ? SubsonicCache.items(album.id) : fresh
-            if !fresh.isEmpty { SubsonicCache.remember(fresh, for: album.id) }
+            items = await lib.playableItems(of: album)
             loading = false
         }
     }

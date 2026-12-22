@@ -1041,6 +1041,31 @@
 /* Theme footer in App Store builds (no Pocket theme). */
 "Habille le grand lecteur." = "Dresses the full player.";
 
+/* Record crate (iPhone) */
+"Bac à vinyles" = "Record crate";
+"Afficher dans le bac à vinyles" = "Show in the record crate";
+"Touche deux fois pour poser le disque sur la platine" = "Double tap to put the record on the turntable";
+"%lld sur %lld" = "%lld of %lld";
+"Voir les morceaux" = "See the tracks";
+"Morceaux indisponibles" = "Tracks unavailable";
+"Player n'a pas pu lire les morceaux de cet album. Vérifie ta connexion, puis réessaie." = "Player couldn't read the tracks of this album. Check your connection, then try again.";
+"Nouveau : le bac à vinyles" = "New: the record crate";
+"Feuillette tes albums comme chez un disquaire." = "Flip through your albums like in a record shop.";
+"Ton bac à vinyles" = "Your record crate";
+"Feuillette" = "Flip through";
+"Glisse un doigt de haut en bas sur les pochettes, ou de bas en haut." = "Slide a finger down the sleeves, or up.";
+"Saute à un artiste" = "Jump to an artist";
+"Fais glisser ton doigt sur les lettres, à droite." = "Slide your finger along the letters on the right.";
+"Écoute un disque" = "Play a record";
+"Touche la pochette de devant : le disque se pose sur la platine." = "Tap the front sleeve: the record lands on the turntable.";
+"Choisis un morceau" = "Pick a track";
+"Touche la liste, à côté du titre de l'album." = "Tap the list, next to the album title.";
+"Reviens à la grille" = "Go back to the grid";
+"Touche « Grille », en haut à droite." = "Tap \"Grid\", at the top right.";
+"Comment utiliser le bac à vinyles" = "How to use the record crate";
+"Grille" = "Grid";
+"Vinyles" = "Records";
+
 /* Mac App Store version: folders that need the user's permission again (App Sandbox). */
 "Autoriser" = "Allow";
 "Autoriser…" = "Allow…";
