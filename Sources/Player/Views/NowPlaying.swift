@@ -304,6 +304,8 @@ struct PlayerWindowView: View {
             w.titlebarAppearsTransparent = true
             w.titleVisibility = .hidden
             w.backgroundColor = .black
+            // A window sized by its content is not allowed to go full screen by default.
+            w.collectionBehavior.insert(.fullScreenPrimary)
         })
     }
 
