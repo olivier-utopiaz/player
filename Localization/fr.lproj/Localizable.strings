@@ -484,7 +484,7 @@
 "Lecteur" = "Lecteur";
 "Lecture" = "Lecture";
 "Lecture aléatoire" = "Lecture aléatoire";
-"Lecture des morceaux : %lld sur %lld" = "Lecture des morceaux : %lld sur %lld";
+"Import en cours : %lld morceaux lus. Les albums prêts s'écoutent déjà." = "Import en cours : %lld morceaux lus. Les albums prêts s'écoutent déjà.";
 "Lecture ou pause" = "Lecture ou pause";
 "Lecture, pause" = "Lecture, pause";
 "Les albums et épisodes téléchargés restent dans l'iPhone, sans réseau. Ils ne sont pas sauvegardés dans iCloud." = "Les albums et épisodes téléchargés restent dans l'iPhone, sans réseau. Ils ne sont pas sauvegardés dans iCloud.";
