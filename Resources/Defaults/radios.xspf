@@ -10,13 +10,6 @@
       <extension application="http://www.videolan.org/vlc/playlist/0"><vlc:id>0</vlc:id></extension>
     </track>
     <track>
-      <location>http://live02.rfi.fr/rfimonde-96k.mp3</location>
-      <title>RFI Monde</title>
-      <image>https://www.rfi.fr/android-chrome-192x192.png</image>
-      <annotation>Actualité</annotation>
-      <extension application="http://www.videolan.org/vlc/playlist/0"><vlc:id>1</vlc:id></extension>
-    </track>
-    <track>
       <location>https://stream.live.vc.bbcmedia.co.uk/bbc_world_service</location>
       <title>BBC World Service</title>
       <annotation>Actualité</annotation>
@@ -868,7 +861,7 @@
   </trackList>
   <extension application="http://www.videolan.org/vlc/playlist/0">
     <vlc:node title="Actualité">
-      <vlc:item tid="0"/><vlc:item tid="1"/><vlc:item tid="2"/><vlc:item tid="3"/><vlc:item tid="4"/>
+      <vlc:item tid="0"/><vlc:item tid="2"/><vlc:item tid="3"/><vlc:item tid="4"/>
     </vlc:node>
     <vlc:node title="Culture &amp; musique (Radio France)">
       <vlc:item tid="5"/><vlc:item tid="6"/><vlc:item tid="7"/><vlc:item tid="8"/><vlc:item tid="9"/><vlc:item tid="10"/><vlc:item tid="11"/><vlc:item tid="12"/><vlc:item tid="13"/>
