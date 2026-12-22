@@ -243,6 +243,8 @@ struct WindowButtons: View {
     @Environment(\.dismissWindow) private var dismissWindow
     let id: String
     @ViewState var fullScreen = false
+    /// Going back to the main window waits for the end of full screen.
+    @ViewState var backToMain = false
 
     private var window: NSWindow? { NSApp.windows.first { $0.identifier?.rawValue.hasPrefix(id) == true } }
 
@@ -255,6 +257,15 @@ struct WindowButtons: View {
         window.toggleFullScreen(nil)
     }
 
+    private func isThisWindow(_ n: Notification) -> Bool {
+        (n.object as? NSWindow)?.identifier?.rawValue.hasPrefix(id) == true
+    }
+
+    private func showMain() {
+        dismissWindow(id: id)
+        openWindow(id: "main")
+    }
+
     var body: some View {
         HStack(spacing: 2) {
             IconButton(symbol: fullScreen ? "arrow.down.right.and.arrow.up.left" : "arrow.up.left.and.arrow.down.right",
@@ -262,18 +273,23 @@ struct WindowButtons: View {
                 toggleFullScreen()
             }
             IconButton(symbol: "macwindow", size: 13, help: "Revenir à la fenêtre principale") {
-                if fullScreen { toggleFullScreen() }
-                dismissWindow(id: id)
-                openWindow(id: "main")
+                if window?.styleMask.contains(.fullScreen) == true {
+                    backToMain = true
+                    toggleFullScreen()
+                } else {
+                    showMain()
+                }
             }
         }
         // Changing the theme in full screen creates these buttons again.
         .onAppear { fullScreen = window?.styleMask.contains(.fullScreen) == true }
         .onReceive(NotificationCenter.default.publisher(for: NSWindow.didEnterFullScreenNotification)) { n in
-            if (n.object as? NSWindow)?.isKeyWindow == true { fullScreen = true }
+            if isThisWindow(n) { fullScreen = true }
         }
         .onReceive(NotificationCenter.default.publisher(for: NSWindow.didExitFullScreenNotification)) { n in
-            if (n.object as? NSWindow)?.isKeyWindow == true { fullScreen = false }
+            guard isThisWindow(n) else { return }
+            fullScreen = false
+            if backToMain { backToMain = false; showMain() }
         }
     }
 }
@@ -317,15 +333,24 @@ struct PlayerWindowView: View {
             growLater = false
             if settings.skin == .standard { growWindow() }
         }
+        .onReceive(NotificationCenter.default.publisher(for: NSWindow.willCloseNotification)) { n in
+            // Closed in full screen: it opens again as a window.
+            if isPlayer(n) { fullScreen = false; growLater = false }
+        }
         .onChange(of: settings.skin) { _, skin in
             guard skin == .standard else { return }
-            if fullScreen { growLater = true } else { growWindow() }
+            // Also true while the window is leaving full screen.
+            if playerWindow?.styleMask.contains(.fullScreen) == true { growLater = true } else { growWindow() }
         }
         .background(WindowConfigurator { w in
             w.titlebarAppearsTransparent = true
             w.titleVisibility = .hidden
             w.backgroundColor = .black
         })
+    }
+
+    private var playerWindow: NSWindow? {
+        NSApp.windows.first { $0.identifier?.rawValue.hasPrefix("player") == true }
     }
 
     /// The notification comes from this window.
@@ -335,7 +360,7 @@ struct PlayerWindowView: View {
 
     /// Back to the original style: the window returns to its large size, keeping its top in place.
     private func growWindow() {
-        guard let w = NSApp.windows.first(where: { $0.identifier?.rawValue.hasPrefix("player") == true }) else { return }
+        guard let w = playerWindow else { return }
         var f = w.frame
         let size = NSSize(width: max(f.width, 1100), height: max(f.height, 880))
         f.origin.y += f.height - size.height
