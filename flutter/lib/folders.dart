@@ -231,14 +231,16 @@ class FolderLibrary extends ChangeNotifier {
       }
       level = next;
     }
-    albums = _albumsOf(found);
-    scanning = false;
-    notifyListeners();
+    // Saved before the search ends, so that two searches never write the file together.
     try {
       await _albumsFile.writeAsString(jsonEncode({
         for (final f in found.entries) f.key: [for (final e in f.value) if (!e.isDir) e.name],
       }));
     } catch (_) {}
+    if (scan != _scan) return;
+    albums = _albumsOf(found);
+    scanning = false;
+    notifyListeners();
   }
 
   List<FolderAlbum> _albumsOf(Map<String, List<FolderEntry>> found) => [for (final f in found.entries) album(f.key, f.value)];
