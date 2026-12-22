@@ -243,8 +243,6 @@ struct WindowButtons: View {
     @Environment(\.dismissWindow) private var dismissWindow
     let id: String
     @ViewState var fullScreen = false
-    /// Going back to the main window waits for the end of full screen.
-    @ViewState var backToMain = false
 
     private var window: NSWindow? { NSApp.windows.first { $0.identifier?.rawValue.hasPrefix(id) == true } }
 
@@ -266,6 +264,27 @@ struct WindowButtons: View {
         openWindow(id: "main")
     }
 
+    /// Goes back to the main window once full screen has ended. The wait is not tied to this view:
+    /// party mode removes its buttons when the pointer leaves the window.
+    private func leaveFullScreenThenShowMain() {
+        guard let window else { return }
+        let center = NotificationCenter.default
+        var observer: NSObjectProtocol?
+        func stopWaiting() {
+            if let o = observer { center.removeObserver(o) }
+            observer = nil
+        }
+        observer = center.addObserver(forName: NSWindow.didExitFullScreenNotification, object: window, queue: .main) { _ in
+            MainActor.assumeIsolated {
+                stopWaiting()
+                showMain()
+            }
+        }
+        toggleFullScreen()
+        // macOS ignores the request while the window is still entering full screen: a later exit is not for us.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 3) { stopWaiting() }
+    }
+
     var body: some View {
         HStack(spacing: 2) {
             IconButton(symbol: fullScreen ? "arrow.down.right.and.arrow.up.left" : "arrow.up.left.and.arrow.down.right",
@@ -274,8 +293,7 @@ struct WindowButtons: View {
             }
             IconButton(symbol: "macwindow", size: 13, help: "Revenir à la fenêtre principale") {
                 if window?.styleMask.contains(.fullScreen) == true {
-                    backToMain = true
-                    toggleFullScreen()
+                    leaveFullScreenThenShowMain()
                 } else {
                     showMain()
                 }
@@ -287,9 +305,7 @@ struct WindowButtons: View {
             if isThisWindow(n) { fullScreen = true }
         }
         .onReceive(NotificationCenter.default.publisher(for: NSWindow.didExitFullScreenNotification)) { n in
-            guard isThisWindow(n) else { return }
-            fullScreen = false
-            if backToMain { backToMain = false; showMain() }
+            if isThisWindow(n) { fullScreen = false }
         }
     }
 }
@@ -335,7 +351,7 @@ struct PlayerWindowView: View {
         }
         .onReceive(NotificationCenter.default.publisher(for: NSWindow.willCloseNotification)) { n in
             // Closed in full screen: it opens again as a window.
-            if isPlayer(n) { fullScreen = false; growLater = false }
+            if isPlayer(n) { fullScreen = false }
         }
         .onChange(of: settings.skin) { _, skin in
             guard skin == .standard else { return }
@@ -992,10 +1008,15 @@ struct PartyView: View {
 
 /// Switches the evening mode window to full screen each time it opens.
 struct PartyFullScreen: View {
+    /// Until the window closes: coming back from the Dock changes nothing.
+    @ViewState var opened = false
+
     var body: some View {
         // Not when the view is made: SwiftUI may load the content before the window is shown.
         WindowProbe { visible in
-            guard visible else { return }
+            let first = visible && !opened
+            opened = visible
+            guard first else { return }
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { enter() }
         }
     }
