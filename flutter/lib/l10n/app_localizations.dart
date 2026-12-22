@@ -359,6 +359,18 @@ abstract class AppLocalizations {
   /// **'Retirer un dossier ne supprime aucun fichier : Player arrête simplement de le lire.'**
   String get removeFolderHelp;
 
+  /// No description provided for @removeFolder.
+  ///
+  /// In fr, this message translates to:
+  /// **'Retirer un dossier…'**
+  String get removeFolder;
+
+  /// No description provided for @removeFolderQuestion.
+  ///
+  /// In fr, this message translates to:
+  /// **'Retirer « {name} » ?'**
+  String removeFolderQuestion(String name);
+
   /// No description provided for @chapters.
   ///
   /// In fr, this message translates to:

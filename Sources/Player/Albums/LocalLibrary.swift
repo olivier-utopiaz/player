@@ -201,10 +201,19 @@ final class LocalLibrary: ObservableObject {
             FolderAccess.forget(folder)
         }
         UserDefaults.standard.set(folders, forKey: "music-folders")
-        index = index.filter { !$0.key.hasPrefix(folder) }
+        index = Self.without([folder], keeping: folders, in: index)
         refreshAvailability()
         rebuild()
         saveIndex()
+    }
+
+    /// The tracks (by path) without those of the removed folders, unless a folder still listed holds them.
+    nonisolated static func without<T>(_ removed: [String], keeping kept: [String], in tracks: [String: T]) -> [String: T] {
+        // With the separator, so that removing "Music" leaves "Music 2" alone.
+        func holds(_ folder: String, _ path: String) -> Bool { path.hasPrefix(folder.hasSuffix("/") ? folder : folder + "/") }
+        return tracks.filter { path, _ in
+            !removed.contains { holds($0, path) } || kept.contains { holds($0, path) }
+        }
     }
 
     /// Remembers the network share address of a folder (smb://…), so it can be remounted later.

@@ -59,7 +59,7 @@ class AlbumsPage extends StatelessWidget {
             mainAxisSpacing: 16,
             crossAxisSpacing: 14,
             childAspectRatio: 0.82,
-            children: [for (final r in folders.roots) FolderTile(path: r)],
+            children: [for (final r in folders.roots) FolderTile(path: r, isRoot: true)],
           ),
         );
       },
@@ -87,6 +87,10 @@ class AlbumsPage extends StatelessWidget {
           if (v == 'add') {
             final error = await folders.pick();
             if (error != null && context.mounted) snack(context, error);
+          } else if (v == 'remove') {
+            // Several folders: the list of sources, to pick the one to remove.
+            if (!context.mounted || folders.roots.isEmpty) return;
+            folders.roots.length == 1 ? await confirmRemoveFolder(context, folders.roots.first) : openMusicSources(context);
           } else if (v == 'nextcloud') {
             if (context.mounted) Navigator.of(context).push(MaterialPageRoute(builder: (_) => const NextcloudConnectPage()));
           } else if (v == 'subsonic') {
@@ -97,6 +101,7 @@ class AlbumsPage extends StatelessWidget {
         },
         itemBuilder: (_) => [
           PopupMenuItem(value: 'add', child: Text(tr.addFolder)),
+          PopupMenuItem(value: 'remove', child: Text(tr.removeFolder)),
           PopupMenuItem(value: 'nextcloud', child: Text(tr.addNextcloud)),
           PopupMenuItem(value: 'subsonic', child: Text(tr.bandcampOrSubsonic)),
           const PopupMenuDivider(),
@@ -130,7 +135,10 @@ class _FolderPageState extends State<FolderPage> {
         final entries = folders.cached(widget.path);
         final title = widget.isRoot ? tr.albums : FolderLibrary.nameOf(widget.path);
         if (entries == null) {
-          return Scaffold(appBar: AppBar(title: Text(title)), body: const Center(child: CircularProgressIndicator()));
+          // The menu stays reachable: a server that does not answer can still be removed.
+          return Scaffold(
+              appBar: AppBar(title: Text(title), actions: widget.isRoot ? AlbumsPage.actions(context) : null),
+              body: const Center(child: CircularProgressIndicator()));
         }
         if (entries.any((e) => e.isAudio)) return _album(folders.album(widget.path, entries));
         final dirs = entries.where((e) => e.isDir).toList();
@@ -165,7 +173,9 @@ class _FolderPageState extends State<FolderPage> {
           label: Text(tr.changeCover),
           onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => CoverPickerPage(album: a))),
         ),
-        const SizedBox(width: 8),
+        // A chosen folder that holds tracks itself: same menu as the other folders
+        // (without the Bandcamp button, which the menu has too: no room for it on a phone).
+        if (widget.isRoot) ...[AlbumsPage._menu(context), const SettingsButton()] else const SizedBox(width: 8),
       ]),
       body: ListenableBuilder(
         listenable: Listenable.merge([albumFacts, listening]),
@@ -300,8 +310,11 @@ class _FolderPageState extends State<FolderPage> {
 
 /// Folder thumbnail: the cover if it is an album, otherwise a color and the name.
 class FolderTile extends StatelessWidget {
-  const FolderTile({super.key, required this.path});
+  const FolderTile({super.key, required this.path, this.isRoot = false});
   final String path;
+
+  /// A folder chosen by the user, which can be removed, rather than one of its subfolders.
+  final bool isRoot;
 
   @override
   Widget build(BuildContext context) {
@@ -317,7 +330,10 @@ class FolderTile extends StatelessWidget {
             tooltip: tr.changeCover,
             onEdit: () => Navigator.of(context).push(MaterialPageRoute(
                 builder: (_) => CoverPickerPage(album: FolderAlbum(path: path, title: name, artist: '', tracks: const [])))),
-            actions: [(Icons.open_in_new, tr.open, () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => FolderPage(path: path))))],
+            actions: [
+              (Icons.open_in_new, tr.open, () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => FolderPage(path: path)))),
+              if (isRoot) (Icons.delete_outline, tr.remove, () => confirmRemoveFolder(context, path)),
+            ],
             child: cover == null ? GenreArt(name: name, side: side) : Art(url: cover, label: name, size: side, radius: 12),
           ),
           const SizedBox(height: 5),

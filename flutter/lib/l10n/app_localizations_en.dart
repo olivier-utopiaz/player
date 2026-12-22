@@ -172,6 +172,14 @@ class AppLocalizationsEn extends AppLocalizations {
       'Removing a folder does not delete any files: Player simply stops reading it.';
 
   @override
+  String get removeFolder => 'Remove a folder…';
+
+  @override
+  String removeFolderQuestion(String name) {
+    return 'Remove “$name”?';
+  }
+
+  @override
   String get chapters => 'Chapters';
 
   @override
@@ -1339,8 +1347,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get noLyrics => 'No lyrics found for this track.';
 
   @override
-  String get noLyricsHelp =>
-      'Try again later: new lyrics are added regularly.';
+  String get noLyricsHelp => 'Try again later: new lyrics are added regularly.';
 
   @override
   String get noLyricsOfflineHelp =>
