@@ -1045,7 +1045,7 @@
 "Lancer la radio du réveil" = "Start the alarm's radio";
 "À utiliser dans une automatisation à l'heure de ton réveil Player : ta radio démarre toute seule." = "For an automation at the time of your Player alarm: your station starts by itself.";
 "Ta radio démarre à l'heure prévue. Si elle ne se lance pas, le réveil sonne %lld minutes plus tard, même si Player est fermé." = "Your station starts at the set time. If it doesn't, the alarm rings %lld minutes later, even if Player is closed.";
-"Si le volume de ton iPhone est presque à zéro ou si un casque filaire est branché, le réveil sonne aussi." = "If your iPhone's volume is almost at zero or wired headphones are plugged in, the alarm rings too.";
+"Si le volume de ton iPhone est presque à zéro, ou si le son part vers un casque ou un appareil Bluetooth, le réveil sonne aussi." = "If your iPhone's volume is almost at zero, or if the sound goes to headphones or a Bluetooth device, the alarm rings too.";
 "1. Dans Raccourcis, crée un raccourci avec l'action « Lancer la radio du réveil » de Player." = "1. In Shortcuts, create a shortcut with Player's “Start the alarm's radio” action.";
 "2. Touche Modifier, puis Automatisation, et choisis l'heure de la journée : la même heure que ton réveil, tous les jours." = "2. Tap Edit, then Automation, and choose Time of Day: the same time as your alarm, every day.";
 "3. Dans les informations du raccourci, ouvre Confidentialité et autorise l'exécution quand l'iPhone est verrouillé." = "3. In the shortcut's info, open Privacy and turn on Allow Running When Locked.";

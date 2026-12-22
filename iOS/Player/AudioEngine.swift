@@ -388,6 +388,7 @@ final class AudioEngine: ObservableObject {
     func togglePlay() {
         // The user (or the end of an interruption) decides: nothing left to resume.
         resumeAfterInterruption = false
+        stoppedOnItsOwn = false
         if isPlaying {
             if isLive { stop() } else { pause() }
         } else if let c = current {

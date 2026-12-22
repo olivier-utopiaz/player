@@ -1098,7 +1098,7 @@
 "Lancer la radio du réveil" = "Lancer la radio du réveil";
 "À utiliser dans une automatisation à l'heure de ton réveil Player : ta radio démarre toute seule." = "À utiliser dans une automatisation à l'heure de ton réveil Player : ta radio démarre toute seule.";
 "Ta radio démarre à l'heure prévue. Si elle ne se lance pas, le réveil sonne %lld minutes plus tard, même si Player est fermé." = "Ta radio démarre à l'heure prévue. Si elle ne se lance pas, le réveil sonne %lld minutes plus tard, même si Player est fermé.";
-"Si le volume de ton iPhone est presque à zéro ou si un casque filaire est branché, le réveil sonne aussi." = "Si le volume de ton iPhone est presque à zéro ou si un casque filaire est branché, le réveil sonne aussi.";
+"Si le volume de ton iPhone est presque à zéro, ou si le son part vers un casque ou un appareil Bluetooth, le réveil sonne aussi." = "Si le volume de ton iPhone est presque à zéro, ou si le son part vers un casque ou un appareil Bluetooth, le réveil sonne aussi.";
 "1. Dans Raccourcis, crée un raccourci avec l'action « Lancer la radio du réveil » de Player." = "1. Dans Raccourcis, crée un raccourci avec l'action « Lancer la radio du réveil » de Player.";
 "2. Touche Modifier, puis Automatisation, et choisis l'heure de la journée : la même heure que ton réveil, tous les jours." = "2. Touche Modifier, puis Automatisation, et choisis l'heure de la journée : la même heure que ton réveil, tous les jours.";
 "3. Dans les informations du raccourci, ouvre Confidentialité et autorise l'exécution quand l'iPhone est verrouillé." = "3. Dans les informations du raccourci, ouvre Confidentialité et autorise l'exécution quand l'iPhone est verrouillé.";

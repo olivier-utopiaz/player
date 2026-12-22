@@ -41,13 +41,69 @@ struct AlarmSettings: Codable, Equatable {
     /// Minutes between the start of the radio and the backup alarm: long enough to connect, retry
     /// and reach full volume (90 seconds with the gradual volume).
     static let backupDelay = 2
+    /// The radio is heard: the backup alarm is moved this many minutes after the set time, in case it drops out.
+    static let secondBackupDelay = 7
 
-    /// When the system alarm rings: at the set time, or a little later when the radio starts by itself.
-    /// Just before midnight, the backup falls on the following day.
-    var systemAlarmTime: (hour: Int, minute: Int, days: Set<Int>) {
-        guard direct else { return (hour, minute, days) }
+    /// The alarm time that has just come (less than `backupDelay` minutes ago), in local time.
+    func justDue(at now: Date, calendar cal: Calendar = .current) -> Date? {
+        // Yesterday too, for an alarm just before midnight.
+        for offset in [0, -1] {
+            guard let day = cal.date(byAdding: .day, value: offset, to: now),
+                  let due = cal.date(bySettingHour: hour, minute: minute, second: 0, of: day),
+                  due <= now, now < due.addingTimeInterval(Double(Self.backupDelay) * 60) else { continue }
+            if days.isEmpty || days.contains(cal.component(.weekday, from: due)) { return due }
+        }
+        return nil
+    }
+
+    /// Next alarm time after `date`.
+    func next(after date: Date, calendar cal: Calendar = .current) -> Date? {
+        for offset in 0...7 {
+            guard let day = cal.date(byAdding: .day, value: offset, to: date),
+                  let fire = cal.date(bySettingHour: hour, minute: minute, second: 0, of: day),
+                  fire > date else { continue }
+            if days.isEmpty || days.contains(cal.component(.weekday, from: fire)) { return fire }
+        }
+        return nil
+    }
+
+    /// What the system has to ring.
+    func plan(at now: Date, calendar cal: Calendar = .current) -> AlarmPlan {
+        guard direct else { return AlarmPlan(hour: hour, minute: minute, days: days, repeats: !days.isEmpty) }
+        let delay = Double(Self.backupDelay) * 60
         let total = hour * 60 + minute + Self.backupDelay
-        return (total / 60 % 24, total % 60, total < 24 * 60 ? days : Set(days.map { $0 % 7 + 1 }))
+        // Just before midnight, the backup falls on the following day.
+        var plan = AlarmPlan(hour: total / 60 % 24, minute: total % 60,
+                             days: total < 24 * 60 ? days : Set(days.map { $0 % 7 + 1 }), repeats: !days.isEmpty)
+        // Today's radio has already started: "every Monday at 7:02" would still ring today.
+        // This weekday gets an exact date instead, next week; the other days keep repeating.
+        guard let due = justDue(at: now, calendar: cal) else { return plan }
+        if days.isEmpty {
+            plan.once = false
+            if let fire = next(after: now, calendar: cal) { plan.dates = [fire.addingTimeInterval(delay)] }
+        } else {
+            plan.days.remove(cal.component(.weekday, from: due.addingTimeInterval(delay)))
+            if let nextWeek = cal.date(byAdding: .day, value: 7, to: due) { plan.dates = [nextWeek.addingTimeInterval(delay)] }
+        }
+        return plan
+    }
+}
+
+/// What the system rings on its own: a time, repeated on some days or for once, plus exact dates.
+struct AlarmPlan: Equatable {
+    var hour: Int
+    var minute: Int
+    /// 1 = Sunday … 7 = Saturday.
+    var days: Set<Int>
+    /// Without repetition: the next time this time comes.
+    var once: Bool
+    var dates: [Date] = []
+
+    init(hour: Int, minute: Int, days: Set<Int>, repeats: Bool) {
+        self.hour = hour
+        self.minute = minute
+        self.days = days
+        once = !repeats
     }
 }
 
@@ -61,7 +117,8 @@ struct AlarmSettings: Codable, Equatable {
 /// (on iOS 26, this also stops the system alarm).
 /// With the "start the radio directly" option (iOS 26 and later), a "Time of Day" automation of the Shortcuts
 /// app launches Player at the set time (`StartAlarmRadioIntent`): the station starts without touching anything.
-/// The system alarm is scheduled two minutes later, and only cancelled once the radio has really been heard.
+/// The system alarm is scheduled two minutes later. Once the radio is really heard, it is moved five minutes further
+/// in case the radio drops out, then cancelled. If Player is suspended or closed in the meantime, it rings.
 @MainActor
 final class AlarmClock: ObservableObject {
     static let shared = AlarmClock()
@@ -81,9 +138,15 @@ final class AlarmClock: ObservableObject {
     private var task: Task<Void, Never>?
     /// Direct start: makes sure the radio is heard before the backup alarm is cancelled.
     private var watch: Task<Void, Never>?
+    /// Last registration of the alarm with the system. Each one waits for the previous one.
+    private var scheduling: Task<Bool, Never>?
+    /// Last time the radio of the alarm was really heard.
+    private var lastHeard = Date.distantPast
+    /// Player was launched in the background by the automation: opening Player proves the person is awake, this does not.
+    static var launchedByAutomation = false
     /// Identifier of the one-time notification; repeating ones add the weekday ("player-alarm-2").
     nonisolated static let notificationID = "player-alarm"
-    private static var allNotificationIDs: [String] { [notificationID] + (1...7).map { "\(notificationID)-\($0)" } }
+    private static var allNotificationIDs: [String] { [notificationID] + (1...7).map { "\(notificationID)-\($0)" } + (0...1).map { "\(notificationID)-date-\($0)" } }
     /// Last time the alarm started the station, so that two ways of ringing (Player opening,
     /// the alarm's button, the notification) do not start it twice.
     private var lastRing: Date?
@@ -91,7 +154,16 @@ final class AlarmClock: ObservableObject {
     private init() {
         settings = AlarmSettings.saved()
         // Opened by the backup notification? We ring first, otherwise we schedule.
-        if !catchUp() { reschedule() }
+        let now = Date()
+        if Self.launchedByAutomation, settings.enabled,
+           settings.justDue(at: now) != nil || unfinishedAlarm().map({ now.timeIntervalSince($0) < 20 * 60 }) ?? false {
+            // `ringFromAutomation` decides. The backup alarm may be ringing right now: it is left alone.
+        } else if !catchUp() {
+            reschedule()
+        }
+        NotificationCenter.default.addObserver(forName: .NSSystemTimeZoneDidChange, object: nil, queue: .main) { [weak self] _ in
+            Task { @MainActor in self?.rescheduleIfTimeZoneChanged() }
+        }
     }
 
     var station: Station? {
@@ -100,106 +172,98 @@ final class AlarmClock: ObservableObject {
             ?? StationStore.shared.favoriteStations.first ?? list.first
     }
 
-    /// Next ring after `date`.
-    func nextDate(after date: Date = Date()) -> Date? {
-        let cal = Calendar.current
-        for offset in 0...7 {
-            guard let day = cal.date(byAdding: .day, value: offset, to: date),
-                  let fire = cal.date(bySettingHour: settings.hour, minute: settings.minute, second: 0, of: day),
-                  fire > date else { continue }
-            if settings.days.isEmpty || settings.days.contains(cal.component(.weekday, from: fire)) { return fire }
-        }
-        return nil
-    }
-
     func reschedule() {
         task?.cancel()
         watch?.cancel()
         watch = nil
-        UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: Self.allNotificationIDs)
-        cancelSystemAlarm()
-        guard settings.enabled, let fire = nextDate() else {
+        UserDefaults.standard.set(TimeZone.current.identifier, forKey: "alarm-timezone")
+        guard settings.enabled, let fire = settings.next(after: Date()) else {
             nextFire = nil
             UserDefaults.standard.removeObject(forKey: "alarm-pending")
+            register(nil)
             return
         }
         nextFire = fire
         UserDefaults.standard.set(fire.timeIntervalSince1970, forKey: "alarm-pending")
-
-        #if canImport(AlarmKit)
-        if #available(iOS 26.0, *) {
-            let s = settings
-            task = Task {
-                if !(await SystemAlarm.schedule(Self.systemSchedule(for: s, next: fire))) {
-                    // Alarms refused in the system settings: fall back to notifications.
-                    guard !Task.isCancelled else { return }
-                    self.requestNotifications()
-                    self.scheduleNotifications(at: fire)
-                }
-                await self.ringWhenRunning(at: fire)
-            }
-            return
-        }
-        #endif
-        scheduleNotifications(at: fire)
+        register(settings.plan(at: Date()))
         task = Task { await self.ringWhenRunning(at: fire) }
     }
 
-    /// Notifications at the set time: one for a one-time alarm, one repeating per day otherwise, so that
+    /// The alarm follows the local time: the next ring is computed again after a trip.
+    private func rescheduleIfTimeZoneChanged() {
+        guard watch == nil, unfinishedAlarm() == nil, settings.justDue(at: Date()) == nil,
+              let known = UserDefaults.standard.string(forKey: "alarm-timezone"), known != TimeZone.current.identifier else { return }
+        reschedule()
+    }
+
+    /// Gives the plan to the system (nil: nothing to ring). With `keepingCurrent`, a failure leaves
+    /// what was registered before in place, and the result is false.
+    @discardableResult
+    private func register(_ plan: AlarmPlan?, keepingCurrent: Bool = false) -> Task<Bool, Never> {
+        let previous = scheduling
+        let new = Task {
+            // In order: the last plan asked for is the one that stays.
+            _ = await previous?.value
+            #if canImport(AlarmKit)
+            if #available(iOS 26.0, *) {
+                if await SystemAlarm.apply(plan, keepingCurrent: keepingCurrent) {
+                    self.scheduleNotifications(nil)
+                    return true
+                }
+                if SystemAlarm.isAuthorized, keepingCurrent { return false }
+                // Alarms refused in the system settings: fall back to notifications.
+                if plan != nil { self.requestNotifications() }
+            }
+            #endif
+            self.scheduleNotifications(plan)
+            return true
+        }
+        scheduling = new
+        return new
+    }
+
+    /// Notifications: one for a one-time alarm, one repeating per day otherwise, so that
     /// the alarm keeps ringing on the following days even if Player stays closed. Touching one opens Player,
     /// which starts the station (`NotificationRouter`, `catchUp`).
-    private func scheduleNotifications(at fire: Date) {
+    private func scheduleNotifications(_ plan: AlarmPlan?) {
+        let center = UNUserNotificationCenter.current()
+        center.removePendingNotificationRequests(withIdentifiers: Self.allNotificationIDs)
+        guard let plan else { return }
         let content = UNMutableNotificationContent()
         content.title = "⏰ Réveil Player".loc
         content.body = String(localized: "Touche ici pour lancer \(station?.cleanTitle ?? "ta radio".loc).")
         content.sound = .default
-        let center = UNUserNotificationCenter.current()
-        if settings.days.isEmpty {
-            let comps = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute], from: fire)
-            center.add(UNNotificationRequest(identifier: Self.notificationID, content: content,
-                                             trigger: UNCalendarNotificationTrigger(dateMatching: comps, repeats: false)))
-            return
+        func add(_ id: String, _ comps: DateComponents, repeats: Bool) {
+            center.add(UNNotificationRequest(identifier: id, content: content,
+                                             trigger: UNCalendarNotificationTrigger(dateMatching: comps, repeats: repeats)))
         }
-        for day in settings.days where (1...7).contains(day) {
-            let comps = DateComponents(hour: settings.hour, minute: settings.minute, weekday: day)
-            center.add(UNNotificationRequest(identifier: "\(Self.notificationID)-\(day)", content: content,
-                                             trigger: UNCalendarNotificationTrigger(dateMatching: comps, repeats: true)))
+        if plan.once { add(Self.notificationID, DateComponents(hour: plan.hour, minute: plan.minute), repeats: false) }
+        for day in plan.days where (1...7).contains(day) {
+            add("\(Self.notificationID)-\(day)", DateComponents(hour: plan.hour, minute: plan.minute, weekday: day), repeats: true)
+        }
+        for (i, date) in plan.dates.enumerated() {
+            let comps = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute], from: date)
+            add("\(Self.notificationID)-date-\(i)", comps, repeats: false)
         }
     }
 
     /// If Player is still running at the set time (for example while playing), it starts the station itself.
     private func ringWhenRunning(at fire: Date) async {
         try? await Task.sleep(nanoseconds: UInt64(max(0, fire.timeIntervalSinceNow) * 1_000_000_000))
+        // Woken up long after (Player was suspended): `catchUp` decides when the app opens.
+        guard !Task.isCancelled, Date().timeIntervalSince(fire) < 60 else { return }
         // Already started by the Shortcuts automation.
-        guard !Task.isCancelled, watch == nil else { return }
+        if let last = lastRing, last >= fire { return }
         ring()
-    }
-
-    #if canImport(AlarmKit)
-    @available(iOS 26.0, *)
-    private static func systemSchedule(for s: AlarmSettings, next fire: Date) -> Alarm.Schedule {
-        // Once only, with a delayed backup: an exact date, because "the next 7:02" could be today's
-        // when the alarm is set just after 7:00 for tomorrow.
-        if s.direct, s.days.isEmpty { return .fixed(backupDate(for: fire)) }
-        let t = s.systemAlarmTime
-        return SystemAlarm.repeating(hour: t.hour, minute: t.minute, days: t.days)
-    }
-    #endif
-
-    private func cancelSystemAlarm() {
-        #if canImport(AlarmKit)
-        if #available(iOS 26.0, *) { SystemAlarm.cancel() }
-        #endif
     }
 
     /// The alarm's notification was touched, or its "Listen to the radio" button (iOS 26 and later):
     /// the station starts, however late.
     func ringFromAlarm() {
-        guard watch == nil else { return }
+        // Direct start in progress, backup alarm still to come.
+        if watch != nil, settings.justDue(at: Date()) != nil { return }
         if let last = lastRing, Date().timeIntervalSince(last) < 20 * 60, AudioEngine.shared.isPlaying {
-            // Already playing for this alarm. Direct start whose backup alarm rang all the same: that one is over.
-            if UserDefaults.standard.double(forKey: "alarm-pending") <= last.timeIntervalSince1970,
-               settings.direct, currentOccurrence() == nil { finishRing() }
+            if unfinishedAlarm() != nil { finishRing() }
             return
         }
         ring()
@@ -208,10 +272,28 @@ final class AlarmClock: ObservableObject {
     /// When the app opens: if the alarm time has just passed without ringing, we start the station.
     @discardableResult
     func catchUp() -> Bool {
-        let pending = UserDefaults.standard.double(forKey: "alarm-pending")
-        guard settings.enabled, pending > 0, let due = lastDue(since: Date(timeIntervalSince1970: pending)) else { return false }
-        if Date().timeIntervalSince(due) < 20 * 60 { ringFromAlarm() } else { reschedule() }
+        guard let due = unfinishedAlarm() else {
+            rescheduleIfTimeZoneChanged()
+            return false
+        }
+        // Direct start in progress.
+        if watch != nil, Date() < Self.minutes(AlarmSettings.secondBackupDelay, after: due) { return true }
+        if lastHeard >= due {
+            // The radio did start for this alarm, even if the backup rang too: it does not start again.
+            finishRing()
+        } else if Date().timeIntervalSince(due) < 20 * 60 {
+            ringFromAlarm()
+        } else {
+            reschedule()
+        }
         return true
+    }
+
+    /// The last alarm time, if the alarm is not over yet (see `finishRing`).
+    private func unfinishedAlarm() -> Date? {
+        let pending = UserDefaults.standard.double(forKey: "alarm-pending")
+        guard settings.enabled, pending > 0 else { return nil }
+        return lastDue(since: Date(timeIntervalSince1970: pending))
     }
 
     /// Most recent alarm time between `start` (the pending ring) and now: a repeating alarm may have
@@ -242,10 +324,10 @@ final class AlarmClock: ObservableObject {
             engine.play(s)
             if settings.gradual { engine.rampVolume(over: 90) }
         }
-        if settings.direct, let due = currentOccurrence() {
+        if settings.direct, let due = settings.justDue(at: lastRing ?? Date()) {
             // The backup alarm is still to come: it stays in place until the radio has proved itself.
             // Without any station, it simply rings.
-            if let s = started { watchRadio(s, until: Self.backupDate(for: due)) }
+            if let s = started { watchRadio(s, startedAt: due) }
             return
         }
         finishRing()
@@ -259,17 +341,7 @@ final class AlarmClock: ObservableObject {
 
     // MARK: Direct start
 
-    private static func backupDate(for due: Date) -> Date {
-        due.addingTimeInterval(Double(AlarmSettings.backupDelay) * 60)
-    }
-
-    /// The alarm time that has just come and whose backup has not rung yet.
-    private func currentOccurrence(at now: Date = Date()) -> Date? {
-        let pending = UserDefaults.standard.double(forKey: "alarm-pending")
-        guard settings.enabled, pending > 0, let due = lastDue(since: Date(timeIntervalSince1970: pending)),
-              now < Self.backupDate(for: due) else { return nil }
-        return due
-    }
+    private static func minutes(_ n: Int, after date: Date) -> Date { date.addingTimeInterval(Double(n) * 60) }
 
     /// The Shortcuts automation has just run. Outside the alarm time (day not chosen, alarm switched off,
     /// automation set to another time), nothing starts. Returns once the radio is heard, or after a while:
@@ -278,69 +350,93 @@ final class AlarmClock: ObservableObject {
         let now = Date()
         lastAutomation = now
         UserDefaults.standard.set(now, forKey: "alarm-automation-last")
-        guard settings.direct, watch != nil || currentOccurrence() != nil else { return }
-        ringFromAlarm()
-        for _ in 0..<40 where !AudioEngine.shared.isHeard {
-            try? await Task.sleep(nanoseconds: 500_000_000)
+        if settings.enabled, let due = settings.justDue(at: now) {
+            // Not if this alarm already rang: the person may have stopped the radio.
+            if lastRing.map({ $0 < due }) ?? true { ring() }
+            for _ in 0..<40 where !AudioEngine.shared.isHeard {
+                try? await Task.sleep(nanoseconds: 500_000_000)
+            }
         }
+        // Launched on a day without an alarm: the alarm must be registered before iOS suspends Player.
+        _ = await scheduling?.value
     }
 
-    /// Follows the radio until just before the backup alarm. It is cancelled only if the radio is really heard
-    /// at that time, or if the person stopped it. In every other case (no network, broken stream, call,
-    /// volume too low, Player suspended or closed), nothing is touched and the alarm rings.
-    private func watchRadio(_ station: Station, until backup: Date) {
+    private enum RadioState { case heard, silent, stoppedByPerson }
+
+    /// Follows the radio until just before each backup alarm. The alarm is put off, then cancelled, only if the radio
+    /// is really heard at that time, or if the person stopped it. In every other case (no network, broken stream,
+    /// call, volume too low, Player suspended or closed), nothing is touched and the alarm rings.
+    private func watchRadio(_ station: Station, startedAt due: Date) {
         watch?.cancel()
         watch = Task {
-            let engine = AudioEngine.shared
-            let decision = backup.addingTimeInterval(-15)
-            var heardSince: Date?
-            var lastTry = Date()
-            var stoppedByPerson = false
-            while Date() < decision {
-                try? await Task.sleep(nanoseconds: 1_000_000_000)
+            let first = Self.minutes(AlarmSettings.backupDelay, after: due)
+            let second = Self.minutes(AlarmSettings.secondBackupDelay, after: due)
+            for backup in [first, second] {
+                let state = await self.follow(station, until: backup.addingTimeInterval(-15))
                 guard !Task.isCancelled else { return }
-                if engine.isHeard {
-                    if heardSince == nil { heardSince = Date() }
-                    continue
+                // Player was suspended in the meantime: too late, the alarm is ringing or about to.
+                let inTime = Date() < backup.addingTimeInterval(-5)
+                if inTime, state == .stoppedByPerson || (state == .heard && Self.isLoudEnough) {
+                    if state == .heard, backup == first {
+                        var plan = self.settings.plan(at: Date())
+                        // A one-time alarm has nothing to ring after today.
+                        if self.settings.days.isEmpty { plan.dates = [] }
+                        plan.dates.append(second)
+                        if await self.register(plan, keepingCurrent: true).value { continue }
+                    } else {
+                        self.watch = nil
+                        await self.finishInBackground()
+                        return
+                    }
                 }
-                heardSince = nil
-                if !engine.isPlaying, !engine.stoppedOnItsOwn { stoppedByPerson = true; break }
-                // Wi-Fi may need a moment to come back in the morning: another try every 15 seconds.
-                if engine.errorMessage != nil, Date().timeIntervalSince(lastTry) > 15 {
-                    lastTry = Date()
-                    engine.play(station)
-                }
-            }
-            let heard = heardSince.map { Date().timeIntervalSince($0) >= 10 } ?? false
-            // Player was suspended in the meantime: too late, the backup alarm is ringing or about to.
-            guard Date() < backup.addingTimeInterval(-5), stoppedByPerson || (heard && Self.isLoudEnough),
-                  await self.skipBackup() else {
                 if !Task.isCancelled { self.watch = nil }
                 return
             }
-            // The repeating alarm only comes back once today's time has passed, otherwise it would ring today.
-            try? await Task.sleep(nanoseconds: UInt64(max(0, backup.timeIntervalSinceNow + 5) * 1_000_000_000))
-            guard !Task.isCancelled else { return }
-            self.finishRing()
         }
     }
 
-    /// The radio follows the iPhone's volume, unlike the system alarm: almost muted, or in wired
-    /// headphones left plugged in, it would wake nobody.
+    /// Once the radio is stopped, iOS suspends Player within seconds: this asks for the time to register the next alarm.
+    private func finishInBackground() async {
+        let app = UIApplication.shared
+        var id = UIBackgroundTaskIdentifier.invalid
+        id = app.beginBackgroundTask {
+            app.endBackgroundTask(id)
+            id = .invalid
+        }
+        finishRing()
+        _ = await scheduling?.value
+        if id != .invalid { app.endBackgroundTask(id) }
+    }
+
+    private func follow(_ station: Station, until end: Date) async -> RadioState {
+        let engine = AudioEngine.shared
+        var heardSince: Date?
+        var lastTry = Date()
+        while Date() < end {
+            try? await Task.sleep(nanoseconds: 1_000_000_000)
+            guard !Task.isCancelled else { return .silent }
+            if engine.isHeard {
+                lastHeard = Date()
+                if heardSince == nil { heardSince = lastHeard }
+                continue
+            }
+            heardSince = nil
+            if !engine.isPlaying, !engine.stoppedOnItsOwn { return .stoppedByPerson }
+            // Wi-Fi may need a moment to come back in the morning: another try every 15 seconds.
+            if engine.errorMessage != nil, Date().timeIntervalSince(lastTry) > 15 {
+                lastTry = Date()
+                engine.play(station)
+            }
+        }
+        return heardSince.map { Date().timeIntervalSince($0) >= 10 } ?? false ? .heard : .silent
+    }
+
+    /// The radio follows the iPhone's volume and audio output, unlike the system alarm. Almost muted, or in
+    /// headphones left connected, it would wake nobody. Bluetooth speakers and earbuds look the same to an app.
     private static var isLoudEnough: Bool {
         let session = AVAudioSession.sharedInstance()
-        return session.outputVolume >= 0.2 && !session.currentRoute.outputs.contains { $0.portType == .headphones }
-    }
-
-    /// Cancels today's backup alarm, without ever leaving the following days without one.
-    private func skipBackup() async -> Bool {
-        #if canImport(AlarmKit)
-        if #available(iOS 26.0, *) {
-            let next = settings.days.isEmpty ? nil : nextDate().map(Self.backupDate(for:))
-            return await SystemAlarm.skip(to: next)
-        }
-        #endif
-        return false
+        let speakers: Set<AVAudioSession.Port> = [.builtInSpeaker, .airPlay, .HDMI, .lineOut, .carAudio]
+        return session.outputVolume >= 0.2 && session.currentRoute.outputs.contains { speakers.contains($0.portType) }
     }
 
     /// AlarmKit is available (iOS 26 and later): it asks for its own permission when the alarm is scheduled.
@@ -375,43 +471,54 @@ final class AlarmClock: ObservableObject {
 enum SystemAlarm {
     struct Metadata: AlarmMetadata {}
 
-    /// Cancels every alarm Player scheduled: Player only ever keeps one.
-    static func cancel(except kept: UUID? = nil) {
+    static var isAuthorized: Bool { AlarmManager.shared.authorizationState == .authorized }
+
+    /// Replaces the alarms with those of the plan (none if nil). The new ones are scheduled before the current ones are
+    /// cancelled, so that there is no moment without an alarm. Returns false if they could not be scheduled:
+    /// alarms refused for Player, or system error.
+    static func apply(_ plan: AlarmPlan?, keepingCurrent: Bool) async -> Bool {
         let manager = AlarmManager.shared
-        for alarm in (try? manager.alarms) ?? [] where alarm.id != kept {
-            try? manager.cancel(id: alarm.id)
-        }
-    }
+        let current = ((try? manager.alarms) ?? []).map(\.id)
+        func cancel(_ ids: [UUID]) { for id in ids { try? manager.cancel(id: id) } }
+        guard let plan else { cancel(current); return true }
 
-    /// Replaces the alarms by a single one at `date` (none if nil). The new alarm is scheduled first:
-    /// if that fails, the current ones stay in place.
-    static func skip(to date: Date?) async -> Bool {
-        guard let date else { cancel(); return true }
-        let id = UUID()
-        guard await schedule(.fixed(date), id: id) else { return false }
-        guard !Task.isCancelled else { return false }
-        cancel(except: id)
-        return true
-    }
-
-    /// Every chosen day at the same time, or the next time it comes if no day is chosen.
-    static func repeating(hour: Int, minute: Int, days: Set<Int>) -> Alarm.Schedule {
-        // AlarmSettings.days: 1 = Sunday … 7 = Saturday.
-        let all: [Locale.Weekday] = [.sunday, .monday, .tuesday, .wednesday, .thursday, .friday, .saturday]
-        let weekdays = days.sorted().compactMap { (1...7).contains($0) ? all[$0 - 1] : nil }
-        return .relative(.init(
-            time: .init(hour: hour, minute: minute),
-            repeats: weekdays.isEmpty ? .never : .weekly(weekdays)))
-    }
-
-    /// Schedules the alarm. Returns false if the person refused alarms for Player.
-    static func schedule(_ schedule: Alarm.Schedule, id: UUID = UUID()) async -> Bool {
-        let manager = AlarmManager.shared
         if manager.authorizationState == .notDetermined {
             _ = try? await manager.requestAuthorization()
         }
-        guard manager.authorizationState == .authorized else { return false }
+        guard isAuthorized else { return false }
+        if await scheduleAll(plan) { cancel(current); return true }
+        if keepingCurrent { return false }
+        // Another try without the current ones, which may be in the way (limit on the number of alarms).
+        cancel(current)
+        return await scheduleAll(plan)
+    }
 
+    /// All the alarms of the plan, or none.
+    private static func scheduleAll(_ plan: AlarmPlan) async -> Bool {
+        var done: [UUID] = []
+        for schedule in schedules(for: plan) {
+            let id = UUID()
+            guard await self.schedule(schedule, id: id) else {
+                for id in done { try? AlarmManager.shared.cancel(id: id) }
+                return false
+            }
+            done.append(id)
+        }
+        return true
+    }
+
+    private static func schedules(for plan: AlarmPlan) -> [Alarm.Schedule] {
+        // AlarmPlan.days: 1 = Sunday … 7 = Saturday.
+        let all: [Locale.Weekday] = [.sunday, .monday, .tuesday, .wednesday, .thursday, .friday, .saturday]
+        let weekdays = plan.days.sorted().compactMap { (1...7).contains($0) ? all[$0 - 1] : nil }
+        let time = Alarm.Schedule.Relative.Time(hour: plan.hour, minute: plan.minute)
+        var list = plan.dates.map { Alarm.Schedule.fixed($0) }
+        if !weekdays.isEmpty { list.append(.relative(.init(time: time, repeats: .weekly(weekdays)))) }
+        if plan.once { list.append(.relative(.init(time: time, repeats: .never))) }
+        return list
+    }
+
+    private static func schedule(_ schedule: Alarm.Schedule, id: UUID) async -> Bool {
         let stop = AlarmButton(text: "Arrêter", textColor: .white, systemImageName: "stop.circle")
         let listen = AlarmButton(text: "Écouter la radio", textColor: .white, systemImageName: "dot.radiowaves.left.and.right")
         let alert = AlarmPresentation.Alert(title: "⏰ Réveil Player", stopButton: stop,
@@ -422,10 +529,7 @@ enum SystemAlarm {
             countdownDuration: nil, schedule: schedule, attributes: attributes,
             stopIntent: nil, secondaryIntent: WakeUpRadioIntent())
         do {
-            _ = try await manager.schedule(id: id, configuration: configuration)
-            // The settings changed while scheduling: `cancel()` already ran for the new ones,
-            // so this outdated alarm must not stay behind.
-            if Task.isCancelled { try? manager.cancel(id: id) }
+            _ = try await AlarmManager.shared.schedule(id: id, configuration: configuration)
             return true
         } catch {
             return false
@@ -457,8 +561,8 @@ struct StartAlarmRadioIntent: AudioPlaybackIntent {
     @MainActor
     func perform() async throws -> some IntentResult {
         // Option switched off but automation still there: the system alarm rings alone, as chosen.
-        // Checked before `AlarmClock.shared`, which would start the station when created at the alarm time.
         guard AlarmSettings.saved().direct else { return .result() }
+        AlarmClock.launchedByAutomation = true
         await AlarmClock.shared.ringFromAutomation()
         return .result()
     }
@@ -595,7 +699,7 @@ struct AlarmView: View {
                 if AlarmClock.usesSystemAlarm { directSection }
                 Section {
                     if alarm.settings.direct {
-                        Label("Si le volume de ton iPhone est presque à zéro ou si un casque filaire est branché, le réveil sonne aussi.", systemImage: "bell.badge")
+                        Label("Si le volume de ton iPhone est presque à zéro, ou si le son part vers un casque ou un appareil Bluetooth, le réveil sonne aussi.", systemImage: "bell.badge")
                     } else {
                         Label("Laisse Player ouvert ou en arrière‑plan, sans le fermer depuis le sélecteur d'apps, et branche ton iPhone pour la nuit.", systemImage: "info.circle")
                         Label("Si iOS ferme quand même Player, une notification sonne à l'heure prévue : touche‑la pour lancer la radio.", systemImage: "bell.badge")
