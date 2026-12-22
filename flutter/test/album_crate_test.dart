@@ -11,7 +11,6 @@ import 'package:player/albums_page.dart';
 import 'package:player/crate_page.dart';
 import 'package:player/folders.dart';
 import 'package:player/l10n/l10n.dart';
-import 'package:player/models.dart';
 import 'package:player/now_playing.dart';
 import 'package:player/player.dart';
 import 'package:player/stores.dart';
@@ -95,6 +94,26 @@ void main() {
       expect(folders.albums, hasLength(2));
     });
 
+    test('shows up when its folder is added while the crate is in use', () async {
+      folders.roots = [_library()];
+      await folders.scanAlbums();
+      File('${dataFolder.path}/More/Folk/Ana/Songs/01 - One.mp3').createSync(recursive: true);
+      await folders.addRoot('${dataFolder.path}/More');
+      while (folders.scanning) {
+        await Future<void>.delayed(const Duration(milliseconds: 5));
+      }
+      expect(folders.albums.map((a) => a.title), contains('Songs'));
+    });
+
+    test('is played with its current cover', () async {
+      final root = _library();
+      folders.roots = [root];
+      await folders.scanAlbums();
+      final album = folders.albums.firstWhere((a) => a.title == 'First');
+      folders.setCoverOverride(album.path, '/covers/new.jpg');
+      expect(folders.items(album, cover: folders.albumCover(album)).first.artwork, '/covers/new.jpg');
+    });
+
     test('leaves the crate with its folder, even during a search', () async {
       final root = _library();
       folders.roots = [root];
@@ -166,6 +185,16 @@ void main() {
       expect(find.text(tr.recordPosition(2, 2)), findsOneWidget);
     });
 
+    testWidgets('a shorter list during a flick never leaves the crate empty', (tester) async {
+      phone(tester);
+      await tester.pumpWidget(_app(Scaffold(body: AlbumCrate(albums: [for (var i = 0; i < 9; i++) _album('Album $i')]))));
+      await tester.flingFrom(front(tester), const Offset(0, 60), 3000);
+      await tester.pumpWidget(_app(Scaffold(body: AlbumCrate(albums: [_album('Album 0'), _album('Album 1')]))));
+      await tester.pumpAndSettle();
+      expect(find.text(tr.recordPosition(2, 2)), findsOneWidget);
+      expect(find.byKey(const ValueKey('sleeve /Album 1')), findsOneWidget);
+    });
+
     testWidgets('tapping the front sleeve puts the record on the turntable, whatever the theme', (tester) async {
       phone(tester);
       themeSettings.setSkin(PlayerSkin.neon);
@@ -234,6 +263,19 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(AlbumCrate), findsNothing);
       expect(find.text(tr.newRecordCrate), findsNothing);
+    }, variant: TargetPlatformVariant.only(TargetPlatform.android));
+
+    testWidgets('a genre left alone hides nothing', (tester) async {
+      prefs.setString('albums-display', 'crate');
+      prefs.setString('crate-genre', 'Rock');
+      await open(tester, const Size(411, 891));
+      folders.albums = [
+        FolderAlbum(path: '/m/a', title: 'With genre', artist: 'A', genre: 'Rock', tracks: ['/m/a/1.mp3']),
+        FolderAlbum(path: '/m/b', title: 'Without', artist: 'B', tracks: ['/m/b/1.mp3']),
+      ];
+      crateSettings.closeInvitation();
+      await tester.pump();
+      expect(find.textContaining(tr.recordPosition(1, 2)), findsOneWidget);
     }, variant: TargetPlatformVariant.only(TargetPlatform.android));
 
     testWidgets('keeps the grid on a phone held sideways', (tester) async {

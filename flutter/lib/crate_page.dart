@@ -92,7 +92,8 @@ class _CratePageState extends State<CratePage> {
     super.initState();
     if (crateSettings.guideSeen) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) _guide();
+      // The page under this one may have just shown it.
+      if (mounted && !crateSettings.guideSeen && (ModalRoute.of(context)?.isCurrent ?? true)) _guide();
     });
   }
 
@@ -164,6 +165,9 @@ class _FolderCrateState extends State<FolderCrate> {
   bool _seen = false;
   List<FolderAlbum>? _from;
   String? _genre;
+
+  /// The genre shown (null: every genre).
+  String? _chosen;
   List<String> _genres = [];
   List<CrateAlbum> _albums = [];
 
@@ -181,8 +185,8 @@ class _FolderCrateState extends State<FolderCrate> {
     _from = folders.albums;
     _genre = crateSettings.genre;
     _genres = {for (final a in folders.albums) if (a.genre != null) a.genre!}.toList()..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
-    // The genre may be gone since the last time.
-    final chosen = _genres.contains(_genre) ? _genre : null;
+    // The genre may be gone since the last time, or be the only one left: no chips then, so nothing may be hidden.
+    final chosen = _chosen = _genres.length > 1 && _genres.contains(_genre) ? _genre : null;
     _albums = [
       for (final a in folders.albums)
         if (chosen == null || a.genre == chosen)
@@ -191,7 +195,7 @@ class _FolderCrateState extends State<FolderCrate> {
             title: a.title,
             artist: a.artist,
             artwork: () => folders.albumCover(a),
-            tracks: () async => folders.items(a),
+            tracks: () async => folders.items(a, cover: folders.albumCover(a)),
             page: () => FolderPage(path: a.path),
           ),
     ];
@@ -204,11 +208,10 @@ class _FolderCrateState extends State<FolderCrate> {
       listenable: Listenable.merge([folders, crateSettings]),
       builder: (context, _) {
         _sort();
-        final chosen = _genres.contains(_genre) ? _genre : null;
         return CratePage(
           title: tr.albums,
           albums: _albums,
-          genres: _genres.length < 2 ? null : FilterChips(values: _genres, selected: chosen, onSelected: crateSettings.setGenre),
+          genres: _genres.length < 2 ? null : FilterChips(values: _genres, selected: _chosen, onSelected: crateSettings.setGenre),
           message: folders.scanning ? null : tr.noAlbumsInFolders,
           actions: AlbumsPage.actions(context),
         );

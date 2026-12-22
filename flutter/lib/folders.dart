@@ -64,6 +64,8 @@ class FolderLibrary extends ChangeNotifier {
   bool scanning = false;
   /// Goes up when the folders change: a search started before that gives up.
   int _scan = 0;
+  /// The crate is in use: a folder added later must show up in it too.
+  bool _wanted = false;
 
   /// What the last search found, kept so that the crate opens at once, even offline.
   File get _albumsFile => File('${dataFolder.path}${Platform.pathSeparator}.albums-dossiers.json');
@@ -107,7 +109,7 @@ class FolderLibrary extends ChangeNotifier {
     if (!roots.contains(root)) {
       roots.add(root);
       await prefs.setStringList('music-folders', roots);
-      _rootsChanged();
+      _rootsChanged(added: true);
       notifyListeners();
     }
   }
@@ -126,7 +128,7 @@ class FolderLibrary extends ChangeNotifier {
     if (!roots.contains(path)) {
       roots.add(path);
       prefs.setStringList('music-folders', roots);
-      _rootsChanged();
+      _rootsChanged(added: true);
       notifyListeners();
     }
     return null;
@@ -180,9 +182,9 @@ class FolderLibrary extends ChangeNotifier {
   // MARK: Every album
 
   /// A search in progress is about the previous folders: it gives up, and a new one starts.
-  void _rootsChanged() {
+  void _rootsChanged({bool added = false}) {
     _scan++;
-    if (!scanning) return;
+    if (!scanning && !(added && _wanted)) return;
     scanning = false;
     scanAlbums();
   }
@@ -191,7 +193,7 @@ class FolderLibrary extends ChangeNotifier {
   /// the first time, the albums show up as they are found.
   Future<void> scanAlbums() async {
     if (scanning) return;
-    scanning = true;
+    scanning = _wanted = true;
     final scan = ++_scan;
     final known = await _knownAlbums();
     if (scan != _scan) return;
@@ -284,7 +286,8 @@ class FolderLibrary extends ChangeNotifier {
     );
   }
 
-  List<Media> items(FolderAlbum a) => [
+  /// `cover`: the current one, when the album was read a while ago.
+  List<Media> items(FolderAlbum a, {String? cover}) => [
         for (final t in a.tracks)
           Media(
             id: 'dossier-$t',
@@ -292,7 +295,7 @@ class FolderLibrary extends ChangeNotifier {
             title: trackTitle(nameOf(t)),
             subtitle: a.artist.isEmpty ? a.title : '${a.artist} · ${a.title}',
             url: t,
-            artwork: a.cover,
+            artwork: cover ?? a.cover,
           )
       ];
 

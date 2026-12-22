@@ -158,7 +158,19 @@ abstract final class _SleevePrinter {
   static const _limit = 24;
   static final _cache = LinkedHashMap<String, ui.Image>();
 
-  static String key(CrateAlbum a, String? artwork) => [artwork ?? '', a.artist, a.title].join('\n');
+  /// Part of the keys: goes up when the sleeves have to be printed again.
+  static int _edition = 0;
+
+  static String key(CrateAlbum a, String? artwork) => ['$_edition', artwork ?? '', a.artist, a.title].join('\n');
+
+  /// A cover can be replaced at the same address.
+  static void forgetAll() {
+    _edition++;
+    for (final image in _cache.values) {
+      image.dispose();
+    }
+    _cache.clear();
+  }
 
   /// A copy of the picture, to be disposed of by whoever asked for it.
   static ui.Image? cached(String key) {
@@ -195,7 +207,7 @@ abstract final class _SleevePrinter {
       i?.dispose();
     }
     // A cover that did not load (no network…) is tried again next time.
-    if (cover != null || provider == null) {
+    if ((cover != null || provider == null) && key == _SleevePrinter.key(album, artwork)) {
       _cache.remove(key)?.dispose();
       _cache[key] = printed.clone();
       while (_cache.length > _limit) {
@@ -482,6 +494,7 @@ class _AlbumCrateState extends State<AlbumCrate> with TickerProviderStateMixin {
   @override
   void initState() {
     super.initState();
+    _SleevePrinter.forgetAll();
     _fill();
   }
 
@@ -515,11 +528,8 @@ class _AlbumCrateState extends State<AlbumCrate> with TickerProviderStateMixin {
     final front = kept >= 0 ? kept : math.min(place, math.max(0, _records.length - 1));
     // Set before moving: no vibration, the finger did nothing.
     _lastFront = front;
-    if (kept < 0) {
-      _motion.place(front);
-    } else if (kept != place) {
-      _motion.shift(kept - place, _records.length);
-    }
+    // Even for the same place: the target may be past the end of a shorter list.
+    kept < 0 ? _motion.place(front) : _motion.shift(kept - place, _records.length);
   }
 
   void _moved() {
@@ -591,6 +601,15 @@ class _AlbumCrateState extends State<AlbumCrate> with TickerProviderStateMixin {
     _lift.value = 0;
     _slide.value = 0;
     setState(() => _chosen = null);
+  }
+
+  /// The album page, where the cover may be changed.
+  Future<void> _openPage(CrateAlbum album) async {
+    if (_chosen != null) return;
+    await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => album.page()));
+    if (!mounted) return;
+    _SleevePrinter.forgetAll();
+    setState(_covers.clear);
   }
 
   void _unavailable() => showDialog<void>(
@@ -774,7 +793,7 @@ class _AlbumCrateState extends State<AlbumCrate> with TickerProviderStateMixin {
           tooltip: tr.seeTracks,
           icon: const Icon(Icons.format_list_bulleted_rounded, color: Colors.white),
           style: IconButton.styleFrom(backgroundColor: Colors.white24, fixedSize: const Size(48, 48)),
-          onPressed: () => _chosen != null ? null : Navigator.of(context).push(MaterialPageRoute(builder: (_) => r.page())),
+          onPressed: () => _openPage(r),
         ),
       ]),
     );
