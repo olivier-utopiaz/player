@@ -185,6 +185,8 @@ final class LocalLibrary: ObservableObject {
         guard panel.runModal() == .OK, let url = panel.url else { return }
         // If another folder was picked, nothing is granted for this one: it keeps asking.
         FolderAccess.remember(url)
+        // Listed without permission by a running scan: another one follows.
+        scanned.remove(folder)
         objectWillChange.send()
         refreshAvailability()
         Task {
