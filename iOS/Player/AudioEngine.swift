@@ -40,7 +40,7 @@ enum AudioSessionActivator {
     static func share() async {
         await withCheckedContinuation { (done: CheckedContinuation<Void, Never>) in
             queue.async {
-                if !isShared { try? setSharedCategory() }
+                try? setSharedCategory()
                 isShared = true
                 try? AVAudioSession.sharedInstance().setActive(true)
                 done.resume()
@@ -108,6 +108,7 @@ final class AudioEngine: ObservableObject {
     private var observations: [NSKeyValueObservation] = []
     private var liveTask: Task<Void, Never>?
     private var sleepTask: Task<Void, Never>?
+    private var rampTask: Task<Void, Never>?
     private var playToken = UUID()
     private(set) var resumeAfterInterruption = false
     /// The last playback stopped without anyone asking: error, end of the stream, call, headphones unplugged.
@@ -119,7 +120,7 @@ final class AudioEngine: ObservableObject {
     /// Sound is really coming out: not loading, not stalled, not failed.
     var isHeard: Bool { isPlaying && errorMessage == nil && player.timeControlStatus == .playing }
     /// When the last interruption (call, voice message, Siri…) stopped playback.
-    private var interruptedAt = Date.distantPast
+    private(set) var interruptedAt = Date.distantPast
     private var lastSave = Date.distantPast
     private var timeObserver: Any?
 
@@ -574,8 +575,8 @@ final class AudioEngine: ObservableObject {
             // Call, alarm, Siri, voice message: we stop and note that we may need to resume.
             let wasPlaying = isPlaying
             if wasPlaying { pause() }
-            resumeAfterInterruption = wasPlaying
-            if wasPlaying { interruptedAt = Date(); stoppedOnItsOwn = true }
+            // Nothing was playing: a previous interruption may still be going on, and its flag is kept.
+            if wasPlaying { resumeAfterInterruption = true; interruptedAt = Date(); stoppedOnItsOwn = true }
         } else {
             let opts = (info?[AVAudioSessionInterruptionOptionKey] as? UInt).map { AVAudioSession.InterruptionOptions(rawValue: $0) } ?? []
             // Without "should resume" (Messages often omits it), the flag is kept:
@@ -643,11 +644,13 @@ final class AudioEngine: ObservableObject {
 
     /// Raises the volume gently (alarm).
     func rampVolume(over seconds: Double) {
-        Task {
+        rampTask?.cancel()
+        rampTask = Task {
             let steps = 45
             for i in 1...steps {
                 self.player.volume = 0.05 + 0.95 * Float(i) / Float(steps)
                 try? await Task.sleep(nanoseconds: UInt64(seconds / Double(steps) * 1_000_000_000))
+                guard !Task.isCancelled else { return }
             }
             self.player.volume = 1
         }

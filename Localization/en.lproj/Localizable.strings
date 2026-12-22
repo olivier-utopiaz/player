@@ -1043,21 +1043,10 @@
 
 /* Alarm: start the radio directly (iPhone, iPad) */
 "Démarrer directement la radio" = "Start the radio directly";
-"Lancer la radio du réveil" = "Start the alarm's radio";
-"À utiliser dans une automatisation à l'heure de ton réveil Player : ta radio démarre toute seule." = "For an automation at the time of your Player alarm: your station starts by itself.";
 "Ta radio démarre à l'heure prévue. Si elle ne se lance pas, le réveil sonne %lld minutes plus tard, même si Player est fermé." = "Your station starts at the set time. If it doesn't, the alarm rings %lld minutes later, even if Player is closed.";
 "Si le volume de ton iPhone est presque à zéro, ou si le son part vers un casque ou un appareil Bluetooth, le réveil sonne aussi." = "If your iPhone's volume is almost at zero, or if the sound goes to headphones or a Bluetooth device, the alarm rings too.";
-"1. Dans Raccourcis, crée un raccourci avec l'action « Lancer la radio du réveil » de Player." = "1. In Shortcuts, create a shortcut with Player's “Start the alarm's radio” action.";
-"2. Touche Modifier, puis Automatisation, et choisis l'heure de la journée : la même heure que ton réveil, tous les jours." = "2. Tap Edit, then Automation, and choose Time of Day: the same time as your alarm, every day.";
-"3. Dans les informations du raccourci, ouvre Confidentialité et autorise l'exécution quand l'iPhone est verrouillé." = "3. In the shortcut's info, open Privacy and turn on Allow Running When Locked.";
-"1. Dans Raccourcis, onglet Automatisation, ajoute une automatisation « Heure de la journée » : la même heure que ton réveil, tous les jours." = "1. In Shortcuts, Automation tab, add a “Time of Day” automation: the same time as your alarm, every day.";
-"2. Choisis l'exécution immédiate, sans demander de confirmation." = "2. Choose Run Immediately, without asking for confirmation.";
-"3. Ajoute l'action « Lancer la radio du réveil » de Player." = "3. Add Player's “Start the alarm's radio” action.";
-"Ouvrir Raccourcis" = "Open Shortcuts";
-"Dernière exécution de l'automatisation : %@" = "Last run of the automation: %@";
-"L'automatisation n'a encore jamais été exécutée." = "The automation has never run yet.";
-"À faire une seule fois : iOS ne laisse pas Player créer l'automatisation. Si tu changes l'heure du réveil, change‑la aussi dans Raccourcis. Les jours sans réveil, l'automatisation ne lance rien." = "To do only once: iOS doesn't let Player create the automation. If you change the alarm time, change it in Shortcuts too. On days without an alarm, the automation starts nothing.";
-"Ta radio te réveille sans rien toucher, grâce à une automatisation de l'app Raccourcis. La sonnerie reste en secours." = "Your station wakes you up without touching anything, thanks to an automation in the Shortcuts app. The alarm sound stays as a backup.";
+"Tant que le réveil est activé, Player joue un son muet pour rester actif en arrière‑plan. Laisse‑le ouvert, sans le fermer depuis le sélecteur d'apps, et branche ton iPhone pour la nuit : la batterie se vide un peu plus vite. Si l'iPhone redémarre, ouvre Player une fois." = "While the alarm is on, Player plays a silent sound to stay active in the background. Leave it open, without closing it from the app switcher, and plug in your iPhone for the night: the battery drains a little faster. If the iPhone restarts, open Player once.";
+"Ta radio te réveille sans rien toucher, avec la sonnerie en secours. Player doit rester ouvert en arrière‑plan, et la batterie se vide un peu plus vite." = "Your station wakes you up without touching anything, with the alarm sound as a backup. Player must stay open in the background, and the battery drains a little faster.";
 "Arrêter le réveil" = "Stop the alarm";
 
 /* Mac App Store version: folders that need the user's permission again (App Sandbox). */

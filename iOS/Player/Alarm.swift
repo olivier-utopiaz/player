@@ -197,7 +197,18 @@ final class AlarmClock: ObservableObject {
         nextFire = fire
         UserDefaults.standard.set(fire.timeIntervalSince1970, forKey: "alarm-pending")
         register(settings.plan(at: Date()))
-        task = Task { await self.ringWhenRunning(at: fire) }
+        let due = settings.direct && !settings.days.isEmpty ? settings.justDue(at: Date()) : nil
+        task = Task {
+            if let due {
+                // Today's backup time is not over: this weekday only has exact dates (see `plan`).
+                // One minute after it, the weekly repetition comes back.
+                let end = Self.minutes(AlarmSettings.backupDelay + 1, after: due)
+                try? await Task.sleep(nanoseconds: UInt64(max(0, end.timeIntervalSinceNow) * 1_000_000_000))
+                guard !Task.isCancelled else { return }
+                self.register(self.settings.plan(at: Date()), keepingCurrent: true)
+            }
+            await self.ringWhenRunning(at: fire)
+        }
     }
 
     /// The alarm follows the local time: the next ring is computed again after a trip.
@@ -265,7 +276,12 @@ final class AlarmClock: ObservableObject {
             try? await Task.sleep(nanoseconds: UInt64(max(0, fire.timeIntervalSinceNow + 0.05) * 1_000_000_000))
         }
         // Woken up long after (Player was suspended): `catchUp` decides when the app opens.
-        guard !Task.isCancelled, Date().timeIntervalSince(fire) < 60 else { return }
+        guard !Task.isCancelled else { return }
+        guard Date().timeIntervalSince(fire) < 60 else {
+            // Direct start: Player may stay awake without being opened, and the next days must follow.
+            if settings.direct { finishLater(after: fire) }
+            return
+        }
         // Already started, for example by opening Player at that very moment.
         if let last = lastRing, last >= fire { return }
         ring()
@@ -282,7 +298,7 @@ final class AlarmClock: ObservableObject {
             if unfinishedAlarm() != nil { finishRing() }
             return
         }
-        ring()
+        ring(personAwake: UIApplication.shared.applicationState != .background)
     }
 
     /// "Stop" on the system alarm of a direct start: the radio may be playing too, unheard (low volume, headphones).
@@ -336,7 +352,8 @@ final class AlarmClock: ObservableObject {
         return start
     }
 
-    private func ring() {
+    /// `personAwake`: someone opened Player or touched the alarm, so the backup alarm is no longer needed.
+    private func ring(personAwake: Bool = false) {
         lastRing = Date()
         UNUserNotificationCenter.current().removeDeliveredNotifications(withIdentifiers: Self.allNotificationIDs)
         let engine = AudioEngine.shared
@@ -348,7 +365,7 @@ final class AlarmClock: ObservableObject {
             engine.play(s)
             if settings.gradual { engine.rampVolume(over: 90) }
         }
-        if settings.direct, let due = settings.justDue(at: lastRing ?? Date()) {
+        if settings.direct, !personAwake, let due = settings.justDue(at: lastRing ?? Date()) {
             // The backup alarm is still to come: it stays in place until the radio has proved itself.
             // Without any station, it simply rings.
             if let s = started { watchRadio(s, startedAt: due) }
@@ -432,6 +449,7 @@ final class AlarmClock: ObservableObject {
         let engine = AudioEngine.shared
         var heardSince: Date?
         var lastTry = Date()
+        var lastSound = Date.distantPast
         while Date() < end {
             try? await Task.sleep(nanoseconds: 1_000_000_000)
             guard !Task.isCancelled else { return .silent }
@@ -439,6 +457,7 @@ final class AlarmClock: ObservableObject {
             if engine.current?.station?.url != station.url { return .stoppedByPerson }
             if engine.isHeard {
                 lastHeard = Date()
+                lastSound = lastHeard
                 if heardSince == nil { heardSince = lastHeard }
                 continue
             }
@@ -448,7 +467,9 @@ final class AlarmClock: ObservableObject {
             if headphonesMeanAwake, engine.headphonesUnplugged { return .stoppedByPerson }
             // Wi-Fi may need a moment to come back in the morning: another try every 15 seconds.
             // Not during a call: the radio comes back by itself afterwards.
-            if engine.stoppedOnItsOwn, !engine.resumeAfterInterruption, Date().timeIntervalSince(lastTry) > 15 {
+            // A stream that connects or stalls for more than 20 seconds is also started again.
+            let stalled = engine.isPlaying && Date().timeIntervalSince(max(lastTry, lastSound)) > 20
+            if stalled || (engine.stoppedOnItsOwn && !engine.resumeAfterInterruption && Date().timeIntervalSince(lastTry) > 15) {
                 lastTry = Date()
                 engine.play(station)
             }
@@ -597,13 +618,23 @@ struct StopAlarmRadioIntent: LiveActivityIntent {
 final class KeepAwake {
     private let silence = SilenceKeeper()
     private var loop: Task<Void, Never>?
-    private var observer: NSObjectProtocol?
+    private var observers: [NSObjectProtocol] = []
 
     func start() {
         guard loop == nil else { return }
-        observer = NotificationCenter.default.addObserver(forName: AVAudioSession.interruptionNotification, object: nil, queue: .main) { [weak self] _ in
-            Task { @MainActor in await self?.recover() }
-        }
+        let nc = NotificationCenter.default
+        observers = [
+            nc.addObserver(forName: AVAudioSession.interruptionNotification, object: nil, queue: .main) { [weak self] _ in
+                Task { @MainActor in await self?.recover() }
+            },
+            // The system's audio service restarted: players created before no longer work.
+            nc.addObserver(forName: AVAudioSession.mediaServicesWereResetNotification, object: nil, queue: .main) { [weak self] _ in
+                Task { @MainActor in
+                    self?.silence.discard()
+                    await self?.recover()
+                }
+            },
+        ]
         loop = Task {
             while !Task.isCancelled {
                 await self.check()
@@ -615,17 +646,20 @@ final class KeepAwake {
     func stop() {
         loop?.cancel()
         loop = nil
-        if let observer { NotificationCenter.default.removeObserver(observer) }
-        observer = nil
+        observers.forEach { NotificationCenter.default.removeObserver($0) }
+        observers = []
         silence.stop()
     }
 
-    /// Makes sure the silence is playing, without stopping the music of another app.
+    /// Makes sure the silence is playing. It never takes the audio session for itself: other apps keep their audio
+    /// and the lock screen controls. While Player's own playback has the session, the silence just goes along.
     private func check() async {
-        if !AudioEngine.shared.isPlaying {
-            let others = AVAudioSession.sharedInstance().isOtherAudioPlaying
-            if others { await AudioSessionActivator.share() } else { await AudioSessionActivator.activate() }
-        }
+        let engine = AudioEngine.shared
+        // A voice message or Siri has just cut the radio: taking the session back now could prevent iOS from
+        // saying when it is over, and the radio would not resume.
+        if engine.resumeAfterInterruption, Date().timeIntervalSince(engine.interruptedAt) < 15 { return }
+        guard !silence.isPlaying else { return }
+        if !engine.isPlaying { await AudioSessionActivator.share() }
         guard loop != nil else { return }
         silence.resume()
     }
@@ -671,7 +705,13 @@ final class SilenceKeeper {
     func resume() {
         prepare()
         wanted = true
-        if !isPlaying { player?.play() }
+        // A player that refuses to start is replaced at the next try.
+        if !isPlaying, player?.play() != true { discard() }
+    }
+
+    func discard() {
+        player?.stop()
+        player = nil
     }
 
     func start() {
@@ -809,6 +849,7 @@ struct AlarmView: View {
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("OK") { dismiss() } } }
         }
     }
+
     /// Direct start: the switch, and what it involves.
     private var directSection: some View {
         Section {
