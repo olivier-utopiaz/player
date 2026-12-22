@@ -17,40 +17,10 @@ struct PlayerApp: App {
         Window("Player", id: "main") {
             ContentView()
                 .modifier(Models(store: store, plex: plex, local: local, podcasts: podcasts, engine: engine, settings: settings, ui: ui, cast: cast))
+                .modifier(SingleWindow(id: "main", ui: ui, settings: settings))
                 .frame(minWidth: 820, minHeight: 520)
                 .tint(Theme.accent)
-                .task {
-                    guard store.stations.isEmpty else { return }
-                    appDelegate.engine = engine
-                    Hub.engine = engine; Hub.store = store; Hub.podcasts = podcasts; Hub.local = local
-                    UNUserNotificationCenter.current().delegate = NotificationRouter.shared
-                    // Radio recording is not part of App Store builds (guideline 5.2.3), as on iOS.
-                    #if !APP_STORE
-                    _ = Recorder.shared
-                    #endif
-                    History.shared.startWatching()
-                    engine.cast = cast
-                    cast.engine = engine
-                    cast.startDiscovery()
-                    SleepTimer.shared.engine = engine
-                    AlarmClock.shared.engine = engine
-                    AlarmClock.shared.start()
-                    UIStateBridge.ui = ui
-                    store.load()
-                    engine.stations = store.stations
-                    SyncCenter.shared.start(source: AppSyncSource(store: store, podcasts: podcasts, settings: settings))
-                    engine.restoreLastStation()
-                    // Quit while listening to an episode with the full player open: it opens again on that episode.
-                    if engine.current?.kind == .episode, settings.onboarded, UserDefaults.standard.bool(forKey: AppDelegate.playerWindowKey) {
-                        ui.reopenPlayerWindow = true
-                    }
-                    if settings.notifications && settings.onboarded { Notifier.ask() }
-                    async let p: Void = podcasts.load()
-                    async let x: Void = plex.start()
-                    async let l: Void = local.scan()
-                    async let b: Void = SubsonicLibrary.shared.start()
-                    _ = await (p, x, l, b)
-                }
+                .task { startOnce() }
                 .onReceive(store.$stations) { engine.stations = $0 }
         }
         .defaultSize(width: 1220, height: 800)
@@ -99,6 +69,9 @@ struct PlayerApp: App {
         Window("Lecteur", id: "player") {
             PlayerWindowView()
                 .modifier(Models(store: store, plex: plex, local: local, podcasts: podcasts, engine: engine, settings: settings, ui: ui, cast: cast))
+                .modifier(SingleWindow(id: "player", ui: ui, settings: settings))
+                .task { startOnce() }
+                .onReceive(store.$stations) { engine.stations = $0 }
         }
         .windowStyle(.hiddenTitleBar)
         // The window takes the size of each theme; the original style stays resizable.
@@ -113,6 +86,9 @@ struct PlayerApp: App {
         Window("Mini lecteur", id: "mini") {
             MiniPlayerView()
                 .modifier(Models(store: store, plex: plex, local: local, podcasts: podcasts, engine: engine, settings: settings, ui: ui, cast: cast))
+                .modifier(SingleWindow(id: "mini", ui: ui, settings: settings))
+                .task { startOnce() }
+                .onReceive(store.$stations) { engine.stations = $0 }
         }
         .windowStyle(.hiddenTitleBar)
         .windowResizability(.contentSize)
@@ -134,6 +110,45 @@ struct PlayerApp: App {
             MenuBarContent().environmentObject(engine)
         } label: {
             MenuBarLabel().environmentObject(engine)
+        }
+    }
+
+    /// Starts the app's services, once, from whichever window opens first: macOS can bring back
+    /// a player without the main window.
+    private func startOnce() {
+        guard appDelegate.engine == nil else { return }
+        appDelegate.engine = engine
+        Hub.engine = engine; Hub.store = store; Hub.podcasts = podcasts; Hub.local = local
+        UNUserNotificationCenter.current().delegate = NotificationRouter.shared
+        // Radio recording is not part of App Store builds (guideline 5.2.3), as on iOS.
+        #if !APP_STORE
+        _ = Recorder.shared
+        #endif
+        History.shared.startWatching()
+        engine.cast = cast
+        cast.engine = engine
+        cast.startDiscovery()
+        SleepTimer.shared.engine = engine
+        AlarmClock.shared.engine = engine
+        AlarmClock.shared.start()
+        UIStateBridge.ui = ui
+        store.load()
+        engine.stations = store.stations
+        SyncCenter.shared.start(source: AppSyncSource(store: store, podcasts: podcasts, settings: settings))
+        engine.restoreLastStation()
+        // Quit while listening to an episode with the full player open: it opens again on that episode.
+        if engine.current?.kind == .episode, settings.onboarded, UserDefaults.standard.bool(forKey: AppDelegate.playerWindowKey),
+           WindowSwitcher.shared.current != "player" {
+            ui.reopenPlayerWindow = true
+        }
+        if settings.notifications && settings.onboarded { Notifier.ask() }
+        // Not tied to a window: the main one can close (full or mini player) before the loading ends.
+        Task {
+            async let p: Void = podcasts.load()
+            async let x: Void = plex.start()
+            async let l: Void = local.scan()
+            async let b: Void = SubsonicLibrary.shared.start()
+            _ = await (p, x, l, b)
         }
     }
 }
