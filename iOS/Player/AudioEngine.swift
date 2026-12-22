@@ -52,6 +52,8 @@ final class AudioEngine: ObservableObject {
     @Published private(set) var onTurntable = false
     /// The record is on its way from the crate to the turntable.
     @Published private(set) var recordLanding = false
+    /// Counts what is asked to be played: the crate gives up a record still loading if something else was started.
+    private(set) var playRequests = 0
     /// Two colors taken from the artwork, for the full player's background.
     @Published private(set) var tint: (top: Color, bottom: Color)?
     /// The position changes twice per second: it has its own observed object.
@@ -150,6 +152,7 @@ final class AudioEngine: ObservableObject {
     func play(_ s: Station) {
         UserDefaults.standard.set(s.url, forKey: "last")
         queue = []; queueIndex = 0
+        playRequests += 1
         leaveTurntable()
         start(.radio(s))
     }
@@ -158,6 +161,7 @@ final class AudioEngine: ObservableObject {
     func play(_ items: [MediaItem], from index: Int = 0) {
         guard items.indices.contains(index) else { return }
         queue = items; queueIndex = index
+        playRequests += 1
         leaveTurntable()
         start(items[index])
     }

@@ -20,7 +20,12 @@ struct AlbumsView: View {
         default: return !folders.albums.isEmpty
         }
     }
-    private var inCrate: Bool { display == .crate && AlbumDisplay.crateAvailable && hasAlbums }
+    private var inCrate: Bool { display == .crate && AlbumDisplay.crateAvailable && hasAlbums && !signingInToPlex }
+    /// The code to enter is shown by the usual screen.
+    private var signingInToPlex: Bool {
+        if source == "plex", case .waitingForCode = plex.state { return true }
+        return false
+    }
 
     var body: some View {
         NavigationStack {
@@ -64,7 +69,8 @@ struct AlbumsView: View {
             .navigationDestination(for: FolderPath.self) { FolderBrowserView(path: $0) }
             .onChange(of: router.pending, initial: true) { _, action in
                 // From the home screen: choose the right source; the folder and Nextcloud open in "My folders".
-                if action == .addFolder || action == .connectNextcloud { source = "dossiers" }
+                // The grid does it, not the crate.
+                if action == .addFolder || action == .connectNextcloud { source = "dossiers"; display = .grid }
                 if router.take(.connectPlex) {
                     source = "plex"
                     if !plex.isSignedIn { Task { await plex.signIn() } }
@@ -89,11 +95,29 @@ private struct FolderCrate: View {
 /// "My library" when there is one, otherwise the whole server.
 private struct PlexCrate: View {
     @EnvironmentObject private var plex: PlexLibrary
+    /// Decided once: adding a first album to "My library" must not empty the crate.
+    @State private var showAll: Bool?
+
+    private var all: Bool { plex.saved.isEmpty || (showAll == true && !plex.albums.isEmpty) }
 
     var body: some View {
-        AlbumCrate(albums: plex.saved.isEmpty ? plex.albums : plex.saved) { CrateSleeve(id: $0.id, title: $0.title, artist: $0.artist) }
-            artwork: { plex.artworkURL($0) ?? plex.cachedItems[$0.id]?.first?.artworkURL }
-            tracks: { await plex.playableItems(of: $0) }
+        VStack(spacing: 0) {
+            if !plex.saved.isEmpty, !plex.albums.isEmpty {
+                Picker("Albums", selection: Binding { all } set: { showAll = $0 }) {
+                    Text("Ma bibliothèque").tag(false)
+                    Text("Tout \(plex.serverName.isEmpty ? "Plex" : plex.serverName)").tag(true)
+                }
+                .pickerStyle(.segmented)
+                .padding(.horizontal)
+                .padding(.bottom, 8)
+                .environment(\.colorScheme, .dark)
+                .zIndex(1)
+            }
+            AlbumCrate(albums: all ? plex.albums : plex.saved) { CrateSleeve(id: $0.id, title: $0.title, artist: $0.artist) }
+                artwork: { plex.artworkURL($0) ?? plex.cachedItems[$0.id]?.first?.artworkURL }
+                tracks: { await plex.playableItems(of: $0) }
+        }
+        .onAppear { if showAll == nil { showAll = plex.saved.isEmpty } }
     }
 }
 
