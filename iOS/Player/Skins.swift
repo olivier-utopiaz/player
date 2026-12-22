@@ -114,7 +114,7 @@ struct SkinArtwork: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let skin: PlayerSkin
     let width: CGFloat
-    /// Mini player: no title on the cassette label, too small to read.
+    /// Mini player: no title on the cassette label, too small to read, and no record landing on the turntable.
     var compact = false
 
     private var spinning: Bool { engine.isPlaying && !engine.isLoading && !reduceMotion }
@@ -176,20 +176,27 @@ struct SkinArtwork: View {
         let aw = ah * (260 / 960)
         let armPivot = UnitPoint(x: 0.442, y: 0.197)
         let arm = SkinPicture.image("tonearm").resizable().frame(width: aw, height: ah)
+        let landing = engine.recordLanding && !compact
+        let armDown = engine.isPlaying && !landing
         return ZStack {
             SkinPicture.image("turntable").resizable()
                 .shadow(color: .black.opacity(0.5), radius: 16, y: 10)
             TimelineView(.animation(minimumInterval: 1 / 30, paused: !spinning)) { ctx in
-                VinylRecord(size: r * 2)
-                    .rotationEffect(.degrees(spinning ? ctx.date.timeIntervalSinceReferenceDate * 200 : 0))
+                RecordDisc(size: r * 2, angle: .degrees(spinning && !landing ? ctx.date.timeIntervalSinceReferenceDate * 200 : 0)) {
+                    NowPlayingArt(size: r * 0.68, corner: r * 0.34)
+                }
             }
+            // Coming from the record crate, it arrives from above.
+            .scaleEffect(landing ? 1.2 : 1)
+            .shadow(color: .black.opacity(0.45), radius: landing ? width * 0.05 : r * 0.04, y: landing ? width * 0.06 : r * 0.02)
+            .offset(y: landing ? -width * 1.3 : 0)
             .position(x: 0.389 * size.width, y: 0.499 * size.height)
             ZStack {
                 arm.colorMultiply(.black).opacity(0.45).blur(radius: width * 0.006).offset(x: width * 0.012, y: width * 0.016)
                 arm
             }
-            .rotationEffect(.degrees(engine.isPlaying ? 27 : -4), anchor: armPivot)
-            .animation(reduceMotion ? nil : .easeInOut(duration: 0.9), value: engine.isPlaying)
+            .rotationEffect(.degrees(armDown ? 27 : -4), anchor: armPivot)
+            .animation(reduceMotion ? nil : .easeInOut(duration: 0.9), value: armDown)
             .position(x: 0.831 * size.width - (armPivot.x - 0.5) * aw, y: 0.258 * size.height - (armPivot.y - 0.5) * ah)
         }
         .frame(width: size.width, height: size.height)
@@ -232,35 +239,6 @@ struct SkinArtwork: View {
     static func level(_ t: Double, channel: Int) -> Double {
         let c = Double(channel)
         return min(1, max(0, 0.55 + 0.18 * sin(t * 6.1 + c * 1.7) + 0.12 * sin(t * 13.7 + c) + 0.08 * sin(t * 2.3 + c * 2.3)))
-    }
-}
-
-/// A black record with fine grooves, the artwork as its label.
-private struct VinylRecord: View {
-    let size: CGFloat
-
-    var body: some View {
-        ZStack {
-            Circle().fill(rgb(0x0C0C0D)).shadow(color: .black.opacity(0.45), radius: size * 0.02, y: size * 0.01)
-            Canvas { g, s in
-                let c = CGPoint(x: s.width / 2, y: s.height / 2)
-                var r = s.width * 0.18
-                var i = 0
-                while r < s.width * 0.478 {
-                    let gap = [0.25, 0.31, 0.37, 0.43].contains { abs(r / s.width - $0) < 0.004 }
-                    let a = gap ? 0 : 0.025 + Double((i * 7919) % 13) / 13 * 0.035
-                    g.stroke(Path(ellipseIn: CGRect(x: c.x - r, y: c.y - r, width: r * 2, height: r * 2)), with: .color(.white.opacity(a)), lineWidth: 0.6)
-                    r += max(1.2, s.width * 0.004)
-                    i += 1
-                }
-            }
-            Circle().fill(AngularGradient(colors: [.clear, .white.opacity(0.14), .clear, .clear, .white.opacity(0.1), .clear], center: .center))
-            NowPlayingArt(size: size * 0.34, corner: size * 0.17)
-                .clipShape(Circle())
-            Circle().fill(RadialGradient(colors: [Color(white: 0.95), Color(white: 0.5)], center: .center, startRadius: 0, endRadius: size * 0.012))
-                .frame(width: size * 0.024, height: size * 0.024)
-        }
-        .frame(width: size, height: size)
     }
 }
 

@@ -168,6 +168,14 @@ final class PlexLibrary: ObservableObject {
         }
     }
 
+    /// The tracks of an album ready to play: from the server, or those kept on the device when it does not answer.
+    func playableItems(of album: PlexAlbum) async -> [MediaItem] {
+        let fresh = items(for: album, tracks: await tracks(of: album))
+        guard !fresh.isEmpty else { return cachedItems[album.id] ?? [] }
+        if isSaved(album) { remember(fresh, for: album) }
+        return fresh
+    }
+
     func items(for album: PlexAlbum, tracks: [PlexTrack]) -> [MediaItem] {
         tracks.compactMap { t in
             guard let s = streamURL(t) else { return nil }

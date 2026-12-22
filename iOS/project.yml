@@ -42,6 +42,9 @@ targets:
       # Pictures of the player themes (shared with the Mac and Flutter).
       - path: ../Resources/Skins
         buildPhase: resources
+      # Pictures of the record crate (iPhone only).
+      - path: ../Resources/Crate
+        buildPhase: resources
     dependencies:
       - target: PlayerWidget
     entitlements:

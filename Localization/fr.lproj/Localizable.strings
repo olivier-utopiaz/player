@@ -1092,3 +1092,12 @@
 
 /* Theme footer in App Store builds (no Pocket theme). */
 "Habille le grand lecteur." = "Habille le grand lecteur.";
+
+/* Record crate (iPhone) */
+"Bac à vinyles" = "Bac à vinyles";
+"Afficher dans le bac à vinyles" = "Afficher dans le bac à vinyles";
+"Touche deux fois pour poser le disque sur la platine" = "Touche deux fois pour poser le disque sur la platine";
+"%lld sur %lld" = "%lld sur %lld";
+"Voir les morceaux" = "Voir les morceaux";
+"Morceaux indisponibles" = "Morceaux indisponibles";
+"Player n'a pas pu lire les morceaux de cet album. Vérifie ta connexion, puis réessaie." = "Player n'a pas pu lire les morceaux de cet album. Vérifie ta connexion, puis réessaie.";

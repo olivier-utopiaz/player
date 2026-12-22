@@ -111,7 +111,9 @@ struct MiniPlayer: View {
     var inAccessory = false
     /// The accessory is inline with the minimized tab bar: only the title and play/pause fit.
     var compact = false
-    @AppStorage("skin") private var skin = PlayerSkin.standard
+    @AppStorage("skin") private var chosenSkin = PlayerSkin.standard
+    /// An album picked in the record crate is always on the turntable.
+    private var skin: PlayerSkin { engine.onTurntable ? .vinyl : chosenSkin }
 
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.dynamicTypeSize) private var typeSize
