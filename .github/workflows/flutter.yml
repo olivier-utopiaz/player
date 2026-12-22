@@ -310,6 +310,8 @@ jobs:
         run: sudo snap install snapcraft --classic
       - name: Compiler le snap
         run: |
+          # The Snap Store has no release notes: the latest ones are added to the description.
+          python3 snap/whats_new.py
           sudo snapcraft pack --destructive-mode --verbosity=brief
           sudo chown "$USER" *.snap
           mv utopiaz-player_*_amd64.snap Player-Linux-amd64.snap
@@ -378,6 +380,12 @@ jobs:
           CANAUX=edge
           [ "$NEW" = true ] && CANAUX=edge,stable
           snapcraft upload --release="$CANAUX" Player-Linux-amd64.snap
+          # Title, summary, description and icon of the store page (the links are edited on snapcraft.io).
+          # Only for a new version: the page is the same for every channel.
+          if [ "$NEW" = true ]; then
+            snapcraft upload-metadata --force Player-Linux-amd64.snap \
+              || echo "::warning::Snap envoyé, mais la fiche du Snap Store (description, nouveautés) n'a pas pu être mise à jour."
+          fi
 
   release:
     needs: [version, mac, android, windows, linux, fedora]

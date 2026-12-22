@@ -11,6 +11,7 @@
 struct _MyApplication {
   GtkApplication parent_instance;
   char** dart_entrypoint_arguments;
+  FlMethodChannel* window_channel;
 };
 
 G_DEFINE_TYPE(MyApplication, my_application, GTK_TYPE_APPLICATION)
@@ -18,6 +19,74 @@ G_DEFINE_TYPE(MyApplication, my_application, GTK_TYPE_APPLICATION)
 // Called when first Flutter frame received.
 static void first_frame_cb(MyApplication* self, FlView* view) {
   gtk_widget_show(gtk_widget_get_toplevel(GTK_WIDGET(view)));
+}
+
+// A "setSize" call from Dart (lib/desktop_window.dart), applied by apply_size.
+struct SizeRequest {
+  GtkWidget* view;
+  FlMethodCall* call;
+  int min_width, min_height;
+  int width, height;  // 0 = keep the current size.
+  gboolean locked;    // The user cannot resize the window.
+};
+
+// Integer argument of a method call, or 0 if it is missing.
+static int int_arg(FlValue* args, const gchar* name) {
+  FlValue* value = fl_value_lookup_string(args, name);
+  return value != nullptr && fl_value_get_type(value) == FL_VALUE_TYPE_INT
+             ? static_cast<int>(fl_value_get_int(value))
+             : 0;
+}
+
+static gboolean apply_size(gpointer user_data) {
+  SizeRequest* request = static_cast<SizeRequest*>(user_data);
+  GtkWidget* toplevel = gtk_widget_get_toplevel(request->view);
+  if (GTK_IS_WINDOW(toplevel)) {  // Not while the window is closing.
+    GtkWindow* window = GTK_WINDOW(toplevel);
+    // The minimum is set on the content: GTK adds the shadow and the title bar, which GNOME windows
+    // draw themselves. Limits set on the window would include them.
+    gtk_widget_set_size_request(request->view, request->min_width,
+                                request->min_height);
+    // Locked: the largest size is the smallest one too (-1 = the size requested by the content; GTK
+    // raises a maximum of 0 to it). gtk_window_set_resizable(FALSE) could give the big size back.
+    GdkGeometry geometry = {};
+    geometry.min_width = geometry.min_height = -1;
+    gtk_window_set_geometry_hints(
+        window, nullptr, &geometry,
+        static_cast<GdkWindowHints>(
+            request->locked ? GDK_HINT_MIN_SIZE | GDK_HINT_MAX_SIZE : 0));
+    if (request->width > 0 && request->height > 0)
+      gtk_window_resize(window, request->width, request->height);
+  }
+  fl_method_call_respond_success(request->call, nullptr, nullptr);
+  g_object_unref(request->call);
+  g_object_unref(request->view);
+  g_free(request);
+  return G_SOURCE_REMOVE;
+}
+
+static void window_method_cb(FlMethodChannel* channel, FlMethodCall* call,
+                             gpointer user_data) {
+  FlValue* args = fl_method_call_get_args(call);
+  if (g_strcmp0(fl_method_call_get_name(call), "setSize") != 0 ||
+      fl_value_get_type(args) != FL_VALUE_TYPE_MAP) {
+    fl_method_call_respond_not_implemented(call, nullptr);
+    return;
+  }
+  SizeRequest* request = g_new0(SizeRequest, 1);
+  request->view = GTK_WIDGET(g_object_ref(user_data));
+  request->call = FL_METHOD_CALL(g_object_ref(call));
+  request->min_width = int_arg(args, "minWidth");
+  request->min_height = int_arg(args, "minHeight");
+  request->width = int_arg(args, "width");
+  request->height = int_arg(args, "height");
+  FlValue* locked = fl_value_lookup_string(args, "locked");
+  request->locked = locked != nullptr &&
+                    fl_value_get_type(locked) == FL_VALUE_TYPE_BOOL &&
+                    fl_value_get_bool(locked);
+  // Flutter also runs Dart's calls while GTK is laying out the window (it waits there for a frame of
+  // the new size). GTK forgets a resize asked for at that moment: do it once the layout is over.
+  g_idle_add_full(G_PRIORITY_HIGH_IDLE, apply_size, request, nullptr);
 }
 
 // Implements GApplication::activate.
@@ -74,6 +143,13 @@ static void my_application_activate(GApplication* application) {
 
   fl_register_plugins(FL_PLUGIN_REGISTRY(view));
 
+  g_autoptr(FlStandardMethodCodec) codec = fl_standard_method_codec_new();
+  self->window_channel = fl_method_channel_new(
+      fl_engine_get_binary_messenger(fl_view_get_engine(view)),
+      "net.utopiaz.player/window", FL_METHOD_CODEC(codec));
+  fl_method_channel_set_method_call_handler(self->window_channel,
+                                            window_method_cb, view, nullptr);
+
   gtk_widget_grab_focus(GTK_WIDGET(view));
 }
 
@@ -120,6 +196,7 @@ static void my_application_shutdown(GApplication* application) {
 static void my_application_dispose(GObject* object) {
   MyApplication* self = MY_APPLICATION(object);
   g_clear_pointer(&self->dart_entrypoint_arguments, g_strfreev);
+  g_clear_object(&self->window_channel);
   G_OBJECT_CLASS(my_application_parent_class)->dispose(object);
 }
 
