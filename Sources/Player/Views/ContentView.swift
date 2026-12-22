@@ -78,7 +78,7 @@ struct ContentView: View {
             ui.reopenPlayerWindow = false
             openWindow(id: "player")
         }
-        .onReceive(ui.$showLocalAlbums) { show in
+        .onChange(of: ui.showLocalAlbums) { _, show in
             guard show else { return }
             ui.showLocalAlbums = false
             query = ""

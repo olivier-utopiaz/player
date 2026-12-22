@@ -211,14 +211,15 @@ final class LocalLibrary: ObservableObject {
         status = "Recherche des morceaux…".loc
 
         var seen = Set<String>()
-        var complete = Set<String>()
+        var listed: [String] = []
+        var unread: [String] = []
         var added = 0
         var unsaved = false
         var nextRebuild = Date.distantPast
         var nextSave = Date().addingTimeInterval(30)
         for await step in LocalScanner.steps(in: roots) {
             guard case .files(let root, let files) = step else {
-                if case .end(let root, true) = step { complete.insert(root) }
+                if case .end(let root, let failed) = step { listed.append(root); unread += failed }
                 continue
             }
             seen.formUnion(files.map(\.path))
@@ -249,9 +250,9 @@ final class LocalLibrary: ObservableObject {
                 nextSave = Date().addingTimeInterval(30)
             }
         }
-        // Deleted files leave the library, but only from folders listed to the end:
-        // tracks from disconnected folders stay.
-        index = LocalScanner.pruned(index, seen: seen, complete: complete)
+        // Deleted files leave the library; tracks from disconnected folders, or from folders
+        // that could not be listed this time, stay.
+        index = LocalScanner.pruned(index, seen: seen, listed: listed, unread: unread)
         rebuild()
         saveIndex()
         status = ""
@@ -515,8 +516,8 @@ enum LocalScanner {
     enum Step: Sendable {
         /// Tracks of one folder found under this root.
         case files(root: String, [File])
-        /// This root is done; `complete` is false if part of it could not be listed.
-        case end(root: String, complete: Bool)
+        /// This root is done; `unread` holds the paths in it that could not be listed.
+        case end(root: String, unread: [String])
     }
 
     /// Walks the folders off the main thread and hands over the tracks folder by folder.
@@ -532,11 +533,11 @@ enum LocalScanner {
 
     private static func walk(_ root: String, found: (Step) -> Void) {
         let keys: Set<URLResourceKey> = [.isRegularFileKey, .contentModificationDateKey]
-        var complete = true
+        var unread: [String] = []
         let e = FileManager.default.enumerator(at: URL(fileURLWithPath: root), includingPropertiesForKeys: Array(keys),
                                                options: [.skipsHiddenFiles, .skipsPackageDescendants],
-                                               errorHandler: { _, _ in complete = false; return true })
-        guard let e else { found(.end(root: root, complete: false)); return }
+                                               errorHandler: { url, _ in unread.append(url.path); return true })
+        guard let e else { found(.end(root: root, unread: [root])); return }
         var folder = ""
         var files: [File] = []
         while let url = e.nextObject() as? URL {
@@ -548,20 +549,23 @@ enum LocalScanner {
                 folder = parent
             }
             guard extensions.contains(url.pathExtension.lowercased()) else { continue }
-            guard let v = try? url.resourceValues(forKeys: keys) else { complete = false; continue }
+            guard let v = try? url.resourceValues(forKeys: keys) else { unread.append(url.path); continue }
             if v.isRegularFile == true {
                 files.append(File(path: url.path, modified: v.contentModificationDate?.timeIntervalSince1970 ?? 0))
             }
         }
         if !files.isEmpty { found(.files(root: root, files)) }
         // A share that went away can end the listing without an error.
-        found(.end(root: root, complete: complete && FileManager.default.fileExists(atPath: root)))
+        found(.end(root: root, unread: FileManager.default.fileExists(atPath: root) ? unread : [root]))
     }
 
-    /// The index without the tracks that are gone from fully listed folders.
-    static func pruned(_ index: [String: LocalTrack], seen: Set<String>, complete: Set<String>) -> [String: LocalTrack] {
-        index.filter { path, _ in
-            seen.contains(path) || !complete.contains { path.hasPrefix($0.hasSuffix("/") ? $0 : $0 + "/") }
+    /// The index without the tracks that are gone from the listed folders.
+    static func pruned(_ index: [String: LocalTrack], seen: Set<String>, listed: [String], unread: [String]) -> [String: LocalTrack] {
+        func inside(_ path: String, _ folder: String) -> Bool {
+            path == folder || path.hasPrefix(folder.hasSuffix("/") ? folder : folder + "/")
+        }
+        return index.filter { path, _ in
+            seen.contains(path) || !listed.contains { inside(path, $0) } || unread.contains { inside(path, $0) }
         }
     }
 

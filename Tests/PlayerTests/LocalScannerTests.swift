@@ -35,30 +35,30 @@ final class LocalScannerTests: XCTestCase {
         try add("Artist/Two/01.m4a")
         try add("Artist/Two/.hidden.mp3")
         var folders: [[String]] = []
-        var ends: [Bool] = []
+        var ends: [[String]] = []
         for await step in LocalScanner.steps(in: [root]) {
             switch step {
             case .files(_, let files): folders.append(files.map { String($0.path.dropFirst(root.count + 1)) }.sorted())
-            case .end(_, let complete): ends.append(complete)
+            case .end(_, let unread): ends.append(unread)
             }
         }
         XCTAssertEqual(folders.sorted { $0[0] < $1[0] }, [["Artist/One/01.mp3", "Artist/One/02.flac"], ["Artist/Two/01.m4a"]])
-        XCTAssertEqual(ends, [true])
+        XCTAssertEqual(ends, [[]])
     }
 
-    func testMissingFolderIsNotComplete() async {
-        var ends: [Bool] = []
+    func testMissingFolderIsReportedAsUnread() async {
+        var unread = Set<String>()
         for await step in LocalScanner.steps(in: [root + "/gone"]) {
-            if case .end(_, let complete) = step { ends.append(complete) }
+            if case .end(_, let failed) = step { unread.formUnion(failed) }
         }
-        XCTAssertEqual(ends, [false])
+        XCTAssertEqual(unread, [root + "/gone"])
     }
 
-    func testOnlyFullyListedFoldersLoseTheirMissingTracks() {
-        let paths = ["/a/kept.mp3", "/a/deleted.mp3", "/ab/other.mp3", "/b/offline.mp3"]
+    func testOnlyListedFoldersLoseTheirMissingTracks() {
+        let paths = ["/a/kept.mp3", "/a/deleted.mp3", "/a/locked/x.mp3", "/ab/other.mp3", "/b/offline.mp3"]
         let index = Dictionary(uniqueKeysWithValues: paths.map { ($0, track($0)) })
-        let left = LocalScanner.pruned(index, seen: ["/a/kept.mp3"], complete: ["/a"])
-        XCTAssertEqual(Set(left.keys), ["/a/kept.mp3", "/ab/other.mp3", "/b/offline.mp3"])
+        let left = LocalScanner.pruned(index, seen: ["/a/kept.mp3"], listed: ["/a"], unread: ["/a/locked"])
+        XCTAssertEqual(Set(left.keys), ["/a/kept.mp3", "/a/locked/x.mp3", "/ab/other.mp3", "/b/offline.mp3"])
     }
 
     func testUnreachableFileIsLeftForTheNextScan() async {
