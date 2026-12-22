@@ -181,7 +181,9 @@ final class NotificationRouter: NSObject, UNUserNotificationCenterDelegate {
     func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification,
                                 withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void) {
         let category = notification.request.content.categoryIdentifier
-        completionHandler(category == Self.artistCategory || category == Self.episodeCategory ? [.banner, .sound, .list] : [])
+        // Backup of the alarm's direct start: it only comes if the radio did not prove itself, so it must be heard.
+        let isBackup = notification.request.identifier.hasPrefix(AlarmClock.notificationID) && AlarmSettings.saved().direct
+        completionHandler(category == Self.artistCategory || category == Self.episodeCategory || isBackup ? [.banner, .sound, .list] : [])
     }
 
     func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse,
