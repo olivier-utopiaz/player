@@ -11,6 +11,9 @@ final class WindowSwitcher {
     /// The window opened last, until it closes.
     private(set) var current: String?
 
+    /// The full player or the mini player was opened last.
+    var playerIsOpen: Bool { current != nil && current != Self.main }
+
     /// A window has just opened: the ones to close. The main window stays while it is busy
     /// (a form or the welcome screens), so that nothing being typed is lost.
     func opened(_ id: String, mainIsBusy: Bool) -> [String] {
@@ -41,15 +44,51 @@ struct SingleWindow: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .onAppear {
-                for other in WindowSwitcher.shared.opened(id, mainIsBusy: mainIsBusy) { dismissWindow(id: other) }
-            }
-            .onDisappear {
-                if WindowSwitcher.shared.closed(id) { openWindow(id: WindowSwitcher.main) }
-            }
-            // A form asked for from a player (morning album, alarm…) needs the main window.
+            .background(WindowVisibility { visible in
+                if visible {
+                    for other in WindowSwitcher.shared.opened(id, mainIsBusy: mainIsBusy) { dismissWindow(id: other) }
+                } else if WindowSwitcher.shared.closed(id) {
+                    openWindow(id: WindowSwitcher.main)
+                }
+            })
             .onChange(of: mainIsBusy) { _, busy in
-                if busy, id != WindowSwitcher.main { openWindow(id: WindowSwitcher.main) }
+                if busy {
+                    // A form asked for from a player (morning album, alarm…) needs the main window.
+                    if id != WindowSwitcher.main { openWindow(id: WindowSwitcher.main) }
+                } else if id == WindowSwitcher.main, WindowSwitcher.shared.playerIsOpen {
+                    // A player was opened while the form was up: the main window can close now.
+                    dismissWindow(id: WindowSwitcher.main)
+                }
             }
+    }
+}
+
+/// Tells when the window that contains the view really opens or closes. onAppear and onDisappear
+/// can't: SwiftUI loads the content of every window at launch, shown or not, and keeps it afterwards.
+private struct WindowVisibility: NSViewRepresentable {
+    var changed: (Bool) -> Void
+
+    func makeNSView(context: Context) -> Probe { Probe() }
+    func updateNSView(_ v: Probe, context: Context) { v.changed = changed }
+
+    final class Probe: NSView {
+        var changed: ((Bool) -> Void)?
+        private var visible = false
+        private var observation: NSKeyValueObservation?
+
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            observation = window?.observe(\.isVisible, options: .initial) { [weak self] _, _ in
+                DispatchQueue.main.async { self?.check() }
+            }
+        }
+
+        private func check() {
+            // A window in the Dock, or a hidden app: not closed.
+            guard let window, window.isVisible != visible,
+                  window.isVisible || !(window.isMiniaturized || NSApp.isHidden) else { return }
+            visible = window.isVisible
+            changed?(visible)
+        }
     }
 }

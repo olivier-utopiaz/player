@@ -12,7 +12,11 @@ final class WindowSwitcherTests: XCTestCase {
     }
 
     func testMainWindowStaysWhileAFormIsOpen() {
-        XCTAssertEqual(WindowSwitcher().opened("player", mainIsBusy: true), ["mini"])
+        let s = WindowSwitcher()
+        _ = s.opened("main", mainIsBusy: true)
+        XCTAssertFalse(s.playerIsOpen)
+        XCTAssertEqual(s.opened("player", mainIsBusy: true), ["mini"])
+        XCTAssertTrue(s.playerIsOpen, "the main window closes once the form is done")
     }
 
     func testClosingAPlayerBringsTheMainWindowBack() {
