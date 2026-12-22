@@ -79,6 +79,10 @@ final class AudioEngine: ObservableObject {
     private var sleepTask: Task<Void, Never>?
     private var playToken = UUID()
     private var resumeAfterInterruption = false
+    /// The last playback stopped without anyone asking: error, end of the stream, call, headphones unplugged.
+    private(set) var stoppedOnItsOwn = false
+    /// Sound is really coming out: not loading, not stalled, not failed.
+    var isHeard: Bool { isPlaying && errorMessage == nil && player.timeControlStatus == .playing }
     /// When the last interruption (call, voice message, Siri…) stopped playback.
     private var interruptedAt = Date.distantPast
     private var lastSave = Date.distantPast
@@ -110,7 +114,7 @@ final class AudioEngine: ObservableObject {
         nc.addObserver(forName: AVAudioSession.routeChangeNotification, object: nil, queue: .main) { [weak self] n in
             let reason = (n.userInfo?[AVAudioSessionRouteChangeReasonKey] as? UInt).flatMap { AVAudioSession.RouteChangeReason(rawValue: $0) }
             // Headphones unplugged: we stop, like Music.
-            if reason == .oldDeviceUnavailable { Task { @MainActor in if self?.isPlaying == true { self?.pause() } } }
+            if reason == .oldDeviceUnavailable { Task { @MainActor in if self?.isPlaying == true { self?.pause(); self?.stoppedOnItsOwn = true } } }
         }
     }
 
@@ -165,6 +169,7 @@ final class AudioEngine: ObservableObject {
     private func start(_ item: MediaItem, streamURL: String? = nil) {
         saveProgress(force: true)
         resumeAfterInterruption = false
+        stoppedOnItsOwn = false
         let token = UUID()
         playToken = token
         current = item
@@ -468,12 +473,13 @@ final class AudioEngine: ObservableObject {
             queue = [next.item]; queueIndex = 0
             start(next.item)
         }
-        else { currentAVItem = nil; isPlaying = false; position = 0; updateNowPlaying() }
+        else { currentAVItem = nil; isPlaying = false; stoppedOnItsOwn = true; position = 0; updateNowPlaying() }
     }
 
     private func fail(_ message: String) {
         errorMessage = message
         isPlaying = false; isLoading = false
+        stoppedOnItsOwn = true
         player.removeAllItems()
         currentAVItem = nil; nextPrepared = nil
         updateNowPlaying()
@@ -531,7 +537,7 @@ final class AudioEngine: ObservableObject {
             let wasPlaying = isPlaying
             if wasPlaying { pause() }
             resumeAfterInterruption = wasPlaying
-            if wasPlaying { interruptedAt = Date() }
+            if wasPlaying { interruptedAt = Date(); stoppedOnItsOwn = true }
         } else {
             let opts = (info?[AVAudioSessionInterruptionOptionKey] as? UInt).map { AVAudioSession.InterruptionOptions(rawValue: $0) } ?? []
             // Without "should resume" (Messages often omits it), the flag is kept:

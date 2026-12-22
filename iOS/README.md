@@ -71,6 +71,11 @@ Sur iOS 26 et plus, le réveil est une vraie alarme du système : elle sonne mê
 et le bouton « Écouter la radio » lance ta radio. Sur iOS 17 à 25, une notification sonne à l'heure prévue :
 touche‑la pour lancer ta radio.
 
+**Démarrer directement la radio** (iOS 26 et plus, option du réveil) : une automatisation « Heure de la journée »
+de l'app Raccourcis, à créer une seule fois, exécute l'action « Lancer la radio du réveil » de Player.
+La radio démarre alors sans rien toucher. L'alarme du système est programmée deux minutes plus tard et n'est annulée
+que si la radio s'entend vraiment : sans réseau, avec un flux en panne ou si Player ne se lance pas, elle sonne.
+
 **Version App Store** : l'enregistrement des radios n'y figure pas (règles d'Apple). Il reste disponible
 quand tu installes Player depuis Xcode comme ci‑dessus. Techniquement, les builds Release
 (Product › Archive) définissent la condition `APP_STORE`, qui masque cette fonction.
