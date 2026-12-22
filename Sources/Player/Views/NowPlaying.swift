@@ -244,18 +244,31 @@ struct WindowButtons: View {
     let id: String
     @ViewState var fullScreen = false
 
+    private var window: NSWindow? { NSApp.windows.first { $0.identifier?.rawValue.hasPrefix(id) == true } }
+
+    private func toggleFullScreen() {
+        guard let window else { return }
+        // SwiftUI forbids full screen for a window sized by its content, and sets this again at each
+        // update: it is allowed right before the switch.
+        window.collectionBehavior.remove(.fullScreenNone)
+        window.collectionBehavior.insert(.fullScreenPrimary)
+        window.toggleFullScreen(nil)
+    }
+
     var body: some View {
         HStack(spacing: 2) {
             IconButton(symbol: fullScreen ? "arrow.down.right.and.arrow.up.left" : "arrow.up.left.and.arrow.down.right",
                        size: 13, help: fullScreen ? "Quitter le plein écran (revenir en fenêtre)" : "Plein écran") {
-                NSApp.keyWindow?.toggleFullScreen(nil)
+                toggleFullScreen()
             }
             IconButton(symbol: "macwindow", size: 13, help: "Revenir à la fenêtre principale") {
-                if fullScreen { NSApp.keyWindow?.toggleFullScreen(nil) }
+                if fullScreen { toggleFullScreen() }
                 dismissWindow(id: id)
                 openWindow(id: "main")
             }
         }
+        // Changing the theme in full screen creates these buttons again.
+        .onAppear { fullScreen = window?.styleMask.contains(.fullScreen) == true }
         .onReceive(NotificationCenter.default.publisher(for: NSWindow.didEnterFullScreenNotification)) { n in
             if (n.object as? NSWindow)?.isKeyWindow == true { fullScreen = true }
         }
@@ -276,6 +289,9 @@ struct PlayerWindowView: View {
     @Environment(\.openWindow) private var openWindow
 
     @AppStorage("show-lyrics") private var showLyrics = false
+    @ViewState var fullScreen = false
+    /// Original style chosen in full screen: its large size waits for the return to a window.
+    @ViewState var growLater = false
 
     private var showsQueue: Bool { engine.context != nil || engine.queue.count > 1 }
     /// Lyrics shown: only for an album track.
@@ -286,27 +302,45 @@ struct PlayerWindowView: View {
             if settings.skin == .standard {
                 standard.frame(minWidth: 640, minHeight: 560)
             } else {
-                SkinnedPlayerView(skin: settings.skin)
+                SkinnedPlayerView(skin: settings.skin, fullScreen: fullScreen)
             }
         }
         .environment(\.colorScheme, .dark)
+        .onReceive(NotificationCenter.default.publisher(for: NSWindow.willEnterFullScreenNotification)) { n in
+            if isPlayer(n) { fullScreen = true }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: NSWindow.willExitFullScreenNotification)) { n in
+            if isPlayer(n) { fullScreen = false }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: NSWindow.didExitFullScreenNotification)) { n in
+            guard growLater, isPlayer(n) else { return }
+            growLater = false
+            if settings.skin == .standard { growWindow() }
+        }
         .onChange(of: settings.skin) { _, skin in
-            // Back to the original style: the window returns to its large size, keeping its top in place.
-            guard skin == .standard,
-                  let w = NSApp.windows.first(where: { $0.identifier?.rawValue.hasPrefix("player") == true }) else { return }
-            var f = w.frame
-            let size = NSSize(width: max(f.width, 1100), height: max(f.height, 880))
-            f.origin.y += f.height - size.height
-            f.size = size
-            w.setFrame(f, display: true, animate: true)
+            guard skin == .standard else { return }
+            if fullScreen { growLater = true } else { growWindow() }
         }
         .background(WindowConfigurator { w in
             w.titlebarAppearsTransparent = true
             w.titleVisibility = .hidden
             w.backgroundColor = .black
-            // A window sized by its content is not allowed to go full screen by default.
-            w.collectionBehavior.insert(.fullScreenPrimary)
         })
+    }
+
+    /// The notification comes from this window.
+    private func isPlayer(_ n: Notification) -> Bool {
+        (n.object as? NSWindow)?.identifier?.rawValue.hasPrefix("player") == true
+    }
+
+    /// Back to the original style: the window returns to its large size, keeping its top in place.
+    private func growWindow() {
+        guard let w = NSApp.windows.first(where: { $0.identifier?.rawValue.hasPrefix("player") == true }) else { return }
+        var f = w.frame
+        let size = NSSize(width: max(f.width, 1100), height: max(f.height, 880))
+        f.origin.y += f.height - size.height
+        f.size = size
+        w.setFrame(f, display: true, animate: true)
     }
 
     /// The original player, in the artwork's colors.

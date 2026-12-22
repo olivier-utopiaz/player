@@ -985,6 +985,7 @@ private struct SkinMenuRow: View {
 
 struct SkinnedPlayerView: View {
     let skin: PlayerSkin
+    let fullScreen: Bool
     @EnvironmentObject private var engine: AudioEngine
     @Environment(\.openWindow) private var openWindow
     @ObservedObject private var tech = NowTech.shared
@@ -1032,6 +1033,8 @@ struct SkinnedPlayerView: View {
             Spacer(minLength: 0)
         }
         .frame(width: size.width, height: size.height)
+        // The theme's background fills the screen, with the player in the center.
+        .frame(maxWidth: fullScreen ? .infinity : nil, maxHeight: fullScreen ? .infinity : nil)
         .background {
             ZStack {
                 SkinBackground(skin: skin)
