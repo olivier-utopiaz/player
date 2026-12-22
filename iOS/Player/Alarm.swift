@@ -404,7 +404,7 @@ final class AlarmClock: ObservableObject {
                     if state == .heard, backup == first {
                         var plan = self.settings.plan(at: Date())
                         // A one-time alarm has nothing to ring after today.
-                        if self.settings.days.isEmpty { plan.dates = [] }
+                        if self.settings.days.isEmpty { plan.dates = []; plan.once = false }
                         plan.dates.append(second)
                         if await self.register(plan, keepingCurrent: true).value { continue }
                     } else {
@@ -656,8 +656,8 @@ final class KeepAwake {
     private func check() async {
         let engine = AudioEngine.shared
         // A voice message or Siri has just cut the radio: taking the session back now could prevent iOS from
-        // saying when it is over, and the radio would not resume.
-        if engine.resumeAfterInterruption, Date().timeIntervalSince(engine.interruptedAt) < 15 { return }
+        // saying when it is over, and the radio would not resume. After a longer one, it resumes when Player is opened.
+        if engine.resumeAfterInterruption, Date().timeIntervalSince(engine.interruptedAt) < AudioEngine.interruptionGrace { return }
         guard !silence.isPlaying else { return }
         if !engine.isPlaying { await AudioSessionActivator.share() }
         guard loop != nil else { return }
@@ -673,7 +673,7 @@ final class KeepAwake {
             app.endBackgroundTask(id)
             id = .invalid
         }
-        for _ in 0..<10 {
+        for _ in 0..<12 {
             try? await Task.sleep(nanoseconds: 2_000_000_000)
             guard loop != nil else { break }
             await check()

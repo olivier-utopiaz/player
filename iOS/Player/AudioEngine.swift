@@ -119,6 +119,9 @@ final class AudioEngine: ObservableObject {
     private(set) var headphonesUnplugged = false
     /// Sound is really coming out: not loading, not stalled, not failed.
     var isHeard: Bool { isPlaying && errorMessage == nil && player.timeControlStatus == .playing }
+    /// Seconds during which a new interruption is taken as part of the previous one, and the alarm's silence
+    /// leaves the audio session alone (`KeepAwake`). iOS gives about 30 seconds in the background.
+    static let interruptionGrace: TimeInterval = 20
     /// When the last interruption (call, voice message, Siri…) stopped playback.
     private(set) var interruptedAt = Date.distantPast
     private var lastSave = Date.distantPast
@@ -575,8 +578,14 @@ final class AudioEngine: ObservableObject {
             // Call, alarm, Siri, voice message: we stop and note that we may need to resume.
             let wasPlaying = isPlaying
             if wasPlaying { pause() }
-            // Nothing was playing: a previous interruption may still be going on, and its flag is kept.
-            if wasPlaying { resumeAfterInterruption = true; interruptedAt = Date(); stoppedOnItsOwn = true }
+            if wasPlaying {
+                resumeAfterInterruption = true
+                interruptedAt = Date()
+                stoppedOnItsOwn = true
+            } else if Date().timeIntervalSince(interruptedAt) > Self.interruptionGrace {
+                // Another interruption, with nothing playing: its end must not start what stopped long ago.
+                resumeAfterInterruption = false
+            }
         } else {
             let opts = (info?[AVAudioSessionInterruptionOptionKey] as? UInt).map { AVAudioSession.InterruptionOptions(rawValue: $0) } ?? []
             // Without "should resume" (Messages often omits it), the flag is kept:
