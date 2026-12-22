@@ -66,12 +66,16 @@ final class LocalLibrary: ObservableObject {
     private static var onlineCoversFile: URL { LibraryPaths.support.appendingPathComponent("pochettes-en-ligne.json") }
 
     private var index: [String: LocalTrack] = [:]
+    /// Folders reachable at the last check.
+    private var reachable: Set<String> = []
+    /// A folder was added or came back during a scan: another one follows.
+    private var scanAgain = false
     private var observers: [NSObjectProtocol] = []
     static let defaultOfflineFolder = FileManager.default.homeDirectoryForCurrentUser
         .appendingPathComponent("Music/Player Hors ligne").path
     private static var offlineFile: URL { LibraryPaths.support.appendingPathComponent("hors-ligne.json") }
 
-    private static var indexFile: URL { LibraryPaths.support.appendingPathComponent("bibliotheque.json") }
+    private nonisolated static var indexFile: URL { LibraryPaths.support.appendingPathComponent("bibliotheque.json") }
 
     init() {
         let d = UserDefaults.standard
@@ -104,15 +108,16 @@ final class LocalLibrary: ObservableObject {
     }
 
     private func refreshAvailability() {
-        serverOnline = folders.contains { isAvailable($0) }
+        reachable = Set(folders.filter { isAvailable($0) })
+        serverOnline = !reachable.isEmpty
     }
 
     private func volumesChanged() async {
-        let wasOnline = serverOnline
+        let before = reachable
         FolderAccess.restore()
         refreshAvailability()
         await Artwork.shared.retryFailures()
-        if serverOnline && !wasOnline {
+        if !reachable.isSubset(of: before) {
             await scan()
             await syncOffline()
         }
@@ -122,7 +127,9 @@ final class LocalLibrary: ObservableObject {
 
     // MARK: Folders
 
-    func addFolder(startingAt start: String? = nil) {
+    /// Returns false if the user cancelled.
+    @discardableResult
+    func addFolder(startingAt start: String? = nil) -> Bool {
         let panel = NSOpenPanel()
         panel.canChooseDirectories = true
         panel.canChooseFiles = false
@@ -132,7 +139,7 @@ final class LocalLibrary: ObservableObject {
         if let start { panel.directoryURL = URL(fileURLWithPath: start); panel.message = "Choisis ton dossier de musique sur Nextcloud.".loc }
         else if let first = folders.first { panel.directoryURL = URL(fileURLWithPath: first) }
         else { panel.directoryURL = URL(fileURLWithPath: "/Volumes") }
-        guard panel.runModal() == .OK else { return }
+        guard panel.runModal() == .OK else { return false }
         for url in panel.urls {
             // Also for a folder already listed: picking it again gives back its access (App Sandbox).
             FolderAccess.remember(url)
@@ -143,6 +150,7 @@ final class LocalLibrary: ObservableObject {
         UserDefaults.standard.set(folders, forKey: "music-folders")
         refreshAvailability()
         Task { await scan() }
+        return true
     }
 
     func removeFolder(_ folder: String) {
@@ -179,52 +187,83 @@ final class LocalLibrary: ObservableObject {
     // MARK: Scan
 
     func scan() async {
-        guard !scanning else { return }
+        guard !scanning else { scanAgain = true; return }
+        scanning = true
+        repeat {
+            scanAgain = false
+            await scanOnce()
+        } while scanAgain
+        scanning = false
+        Task { await fetchMissingCovers() }
+        await syncOffline()
+    }
+
+    /// Lists and reads the folders together, one folder of tracks at a time: on a slow share
+    /// (Nextcloud), albums show up as they are read. The index is saved along the way, so an
+    /// interrupted scan resumes where it stopped.
+    private func scanOnce() async {
         refreshAvailability()
-        let roots = folders.filter { isAvailable($0) }
+        let roots = folders.filter { reachable.contains($0) }
         guard !roots.isEmpty else {
             status = folders.isEmpty ? "" : "Le serveur de musique n'est pas connecté.".loc
             return
         }
-        scanning = true
         status = "Recherche des morceaux…".loc
-        let files = await Task.detached { LocalScanner.audioFiles(in: roots) }.value
 
-        var fresh: [String: LocalTrack] = [:]
-        var todo: [(String, Double)] = []
-        for (path, modified) in files {
-            if let known = index[path], known.modified == modified, known.v == LocalScanner.version { fresh[path] = known } else { todo.append((path, modified)) }
-        }
-        // Tracks from disconnected folders stay in the library.
-        for (path, t) in index where fresh[path] == nil && !roots.contains(where: { path.hasPrefix($0) }) {
-            fresh[path] = t
-        }
-
-        var done = 0
-        var start = 0
-        while start < todo.count {
-            let slice = Array(todo[start..<min(start + 12, todo.count)])
-            start += slice.count
-            let tracks = await withTaskGroup(of: LocalTrack?.self) { group -> [LocalTrack] in
-                for (path, modified) in slice {
-                    group.addTask { await LocalScanner.read(path: path, modified: modified) }
-                }
-                var out: [LocalTrack] = []
-                for await t in group { if let t { out.append(t) } }
-                return out
+        var seen = Set<String>()
+        var complete = Set<String>()
+        var added = 0
+        var unsaved = false
+        var nextRebuild = Date.distantPast
+        var nextSave = Date().addingTimeInterval(30)
+        for await step in LocalScanner.steps(in: roots) {
+            guard case .files(let root, let files) = step else {
+                if case .end(let root, true) = step { complete.insert(root) }
+                continue
             }
-            for t in tracks { fresh[t.path] = t }
-            done += slice.count
-            status = String(localized: "Lecture des morceaux : \(done) sur \(todo.count)")
-            if done % 120 == 0 { index = fresh; rebuild() }
+            seen.formUnion(files.map(\.path))
+            let todo = files.filter { f in
+                guard let known = index[f.path] else { return true }
+                return known.modified != f.modified || known.v != LocalScanner.version
+            }
+            for start in stride(from: 0, to: todo.count, by: 12) {
+                // Removed from the library during the scan.
+                guard folders.contains(root) else { break }
+                let tracks = await LocalScanner.read(Array(todo[start..<min(start + 12, todo.count)]))
+                guard folders.contains(root) else { break }
+                for t in tracks { index[t.path] = t }
+                added += tracks.count
+                unsaved = unsaved || !tracks.isEmpty
+                status = String(localized: "Import en cours : \(added) morceaux lus. Les albums prêts s'écoutent déjà.")
+            }
+            guard unsaved else { continue }
+            if Date() >= nextRebuild {
+                let began = Date()
+                rebuild()
+                // A big library takes longer to group: refreshed less often.
+                nextRebuild = Date().addingTimeInterval(max(2, Date().timeIntervalSince(began) * 20))
+            }
+            if Date() >= nextSave {
+                await saveProgress()
+                unsaved = false
+                nextSave = Date().addingTimeInterval(30)
+            }
         }
-        index = fresh
+        // Deleted files leave the library, but only from folders listed to the end:
+        // tracks from disconnected folders stay.
+        index = LocalScanner.pruned(index, seen: seen, complete: complete)
         rebuild()
         saveIndex()
         status = ""
-        scanning = false
-        Task { await fetchMissingCovers() }
-        await syncOffline()
+    }
+
+    /// Saves the index off the main thread during a scan.
+    private func saveProgress() async {
+        let before = folders
+        let list = Array(index.values)
+        await Task.detached { Self.writeIndex(list) }.value
+        // A folder removed meanwhile must not come back with this older list.
+        if folders != before { saveIndex() }
     }
 
     private func rebuild() {
@@ -249,8 +288,12 @@ final class LocalLibrary: ObservableObject {
     }
 
     private func saveIndex() {
+        Self.writeIndex(Array(index.values))
+    }
+
+    private nonisolated static func writeIndex(_ list: [LocalTrack]) {
         try? FileManager.default.createDirectory(at: LibraryPaths.support, withIntermediateDirectories: true)
-        if let data = try? JSONEncoder().encode(Array(index.values)) { try? data.write(to: Self.indexFile) }
+        if let data = try? JSONEncoder().encode(list) { try? data.write(to: indexFile, options: .atomic) }
     }
 
     // MARK: My library and playback
@@ -464,19 +507,71 @@ enum LocalScanner {
     private static let coverNames = ["cover.jpg", "folder.jpg", "front.jpg", "cover.png", "folder.png", "front.png",
                                      "albumart.jpg", "album.jpg", "cover.jpeg", "folder.jpeg"]
 
-    static func audioFiles(in roots: [String]) -> [(String, Double)] {
-        var out: [(String, Double)] = []
-        let keys: [URLResourceKey] = [.isRegularFileKey, .contentModificationDateKey]
-        for root in roots {
-            guard let e = FileManager.default.enumerator(at: URL(fileURLWithPath: root), includingPropertiesForKeys: keys,
-                                                         options: [.skipsHiddenFiles, .skipsPackageDescendants]) else { continue }
-            while let url = e.nextObject() as? URL {
-                guard extensions.contains(url.pathExtension.lowercased()),
-                      let v = try? url.resourceValues(forKeys: Set(keys)), v.isRegularFile == true else { continue }
-                out.append((url.path, v.contentModificationDate?.timeIntervalSince1970 ?? 0))
+    struct File: Hashable, Sendable {
+        let path: String
+        let modified: Double
+    }
+
+    enum Step: Sendable {
+        /// Tracks of one folder found under this root.
+        case files(root: String, [File])
+        /// This root is done; `complete` is false if part of it could not be listed.
+        case end(root: String, complete: Bool)
+    }
+
+    /// Walks the folders off the main thread and hands over the tracks folder by folder.
+    static func steps(in roots: [String]) -> AsyncStream<Step> {
+        AsyncStream { continuation in
+            let task = Task.detached {
+                for root in roots where !Task.isCancelled { walk(root) { continuation.yield($0) } }
+                continuation.finish()
+            }
+            continuation.onTermination = { _ in task.cancel() }
+        }
+    }
+
+    private static func walk(_ root: String, found: (Step) -> Void) {
+        let keys: Set<URLResourceKey> = [.isRegularFileKey, .contentModificationDateKey]
+        var complete = true
+        let e = FileManager.default.enumerator(at: URL(fileURLWithPath: root), includingPropertiesForKeys: Array(keys),
+                                               options: [.skipsHiddenFiles, .skipsPackageDescendants],
+                                               errorHandler: { _, _ in complete = false; return true })
+        guard let e else { found(.end(root: root, complete: false)); return }
+        var folder = ""
+        var files: [File] = []
+        while let url = e.nextObject() as? URL {
+            if Task.isCancelled { return }
+            let parent = url.deletingLastPathComponent().path
+            if parent != folder {
+                if !files.isEmpty { found(.files(root: root, files)) }
+                files = []
+                folder = parent
+            }
+            guard extensions.contains(url.pathExtension.lowercased()) else { continue }
+            guard let v = try? url.resourceValues(forKeys: keys) else { complete = false; continue }
+            if v.isRegularFile == true {
+                files.append(File(path: url.path, modified: v.contentModificationDate?.timeIntervalSince1970 ?? 0))
             }
         }
-        return out
+        if !files.isEmpty { found(.files(root: root, files)) }
+        // A share that went away can end the listing without an error.
+        found(.end(root: root, complete: complete && FileManager.default.fileExists(atPath: root)))
+    }
+
+    /// The index without the tracks that are gone from fully listed folders.
+    static func pruned(_ index: [String: LocalTrack], seen: Set<String>, complete: Set<String>) -> [String: LocalTrack] {
+        index.filter { path, _ in
+            seen.contains(path) || !complete.contains { path.hasPrefix($0.hasSuffix("/") ? $0 : $0 + "/") }
+        }
+    }
+
+    static func read(_ files: [File]) async -> [LocalTrack] {
+        await withTaskGroup(of: LocalTrack?.self) { group in
+            for f in files { group.addTask { await read(path: f.path, modified: f.modified) } }
+            var out: [LocalTrack] = []
+            for await t in group { if let t { out.append(t) } }
+            return out
+        }
     }
 
     static func read(path: String, modified: Double) async -> LocalTrack? {
@@ -520,6 +615,9 @@ enum LocalScanner {
                     if year == nil { year = firstNumber(await string(item), digits: 4) }
                 }
             }
+        } else if !FileManager.default.fileExists(atPath: path) {
+            // The share went away: left for the next scan rather than kept without its tags.
+            return nil
         }
 
         // What is missing is inferred from the path: …/Artist/Album/01 Title.mp3
