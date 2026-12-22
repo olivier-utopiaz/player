@@ -40,6 +40,7 @@ struct SearchView: View {
                 }
             }
             .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Nom, ville ou style")
+            .modifier(KeepsToolbarWhileSearching(enabled: inSheet))
             .onSubmit(of: .search) { run() }
             .onChange(of: query) { _, q in if q.isEmpty { results = []; searched = false } }
         }
@@ -104,6 +105,19 @@ struct SearchView: View {
             results = found
             searching = false
             searched = true
+        }
+    }
+}
+
+/// Keeps the navigation bar, and so the OK button of the sheet, on screen while a search is typed.
+private struct KeepsToolbarWhileSearching: ViewModifier {
+    let enabled: Bool
+
+    func body(content: Content) -> some View {
+        if #available(iOS 17.1, *) {
+            content.searchPresentationToolbarBehavior(enabled ? .avoidHidingContent : .automatic)
+        } else {
+            content
         }
     }
 }
