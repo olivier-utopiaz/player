@@ -11,12 +11,14 @@ final class WindowSwitcher {
     /// The window opened last, until it closes.
     private(set) var current: String?
 
-    /// The full player or the mini player was opened last.
+    /// The full player or the mini player is the window to keep.
     var playerIsOpen: Bool { current != nil && current != Self.main }
 
-    /// A window has just opened: the ones to close. The main window stays while it is busy
-    /// (a form or the welcome screens), so that nothing being typed is lost.
+    /// A window has just opened: the ones to close. While the main window is busy (a form or the
+    /// welcome screens), it shares the screen with the player: nothing being typed is lost, and
+    /// the player is still there once the form is done.
     func opened(_ id: String, mainIsBusy: Bool) -> [String] {
+        if id == Self.main, mainIsBusy, playerIsOpen { return [] }
         current = id
         return Self.ids.filter { $0 != id && !($0 == Self.main && mainIsBusy) }
     }
@@ -40,55 +42,84 @@ struct SingleWindow: ViewModifier {
     @Environment(\.dismissWindow) private var dismissWindow
 
     /// The main window shows the forms and the welcome screens.
-    private var mainIsBusy: Bool { ui.sheet != nil || !settings.onboarded }
+    private var formAsked: Bool { ui.sheet != nil || !settings.onboarded }
+    /// Also counts the sheets a view opens by itself (cover chooser, delete confirmation…).
+    private var mainIsBusy: Bool {
+        formAsked || NSApp.windows.contains {
+            $0.identifier?.rawValue.hasPrefix(WindowSwitcher.main) == true && $0.attachedSheet != nil
+        }
+    }
 
     func body(content: Content) -> some View {
         content
-            .background(WindowVisibility { visible in
-                if visible {
-                    for other in WindowSwitcher.shared.opened(id, mainIsBusy: mainIsBusy) { dismissWindow(id: other) }
-                } else if WindowSwitcher.shared.closed(id) {
-                    openWindow(id: WindowSwitcher.main)
-                }
-            })
-            .onChange(of: mainIsBusy) { _, busy in
-                if busy {
-                    // A form asked for from a player (morning album, alarm…) needs the main window.
-                    if id != WindowSwitcher.main { openWindow(id: WindowSwitcher.main) }
-                } else if id == WindowSwitcher.main, WindowSwitcher.shared.playerIsOpen {
-                    // A player was opened while the form was up: the main window can close now.
-                    dismissWindow(id: WindowSwitcher.main)
-                }
+            .background(WindowProbe(visibilityChanged: visibilityChanged, sheetEnded: sheetEnded))
+            // A form asked for from a player (morning album, alarm…) needs the main window.
+            .onChange(of: formAsked) { _, asked in
+                if asked, id != WindowSwitcher.main { openWindow(id: WindowSwitcher.main) }
             }
+    }
+
+    private func visibilityChanged(_ visible: Bool) {
+        guard visible else {
+            if WindowSwitcher.shared.closed(id) { openWindow(id: WindowSwitcher.main) }
+            return
+        }
+        for other in WindowSwitcher.shared.opened(id, mainIsBusy: mainIsBusy) { dismissWindow(id: other) }
+        // At launch, the full player comes back after the main window, which would close it otherwise.
+        if ui.reopenPlayerWindow, id != "mini" {
+            ui.reopenPlayerWindow = false
+            if id == WindowSwitcher.main { openWindow(id: "player") }
+        }
+    }
+
+    /// The main window stayed for a form while a player was open: it can close now.
+    private func sheetEnded() {
+        guard id == WindowSwitcher.main, !mainIsBusy, WindowSwitcher.shared.playerIsOpen else { return }
+        dismissWindow(id: WindowSwitcher.main)
     }
 }
 
-/// Tells when the window that contains the view really opens or closes. onAppear and onDisappear
-/// can't: SwiftUI loads the content of every window at launch, shown or not, and keeps it afterwards.
-private struct WindowVisibility: NSViewRepresentable {
-    var changed: (Bool) -> Void
+/// Tells when the window that contains the view really opens or closes, and when a sheet leaves it.
+/// onAppear and onDisappear can't: SwiftUI loads the content of every window at launch, shown or
+/// not, and keeps it afterwards.
+private struct WindowProbe: NSViewRepresentable {
+    var visibilityChanged: (Bool) -> Void
+    var sheetEnded: () -> Void
 
     func makeNSView(context: Context) -> Probe { Probe() }
-    func updateNSView(_ v: Probe, context: Context) { v.changed = changed }
+    func updateNSView(_ v: Probe, context: Context) {
+        v.visibilityChanged = visibilityChanged
+        v.sheetEnded = sheetEnded
+    }
 
     final class Probe: NSView {
-        var changed: ((Bool) -> Void)?
+        var visibilityChanged: ((Bool) -> Void)?
+        var sheetEnded: (() -> Void)?
         private var visible = false
         private var observation: NSKeyValueObservation?
 
         override func viewDidMoveToWindow() {
             super.viewDidMoveToWindow()
+            NotificationCenter.default.removeObserver(self)
             observation = window?.observe(\.isVisible, options: .initial) { [weak self] _, _ in
                 DispatchQueue.main.async { self?.check() }
             }
+            guard let window else { return }
+            NotificationCenter.default.addObserver(self, selector: #selector(sheetDidEnd),
+                                                   name: NSWindow.didEndSheetNotification, object: window)
+        }
+
+        @objc private func sheetDidEnd() {
+            DispatchQueue.main.async { [weak self] in self?.sheetEnded?() }
         }
 
         private func check() {
-            // A window in the Dock, or a hidden app: not closed.
-            guard let window, window.isVisible != visible,
-                  window.isVisible || !(window.isMiniaturized || NSApp.isHidden) else { return }
+            // Hiding the app closes nothing.
+            guard let window, window.isVisible != visible, window.isVisible || !NSApp.isHidden else { return }
             visible = window.isVisible
-            changed?(visible)
+            // Neither does the Dock, but coming back from it counts as opening.
+            if !visible, window.isMiniaturized { return }
+            visibilityChanged?(visible)
         }
     }
 }

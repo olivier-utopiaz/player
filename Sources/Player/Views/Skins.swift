@@ -950,6 +950,8 @@ struct SkinMenu: View {
                 }
                 .padding(8)
                 .frame(width: 210)
+                // Dark like the player, also when the Mac is in light mode.
+                .preferredColorScheme(.dark)
             }
     }
 }
