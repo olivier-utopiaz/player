@@ -982,27 +982,32 @@ struct PartyView: View {
         .environment(\.colorScheme, .dark)
         .foregroundStyle(.white)
         .onHover { h in withAnimation { hover = h } }
-        .onExitCommand { dismissWindow(id: "party") }
+        // A shortcut rather than onExitCommand: nothing has the focus here, and Escape would only
+        // leave full screen.
+        .background(Button("") { dismissWindow(id: "party") }.keyboardShortcut(.cancelAction).opacity(0).accessibilityHidden(true))
         .frame(minWidth: 900, minHeight: 560)
         .background(PartyFullScreen())
     }
 }
 
-/// Switches the evening mode window to full screen once only, when it opens.
-struct PartyFullScreen: NSViewRepresentable {
-    final class Coordinator { var done = false }
-    func makeCoordinator() -> Coordinator { Coordinator() }
-    func makeNSView(context: Context) -> NSView {
-        let v = NSView()
-        let c = context.coordinator
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
-            guard !c.done, let w = v.window else { return }
-            c.done = true
-            w.titlebarAppearsTransparent = true
-            w.titleVisibility = .hidden
-            if !w.styleMask.contains(.fullScreen) { w.toggleFullScreen(nil) }
+/// Switches the evening mode window to full screen each time it opens.
+struct PartyFullScreen: View {
+    var body: some View {
+        // Not when the view is made: SwiftUI may load the content before the window is shown.
+        WindowProbe { visible in
+            guard visible else { return }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { enter() }
         }
-        return v
     }
-    func updateNSView(_ nsView: NSView, context: Context) {}
+
+    private func enter() {
+        guard let w = NSApp.windows.first(where: { $0.identifier?.rawValue.hasPrefix("party") == true }), w.isVisible else { return }
+        w.titlebarAppearsTransparent = true
+        w.titleVisibility = .hidden
+        guard !w.styleMask.contains(.fullScreen) else { return }
+        // SwiftUI does not allow full screen for this window either (see WindowButtons).
+        w.collectionBehavior.remove(.fullScreenNone)
+        w.collectionBehavior.insert(.fullScreenPrimary)
+        w.toggleFullScreen(nil)
+    }
 }
