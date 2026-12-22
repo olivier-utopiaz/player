@@ -946,5 +946,42 @@
   "miniPlayerHelp": "Une petite fenêtre avec la pochette et les boutons de lecture. Ctrl+Maj+M pour y aller et revenir.",
   "alwaysOnTop": "Toujours au premier plan",
   "alwaysOnTopHelp": "Le mini lecteur reste au-dessus des autres fenêtres.",
-  "backToBigWindow": "Revenir à la grande fenêtre (Échap)"
+  "backToBigWindow": "Revenir à la grande fenêtre (Échap)",
+  "recordCrate": "Bac à vinyles",
+  "showAsRecords": "Afficher dans le bac à vinyles",
+  "records": "Vinyles",
+  "grid": "Grille",
+  "recordCrateHint": "poser le disque sur la platine",
+  "recordCrateHelp": "Comment utiliser le bac à vinyles",
+  "recordPosition": "{position} sur {count}",
+  "@recordPosition": {
+    "placeholders": {
+      "position": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "seeTracks": "Voir les morceaux",
+  "tracksUnavailable": "Morceaux indisponibles",
+  "tracksUnavailableHelp": "Player n'a pas pu lire les morceaux de cet album. Vérifie ta connexion, puis réessaie.",
+  "lookingForAlbums": "Recherche de tes albums…",
+  "noAlbumsInFolders": "Aucun album trouvé dans tes dossiers.",
+  "newRecordCrate": "Nouveau : le bac à vinyles",
+  "newRecordCrateText": "Feuillette tes albums comme chez un disquaire.",
+  "yourRecordCrate": "Ton bac à vinyles",
+  "crateFlip": "Feuillette",
+  "crateFlipText": "Glisse un doigt de haut en bas sur les pochettes, ou de bas en haut.",
+  "crateJump": "Saute à un artiste",
+  "crateJumpText": "Fais glisser ton doigt sur les lettres, à droite.",
+  "cratePlay": "Écoute un disque",
+  "cratePlayText": "Touche la pochette de devant : le disque se pose sur la platine.",
+  "cratePick": "Choisis un morceau",
+  "cratePickText": "Touche la liste, à côté du titre de l'album.",
+  "crateBack": "Reviens à la grille",
+  "crateBackText": "Touche « Grille », en haut à droite.",
+  "crateStart": "Commencer",
+  "close": "Fermer"
 }

@@ -3,6 +3,8 @@
 
 import 'package:flutter/material.dart';
 
+import 'album_crate.dart';
+import 'crate_page.dart';
 import 'l10n/l10n.dart';
 import 'player.dart';
 import 'subsonic.dart';
@@ -177,6 +179,28 @@ class _SubsonicLibraryPageState extends State<SubsonicLibraryPage> {
   _Sort _sort = _Sort.artist;
   String _filter = '';
 
+  /// The collection for the record crate, made again only when it changes.
+  List<SubsonicAlbum>? _crateFrom;
+  List<CrateAlbum> _crate = [];
+
+  List<CrateAlbum> get _crateAlbums {
+    if (!identical(_crateFrom, subsonic.albums)) {
+      _crateFrom = subsonic.albums;
+      _crate = [
+        for (final a in subsonic.albums)
+          CrateAlbum(
+            id: a.id,
+            title: a.title,
+            artist: a.artist,
+            artwork: () => subsonic.artworkUrl(a, size: 600),
+            tracks: () async => subsonic.items(await subsonic.albumTracks(a)),
+            page: () => SubsonicTracksPage.album(a),
+          ),
+      ];
+    }
+    return _crate;
+  }
+
   @override
   void initState() {
     super.initState();
@@ -200,9 +224,11 @@ class _SubsonicLibraryPageState extends State<SubsonicLibraryPage> {
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: subsonic,
-      builder: (context, _) => Scaffold(
-        appBar: AppBar(title: Text(subsonic.displayName), actions: [
+      listenable: Listenable.merge([subsonic, crateSettings]),
+      builder: (context, _) {
+        // The crate needs records: without any, the usual screen.
+        final crate = crateAvailable(context) && subsonic.state == SubsonicState.ready && subsonic.albums.isNotEmpty;
+        final actions = [
           if (subsonic.state == SubsonicState.ready)
             IconButton(tooltip: tr.refresh, icon: const Icon(Icons.refresh), onPressed: subsonic.loading ? null : subsonic.start),
           PopupMenuButton<String>(
@@ -219,41 +245,46 @@ class _SubsonicLibraryPageState extends State<SubsonicLibraryPage> {
               PopupMenuItem(value: 'signout', child: Text(tr.signOut)),
             ],
           ),
-        ]),
-        body: switch (subsonic.state) {
-          SubsonicState.signedOut => EmptyState(
-              icon: Icons.library_music_outlined,
-              title: tr.notConnectedYet,
-              text: tr.connectSubsonicHelp,
-              actions: [
-                FilledButton(
-                  onPressed: () => Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => const SubsonicConnectPage())),
-                  child: Text(tr.signIn),
-                ),
-              ],
-            ),
-          SubsonicState.connecting => const Center(child: CircularProgressIndicator()),
-          SubsonicState.failed => EmptyState(
-              icon: Icons.cloud_off_outlined,
-              title: tr.connectionFailed,
-              text: subsonic.error ?? '',
-              actions: [
-                FilledButton(onPressed: subsonic.start, child: Text(tr.retry)),
-                OutlinedButton(
-                  onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SubsonicConnectPage())),
-                  child: Text(tr.editConnection),
-                ),
-              ],
-            ),
-          SubsonicState.ready => _ready(context),
-        },
-      ),
+        ];
+        if (crate && crateSettings.shown) return CratePage(title: subsonic.displayName, albums: _crateAlbums, actions: actions);
+        return Scaffold(
+          appBar: AppBar(title: Text(subsonic.displayName), actions: [if (crate) const CrateButton(), ...actions]),
+          body: switch (subsonic.state) {
+            SubsonicState.signedOut => EmptyState(
+                icon: Icons.library_music_outlined,
+                title: tr.notConnectedYet,
+                text: tr.connectSubsonicHelp,
+                actions: [
+                  FilledButton(
+                    onPressed: () => Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => const SubsonicConnectPage())),
+                    child: Text(tr.signIn),
+                  ),
+                ],
+              ),
+            SubsonicState.connecting => const Center(child: CircularProgressIndicator()),
+            SubsonicState.failed => EmptyState(
+                icon: Icons.cloud_off_outlined,
+                title: tr.connectionFailed,
+                text: subsonic.error ?? '',
+                actions: [
+                  FilledButton(onPressed: subsonic.start, child: Text(tr.retry)),
+                  OutlinedButton(
+                    onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SubsonicConnectPage())),
+                    child: Text(tr.editConnection),
+                  ),
+                ],
+              ),
+            SubsonicState.ready => _ready(context, crate),
+          },
+        );
+      },
     );
   }
 
-  Widget _ready(BuildContext context) {
+  Widget _ready(BuildContext context, bool crate) {
     final albums = _albums;
     return Column(children: [
+      if (crate && !crateSettings.invited) const CrateInvitation(),
       Padding(
         padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
         child: Row(children: [

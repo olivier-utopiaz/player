@@ -135,6 +135,13 @@ class PlayerService extends ChangeNotifier {
   int _token = 0;
   DateTime _lastSave = DateTime(1970);
   String? _tintFor;
+
+  /// The album was picked in the record crate: the full player shows the turntable, whatever the chosen theme.
+  bool onTurntable = false;
+  /// The record is on its way from the crate to the turntable.
+  bool recordLanding = false;
+  /// Counts what is asked to be played: the crate gives up a record still loading if something else was started.
+  int playRequests = 0;
   bool _finishing = false;
 
   bool get isLive => current?.kind == MediaKind.radio;
@@ -156,6 +163,8 @@ class PlayerService extends ChangeNotifier {
 
   Future<void> playStation(Station s) async {
     prefs.setString('last', s.url);
+    playRequests++;
+    leaveTurntable();
     queue = [];
     queueIndex = 0;
     await _start(Media.radio(s));
@@ -166,6 +175,34 @@ class PlayerService extends ChangeNotifier {
   /// Plays a list (album, episode) starting from item `start`.
   Future<void> playQueue(List<Media> items, [int start = 0]) async {
     if (start < 0 || start >= items.length) return;
+    leaveTurntable();
+    await _playQueue(items, start);
+  }
+
+  /// Plays an album picked in the record crate. `landing`: the record first has to come down on the turntable.
+  Future<void> playOnTurntable(List<Media> items, {required bool landing}) async {
+    if (items.isEmpty) return;
+    onTurntable = true;
+    recordLanding = landing;
+    await _playQueue(items, 0);
+  }
+
+  void recordLanded() {
+    if (!recordLanding) return;
+    recordLanding = false;
+    notifyListeners();
+  }
+
+  /// Back to the chosen theme.
+  void leaveTurntable() {
+    if (!onTurntable) return;
+    onTurntable = false;
+    recordLanding = false;
+    notifyListeners();
+  }
+
+  Future<void> _playQueue(List<Media> items, int start) async {
+    playRequests++;
     queue = items;
     queueIndex = start;
     if (items.length > 1 && items.every((m) => m.kind == MediaKind.track)) return _startPlaylist(start);
