@@ -597,10 +597,12 @@ struct MiniSkinEmblem: View {
             switch skin {
             case .standard:
                 NowPlayingArt(size: 44 * scale, corner: 8 * scale)
-            case .cassette, .vinyl:
-                SkinArtwork(skin: skin, width: 62 * scale, compact: true)
+            case .cassette:
+                scaled(width: 62, height: 38)
+            case .vinyl:
+                scaled(width: 62, height: 48)
             case .retro, .hifi:
-                SkinArtwork(skin: skin, width: 44 * scale, compact: true)
+                scaled(width: 44, height: 44)
             case .pocket:
                 PocketThumbnail(height: 48 * scale)
             case .neon:
@@ -610,7 +612,18 @@ struct MiniSkinEmblem: View {
             }
         }
         .frame(minWidth: 44 * scale, minHeight: 44 * scale)
+        // Moves as one piece with the mini player when the tab bar minimizes on scroll.
+        .geometryGroup()
         .accessibilityHidden(true)
+    }
+
+    /// The theme's object, always laid out at the same size and then scaled as a whole. Its moving
+    /// parts redraw 30 times per second: resized one by one during the tab bar's animation, they
+    /// would jump to their final place (the record off its turntable) before the picture gets there.
+    private func scaled(width: CGFloat, height: CGFloat) -> some View {
+        SkinArtwork(skin: skin, width: width, compact: true)
+            .scaleEffect(scale)
+            .frame(width: width * scale, height: height * scale)
     }
 }
 
