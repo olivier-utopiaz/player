@@ -397,7 +397,7 @@ final class AlarmClock: ObservableObject {
             let first = Self.minutes(AlarmSettings.backupDelay, after: due)
             let second = Self.minutes(AlarmSettings.secondBackupDelay, after: due)
             for backup in [first, second] {
-                let state = await self.follow(station, until: backup.addingTimeInterval(-15))
+                let state = await self.follow(station, until: backup.addingTimeInterval(-15), headphonesMeanAwake: backup == second)
                 guard !Task.isCancelled else { return }
                 // Player was suspended in the meantime: too late, the alarm is ringing or about to.
                 let inTime = Date() < backup.addingTimeInterval(-5)
@@ -434,13 +434,15 @@ final class AlarmClock: ObservableObject {
         if id != .invalid { app.endBackgroundTask(id) }
     }
 
-    private func follow(_ station: Station, until end: Date) async -> RadioState {
+    private func follow(_ station: Station, until end: Date, headphonesMeanAwake: Bool) async -> RadioState {
         let engine = AudioEngine.shared
         var heardSince: Date?
         var lastTry = Date()
         while Date() < end {
             try? await Task.sleep(nanoseconds: 1_000_000_000)
             guard !Task.isCancelled else { return .silent }
+            // Something else was chosen in Player: the person is awake, and the alarm's station must not come back.
+            if engine.current?.station?.url != station.url { return .stoppedByPerson }
             if engine.isHeard {
                 lastHeard = Date()
                 if heardSince == nil { heardSince = lastHeard }
@@ -448,6 +450,8 @@ final class AlarmClock: ObservableObject {
             }
             heardSince = nil
             if !engine.isPlaying, !engine.stoppedOnItsOwn { return .stoppedByPerson }
+            // Already heard on a speaker, then headphones put on and taken off: no restart out loud.
+            if headphonesMeanAwake, engine.headphonesUnplugged { return .stoppedByPerson }
             // Wi-Fi may need a moment to come back in the morning: another try every 15 seconds.
             // Not during a call: the radio comes back by itself afterwards.
             if engine.stoppedOnItsOwn, !engine.resumeAfterInterruption, Date().timeIntervalSince(lastTry) > 15 {

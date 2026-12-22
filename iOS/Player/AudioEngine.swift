@@ -80,7 +80,11 @@ final class AudioEngine: ObservableObject {
     private var playToken = UUID()
     private(set) var resumeAfterInterruption = false
     /// The last playback stopped without anyone asking: error, end of the stream, call, headphones unplugged.
-    private(set) var stoppedOnItsOwn = false
+    private(set) var stoppedOnItsOwn = false {
+        didSet { if !stoppedOnItsOwn { headphonesUnplugged = false } }
+    }
+    /// That stop was due to headphones unplugged or out of battery.
+    private(set) var headphonesUnplugged = false
     /// Sound is really coming out: not loading, not stalled, not failed.
     var isHeard: Bool { isPlaying && errorMessage == nil && player.timeControlStatus == .playing }
     /// When the last interruption (call, voice message, Siri…) stopped playback.
@@ -114,7 +118,7 @@ final class AudioEngine: ObservableObject {
         nc.addObserver(forName: AVAudioSession.routeChangeNotification, object: nil, queue: .main) { [weak self] n in
             let reason = (n.userInfo?[AVAudioSessionRouteChangeReasonKey] as? UInt).flatMap { AVAudioSession.RouteChangeReason(rawValue: $0) }
             // Headphones unplugged: we stop, like Music.
-            if reason == .oldDeviceUnavailable { Task { @MainActor in if self?.isPlaying == true { self?.pause(); self?.stoppedOnItsOwn = true } } }
+            if reason == .oldDeviceUnavailable { Task { @MainActor in if self?.isPlaying == true { self?.pause(); self?.stoppedOnItsOwn = true; self?.headphonesUnplugged = true } } }
         }
     }
 
