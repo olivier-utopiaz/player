@@ -187,10 +187,19 @@ final class LocalLibrary: ObservableObject {
             FolderAccess.forget(folder)
         }
         UserDefaults.standard.set(folders, forKey: "music-folders")
-        index = index.filter { !$0.key.hasPrefix(folder) }
+        index = Self.without([folder], keeping: folders, in: index)
         refreshAvailability()
         rebuild()
         saveIndex()
+    }
+
+    /// The tracks (by path) without those of the removed folders, unless a folder still listed holds them.
+    nonisolated static func without<T>(_ removed: [String], keeping kept: [String], in tracks: [String: T]) -> [String: T] {
+        // With the separator, so that removing "Music" leaves "Music 2" alone.
+        func holds(_ folder: String, _ path: String) -> Bool { path.hasPrefix(folder.hasSuffix("/") ? folder : folder + "/") }
+        return tracks.filter { path, _ in
+            !removed.contains { holds($0, path) } || kept.contains { holds($0, path) }
+        }
     }
 
     /// Remembers the network share address of a folder (smb://…), so it can be remounted later.
@@ -252,15 +261,21 @@ final class LocalLibrary: ObservableObject {
             for t in tracks { fresh[t.path] = t }
             done += slice.count
             status = String(localized: "Lecture des morceaux : \(done) sur \(todo.count)")
-            if done % 120 == 0 { index = fresh; rebuild() }
+            if done % 120 == 0 { index = stillListed(fresh, scanned: roots); rebuild() }
         }
-        index = fresh
+        index = stillListed(fresh, scanned: roots)
         rebuild()
         saveIndex()
         status = ""
         scanning = false
         Task { await fetchMissingCovers() }
         await syncOffline()
+    }
+
+    /// A folder removed during the scan must not come back with its result.
+    private func stillListed(_ tracks: [String: LocalTrack], scanned roots: [String]) -> [String: LocalTrack] {
+        let removed = roots.filter { !folders.contains($0) }
+        return removed.isEmpty ? tracks : Self.without(removed, keeping: folders, in: tracks)
     }
 
     private func rebuild() {

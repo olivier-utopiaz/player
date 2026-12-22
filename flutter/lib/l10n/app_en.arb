@@ -44,6 +44,8 @@
   "lossless": " · lossless",
   "remove": "Remove",
   "removeFolderHelp": "Removing a folder does not delete any files: Player simply stops reading it.",
+  "removeFolder": "Remove a folder…",
+  "removeFolderQuestion": "Remove “{name}”?",
   "chapters": "Chapters",
   "chapterN": "Chapter {number}",
   "musicPermissionDenied": "Player isn't allowed to read your music. Allow it in Android settings.",

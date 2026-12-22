@@ -126,7 +126,8 @@ class FolderLibrary extends ChangeNotifier {
     final account = isRemote(root) ? nextcloud.accountFor(root) : null;
     if (account != null && !roots.any(account.covers)) nextcloud.forget(account.id);
     prefs.setStringList('music-folders', roots);
-    _listings.removeWhere((k, _) => k.startsWith(root));
+    // With the separator, so that removing "Music" leaves "Music 2" alone.
+    _listings.removeWhere((k, _) => k == root || k.startsWith(join(root, '')));
     notifyListeners();
   }
 

@@ -30,6 +30,22 @@ String cloudHelp() => Platform.isAndroid
 void openMusicSources(BuildContext context) =>
     Navigator.of(context).push(MaterialPageRoute(builder: (_) => const MusicSourcesPage()));
 
+/// Asks for confirmation, then takes a music folder out of Player. The files stay where they are.
+Future<void> confirmRemoveFolder(BuildContext context, String root) async {
+  final ok = await showDialog<bool>(
+    context: context,
+    builder: (context) => AlertDialog(
+      title: Text(tr.removeFolderQuestion(FolderLibrary.nameOf(root))),
+      content: Text(tr.removeFolderHelp),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(context, false), child: Text(tr.cancel)),
+        FilledButton(onPressed: () => Navigator.pop(context, true), child: Text(tr.remove)),
+      ],
+    ),
+  );
+  if (ok == true) folders.remove(root);
+}
+
 class MusicSourcesPage extends StatelessWidget {
   const MusicSourcesPage({super.key});
 
@@ -38,11 +54,11 @@ class MusicSourcesPage extends StatelessWidget {
     if (error != null && context.mounted) snack(context, error);
   }
 
-  Widget _root(String r) => ListTile(
+  Widget _root(BuildContext context, String r) => ListTile(
         leading: Icon(FolderLibrary.isRemote(r) ? Icons.cloud_outlined : Icons.folder),
         title: Text(FolderLibrary.nameOf(r)),
         subtitle: Text(r, maxLines: 1, overflow: TextOverflow.ellipsis),
-        trailing: IconButton(tooltip: tr.remove, icon: const Icon(Icons.delete_outline), onPressed: () => folders.remove(r)),
+        trailing: IconButton(tooltip: tr.remove, icon: const Icon(Icons.delete_outline), onPressed: () => confirmRemoveFolder(context, r)),
       );
 
   @override
@@ -58,7 +74,7 @@ class MusicSourcesPage extends StatelessWidget {
           return ListView(padding: const EdgeInsets.only(bottom: 24), children: [
             Padding(padding: const EdgeInsets.fromLTRB(16, 12, 16, 0), child: Text(tr.musicSourcesHelp, style: muted)),
             SectionHeader(Platform.isAndroid ? tr.sourcesPhoneFolders : tr.sourcesComputerFolders),
-            for (final r in local) _root(r),
+            for (final r in local) _root(context, r),
             if (local.isEmpty) ListTile(title: Text(tr.sourcesNoFolder, style: muted)),
             ListTile(
               leading: const Icon(Icons.create_new_folder_outlined),
@@ -66,7 +82,7 @@ class MusicSourcesPage extends StatelessWidget {
               onTap: () => _pick(context),
             ),
             SectionHeader(tr.sourcesNextcloud),
-            for (final r in remote) _root(r),
+            for (final r in remote) _root(context, r),
             if (remote.isEmpty) ListTile(title: Text(tr.sourcesNoNextcloud, style: muted)),
             ListTile(
               leading: const Icon(Icons.cloud_outlined),

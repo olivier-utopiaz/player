@@ -223,6 +223,13 @@ struct LocalAlbumsView: View {
             Button { Task { await local.scan() } } label: { Label("Actualiser", systemImage: "arrow.clockwise") }
                 .disabled(local.scanning || !local.serverOnline)
             Button { local.addFolder() } label: { Label("Ajouter un dossier", systemImage: "folder.badge.plus") }
+            Menu {
+                ForEach(local.folders, id: \.self) { f in
+                    Button(f) { local.removeFolder(f) }
+                }
+            } label: { Label("Retirer un dossier", systemImage: "folder.badge.minus") }
+                .fixedSize()
+                .help("Retirer un dossier ne supprime aucun fichier : Player arrête simplement de le lire.")
         }
         .padding(.top, 14)
     }
