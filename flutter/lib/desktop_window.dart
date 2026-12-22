@@ -25,6 +25,10 @@ class DesktopWindow extends ChangeNotifier {
   static bool get customTitleBar => Platform.isWindows;
 
   static const miniSize = Size(420, 112);
+  static const _minSize = Size(380, 520);
+
+  /// Linux: size of the window, set by Player itself (linux/runner/my_application.cc).
+  static const _linuxWindow = MethodChannel('net.utopiaz.player/window');
 
   bool mini = false;
   bool _ready = false;
@@ -93,7 +97,11 @@ class DesktopWindow extends ChangeNotifier {
     if (!supported) return;
     try {
       await windowManager.ensureInitialized();
-      await windowManager.setMinimumSize(const Size(380, 520));
+      if (Platform.isLinux) {
+        await _linuxSize(min: _minSize);
+      } else {
+        await windowManager.setMinimumSize(_minSize);
+      }
       if (customTitleBar) await windowManager.setTitleBarStyle(TitleBarStyle.hidden, windowButtonVisibility: false);
       _ready = true;
     } catch (_) {
@@ -103,9 +111,37 @@ class DesktopWindow extends ChangeNotifier {
 
   bool get available => supported && _ready;
 
-  Future<void> toggleMini() => mini ? exitMini() : enterMini();
+  /// Linux: minimum size and, if given, new size of the window; [locked] = the user cannot resize it.
+  /// Not done with window_manager: on GNOME its resize could be lost while the title bar was being
+  /// hidden (the mini player stayed as big as the window), and its limits counted the window's shadow.
+  Future<void> _linuxSize({required Size min, Size? size, bool locked = false}) => _linuxWindow.invokeMethod('setSize', {
+        'minWidth': min.width.round(),
+        'minHeight': min.height.round(),
+        if (size != null) 'width': size.width.round(),
+        if (size != null) 'height': size.height.round(),
+        'locked': locked,
+      });
 
-  Future<void> enterMini() async {
+  /// Linux: waits (one second at most) for the window manager to give the window the size asked for.
+  Future<void> _linuxSettled(bool Function(Size) reached) async {
+    for (var i = 0; i < 20 && !reached(await windowManager.getSize()); i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+    }
+  }
+
+  /// Opening and leaving the mini player take several steps: one at a time, in the order asked for.
+  Future<void> _lastChange = Future.value();
+  Future<void> _inTurn(Future<void> Function() change) {
+    final done = _lastChange.then((_) => change());
+    _lastChange = done.catchError((_) {});
+    return done;
+  }
+
+  Future<void> toggleMini() => _inTurn(() => mini ? _exitMini() : _enterMini());
+  Future<void> enterMini() => _inTurn(_enterMini);
+  Future<void> exitMini() => _inTurn(_exitMini);
+
+  Future<void> _enterMini() async {
     if (!available || mini) return;
     _saved = await windowManager.getBounds();
     if (await windowManager.isMaximized()) await windowManager.unmaximize();
@@ -113,14 +149,15 @@ class DesktopWindow extends ChangeNotifier {
     mini = true;
     notifyListeners();
     await windowManager.setTitleBarStyle(TitleBarStyle.hidden, windowButtonVisibility: false);
-    await windowManager.setMinimumSize(miniSize);
     if (Platform.isLinux) {
-      // GTK gives a window that is not resizable its default size (the big window's 1180×800):
-      // on Linux the size is locked by equal minimum and maximum sizes instead.
-      await windowManager.setMaximumSize(miniSize);
+      await _linuxSize(min: miniSize, size: miniSize, locked: true);
+      // Moved while still big, the window would be kept inside the screen, far from its place.
+      await _linuxSettled((s) => s == miniSize);
+    } else {
+      await windowManager.setMinimumSize(miniSize);
+      await windowManager.setSize(miniSize);
+      await windowManager.setResizable(false);
     }
-    await windowManager.setSize(miniSize);
-    if (!Platform.isLinux) await windowManager.setResizable(false);
     await windowManager.setAlwaysOnTop(onTop);
     // Bottom right of the screen, where it bothers the least, the first time; then where it was left.
     final x = prefs.getDouble('mini-x'), y = prefs.getDouble('mini-y');
@@ -131,24 +168,30 @@ class DesktopWindow extends ChangeNotifier {
     }
   }
 
-  Future<void> exitMini() async {
+  Future<void> _exitMini() async {
     if (!mini) return;
     final pos = await windowManager.getPosition();
     prefs.setDouble('mini-x', pos.dx);
     prefs.setDouble('mini-y', pos.dy);
     await windowManager.setAlwaysOnTop(false);
+    final r = _saved;
     if (Platform.isLinux) {
-      // No maximum size any more (negative = none).
-      await windowManager.setMaximumSize(const Size(-1, -1));
+      await windowManager.setTitleBarStyle(TitleBarStyle.normal);
+      if (r != null) await windowManager.setPosition(r.topLeft);
+      await _linuxSize(min: miniSize, size: r?.size ?? _minSize);
     } else {
       await windowManager.setResizable(true);
+      await windowManager.setMinimumSize(_minSize);
+      if (r != null) await windowManager.setBounds(r);
     }
-    await windowManager.setMinimumSize(const Size(380, 520));
-    if (!customTitleBar) await windowManager.setTitleBarStyle(TitleBarStyle.normal);
-    final r = _saved;
-    if (r != null) await windowManager.setBounds(r);
     mini = false;
     notifyListeners();
+    if (Platform.isLinux) {
+      // The big window's minimum comes back once the window has grown: before that, GTK would take
+      // the mini player's size, now too small, for the size to correct and stop at the minimum.
+      await _linuxSettled((s) => s.width >= _minSize.width && s.height >= _minSize.height);
+      await _linuxSize(min: _minSize);
+    }
   }
 
   Future<void> setOnTop(bool v) async {
