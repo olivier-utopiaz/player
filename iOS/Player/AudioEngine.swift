@@ -78,7 +78,7 @@ final class AudioEngine: ObservableObject {
     private var liveTask: Task<Void, Never>?
     private var sleepTask: Task<Void, Never>?
     private var playToken = UUID()
-    private var resumeAfterInterruption = false
+    private(set) var resumeAfterInterruption = false
     /// The last playback stopped without anyone asking: error, end of the stream, call, headphones unplugged.
     private(set) var stoppedOnItsOwn = false
     /// Sound is really coming out: not loading, not stalled, not failed.
@@ -408,6 +408,7 @@ final class AudioEngine: ObservableObject {
 
     func pause() {
         resumeAfterInterruption = false
+        stoppedOnItsOwn = false
         guard isPlaying else { return }
         if isLive { stop(); return }
         player.pause(); isPlaying = false
@@ -419,6 +420,7 @@ final class AudioEngine: ObservableObject {
     /// A live radio does not pause: we stop it, and resume at the live point.
     func stop() {
         resumeAfterInterruption = false
+        stoppedOnItsOwn = false
         saveProgress(force: true)
         playToken = UUID()
         liveTask?.cancel()
@@ -570,6 +572,7 @@ final class AudioEngine: ObservableObject {
     }
 
     func sleep(after minutes: Int?) {
+        // The cancelled task leaves the volume alone: it is reset here, and the alarm may already be raising it.
         sleepTask?.cancel()
         sleepAtEnd = false
         player.volume = 1
@@ -581,11 +584,11 @@ final class AudioEngine: ObservableObject {
             let fadeStart = end.addingTimeInterval(-30)
             try? await Task.sleep(nanoseconds: UInt64(max(0, fadeStart.timeIntervalSinceNow) * 1_000_000_000))
             for i in 0..<30 {
-                guard !Task.isCancelled else { self.player.volume = 1; return }
+                guard !Task.isCancelled else { return }
                 self.player.volume = Float(30 - i) / 30
                 try? await Task.sleep(nanoseconds: 1_000_000_000)
             }
-            guard !Task.isCancelled else { self.player.volume = 1; return }
+            guard !Task.isCancelled else { return }
             self.pause()
             self.player.volume = 1
             self.sleepAt = nil

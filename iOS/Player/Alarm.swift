@@ -76,14 +76,15 @@ struct AlarmSettings: Codable, Equatable {
         var plan = AlarmPlan(hour: total / 60 % 24, minute: total % 60,
                              days: total < 24 * 60 ? days : Set(days.map { $0 % 7 + 1 }), repeats: !days.isEmpty)
         // Today's radio has already started: "every Monday at 7:02" would still ring today.
-        // This weekday gets an exact date instead, next week; the other days keep repeating.
+        // This weekday gets exact dates instead, for the next weeks; the other days keep repeating.
+        // The weekly repetition comes back the next time the alarm is registered.
         guard let due = justDue(at: now, calendar: cal) else { return plan }
         if days.isEmpty {
             plan.once = false
             if let fire = next(after: now, calendar: cal) { plan.dates = [fire.addingTimeInterval(delay)] }
         } else {
             plan.days.remove(cal.component(.weekday, from: due.addingTimeInterval(delay)))
-            if let nextWeek = cal.date(byAdding: .day, value: 7, to: due) { plan.dates = [nextWeek.addingTimeInterval(delay)] }
+            plan.dates = (1...3).compactMap { cal.date(byAdding: .day, value: 7 * $0, to: due)?.addingTimeInterval(delay) }
         }
         return plan
     }
@@ -128,6 +129,9 @@ final class AlarmClock: ObservableObject {
             guard settings != oldValue else { return }
             if let data = try? JSONEncoder().encode(settings) { UserDefaults.standard.set(data, forKey: "alarm") }
             if settings.enabled, !oldValue.enabled, !Self.usesSystemAlarm { requestNotifications() }
+            // Direct start in progress: another station or volume does not change the alarm that is under way.
+            if watch != nil, settings.enabled == oldValue.enabled, settings.hour == oldValue.hour,
+               settings.minute == oldValue.minute, settings.days == oldValue.days { return }
             reschedule()
         }
     }
@@ -142,11 +146,12 @@ final class AlarmClock: ObservableObject {
     private var scheduling: Task<Bool, Never>?
     /// Last time the radio of the alarm was really heard.
     private var lastHeard = Date.distantPast
-    /// Player was launched in the background by the automation: opening Player proves the person is awake, this does not.
-    static var launchedByAutomation = false
+    /// Player was launched in the background by one of the alarm's actions: the station must not start as it does
+    /// when the person opens Player.
+    static var launchedInBackground = false
     /// Identifier of the one-time notification; repeating ones add the weekday ("player-alarm-2").
     nonisolated static let notificationID = "player-alarm"
-    private static var allNotificationIDs: [String] { [notificationID] + (1...7).map { "\(notificationID)-\($0)" } + (0...1).map { "\(notificationID)-date-\($0)" } }
+    private static var allNotificationIDs: [String] { [notificationID] + (1...7).map { "\(notificationID)-\($0)" } + (0...3).map { "\(notificationID)-date-\($0)" } }
     /// Last time the alarm started the station, so that two ways of ringing (Player opening,
     /// the alarm's button, the notification) do not start it twice.
     private var lastRing: Date?
@@ -155,9 +160,9 @@ final class AlarmClock: ObservableObject {
         settings = AlarmSettings.saved()
         // Opened by the backup notification? We ring first, otherwise we schedule.
         let now = Date()
-        if Self.launchedByAutomation, settings.enabled,
+        if Self.launchedInBackground, settings.enabled,
            settings.justDue(at: now) != nil || unfinishedAlarm().map({ now.timeIntervalSince($0) < 20 * 60 }) ?? false {
-            // `ringFromAutomation` decides. The backup alarm may be ringing right now: it is left alone.
+            // The action decides (`ringFromAutomation`, `stopFromAlarm`). The backup alarm may be ringing right now: it is left alone.
         } else if !catchUp() {
             reschedule()
         }
@@ -249,7 +254,10 @@ final class AlarmClock: ObservableObject {
 
     /// If Player is still running at the set time (for example while playing), it starts the station itself.
     private func ringWhenRunning(at fire: Date) async {
-        try? await Task.sleep(nanoseconds: UInt64(max(0, fire.timeIntervalSinceNow) * 1_000_000_000))
+        // Several times if needed: the timer and the clock may differ slightly after a whole night.
+        while !Task.isCancelled, fire.timeIntervalSinceNow > 0 {
+            try? await Task.sleep(nanoseconds: UInt64(max(0, fire.timeIntervalSinceNow + 0.05) * 1_000_000_000))
+        }
         // Woken up long after (Player was suspended): `catchUp` decides when the app opens.
         guard !Task.isCancelled, Date().timeIntervalSince(fire) < 60 else { return }
         // Already started by the Shortcuts automation.
@@ -262,11 +270,21 @@ final class AlarmClock: ObservableObject {
     func ringFromAlarm() {
         // Direct start in progress, backup alarm still to come.
         if watch != nil, settings.justDue(at: Date()) != nil { return }
-        if let last = lastRing, Date().timeIntervalSince(last) < 20 * 60, AudioEngine.shared.isPlaying {
+        let sinceRing = lastRing.map { Date().timeIntervalSince($0) } ?? .infinity
+        // Already playing for this alarm (or connecting).
+        if AudioEngine.shared.isHeard ? sinceRing < 20 * 60 : AudioEngine.shared.isPlaying && sinceRing < 20 {
             if unfinishedAlarm() != nil { finishRing() }
             return
         }
         ring()
+    }
+
+    /// "Stop" on the system alarm of a direct start: the radio may be playing too, unheard (low volume, headphones).
+    func stopFromAlarm() async {
+        AudioEngine.shared.stop()
+        if unfinishedAlarm() != nil { finishRing() }
+        // iOS can suspend Player as soon as the action ends.
+        _ = await scheduling?.value
     }
 
     /// When the app opens: if the alarm time has just passed without ringing, we start the station.
@@ -351,6 +369,13 @@ final class AlarmClock: ObservableObject {
         lastAutomation = now
         UserDefaults.standard.set(now, forKey: "alarm-automation-last")
         if settings.enabled, let due = settings.justDue(at: now) {
+            // One-time alarm of a previous day, stopped without opening Player: it is over.
+            // 20 hours and not 24: the stored time does not follow a change of time zone.
+            if settings.days.isEmpty, let previous = unfinishedAlarm(), due.timeIntervalSince(previous) > 20 * 3600 {
+                finishRing()
+                _ = await scheduling?.value
+                return
+            }
             // Not if this alarm already rang: the person may have stopped the radio.
             if lastRing.map({ $0 < due }) ?? true { ring() }
             for _ in 0..<40 where !AudioEngine.shared.isHeard {
@@ -376,7 +401,8 @@ final class AlarmClock: ObservableObject {
                 guard !Task.isCancelled else { return }
                 // Player was suspended in the meantime: too late, the alarm is ringing or about to.
                 let inTime = Date() < backup.addingTimeInterval(-5)
-                if inTime, state == .stoppedByPerson || (state == .heard && Self.isLoudEnough) {
+                // Volume and output only matter the first time: changed afterwards, they show the person is awake.
+                if inTime, state == .stoppedByPerson || (state == .heard && (backup == second || Self.isLoudEnough)) {
                     if state == .heard, backup == first {
                         var plan = self.settings.plan(at: Date())
                         // A one-time alarm has nothing to ring after today.
@@ -423,7 +449,8 @@ final class AlarmClock: ObservableObject {
             heardSince = nil
             if !engine.isPlaying, !engine.stoppedOnItsOwn { return .stoppedByPerson }
             // Wi-Fi may need a moment to come back in the morning: another try every 15 seconds.
-            if engine.errorMessage != nil, Date().timeIntervalSince(lastTry) > 15 {
+            // Not during a call: the radio comes back by itself afterwards.
+            if engine.stoppedOnItsOwn, !engine.resumeAfterInterruption, Date().timeIntervalSince(lastTry) > 15 {
                 lastTry = Date()
                 engine.play(station)
             }
@@ -496,9 +523,10 @@ enum SystemAlarm {
     /// All the alarms of the plan, or none.
     private static func scheduleAll(_ plan: AlarmPlan) async -> Bool {
         var done: [UUID] = []
+        let direct = AlarmSettings.saved().direct
         for schedule in schedules(for: plan) {
             let id = UUID()
-            guard await self.schedule(schedule, id: id) else {
+            guard await self.schedule(schedule, id: id, direct: direct) else {
                 for id in done { try? AlarmManager.shared.cancel(id: id) }
                 return false
             }
@@ -518,7 +546,7 @@ enum SystemAlarm {
         return list
     }
 
-    private static func schedule(_ schedule: Alarm.Schedule, id: UUID) async -> Bool {
+    private static func schedule(_ schedule: Alarm.Schedule, id: UUID, direct: Bool) async -> Bool {
         let stop = AlarmButton(text: "Arrêter", textColor: .white, systemImageName: "stop.circle")
         let listen = AlarmButton(text: "Écouter la radio", textColor: .white, systemImageName: "dot.radiowaves.left.and.right")
         let alert = AlarmPresentation.Alert(title: "⏰ Réveil Player", stopButton: stop,
@@ -527,7 +555,7 @@ enum SystemAlarm {
                                                    metadata: Metadata(), tintColor: .accentColor)
         let configuration = AlarmManager.AlarmConfiguration<Metadata>(
             countdownDuration: nil, schedule: schedule, attributes: attributes,
-            stopIntent: nil, secondaryIntent: WakeUpRadioIntent())
+            stopIntent: direct ? StopAlarmRadioIntent() : nil, secondaryIntent: WakeUpRadioIntent())
         do {
             _ = try await AlarmManager.shared.schedule(id: id, configuration: configuration)
             return true
@@ -550,6 +578,20 @@ struct WakeUpRadioIntent: LiveActivityIntent {
         return .result()
     }
 }
+
+/// "Stop" button of the backup alarm of a direct start: also stops the radio, without opening Player.
+@available(iOS 26.0, *)
+struct StopAlarmRadioIntent: LiveActivityIntent {
+    static let title: LocalizedStringResource = "Arrêter le réveil"
+    static let isDiscoverable = false
+
+    @MainActor
+    func perform() async throws -> some IntentResult {
+        AlarmClock.launchedInBackground = true
+        await AlarmClock.shared.stopFromAlarm()
+        return .result()
+    }
+}
 #endif
 
 /// Action for a "Time of Day" automation of the Shortcuts app: starts the alarm's station in the background.
@@ -562,7 +604,7 @@ struct StartAlarmRadioIntent: AudioPlaybackIntent {
     func perform() async throws -> some IntentResult {
         // Option switched off but automation still there: the system alarm rings alone, as chosen.
         guard AlarmSettings.saved().direct else { return .result() }
-        AlarmClock.launchedByAutomation = true
+        AlarmClock.launchedInBackground = true
         await AlarmClock.shared.ringFromAutomation()
         return .result()
     }

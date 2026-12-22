@@ -1057,3 +1057,4 @@
 "L'automatisation n'a encore jamais été exécutée." = "The automation has never run yet.";
 "À faire une seule fois : iOS ne laisse pas Player créer l'automatisation. Si tu changes l'heure du réveil, change‑la aussi dans Raccourcis. Les jours sans réveil, l'automatisation ne lance rien." = "To do only once: iOS doesn't let Player create the automation. If you change the alarm time, change it in Shortcuts too. On days without an alarm, the automation starts nothing.";
 "Ta radio te réveille sans rien toucher, grâce à une automatisation de l'app Raccourcis. La sonnerie reste en secours." = "Your station wakes you up without touching anything, thanks to an automation in the Shortcuts app. The alarm sound stays as a backup.";
+"Arrêter le réveil" = "Stop the alarm";
