@@ -10,8 +10,7 @@ final class LocalScannerTests: XCTestCase {
     override func setUpWithError() throws {
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent("player-scan-" + UUID().uuidString)
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-        // /var is a link to /private/var: the enumerator gives back the real path.
-        root = try XCTUnwrap(dir.resourceValues(forKeys: [.canonicalPathKey]).canonicalPath)
+        root = dir.path
     }
 
     override func tearDownWithError() throws {
@@ -35,14 +34,18 @@ final class LocalScannerTests: XCTestCase {
         try add("Artist/Two/01.m4a")
         try add("Artist/Two/.hidden.mp3")
         var folders: [[String]] = []
+        var covers: [String?] = []
         var ends: [[String]] = []
         for await step in LocalScanner.steps(in: [root]) {
             switch step {
-            case .files(_, let files): folders.append(files.map { String($0.path.dropFirst(root.count + 1)) }.sorted())
+            case .files(_, let files, let cover):
+                folders.append(files.map { String($0.path.dropFirst(root.count + 1)) })
+                covers.append(cover)
             case .end(_, let unread): ends.append(unread)
             }
         }
-        XCTAssertEqual(folders.sorted { $0[0] < $1[0] }, [["Artist/One/01.mp3", "Artist/One/02.flac"], ["Artist/Two/01.m4a"]])
+        XCTAssertEqual(folders, [["Artist/One/01.mp3", "Artist/One/02.flac"], ["Artist/Two/01.m4a"]])
+        XCTAssertEqual(covers, [root + "/Artist/One/cover.jpg", nil])
         XCTAssertEqual(ends, [[]])
     }
 
@@ -71,7 +74,7 @@ final class LocalScannerTests: XCTestCase {
     }
 
     func testUnreachableFileIsLeftForTheNextScan() async {
-        let tracks = await LocalScanner.read([.init(path: root + "/gone.mp3", modified: 0)])
+        let tracks = await LocalScanner.read([.init(path: root + "/gone.mp3", modified: 0)], cover: nil)
         XCTAssertTrue(tracks.isEmpty)
     }
 }

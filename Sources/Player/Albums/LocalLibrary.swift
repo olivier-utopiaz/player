@@ -231,17 +231,18 @@ final class LocalLibrary: ObservableObject {
         for await step in LocalScanner.steps(in: roots) {
             // A folder was removed or went away: starts again with the others.
             guard scanned.isSuperset(of: roots) else { scanAgain = true; break }
-            guard case .files(let root, let files) = step else {
+            guard case .files(let root, let files, let cover) = step else {
                 if case .end(let root, let failed) = step { listed.append(root); unread += failed }
                 continue
             }
             seen.formUnion(files.map(\.path))
             let todo = files.filter { f in
                 guard let known = index[f.path] else { return true }
-                return known.modified != f.modified || known.v != LocalScanner.version
+                // Same date to the millisecond: it does not always come from the same system call.
+                return abs(known.modified - f.modified) > 0.001 || known.v != LocalScanner.version
             }
             for start in stride(from: 0, to: todo.count, by: 12) {
-                let tracks = await LocalScanner.read(Array(todo[start..<min(start + 12, todo.count)]))
+                let tracks = await LocalScanner.read(Array(todo[start..<min(start + 12, todo.count)]), cover: cover)
                 guard scanned.contains(root) else { break }
                 for t in tracks { index[t.path] = t }
                 added += tracks.count
@@ -535,8 +536,8 @@ enum LocalScanner {
     }
 
     enum Step: Sendable {
-        /// Tracks of one folder found under this root.
-        case files(root: String, [File])
+        /// Tracks of one folder found under this root, and its picture (cover.jpg…).
+        case files(root: String, [File], cover: String?)
         /// This root is done; `unread` holds the paths in it that could not be listed.
         case end(root: String, unread: [String])
     }
@@ -552,32 +553,41 @@ enum LocalScanner {
         }
     }
 
+    /// Lists names first, then asks for the details of folders and tracks only: FileManager's
+    /// enumerator asks for those of every file up front, which takes about a minute per folder on Nextcloud.
     private static func walk(_ root: String, found: (Step) -> Void) {
-        let keys: Set<URLResourceKey> = [.isRegularFileKey, .contentModificationDateKey]
+        let fm = FileManager.default
+        let pictures: Set<String> = ["jpg", "jpeg", "png", "webp", "gif"]
         var unread: [String] = []
-        let e = FileManager.default.enumerator(at: URL(fileURLWithPath: root), includingPropertiesForKeys: Array(keys),
-                                               options: [.skipsHiddenFiles, .skipsPackageDescendants],
-                                               errorHandler: { url, _ in unread.append(url.path); return true })
-        guard let e else { found(.end(root: root, unread: [root])); return }
-        var folder = ""
-        var files: [File] = []
-        while let url = e.nextObject() as? URL {
+        var folders = [root]
+        while let folder = folders.popLast() {
             if Task.isCancelled { return }
-            let parent = url.deletingLastPathComponent().path
-            if parent != folder {
-                if !files.isEmpty { found(.files(root: root, files)) }
-                files = []
-                folder = parent
+            guard let names = try? fm.contentsOfDirectory(atPath: folder) else { unread.append(folder); continue }
+            var files: [File] = []
+            var inside: [String] = []
+            for name in names.sorted() where !name.hasPrefix(".") {
+                if Task.isCancelled { return }
+                let ext = (name as NSString).pathExtension.lowercased()
+                if pictures.contains(ext) { continue }
+                let path = folder.hasSuffix("/") ? folder + name : folder + "/" + name
+                var info = stat()
+                guard lstat(path, &info) == 0 else { unread.append(path); continue }
+                guard info.st_flags & UInt32(UF_HIDDEN) == 0 else { continue }
+                switch info.st_mode & S_IFMT {
+                case S_IFDIR:
+                    // An app or a project (GarageBand…) is not a music folder.
+                    if !ext.isEmpty, (try? URL(fileURLWithPath: path).resourceValues(forKeys: [.isPackageKey]))?.isPackage == true { continue }
+                    inside.append(path)
+                case S_IFREG where extensions.contains(ext):
+                    files.append(File(path: path, modified: Double(info.st_mtimespec.tv_sec) + Double(info.st_mtimespec.tv_nsec) / 1e9))
+                default: break
+                }
             }
-            guard extensions.contains(url.pathExtension.lowercased()) else { continue }
-            guard let v = try? url.resourceValues(forKeys: keys) else { unread.append(url.path); continue }
-            if v.isRegularFile == true {
-                files.append(File(path: url.path, modified: v.contentModificationDate?.timeIntervalSince1970 ?? 0))
-            }
+            if !files.isEmpty { found(.files(root: root, files, cover: coverPath(in: folder, names: names))) }
+            folders += inside.reversed()
         }
-        if !files.isEmpty { found(.files(root: root, files)) }
         // A share that went away can end the listing without an error.
-        found(.end(root: root, unread: FileManager.default.fileExists(atPath: root) ? unread : [root]))
+        found(.end(root: root, unread: fm.fileExists(atPath: root) ? unread : [root]))
     }
 
     /// The index without the tracks that are gone from the listed folders.
@@ -597,16 +607,18 @@ enum LocalScanner {
         return tracks.filter { seen.contains($0.path) || !found.contains(key($0)) }
     }
 
-    static func read(_ files: [File]) async -> [LocalTrack] {
-        await withTaskGroup(of: LocalTrack?.self) { group in
-            for f in files { group.addTask { await read(path: f.path, modified: f.modified) } }
+    /// Reads tracks of one folder. Its cover is copied once, before them.
+    static func read(_ files: [File], cover: String?) async -> [LocalTrack] {
+        let folderCover = cover.map(cachedCover)
+        return await withTaskGroup(of: LocalTrack?.self) { group in
+            for f in files { group.addTask { await read(path: f.path, modified: f.modified, folderCover: folderCover) } }
             var out: [LocalTrack] = []
             for await t in group { if let t { out.append(t) } }
             return out
         }
     }
 
-    static func read(path: String, modified: Double) async -> LocalTrack? {
+    static func read(path: String, modified: Double, folderCover: String?) async -> LocalTrack? {
         let url = URL(fileURLWithPath: path)
         let asset = AVURLAsset(url: url)
         var title = "", artist = "", album = "", albumArtist = ""
@@ -666,7 +678,7 @@ enum LocalScanner {
         let duration = (try? await asset.load(.duration)).map { $0.seconds }.flatMap { $0.isFinite && $0 > 0 ? $0 : nil }
         return LocalTrack(path: path, title: title, artist: artist, album: album, albumArtist: albumArtist,
                           year: year, track: track, disc: disc, duration: duration,
-                          cover: cover(in: folder, embedded: artwork), modified: modified, genre: genre, v: version)
+                          cover: folderCover ?? embeddedCover(in: folder, artwork), modified: modified, genre: genre, v: version)
     }
 
     private static func string(_ item: AVMetadataItem) async -> String? {
@@ -681,22 +693,25 @@ enum LocalScanner {
         return Int(s[r])
     }
 
-    /// Folder cover (cover.jpg…), otherwise the one embedded in the file, copied into the cache.
-    private static func cover(in folder: URL, embedded: Data?) -> String? {
+    /// The folder's picture (cover.jpg…), from the names of its files.
+    static func coverPath(in folder: String, names: [String]) -> String? {
+        let lower = Dictionary(names.map { ($0.lowercased(), $0) }, uniquingKeysWith: { a, _ in a })
+        return coverNames.lazy.compactMap { lower[$0] }.first.map { URL(fileURLWithPath: folder, isDirectory: true).appendingPathComponent($0).path }
+    }
+
+    /// Copied into the cache, like the radio logos: visible even with the server unplugged.
+    private static func cachedCover(_ path: String) -> String {
         let fm = FileManager.default
-        if let names = try? fm.contentsOfDirectory(atPath: folder.path) {
-            let lower = Dictionary(names.map { ($0.lowercased(), $0) }, uniquingKeysWith: { a, _ in a })
-            for c in coverNames {
-                guard let real = lower[c] else { continue }
-                // Copied into the cache, like the radio logos: visible even with the server unplugged.
-                let src = folder.appendingPathComponent(real)
-                let cached = LibraryPaths.covers.appendingPathComponent(Naming.hash(src.path) + "." + src.pathExtension.lowercased())
-                if fm.fileExists(atPath: cached.path) { return cached.path }
-                try? fm.createDirectory(at: LibraryPaths.covers, withIntermediateDirectories: true)
-                if (try? fm.copyItem(at: src, to: cached)) != nil { return cached.path }
-                return src.path
-            }
-        }
+        let src = URL(fileURLWithPath: path)
+        let cached = LibraryPaths.covers.appendingPathComponent(Naming.hash(src.path) + "." + src.pathExtension.lowercased())
+        if fm.fileExists(atPath: cached.path) { return cached.path }
+        try? fm.createDirectory(at: LibraryPaths.covers, withIntermediateDirectories: true)
+        return (try? fm.copyItem(at: src, to: cached)) != nil ? cached.path : src.path
+    }
+
+    /// Cover embedded in a file, copied into the cache.
+    private static func embeddedCover(in folder: URL, _ embedded: Data?) -> String? {
+        let fm = FileManager.default
         guard let embedded, !embedded.isEmpty else { return nil }
         let file = LibraryPaths.covers.appendingPathComponent(Naming.hash(folder.path) + ".img")
         if !fm.fileExists(atPath: file.path) {
