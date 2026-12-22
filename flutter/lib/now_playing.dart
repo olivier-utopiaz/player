@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'alarm.dart';
+import 'album_crate.dart' show TurntableDesk;
 import 'audio_quality.dart';
 import 'chapters.dart';
 import 'desktop_window.dart';
@@ -38,6 +39,9 @@ Future<void> openNowPlaying(BuildContext context) async {
   prefs.setBool(_openKey, false);
 }
 
+/// Theme of the full player: an album picked in the record crate is always on the turntable.
+PlayerSkin get _shownSkin => player.onTurntable ? PlayerSkin.vinyl : themeSettings.skin;
+
 class NowPlayingPage extends StatelessWidget {
   const NowPlayingPage({super.key});
 
@@ -55,7 +59,7 @@ class NowPlayingPage extends StatelessWidget {
       listenable: Listenable.merge([player, stations, recorder, history, lyricsModel.visible, themeSettings, equalizer]),
       builder: (context, _) {
         final c = player.current;
-        final skin = themeSettings.skin;
+        final skin = _shownSkin;
         final palette = skin.palette;
         // Player theme: background in the artwork's colors. The other themes have their own colors.
         final tint = skin == PlayerSkin.standard ? player.tint : null;
@@ -69,6 +73,7 @@ class NowPlayingPage extends StatelessWidget {
               duration: const Duration(milliseconds: 600),
               decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [top, bottom])),
               child: Stack(children: [
+                if (c != null && player.onTurntable) const Positioned.fill(child: TurntableDesk()),
                 // Artwork halo, very blurred, behind the whole player (Player theme).
                 if (c != null && skin == PlayerSkin.standard)
                   Positioned.fill(
@@ -204,7 +209,7 @@ class NowPlayingPage extends StatelessWidget {
         c.kind == MediaKind.radio ? _LiveBar(program: player.program) : const _ScrubBar(),
         const SizedBox(height: 14),
         // Pocket theme: the wheel already has these buttons (unless the lyrics hide it).
-        if (themeSettings.skin != PlayerSkin.pocket || _showLyrics(c)) _controls(c),
+        if (_shownSkin != PlayerSkin.pocket || _showLyrics(c)) _controls(c),
         if (Platform.isWindows || Platform.isLinux) ...[const SizedBox(height: 14), _volume()],
         const SizedBox(height: 26),
         _bottomBar(context, c),
@@ -216,7 +221,7 @@ class NowPlayingPage extends StatelessWidget {
   /// Large when playing, smaller when paused, as in Music.
   Widget _artwork(double width, Media c) {
     if (width < 80) width = 80;
-    final skin = themeSettings.skin;
+    final skin = _shownSkin;
     if (skin == PlayerSkin.pocket) {
       // The pocket player stands upright in the artwork's place; its wheel holds the controls.
       return SizedBox(
@@ -235,6 +240,7 @@ class NowPlayingPage extends StatelessWidget {
             skin: skin,
             size: width * 0.92,
             playing: player.isPlaying,
+            landing: player.recordLanding,
             label: player.track?.title ?? c.title,
             child: Art(url: player.coverUrl, label: c.title, size: width, radius: 0),
           ),
@@ -264,7 +270,7 @@ class NowPlayingPage extends StatelessWidget {
   Widget _titles(BuildContext context, Media c) {
     final t = player.track;
     final s = c.station;
-    final skin = themeSettings.skin;
+    final skin = _shownSkin;
     final p = skin.palette;
     final names = Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Text(t?.title ?? c.title, maxLines: 1, overflow: TextOverflow.ellipsis,

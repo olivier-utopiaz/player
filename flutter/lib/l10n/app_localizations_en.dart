@@ -1852,4 +1852,91 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get backToBigWindow => 'Back to the big window (Esc)';
+
+  @override
+  String get recordCrate => 'Record crate';
+
+  @override
+  String get showAsRecords => 'Show in the record crate';
+
+  @override
+  String get records => 'Records';
+
+  @override
+  String get grid => 'Grid';
+
+  @override
+  String get recordCrateHint => 'put the record on the turntable';
+
+  @override
+  String get recordCrateHelp => 'How to use the record crate';
+
+  @override
+  String recordPosition(int position, int count) {
+    return '$position of $count';
+  }
+
+  @override
+  String get seeTracks => 'See the tracks';
+
+  @override
+  String get tracksUnavailable => 'Tracks unavailable';
+
+  @override
+  String get tracksUnavailableHelp =>
+      'Player couldn\'t read the tracks of this album. Check your connection, then try again.';
+
+  @override
+  String get lookingForAlbums => 'Looking for your albums…';
+
+  @override
+  String get noAlbumsInFolders => 'No albums found in your folders.';
+
+  @override
+  String get newRecordCrate => 'New: the record crate';
+
+  @override
+  String get newRecordCrateText =>
+      'Flip through your albums like in a record shop.';
+
+  @override
+  String get yourRecordCrate => 'Your record crate';
+
+  @override
+  String get crateFlip => 'Flip through';
+
+  @override
+  String get crateFlipText => 'Slide a finger down the sleeves, or up.';
+
+  @override
+  String get crateJump => 'Jump to an artist';
+
+  @override
+  String get crateJumpText =>
+      'Slide your finger along the letters on the right.';
+
+  @override
+  String get cratePlay => 'Play a record';
+
+  @override
+  String get cratePlayText =>
+      'Tap the front sleeve: the record lands on the turntable.';
+
+  @override
+  String get cratePick => 'Pick a track';
+
+  @override
+  String get cratePickText => 'Tap the list, next to the album title.';
+
+  @override
+  String get crateBack => 'Go back to the grid';
+
+  @override
+  String get crateBackText => 'Tap \"Grid\", at the top right.';
+
+  @override
+  String get crateStart => 'Start';
+
+  @override
+  String get close => 'Close';
 }

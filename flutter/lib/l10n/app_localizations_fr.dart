@@ -1863,4 +1863,92 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get backToBigWindow => 'Revenir à la grande fenêtre (Échap)';
+
+  @override
+  String get recordCrate => 'Bac à vinyles';
+
+  @override
+  String get showAsRecords => 'Afficher dans le bac à vinyles';
+
+  @override
+  String get records => 'Vinyles';
+
+  @override
+  String get grid => 'Grille';
+
+  @override
+  String get recordCrateHint => 'poser le disque sur la platine';
+
+  @override
+  String get recordCrateHelp => 'Comment utiliser le bac à vinyles';
+
+  @override
+  String recordPosition(int position, int count) {
+    return '$position sur $count';
+  }
+
+  @override
+  String get seeTracks => 'Voir les morceaux';
+
+  @override
+  String get tracksUnavailable => 'Morceaux indisponibles';
+
+  @override
+  String get tracksUnavailableHelp =>
+      'Player n\'a pas pu lire les morceaux de cet album. Vérifie ta connexion, puis réessaie.';
+
+  @override
+  String get lookingForAlbums => 'Recherche de tes albums…';
+
+  @override
+  String get noAlbumsInFolders => 'Aucun album trouvé dans tes dossiers.';
+
+  @override
+  String get newRecordCrate => 'Nouveau : le bac à vinyles';
+
+  @override
+  String get newRecordCrateText =>
+      'Feuillette tes albums comme chez un disquaire.';
+
+  @override
+  String get yourRecordCrate => 'Ton bac à vinyles';
+
+  @override
+  String get crateFlip => 'Feuillette';
+
+  @override
+  String get crateFlipText =>
+      'Glisse un doigt de haut en bas sur les pochettes, ou de bas en haut.';
+
+  @override
+  String get crateJump => 'Saute à un artiste';
+
+  @override
+  String get crateJumpText =>
+      'Fais glisser ton doigt sur les lettres, à droite.';
+
+  @override
+  String get cratePlay => 'Écoute un disque';
+
+  @override
+  String get cratePlayText =>
+      'Touche la pochette de devant : le disque se pose sur la platine.';
+
+  @override
+  String get cratePick => 'Choisis un morceau';
+
+  @override
+  String get cratePickText => 'Touche la liste, à côté du titre de l\'album.';
+
+  @override
+  String get crateBack => 'Reviens à la grille';
+
+  @override
+  String get crateBackText => 'Touche « Grille », en haut à droite.';
+
+  @override
+  String get crateStart => 'Commencer';
+
+  @override
+  String get close => 'Fermer';
 }

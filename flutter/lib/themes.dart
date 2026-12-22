@@ -6,8 +6,10 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 
+import 'album_crate.dart' show RecordDisc;
 import 'design.dart';
 import 'l10n/l10n.dart';
+import 'player.dart';
 import 'pocket_player.dart' show PocketGeometry;
 import 'stores.dart';
 import 'ui.dart';
@@ -308,7 +310,10 @@ class _SkinCard extends StatelessWidget {
       label: '${skin.label}. ${skin.description}',
       child: InkWell(
         borderRadius: BorderRadius.circular(PlayerDesign.radius),
-        onTap: () => themeSettings.setSkin(skin),
+        onTap: () {
+          player.leaveTurntable();
+          themeSettings.setSkin(skin);
+        },
         child: Container(
           width: 228,
           // Thin edge; the chosen theme gets the accent edge and a soft ring instead of a thick frame.
@@ -366,11 +371,14 @@ class _SkinCard extends StatelessWidget {
 /// The full player's artwork, dressed by the theme: spinning record (Vinyl),
 /// cassette with spinning reels (Cassette), glowing frame (Neon), device front panel (Retro, Hi-fi).
 class SkinArtwork extends StatefulWidget {
-  const SkinArtwork({super.key, required this.skin, required this.size, required this.playing, required this.child, this.label});
+  const SkinArtwork({super.key, required this.skin, required this.size, required this.playing, required this.child, this.label, this.landing = false});
   final PlayerSkin skin;
   final double size;
   final bool playing;
   final Widget child;
+
+  /// Vinyl: the record is still on its way to the turntable.
+  final bool landing;
 
   /// Title written on the cassette label (null: none).
   final String? label;
@@ -421,7 +429,7 @@ class _SkinArtworkState extends State<SkinArtwork> with SingleTickerProviderStat
       case PlayerSkin.standard:
         return ClipRRect(borderRadius: BorderRadius.circular(12), child: SizedBox(width: s, height: s, child: widget.child));
       case PlayerSkin.vinyl:
-        return _Turntable(size: s, spin: _spin, playing: widget.playing, child: widget.child);
+        return _Turntable(size: s, spin: _spin, playing: widget.playing, landing: widget.landing, child: widget.child);
       case PlayerSkin.pocket:
         // Theme gallery: the case with the artwork on its screen (the full player uses PocketPlayer).
         final h = s / PocketGeometry.aspect > s ? s : s / PocketGeometry.aspect;
@@ -447,62 +455,6 @@ class _SkinArtworkState extends State<SkinArtwork> with SingleTickerProviderStat
             screen: const Rect.fromLTRB(0.275, 0.135, 0.725, 0.585), meters: widget.playing ? _spin : null, child: widget.child);
     }
   }
-}
-
-/// A black record: fine grooves, gaps between the tracks and a pressed lead-in rim.
-class _VinylPainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final c = size.center(Offset.zero);
-    final r = math.min(size.width, size.height) / 2;
-    canvas.drawCircle(c + Offset(0, r * 0.02), r, Paint()..color = Colors.black45..maskFilter = MaskFilter.blur(BlurStyle.normal, r * 0.04));
-    canvas.drawCircle(c, r, Paint()..color = const Color(0xFF0C0C0D));
-    final groove = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = math.max(0.5, r * 0.003);
-    // Fixed pseudo-random pattern, so the grooves do not flicker from frame to frame.
-    final rnd = math.Random(7);
-    final step = math.max(1.2, r * 0.008);
-    for (var g = r * 0.36; g < r * 0.955; g += step) {
-      final gap = [0.5, 0.62, 0.74, 0.86].any((t) => (g / r - t).abs() < 0.008);
-      groove.color = Colors.white.withValues(alpha: gap ? 0.0 : 0.025 + rnd.nextDouble() * 0.035);
-      canvas.drawCircle(c, g, groove);
-    }
-    // Smooth lead-in rim and run-out area.
-    canvas.drawCircle(c, r * 0.975, Paint()..style = PaintingStyle.stroke..strokeWidth = r * 0.035..color = const Color(0xFF151517));
-    canvas.drawCircle(c, r * 0.35, Paint()..style = PaintingStyle.stroke..strokeWidth = r * 0.02..color = const Color(0xFF18181A));
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter old) => false;
-}
-
-/// Light reflected by the grooves. It does not turn with the record, as under a real lamp.
-class _VinylShinePainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final c = size.center(Offset.zero);
-    final r = math.min(size.width, size.height) / 2;
-    final rect = Rect.fromCircle(center: c, radius: r);
-    final shine = Paint()
-      ..shader = SweepGradient(
-        transform: const GradientRotation(-0.6),
-        colors: [
-          Colors.transparent, Colors.white.withValues(alpha: 0.16), Colors.transparent, Colors.transparent,
-          Colors.transparent, Colors.white.withValues(alpha: 0.12), Colors.transparent, Colors.transparent,
-        ],
-        stops: const [0.0, 0.06, 0.13, 0.5, 0.5, 0.56, 0.63, 1.0],
-      ).createShader(rect);
-    final ring = Path()
-      ..addOval(Rect.fromCircle(center: c, radius: r * 0.96))
-      ..addOval(Rect.fromCircle(center: c, radius: r * 0.36))
-      ..fillType = PathFillType.evenOdd;
-    canvas.drawPath(ring, shine);
-    canvas.drawCircle(c, r * 0.022, Paint()..shader = const RadialGradient(colors: [Color(0xFFF2F2F2), Color(0xFF7A7A7A)]).createShader(Rect.fromCircle(center: c, radius: r * 0.022)));
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter old) => false;
 }
 
 /// Photo-realistic 1980s cassette: the shell is a picture, the two reel hubs turn over it,
@@ -585,13 +537,13 @@ class _Cassette extends StatelessWidget {
   }
 }
 
-/// Photo-realistic metal DJ turntable: the deck and the tonearm are pictures, the record is drawn
-/// and turns, and the arm swings onto the record while playing.
+/// Photo-realistic metal DJ turntable: the deck and the tonearm are pictures, the label of
+/// the record turns, and the arm swings onto the record while playing.
 class _Turntable extends StatelessWidget {
-  const _Turntable({required this.size, required this.spin, required this.playing, required this.child});
+  const _Turntable({required this.size, required this.spin, required this.playing, required this.landing, required this.child});
   final double size;
   final Animation<double> spin;
-  final bool playing;
+  final bool playing, landing;
   final Widget child;
 
   // Geometry of assets/skins/turntable.webp and tonearm.webp, as fractions.
@@ -626,20 +578,21 @@ class _Turntable extends StatelessWidget {
           top: _platter.dy * h - r,
           width: r * 2,
           height: r * 2,
-          child: RotationTransition(
-            turns: spin,
-            child: CustomPaint(
-              painter: _VinylPainter(),
-              child: Center(child: ClipOval(child: SizedBox(width: r * 0.68, height: r * 0.68, child: child))),
+          // Coming from the record crate, it arrives from above.
+          child: AnimatedSlide(
+            offset: Offset(0, landing ? -w * 1.3 / (r * 2) : 0),
+            duration: still ? Duration.zero : const Duration(milliseconds: 450),
+            curve: Curves.easeIn,
+            child: AnimatedScale(
+              scale: landing ? 1.2 : 1,
+              duration: still ? Duration.zero : const Duration(milliseconds: 450),
+              curve: Curves.easeIn,
+              child: DecoratedBox(
+                decoration: BoxDecoration(shape: BoxShape.circle, boxShadow: [BoxShadow(color: Colors.black45, blurRadius: r * 0.08, offset: Offset(0, r * 0.02))]),
+                child: RecordDisc(size: r * 2, turns: spin, label: child),
+              ),
             ),
           ),
-        ),
-        Positioned(
-          left: _platter.dx * w - r,
-          top: _platter.dy * h - r,
-          width: r * 2,
-          height: r * 2,
-          child: IgnorePointer(child: CustomPaint(painter: _VinylShinePainter())),
         ),
         Positioned(
           left: _pivot.dx * w - _armPivot.dx * aw,
@@ -648,7 +601,7 @@ class _Turntable extends StatelessWidget {
           height: ah,
           child: AnimatedRotation(
             // Resting beside the record, or swung onto its outer grooves.
-            turns: (playing ? 27 : -4) / 360,
+            turns: (playing && !landing ? 27 : -4) / 360,
             alignment: Alignment(_armPivot.dx * 2 - 1, _armPivot.dy * 2 - 1),
             duration: still ? Duration.zero : const Duration(milliseconds: 900),
             curve: Curves.easeInOutCubic,

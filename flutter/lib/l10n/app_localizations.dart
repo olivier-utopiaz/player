@@ -3268,6 +3268,168 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Revenir à la grande fenêtre (Échap)'**
   String get backToBigWindow;
+
+  /// No description provided for @recordCrate.
+  ///
+  /// In fr, this message translates to:
+  /// **'Bac à vinyles'**
+  String get recordCrate;
+
+  /// No description provided for @showAsRecords.
+  ///
+  /// In fr, this message translates to:
+  /// **'Afficher dans le bac à vinyles'**
+  String get showAsRecords;
+
+  /// No description provided for @records.
+  ///
+  /// In fr, this message translates to:
+  /// **'Vinyles'**
+  String get records;
+
+  /// No description provided for @grid.
+  ///
+  /// In fr, this message translates to:
+  /// **'Grille'**
+  String get grid;
+
+  /// No description provided for @recordCrateHint.
+  ///
+  /// In fr, this message translates to:
+  /// **'poser le disque sur la platine'**
+  String get recordCrateHint;
+
+  /// No description provided for @recordCrateHelp.
+  ///
+  /// In fr, this message translates to:
+  /// **'Comment utiliser le bac à vinyles'**
+  String get recordCrateHelp;
+
+  /// No description provided for @recordPosition.
+  ///
+  /// In fr, this message translates to:
+  /// **'{position} sur {count}'**
+  String recordPosition(int position, int count);
+
+  /// No description provided for @seeTracks.
+  ///
+  /// In fr, this message translates to:
+  /// **'Voir les morceaux'**
+  String get seeTracks;
+
+  /// No description provided for @tracksUnavailable.
+  ///
+  /// In fr, this message translates to:
+  /// **'Morceaux indisponibles'**
+  String get tracksUnavailable;
+
+  /// No description provided for @tracksUnavailableHelp.
+  ///
+  /// In fr, this message translates to:
+  /// **'Player n\'a pas pu lire les morceaux de cet album. Vérifie ta connexion, puis réessaie.'**
+  String get tracksUnavailableHelp;
+
+  /// No description provided for @lookingForAlbums.
+  ///
+  /// In fr, this message translates to:
+  /// **'Recherche de tes albums…'**
+  String get lookingForAlbums;
+
+  /// No description provided for @noAlbumsInFolders.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aucun album trouvé dans tes dossiers.'**
+  String get noAlbumsInFolders;
+
+  /// No description provided for @newRecordCrate.
+  ///
+  /// In fr, this message translates to:
+  /// **'Nouveau : le bac à vinyles'**
+  String get newRecordCrate;
+
+  /// No description provided for @newRecordCrateText.
+  ///
+  /// In fr, this message translates to:
+  /// **'Feuillette tes albums comme chez un disquaire.'**
+  String get newRecordCrateText;
+
+  /// No description provided for @yourRecordCrate.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ton bac à vinyles'**
+  String get yourRecordCrate;
+
+  /// No description provided for @crateFlip.
+  ///
+  /// In fr, this message translates to:
+  /// **'Feuillette'**
+  String get crateFlip;
+
+  /// No description provided for @crateFlipText.
+  ///
+  /// In fr, this message translates to:
+  /// **'Glisse un doigt de haut en bas sur les pochettes, ou de bas en haut.'**
+  String get crateFlipText;
+
+  /// No description provided for @crateJump.
+  ///
+  /// In fr, this message translates to:
+  /// **'Saute à un artiste'**
+  String get crateJump;
+
+  /// No description provided for @crateJumpText.
+  ///
+  /// In fr, this message translates to:
+  /// **'Fais glisser ton doigt sur les lettres, à droite.'**
+  String get crateJumpText;
+
+  /// No description provided for @cratePlay.
+  ///
+  /// In fr, this message translates to:
+  /// **'Écoute un disque'**
+  String get cratePlay;
+
+  /// No description provided for @cratePlayText.
+  ///
+  /// In fr, this message translates to:
+  /// **'Touche la pochette de devant : le disque se pose sur la platine.'**
+  String get cratePlayText;
+
+  /// No description provided for @cratePick.
+  ///
+  /// In fr, this message translates to:
+  /// **'Choisis un morceau'**
+  String get cratePick;
+
+  /// No description provided for @cratePickText.
+  ///
+  /// In fr, this message translates to:
+  /// **'Touche la liste, à côté du titre de l\'album.'**
+  String get cratePickText;
+
+  /// No description provided for @crateBack.
+  ///
+  /// In fr, this message translates to:
+  /// **'Reviens à la grille'**
+  String get crateBack;
+
+  /// No description provided for @crateBackText.
+  ///
+  /// In fr, this message translates to:
+  /// **'Touche « Grille », en haut à droite.'**
+  String get crateBackText;
+
+  /// No description provided for @crateStart.
+  ///
+  /// In fr, this message translates to:
+  /// **'Commencer'**
+  String get crateStart;
+
+  /// No description provided for @close.
+  ///
+  /// In fr, this message translates to:
+  /// **'Fermer'**
+  String get close;
 }
 
 class _AppLocalizationsDelegate

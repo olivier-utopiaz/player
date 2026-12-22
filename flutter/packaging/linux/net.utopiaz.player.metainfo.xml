@@ -126,6 +126,13 @@
   </provides>
 
   <releases>
+    <release version="1.15.0" date="2026-12-22" type="stable">
+      <url type="details">https://github.com/olivier-utopiaz/player/releases/tag/flutter-v1.15.0</url>
+      <description>
+        <p>Android phones: albums can now be shown as records in a wooden crate, with one crate per genre for your music folders. Open it in Albums with the Records button, flip through the covers and tap the front one: the record lands on the turntable. On Windows and Linux, the Vinyl theme has a more realistic record.</p>
+        <p xml:lang="fr">Téléphones Android : les albums peuvent maintenant s'afficher comme des vinyles dans une caisse en bois, avec un bac par style pour tes dossiers de musique. Ouvre-le dans Albums avec le bouton Vinyles, feuillette les pochettes et touche celle de devant : le disque se pose sur la platine. Sur Windows et Linux, le thème Vinyle a un disque plus réaliste.</p>
+      </description>
+    </release>
     <release version="1.13.9" date="2026-12-22" type="stable">
       <url type="details">https://github.com/olivier-utopiaz/player/releases/tag/flutter-v1.13.9</url>
       <description>

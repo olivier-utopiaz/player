@@ -23,6 +23,7 @@ que Player Mac et iPhone : `radios.xspf` (format de VLC) et `podcasts.opml`.
 **Albums : Mes dossiers**
 * Un dossier du PC ou du téléphone, y compris un dossier synchronisé par **iCloud pour Windows, Nextcloud, OneDrive ou Google Drive**
 * Parcouru dossier par dossier, **Style › Artiste › Album**, sans attente ; pochettes du dossier ou de l'annuaire Apple Music
+* Sur téléphone Android, **bac à vinyles** (bouton *Vinyles*) : les pochettes se feuillettent dans une caisse, un bac par style, et le disque choisi se pose sur la platine
 * Lecture d'un album, aléatoire, file d'attente
 
 **Albums : Bandcamp et serveurs Subsonic**

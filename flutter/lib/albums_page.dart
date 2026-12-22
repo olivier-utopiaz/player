@@ -3,6 +3,7 @@
 import 'package:flutter/material.dart';
 
 import 'audio_quality.dart';
+import 'crate_page.dart';
 import 'folders.dart';
 import 'genre_art.dart';
 import 'l10n/l10n.dart';
@@ -26,7 +27,7 @@ class AlbumsPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: Listenable.merge([folders, subsonic]),
+      listenable: Listenable.merge([folders, subsonic, crateSettings]),
       builder: (context, _) {
         if (folders.roots.isEmpty) {
           return Scaffold(
@@ -50,17 +51,23 @@ class AlbumsPage extends StatelessWidget {
             ),
           );
         }
+        if (crateSettings.shown && crateAvailable(context)) return const FolderCrate();
         if (folders.roots.length == 1) return FolderPage(path: folders.roots.first, isRoot: true);
         return Scaffold(
-          appBar: AppBar(title: Text(tr.albums), actions: actions(context)),
-          body: GridView.extent(
-            maxCrossAxisExtent: 130,
-            padding: const EdgeInsets.all(16),
-            mainAxisSpacing: 16,
-            crossAxisSpacing: 14,
-            childAspectRatio: 0.82,
-            children: [for (final r in folders.roots) FolderTile(path: r, isRoot: true)],
-          ),
+          appBar: AppBar(title: Text(tr.albums), actions: [if (crateAvailable(context)) const CrateButton(), ...actions(context)]),
+          body: Column(children: [
+            if (crateAvailable(context) && !crateSettings.invited) const CrateInvitation(),
+            Expanded(
+              child: GridView.extent(
+                maxCrossAxisExtent: 130,
+                padding: const EdgeInsets.all(16),
+                mainAxisSpacing: 16,
+                crossAxisSpacing: 14,
+                childAspectRatio: 0.78,
+                children: [for (final r in folders.roots) FolderTile(path: r, isRoot: true)],
+              ),
+            ),
+          ]),
         );
       },
     );
@@ -73,11 +80,14 @@ class AlbumsPage extends StatelessWidget {
   /// Albums bar buttons: the Bandcamp collection (once signed in) and the menu.
   static List<Widget> actions(BuildContext context) => [
         if (subsonic.isConfigured)
-          TextButton.icon(
-            onPressed: () => openSubsonic(context),
-            icon: const Icon(Icons.library_music_outlined, size: 20),
-            label: Text(subsonic.displayName),
-          ),
+          // Beside the button of the record crate, a phone only has room for the icon.
+          crateAvailable(context)
+              ? IconButton(tooltip: subsonic.displayName, icon: const Icon(Icons.library_music_outlined), onPressed: () => openSubsonic(context))
+              : TextButton.icon(
+                  onPressed: () => openSubsonic(context),
+                  icon: const Icon(Icons.library_music_outlined, size: 20),
+                  label: Text(subsonic.displayName),
+                ),
         _menu(context),
         const SettingsButton(),
       ];
@@ -142,21 +152,28 @@ class _FolderPageState extends State<FolderPage> {
         }
         if (entries.any((e) => e.isAudio)) return _album(folders.album(widget.path, entries));
         final dirs = entries.where((e) => e.isDir).toList();
+        // The crate needs records.
+        final crate = widget.isRoot && dirs.isNotEmpty && crateAvailable(context);
         return Scaffold(
-          appBar: AppBar(title: Text(title), actions: widget.isRoot ? AlbumsPage.actions(context) : null),
-          body: RefreshIndicator(
-            onRefresh: () => folders.list(widget.path, refresh: true),
-            child: dirs.isEmpty
-                ? ListView(children: [Padding(padding: const EdgeInsets.all(32), child: Center(child: Text(tr.emptyFolder)))])
-                : GridView.extent(
-                    maxCrossAxisExtent: 130,
-                    padding: const EdgeInsets.all(16),
-                    mainAxisSpacing: 16,
-                    crossAxisSpacing: 14,
-                    childAspectRatio: 0.82,
-                    children: [for (final d in dirs) FolderTile(path: FolderLibrary.join(widget.path, d.name))],
-                  ),
-          ),
+          appBar: AppBar(title: Text(title), actions: widget.isRoot ? [if (crate) const CrateButton(), ...AlbumsPage.actions(context)] : null),
+          body: Column(children: [
+            if (crate && !crateSettings.invited) const CrateInvitation(),
+            Expanded(
+              child: RefreshIndicator(
+                onRefresh: () => folders.list(widget.path, refresh: true),
+                child: dirs.isEmpty
+                    ? ListView(children: [Padding(padding: const EdgeInsets.all(32), child: Center(child: Text(tr.emptyFolder)))])
+                    : GridView.extent(
+                        maxCrossAxisExtent: 130,
+                        padding: const EdgeInsets.all(16),
+                        mainAxisSpacing: 16,
+                        crossAxisSpacing: 14,
+                        childAspectRatio: 0.78,
+                        children: [for (final d in dirs) FolderTile(path: FolderLibrary.join(widget.path, d.name))],
+                      ),
+              ),
+            ),
+          ]),
         );
       },
     );
