@@ -73,7 +73,8 @@ struct ContentView: View {
         }
         .onChange(of: selection) { _, new in new?.remember() }
         .onReceive(ui.$reopenPlayerWindow) { reopen in
-            guard reopen else { return }
+            // Before this window shows, SingleWindow opens the player instead.
+            guard reopen, WindowSwitcher.shared.current != nil else { return }
             ui.reopenPlayerWindow = false
             openWindow(id: "player")
         }

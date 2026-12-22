@@ -930,21 +930,54 @@ struct PlaylistLine: View {
 }
 
 /// Theme choice, from the player.
+/// A popover rather than a Menu: near the right edge of a second screen, macOS 27 moves
+/// a menu off screen just after showing it (issue #59).
 struct SkinMenu: View {
     @EnvironmentObject private var settings: AppSettings
     var size: CGFloat = 13
+    @ViewState var shown = false
 
     var body: some View {
-        Menu {
-            Picker("Thème du lecteur", selection: $settings.skin) {
-                ForEach(PlayerSkin.allCases) { s in Label(s.name, systemImage: s.symbol).tag(s) }
+        IconButton(symbol: "paintpalette", size: size, help: "Thème du lecteur") { shown.toggle() }
+            .popover(isPresented: $shown, arrowEdge: .bottom) {
+                VStack(alignment: .leading, spacing: 2) {
+                    ForEach(PlayerSkin.allCases) { s in
+                        SkinMenuRow(skin: s, selected: s == settings.skin) {
+                            shown = false
+                            settings.skin = s
+                        }
+                    }
+                }
+                .padding(8)
+                .frame(width: 210)
+                // Dark like the player, also when the Mac is in light mode.
+                .preferredColorScheme(.dark)
             }
-            .pickerStyle(.inline)
-        } label: {
-            Image(systemName: "paintpalette").font(.system(size: size, weight: .medium))
+    }
+}
+
+/// One theme in the list, lit up on hover like a menu item.
+private struct SkinMenuRow: View {
+    let skin: PlayerSkin
+    let selected: Bool
+    let action: () -> Void
+    @ViewState var hover = false
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 8) {
+                Image(systemName: "checkmark").font(.system(size: 11, weight: .bold)).opacity(selected ? 1 : 0)
+                Image(systemName: skin.symbol).frame(width: 18)
+                Text(skin.name)
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, 8).padding(.vertical, 5)
+            .background(RoundedRectangle(cornerRadius: 6, style: .continuous).fill(Color.primary.opacity(hover ? 0.12 : 0)))
+            .contentShape(Rectangle())
         }
-        .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
-        .help("Thème du lecteur")
+        .buttonStyle(.plain)
+        .onHover { hover = $0 }
+        .accessibilityAddTraits(selected ? .isSelected : [])
     }
 }
 
@@ -952,6 +985,7 @@ struct SkinMenu: View {
 
 struct SkinnedPlayerView: View {
     let skin: PlayerSkin
+    let fullScreen: Bool
     @EnvironmentObject private var engine: AudioEngine
     @Environment(\.openWindow) private var openWindow
     @ObservedObject private var tech = NowTech.shared
@@ -999,6 +1033,8 @@ struct SkinnedPlayerView: View {
             Spacer(minLength: 0)
         }
         .frame(width: size.width, height: size.height)
+        // The theme's background fills the screen, with the player in the center.
+        .frame(maxWidth: fullScreen ? .infinity : nil, maxHeight: fullScreen ? .infinity : nil)
         .background {
             ZStack {
                 SkinBackground(skin: skin)

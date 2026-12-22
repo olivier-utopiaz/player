@@ -175,7 +175,12 @@ struct MenuBarContent: View {
         }
         Divider()
         Menu("Arrêt programmé") { SleepTimerMenuItems() }
-        Button("Réveil…") { openWindow(id: "main"); NSApp.activate(ignoringOtherApps: true); UIStateBridge.openAlarm() }
+        Button("Réveil…") {
+            // From a player, the main window opens with the form and closes after it.
+            if !WindowSwitcher.shared.playerIsOpen { openWindow(id: "main") }
+            NSApp.activate(ignoringOtherApps: true)
+            UIStateBridge.openAlarm()
+        }
         Text(AlarmClock.shared.summary)
         Divider()
         Button("Mini lecteur") { openWindow(id: "mini"); NSApp.activate(ignoringOtherApps: true) }

@@ -55,7 +55,7 @@
   <launchable type="desktop-id">net.utopiaz.player.desktop</launchable>
   <icon type="stock">net.utopiaz.player</icon>
 
-  <url type="homepage">https://github.com/olivier-utopiaz/player</url>
+  <url type="homepage">https://player.utopiaz.net</url>
   <url type="bugtracker">https://github.com/olivier-utopiaz/player/issues</url>
   <url type="vcs-browser">https://github.com/olivier-utopiaz/player</url>
   <url type="donation">https://ko-fi.com/utopiazlelab</url>
@@ -126,6 +126,27 @@
   </provides>
 
   <releases>
+    <release version="1.13.7" date="2026-12-22" type="stable">
+      <url type="details">https://github.com/olivier-utopiaz/player/releases/tag/flutter-v1.13.7</url>
+      <description>
+        <p>Mac: the full player and party mode go full screen again. Nothing changes on Windows, Linux and Android.</p>
+        <p xml:lang="fr">Mac : le grand lecteur et le mode soirée passent de nouveau en plein écran. Rien ne change sur Windows, Linux et Android.</p>
+      </description>
+    </release>
+    <release version="1.13.6" date="2026-12-22" type="stable">
+      <url type="details">https://github.com/olivier-utopiaz/player/releases/tag/flutter-v1.13.6</url>
+      <description>
+        <p>On Zorin OS, Ubuntu and other GNOME desktops, the mini player now really shrinks the window.</p>
+        <p xml:lang="fr">Sur Zorin OS, Ubuntu et les autres bureaux GNOME, le mini lecteur réduit maintenant vraiment la fenêtre.</p>
+      </description>
+    </release>
+    <release version="1.13.5" date="2026-12-22" type="stable">
+      <url type="details">https://github.com/olivier-utopiaz/player/releases/tag/flutter-v1.13.5</url>
+      <description>
+        <p>Mac: only the window you choose stays on screen (main window, full player or mini player), and the theme list no longer disappears on a second screen. Nothing changes on Windows, Linux and Android.</p>
+        <p xml:lang="fr">Mac : seule la fenêtre choisie reste affichée (fenêtre principale, grand lecteur ou mini lecteur), et la liste des thèmes ne disparaît plus sur un second écran. Rien ne change sur Windows, Linux et Android.</p>
+      </description>
+    </release>
     <release version="1.13.4" date="2026-12-19" type="stable">
       <url type="details">https://github.com/olivier-utopiaz/player/releases/tag/flutter-v1.13.4</url>
       <description>
