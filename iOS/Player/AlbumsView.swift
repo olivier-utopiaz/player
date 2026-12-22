@@ -6,6 +6,8 @@ import UniformTypeIdentifiers
 struct AlbumsView: View {
     @AppStorage("albums-source") private var source = "dossiers"
     @AppStorage(AlbumDisplay.key) private var display = AlbumDisplay.grid
+    @AppStorage("crate-invited") private var invited = false
+    @AppStorage("crate-guide-seen") private var guideSeen = false
     @EnvironmentObject private var plex: PlexLibrary
     @EnvironmentObject private var folders: FolderLibrary
     @ObservedObject private var subsonic = SubsonicLibrary.shared
@@ -41,12 +43,19 @@ struct AlbumsView: View {
                 // The room of the record crate goes up behind the picker and the navigation bar.
                 .environment(\.colorScheme, inCrate ? .dark : colorScheme)
                 .zIndex(1)
+                if AlbumDisplay.crateAvailable, hasAlbums, !inCrate, !invited {
+                    CrateInvitation { display = .crate; invited = true } close: { invited = true }
+                }
                 switch source {
                 case "plex": if inCrate { PlexCrate() } else { PlexAlbumsContent() }
                 case "subsonic": if inCrate { SubsonicCrate() } else { SubsonicAlbumsContent() }
                 default: if inCrate { FolderCrate() } else { FolderAlbumsContent() }
                 }
             }
+            .overlay {
+                if inCrate, !guideSeen { CrateGuide { guideSeen = true }.transition(.opacity) }
+            }
+            .animation(.easeOut(duration: 0.2), value: guideSeen)
             .navigationTitle("Albums")
             .navigationBarTitleDisplayMode(inCrate ? .inline : .automatic)
             .toolbarColorScheme(inCrate ? .dark : nil, for: .navigationBar)
@@ -54,9 +63,20 @@ struct AlbumsView: View {
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) { SettingsButton() }
                 if AlbumDisplay.crateAvailable, hasAlbums {
+                    if inCrate {
+                        ToolbarItem(placement: .topBarTrailing) {
+                            Button { guideSeen = false } label: { Image(systemName: "questionmark.circle") }
+                                .accessibilityLabel("Comment utiliser le bac à vinyles")
+                        }
+                    }
                     ToolbarItem(placement: .topBarTrailing) {
-                        Button { display = inCrate ? .grid : .crate } label: {
-                            Image(systemName: inCrate ? "square.grid.2x2" : "opticaldisc")
+                        // With its name: the icon alone went unnoticed.
+                        Button { display = inCrate ? .grid : .crate; invited = true } label: {
+                            HStack(spacing: 5) {
+                                Image(systemName: inCrate ? "square.grid.2x2" : "opticaldisc")
+                                Text(inCrate ? "Grille" : "Vinyles")
+                            }
+                            .dynamicTypeSize(...DynamicTypeSize.xxLarge)
                         }
                         .accessibilityLabel(inCrate ? "Afficher en grille" : "Afficher dans le bac à vinyles")
                     }

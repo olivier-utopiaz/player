@@ -379,8 +379,8 @@ struct AlbumCrate<Album: Identifiable & Hashable>: View where Album.ID == String
                         LetterRail(letters: letters.map(\.id), current: records[front].sleeve.letter) { i in
                             motion.go(to: letters[i].index, count: records.count, animated: !reduceMotion)
                         }
-                        .frame(width: 30, height: min(CGFloat(letters.count) * 20, max(0, layout.titleTop - 100)))
-                        .offset(x: geo.size.width - 32, y: 8)
+                        .frame(width: LetterRail.width, height: min(CGFloat(letters.count) * 22, max(0, layout.titleTop - 100)))
+                        .offset(x: geo.size.width - LetterRail.width - 6, y: 14)
                     }
                 }
             }
@@ -625,36 +625,68 @@ private struct SleeveLabel: View {
     }
 }
 
-/// Letters on the side: slide a finger along them to go straight to an artist.
+/// Letters on the side, like the dividers of a record shop: slide a finger along them to go straight to an artist.
 private struct LetterRail: View {
     let letters: [String]
     let current: String
     let select: (Int) -> Void
-    @State private var last: Int?
+    /// The letter under the finger.
+    @State private var touched: Int?
+
+    /// Width of the strip; the finger may land a little beside it.
+    static let width: CGFloat = 44
+    private static let card = Color(red: 0.95, green: 0.88, blue: 0.74)
+    private static let ink = Color(red: 0.23, green: 0.14, blue: 0.08)
 
     var body: some View {
         GeometryReader { geo in
+            let row = geo.size.height / CGFloat(max(1, letters.count))
+            let marker = min(22, max(14, row + 3))
+            let shown = touched.map { letters[min($0, letters.count - 1)] } ?? current
             VStack(spacing: 0) {
                 ForEach(letters, id: \.self) { l in
-                    Text(l).font(.system(size: 12, weight: .semibold))
-                        .minimumScaleFactor(0.5)
-                        .foregroundStyle(l == current ? Color.accentColor : .white.opacity(0.85))
+                    Text(l).font(.system(size: min(14, max(9, row * 0.72)), weight: .bold, design: .rounded))
+                        .foregroundStyle(l == shown ? Self.ink : .white)
+                        .background {
+                            if l == shown { Circle().fill(Self.card).frame(width: marker, height: marker) }
+                        }
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
             }
-            .shadow(color: .black, radius: 2)
+            .frame(width: 26)
+            .padding(.vertical, 6)
+            .background(.black.opacity(0.55), in: Capsule())
+            .overlay(Capsule().strokeBorder(.white.opacity(0.14)))
+            .padding(.vertical, -6)
+            .frame(maxWidth: .infinity, alignment: .trailing)
             .contentShape(Rectangle())
             .gesture(
                 DragGesture(minimumDistance: 0)
                     .onChanged { v in
-                        let i = min(letters.count - 1, max(0, Int(v.location.y / max(1, geo.size.height) * CGFloat(letters.count))))
-                        if i != last { last = i; select(i) }
+                        let i = min(letters.count - 1, max(0, Int(v.location.y / max(1, row))))
+                        if i != touched { touched = i; select(i) }
                     }
-                    .onEnded { _ in last = nil }
+                    .onEnded { _ in touched = nil }
             )
+            .overlay(alignment: .topTrailing) {
+                if let touched {
+                    divider(shown)
+                        .offset(x: -Self.width - 8, y: (CGFloat(touched) + 0.5) * row - 32)
+                        .allowsHitTesting(false)
+                }
+            }
         }
         // VoiceOver goes through the crate itself, which is adjustable.
         .accessibilityHidden(true)
+    }
+
+    /// The chosen letter in large, beside the finger that hides it, on a cardboard divider.
+    private func divider(_ letter: String) -> some View {
+        Text(letter).font(.system(size: 36, weight: .heavy, design: .rounded))
+            .foregroundStyle(Self.ink)
+            .frame(width: 64, height: 64)
+            .background(Self.card, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .shadow(color: .black.opacity(0.5), radius: 10, y: 4)
     }
 }
 
