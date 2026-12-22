@@ -129,9 +129,19 @@ class DesktopWindow extends ChangeNotifier {
     }
   }
 
-  Future<void> toggleMini() => mini ? exitMini() : enterMini();
+  /// Opening and leaving the mini player take several steps: one at a time, in the order asked for.
+  Future<void> _lastChange = Future.value();
+  Future<void> _inTurn(Future<void> Function() change) {
+    final done = _lastChange.then((_) => change());
+    _lastChange = done.catchError((_) {});
+    return done;
+  }
 
-  Future<void> enterMini() async {
+  Future<void> toggleMini() => _inTurn(() => mini ? _exitMini() : _enterMini());
+  Future<void> enterMini() => _inTurn(_enterMini);
+  Future<void> exitMini() => _inTurn(_exitMini);
+
+  Future<void> _enterMini() async {
     if (!available || mini) return;
     _saved = await windowManager.getBounds();
     if (await windowManager.isMaximized()) await windowManager.unmaximize();
@@ -148,7 +158,6 @@ class DesktopWindow extends ChangeNotifier {
       await windowManager.setSize(miniSize);
       await windowManager.setResizable(false);
     }
-    if (!mini) return; // Already back to the big window.
     await windowManager.setAlwaysOnTop(onTop);
     // Bottom right of the screen, where it bothers the least, the first time; then where it was left.
     final x = prefs.getDouble('mini-x'), y = prefs.getDouble('mini-y');
@@ -159,7 +168,7 @@ class DesktopWindow extends ChangeNotifier {
     }
   }
 
-  Future<void> exitMini() async {
+  Future<void> _exitMini() async {
     if (!mini) return;
     final pos = await windowManager.getPosition();
     prefs.setDouble('mini-x', pos.dx);
@@ -180,8 +189,8 @@ class DesktopWindow extends ChangeNotifier {
     if (Platform.isLinux) {
       // The big window's minimum comes back once the window has grown: before that, GTK would take
       // the mini player's size, now too small, for the size to correct and stop at the minimum.
-      await _linuxSettled((s) => mini || (s.width >= _minSize.width && s.height >= _minSize.height));
-      if (!mini) await _linuxSize(min: _minSize);
+      await _linuxSettled((s) => s.width >= _minSize.width && s.height >= _minSize.height);
+      await _linuxSize(min: _minSize);
     }
   }
 

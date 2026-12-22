@@ -40,21 +40,24 @@ static int int_arg(FlValue* args, const gchar* name) {
 
 static gboolean apply_size(gpointer user_data) {
   SizeRequest* request = static_cast<SizeRequest*>(user_data);
-  GtkWindow* window = GTK_WINDOW(gtk_widget_get_toplevel(request->view));
-  // The minimum is set on the content: GTK adds the shadow and the title bar, which GNOME windows
-  // draw themselves. Limits set on the window would include them.
-  gtk_widget_set_size_request(request->view, request->min_width,
-                              request->min_height);
-  // Locked: the largest size is the smallest one too (-1 = the size requested by the content; GTK
-  // raises a maximum of 0 to it). gtk_window_set_resizable(FALSE) could give the big size back.
-  GdkGeometry geometry = {};
-  geometry.min_width = geometry.min_height = -1;
-  gtk_window_set_geometry_hints(
-      window, nullptr, &geometry,
-      static_cast<GdkWindowHints>(
-          request->locked ? GDK_HINT_MIN_SIZE | GDK_HINT_MAX_SIZE : 0));
-  if (request->width > 0 && request->height > 0)
-    gtk_window_resize(window, request->width, request->height);
+  GtkWidget* toplevel = gtk_widget_get_toplevel(request->view);
+  if (GTK_IS_WINDOW(toplevel)) {  // Not while the window is closing.
+    GtkWindow* window = GTK_WINDOW(toplevel);
+    // The minimum is set on the content: GTK adds the shadow and the title bar, which GNOME windows
+    // draw themselves. Limits set on the window would include them.
+    gtk_widget_set_size_request(request->view, request->min_width,
+                                request->min_height);
+    // Locked: the largest size is the smallest one too (-1 = the size requested by the content; GTK
+    // raises a maximum of 0 to it). gtk_window_set_resizable(FALSE) could give the big size back.
+    GdkGeometry geometry = {};
+    geometry.min_width = geometry.min_height = -1;
+    gtk_window_set_geometry_hints(
+        window, nullptr, &geometry,
+        static_cast<GdkWindowHints>(
+            request->locked ? GDK_HINT_MIN_SIZE | GDK_HINT_MAX_SIZE : 0));
+    if (request->width > 0 && request->height > 0)
+      gtk_window_resize(window, request->width, request->height);
+  }
   fl_method_call_respond_success(request->call, nullptr, nullptr);
   g_object_unref(request->call);
   g_object_unref(request->view);
