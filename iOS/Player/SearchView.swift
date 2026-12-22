@@ -9,7 +9,9 @@ struct SearchView: View {
     @State private var searching = false
     @State private var searched = false
 
-    private let suggestions = ["FIP", "Jazz", "Hip-Hop", "Reggae", "Soul", "Rock", "Classique", "Electro", "Lo-fi", "France Inter"]
+    private let suggestions = ["FIP", "Jazz", "Hip-Hop", "Reggae", "Soul", "Rock", "Classique", "Electro", "Lo-fi", "France Inter", "Actualité", "Sport"]
+    /// Search text of an idea when its name finds little: few stations are named or tagged "actualité".
+    private let searchTexts = ["Actualité": "Info"]
 
     var body: some View {
         NavigationStack {
@@ -43,7 +45,7 @@ struct SearchView: View {
                 Text("Idées").font(.headline)
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 140), spacing: 10)], spacing: 10) {
                     ForEach(suggestions, id: \.self) { s in
-                        Button { query = s; run() } label: {
+                        Button { query = searchTexts[s] ?? s; run() } label: {
                             Text(s).font(.subheadline.weight(.semibold))
                                 .frame(maxWidth: .infinity, minHeight: 54)
                                 .foregroundStyle(.white)
