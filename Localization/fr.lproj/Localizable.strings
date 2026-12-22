@@ -484,7 +484,7 @@
 "Lecteur" = "Lecteur";
 "Lecture" = "Lecture";
 "Lecture aléatoire" = "Lecture aléatoire";
-"Lecture des morceaux : %lld sur %lld" = "Lecture des morceaux : %lld sur %lld";
+"Import en cours : %lld morceaux lus. Les albums prêts s'écoutent déjà." = "Import en cours : %lld morceaux lus. Les albums prêts s'écoutent déjà.";
 "Lecture ou pause" = "Lecture ou pause";
 "Lecture, pause" = "Lecture, pause";
 "Les albums et épisodes téléchargés restent dans l'iPhone, sans réseau. Ils ne sont pas sauvegardés dans iCloud." = "Les albums et épisodes téléchargés restent dans l'iPhone, sans réseau. Ils ne sont pas sauvegardés dans iCloud.";
@@ -710,6 +710,7 @@
 "Retirer" = "Retirer";
 "Retirer %@" = "Retirer %@";
 "Retirer ce dossier" = "Retirer ce dossier";
+"Retirer un dossier" = "Retirer un dossier";
 "Retirer de Ma bibliothèque" = "Retirer de Ma bibliothèque";
 "Retirer de Player" = "Retirer de Player";
 "Retirer de ma bibliothèque" = "Retirer de ma bibliothèque";
@@ -1111,3 +1112,10 @@
 "À faire une seule fois : iOS ne laisse pas Player créer l'automatisation. Si tu changes l'heure du réveil, change‑la aussi dans Raccourcis. Les jours sans réveil, l'automatisation ne lance rien." = "À faire une seule fois : iOS ne laisse pas Player créer l'automatisation. Si tu changes l'heure du réveil, change‑la aussi dans Raccourcis. Les jours sans réveil, l'automatisation ne lance rien.";
 "Ta radio te réveille sans rien toucher, grâce à une automatisation de l'app Raccourcis. La sonnerie reste en secours." = "Ta radio te réveille sans rien toucher, grâce à une automatisation de l'app Raccourcis. La sonnerie reste en secours.";
 "Arrêter le réveil" = "Arrêter le réveil";
+
+/* Mac App Store version: folders that need the user's permission again (App Sandbox). */
+"Autoriser" = "Autoriser";
+"Autoriser…" = "Autoriser…";
+"Player a besoin de ton accord pour lire ce dossier" = "Player a besoin de ton accord pour lire ce dossier";
+"Pour lire « %@ », Player a besoin de ton accord : sélectionne ce dossier, puis clique sur Autoriser." = "Pour lire « %@ », Player a besoin de ton accord : sélectionne ce dossier, puis clique sur Autoriser.";
+"Player a besoin de ton accord pour lire « %@ »." = "Player a besoin de ton accord pour lire « %@ ».";

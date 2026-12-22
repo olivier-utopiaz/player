@@ -459,7 +459,7 @@
 "Lecteur" = "Player";
 "Lecture" = "Play";
 "Lecture aléatoire" = "Shuffle";
-"Lecture des morceaux : %lld sur %lld" = "Reading tracks: %lld of %lld";
+"Import en cours : %lld morceaux lus. Les albums prêts s'écoutent déjà." = "Importing: %lld tracks read. Albums that are ready can be played now.";
 "Lecture ou pause" = "Play or pause";
 "Lecture, pause" = "Play, pause";
 "Les albums et épisodes téléchargés restent dans l'iPhone, sans réseau. Ils ne sont pas sauvegardés dans iCloud." = "Downloaded albums and episodes stay on the iPhone, without a network. They aren't backed up to iCloud.";
@@ -666,6 +666,7 @@
 "Retirer" = "Remove";
 "Retirer %@" = "Remove %@";
 "Retirer ce dossier" = "Remove this folder";
+"Retirer un dossier" = "Remove a folder";
 "Retirer de Ma bibliothèque" = "Remove from My library";
 "Retirer de Player" = "Remove from Player";
 "Retirer de ma bibliothèque" = "Remove from my library";
@@ -1058,3 +1059,10 @@
 "À faire une seule fois : iOS ne laisse pas Player créer l'automatisation. Si tu changes l'heure du réveil, change‑la aussi dans Raccourcis. Les jours sans réveil, l'automatisation ne lance rien." = "To do only once: iOS doesn't let Player create the automation. If you change the alarm time, change it in Shortcuts too. On days without an alarm, the automation starts nothing.";
 "Ta radio te réveille sans rien toucher, grâce à une automatisation de l'app Raccourcis. La sonnerie reste en secours." = "Your station wakes you up without touching anything, thanks to an automation in the Shortcuts app. The alarm sound stays as a backup.";
 "Arrêter le réveil" = "Stop the alarm";
+
+/* Mac App Store version: folders that need the user's permission again (App Sandbox). */
+"Autoriser" = "Allow";
+"Autoriser…" = "Allow…";
+"Player a besoin de ton accord pour lire ce dossier" = "Player needs your permission to read this folder";
+"Pour lire « %@ », Player a besoin de ton accord : sélectionne ce dossier, puis clique sur Autoriser." = "To read “%@”, Player needs your permission: select this folder, then click Allow.";
+"Player a besoin de ton accord pour lire « %@ »." = "Player needs your permission to read “%@”.";

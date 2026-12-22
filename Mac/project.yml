@@ -16,8 +16,8 @@ settings:
   base:
     SWIFT_VERSION: "5.0"
     # Keep in step with Resources/Info.plist, which build.sh uses too.
-    MARKETING_VERSION: "1.13.7"
-    CURRENT_PROJECT_VERSION: "26"
+    MARKETING_VERSION: "1.13.9"
+    CURRENT_PROJECT_VERSION: "28"
     CODE_SIGN_STYLE: Automatic
     # Apple Developer team of the publisher (Olivier.R - Utopiaz Le Lab). Contributors building
     # with another account can override it in Xcode (Signing & Capabilities).

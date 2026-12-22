@@ -179,6 +179,15 @@ struct LocalAlbumsView: View {
                     .frame(maxWidth: .infinity).padding(.top, 50)
                 } else {
                     status
+                    ForEach(local.foldersNeedingAccess, id: \.self) { f in
+                        HStack(spacing: 10) {
+                            Image(systemName: "lock.fill").foregroundStyle(.orange)
+                            Text("Player a besoin de ton accord pour lire « \(URL(fileURLWithPath: f).lastPathComponent) ».")
+                                .font(.callout).foregroundStyle(.secondary)
+                            Spacer()
+                            Button("Autoriser…") { local.grantAccess(to: f) }
+                        }
+                    }
                     if !local.albums.isEmpty {
                         AlbumFilterBar(filter: $filter, genres: AlbumFilter.genres(local: local.albums, plex: []), count: list.count)
                     }
@@ -214,6 +223,13 @@ struct LocalAlbumsView: View {
             Button { Task { await local.scan() } } label: { Label("Actualiser", systemImage: "arrow.clockwise") }
                 .disabled(local.scanning || !local.serverOnline)
             Button { local.addFolder() } label: { Label("Ajouter un dossier", systemImage: "folder.badge.plus") }
+            Menu {
+                ForEach(local.folders, id: \.self) { f in
+                    Button(f) { local.removeFolder(f) }
+                }
+            } label: { Label("Retirer un dossier", systemImage: "folder.badge.minus") }
+                .fixedSize()
+                .help("Retirer un dossier ne supprime aucun fichier : Player arrête simplement de le lire.")
         }
         .padding(.top, 14)
     }

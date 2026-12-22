@@ -147,6 +147,7 @@ struct SkinArtwork: View {
                         SkinPicture.image(i == 0 ? "cassette-hub-l" : "cassette-hub-r").resizable()
                             .frame(width: hub * 2, height: hub * 2)
                             .rotationEffect(.degrees(angle))
+                            .drawingGroup() // Stays in its hole while the mini player shrinks (see turntable).
                             .position(x: hubs[i].x * size.width, y: hubs[i].y * size.height)
                     }
                 }
@@ -182,6 +183,11 @@ struct SkinArtwork: View {
             TimelineView(.animation(minimumInterval: 1 / 30, paused: !spinning)) { ctx in
                 VinylRecord(size: r * 2)
                     .rotationEffect(.degrees(spinning ? ctx.date.timeIntervalSinceReferenceDate * 200 : 0))
+                    // Flattened into one picture: during the tab bar's animation, the parts of a rotating
+                    // view would otherwise slide off the turntable. The padding leaves room for the shadow.
+                    .padding(r * 0.2)
+                    .drawingGroup()
+                    .padding(-r * 0.2)
             }
             .position(x: 0.389 * size.width, y: 0.499 * size.height)
             ZStack {
@@ -597,8 +603,14 @@ struct MiniSkinEmblem: View {
             switch skin {
             case .standard:
                 NowPlayingArt(size: 44 * scale, corner: 8 * scale)
-            case .cassette, .vinyl:
+            case .cassette:
                 SkinArtwork(skin: skin, width: 62 * scale, compact: true)
+            case .vinyl:
+                // Always laid out at the same size, then scaled as a whole: resized with the tab bar's
+                // animation, the record would reach its final place before the picture.
+                SkinArtwork(skin: skin, width: 62, compact: true)
+                    .scaleEffect(scale)
+                    .frame(width: 62 * scale, height: 62 * scale / (1200 / 930))
             case .retro, .hifi:
                 SkinArtwork(skin: skin, width: 44 * scale, compact: true)
             case .pocket:

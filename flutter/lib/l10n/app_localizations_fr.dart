@@ -174,6 +174,14 @@ class AppLocalizationsFr extends AppLocalizations {
       'Retirer un dossier ne supprime aucun fichier : Player arrête simplement de le lire.';
 
   @override
+  String get removeFolder => 'Retirer un dossier…';
+
+  @override
+  String removeFolderQuestion(String name) {
+    return 'Retirer « $name » ?';
+  }
+
+  @override
   String get chapters => 'Chapitres';
 
   @override
