@@ -234,7 +234,17 @@ final class AlarmClock: ObservableObject {
                 }
                 if SystemAlarm.isAuthorized, keepingCurrent { return false }
                 // Alarms refused in the system settings: fall back to notifications.
-                if plan != nil { self.requestNotifications() }
+                // While the person has not answered yet, iOS ignores them: they are scheduled again after the answer.
+                let center = UNUserNotificationCenter.current()
+                if plan != nil, await center.notificationSettings().authorizationStatus == .notDetermined {
+                    Task {
+                        guard (try? await center.requestAuthorization(options: [.alert, .sound])) == true else { return }
+                        // The latest plan, in case the alarm changed in the meantime.
+                        _ = await self.scheduling?.value
+                        await NotificationPermission.shared.refresh()
+                        self.scheduleNotifications(self.settings.enabled ? self.settings.plan(at: Date()) : nil)
+                    }
+                }
             }
             #endif
             self.scheduleNotifications(plan)
