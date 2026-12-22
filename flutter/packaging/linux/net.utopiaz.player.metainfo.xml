@@ -126,6 +126,13 @@
   </provides>
 
   <releases>
+    <release version="1.13.7" date="2026-12-22" type="stable">
+      <url type="details">https://github.com/olivier-utopiaz/player/releases/tag/flutter-v1.13.7</url>
+      <description>
+        <p>Mac: the full player and party mode go full screen again. Nothing changes on Windows, Linux and Android.</p>
+        <p xml:lang="fr">Mac : le grand lecteur et le mode soirée passent de nouveau en plein écran. Rien ne change sur Windows, Linux et Android.</p>
+      </description>
+    </release>
     <release version="1.13.6" date="2026-12-22" type="stable">
       <url type="details">https://github.com/olivier-utopiaz/player/releases/tag/flutter-v1.13.6</url>
       <description>
