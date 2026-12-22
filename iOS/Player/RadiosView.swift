@@ -118,13 +118,20 @@ struct RadiosView: View {
         ScrollView(.horizontal, showsIndicators: false) {
             LazyHStack(alignment: .top, spacing: 14) {
                 ForEach(store.favoriteStations) { s in
-                    FavoriteTile(station: s, playing: engine.current?.id == s.url && engine.isPlaying)
-                        .tappableRow { engine.play(s) }
-                        .contextMenu {
-                            Button { store.toggleFavorite(s); favoriteToggles += 1 } label: { Label("Retirer des favoris", systemImage: "star.slash") }
-                            Button { logoFor = s } label: { Label("Changer le logo", systemImage: "photo") }
-                            Button { editing = s } label: { Label("Modifier", systemImage: "pencil") }
-                        }
+                    // A Menu rather than a .contextMenu: in list mode all the tiles share one List row,
+                    // and the row would open the menu of another station than the one held.
+                    Menu {
+                        Button { store.toggleFavorite(s); favoriteToggles += 1 } label: { Label("Retirer des favoris", systemImage: "star.slash") }
+                        Button { logoFor = s } label: { Label("Changer le logo", systemImage: "photo") }
+                        Button { editing = s } label: { Label("Modifier", systemImage: "pencil") }
+                    } label: {
+                        FavoriteTile(station: s, playing: engine.current?.id == s.url && engine.isPlaying)
+                            .foregroundStyle(.primary)
+                    } primaryAction: {
+                        engine.play(s)
+                    }
+                    .menuStyle(.button)
+                    .buttonStyle(RowPressStyle())
                 }
             }
             .padding(.horizontal, 16)
