@@ -2,6 +2,9 @@ import SwiftUI
 
 /// Search in the worldwide radio-browser.info directory: listen, then add to my stations.
 struct SearchView: View {
+    /// Opened from the + menu of the Radios tab: an OK button closes it, in place of the settings button.
+    var inSheet = false
+    @Environment(\.dismiss) private var dismiss
     @EnvironmentObject private var store: StationStore
     @EnvironmentObject private var engine: AudioEngine
     @State private var query = ""
@@ -29,9 +32,17 @@ struct SearchView: View {
                         .listStyle(.plain)
                 }
             }
-            .navigationTitle("Rechercher")
-            .toolbar { ToolbarItem(placement: .topBarLeading) { SettingsButton() } }
+            .navigationTitle(inSheet ? "Chercher une radio" : "Rechercher")
+            .navigationBarTitleDisplayMode(inSheet ? .inline : .automatic)
+            .toolbar {
+                if inSheet {
+                    ToolbarItem(placement: .confirmationAction) { Button("OK") { dismiss() } }
+                } else {
+                    ToolbarItem(placement: .topBarLeading) { SettingsButton() }
+                }
+            }
             .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Nom, ville ou style")
+            .modifier(KeepsToolbarWhileSearching(enabled: inSheet))
             .onSubmit(of: .search) { run() }
             .onChange(of: query) { _, q in if q.isEmpty { results = []; searched = false } }
         }
@@ -96,6 +107,19 @@ struct SearchView: View {
             results = found
             searching = false
             searched = true
+        }
+    }
+}
+
+/// Keeps the navigation bar, and so the OK button of the sheet, on screen while a search is typed.
+private struct KeepsToolbarWhileSearching: ViewModifier {
+    let enabled: Bool
+
+    func body(content: Content) -> some View {
+        if #available(iOS 17.1, *) {
+            content.searchPresentationToolbarBehavior(enabled ? .avoidHidingContent : .automatic)
+        } else {
+            content
         }
     }
 }

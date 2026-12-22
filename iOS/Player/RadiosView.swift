@@ -18,6 +18,7 @@ struct RadiosView: View {
     @State private var filter = ""
     @State private var editing: Station?
     @State private var adding = false
+    @State private var searching = false
     @State private var importing = false
     @State private var editingFavorites = false
     @State private var logoFor: Station?
@@ -58,7 +59,8 @@ struct RadiosView: View {
                 }
                 ToolbarItem(placement: .topBarTrailing) {
                     Menu {
-                        Button { adding = true } label: { Label("Ajouter une radio", systemImage: "plus") }
+                        Button { searching = true } label: { Label("Chercher une radio", systemImage: "magnifyingglass") }
+                        Button { adding = true } label: { Label("Ajouter une radio à la main…", systemImage: "plus") }
                         Button { importing = true } label: { Label("Importer une playlist", systemImage: "square.and.arrow.down") }
                     } label: {
                         Image(systemName: "plus")
@@ -66,6 +68,7 @@ struct RadiosView: View {
                     .accessibilityLabel("Ajouter")
                 }
             }
+            .sheet(isPresented: $searching) { SearchView(inSheet: true) }
             .sheet(isPresented: $adding) { StationEditor(original: nil) }
             .sheet(isPresented: $editingFavorites) { FavoritesEditor() }
             .sheet(item: $editing) { StationEditor(original: $0) }
