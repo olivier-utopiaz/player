@@ -130,6 +130,10 @@ struct LibrarySettings: View {
                             .foregroundStyle(local.isAvailable(f) ? Color.accentColor : Color.orange)
                         Text(f).lineLimit(1).truncationMode(.middle)
                         Spacer()
+                        if local.needsAccess(f) {
+                            Button("Autoriser…") { local.grantAccess(to: f) }
+                                .help("Player a besoin de ton accord pour lire ce dossier")
+                        }
                         Button(role: .destructive) { local.removeFolder(f) } label: { Image(systemName: "minus.circle") }
                             .buttonStyle(.borderless).help("Retirer ce dossier")
                     }
@@ -150,6 +154,10 @@ struct LibrarySettings: View {
                 LabeledContent("Dossier des copies") {
                     HStack {
                         Text(local.offlineFolder).lineLimit(1).truncationMode(.middle).foregroundStyle(.secondary)
+                        if local.offlineNeedsAccess {
+                            Button("Autoriser…") { local.grantAccess(to: local.offlineFolder) }
+                                .help("Player a besoin de ton accord pour lire ce dossier")
+                        }
                         Button("Choisir…") { local.chooseOfflineFolder() }
                     }
                 }
