@@ -630,8 +630,8 @@ private struct LetterRail: View {
     let letters: [String]
     let current: String
     let select: (Int) -> Void
-    /// The letter under the finger.
-    @State private var touched: Int?
+    /// The letter under the finger. Resets by itself, even when the system takes the touch away.
+    @GestureState private var touched: Int?
 
     /// Width of the strip; the finger may land a little beside it.
     static let width: CGFloat = 44
@@ -641,16 +641,17 @@ private struct LetterRail: View {
     var body: some View {
         GeometryReader { geo in
             let row = geo.size.height / CGFloat(max(1, letters.count))
-            let marker = min(22, max(14, row + 3))
+            let marker = min(22, row + 3)
             let shown = touched.map { letters[min($0, letters.count - 1)] } ?? current
             VStack(spacing: 0) {
                 ForEach(letters, id: \.self) { l in
-                    Text(l).font(.system(size: min(14, max(9, row * 0.72)), weight: .bold, design: .rounded))
+                    Text(l).font(.system(size: min(14, row * 0.75), weight: .bold, design: .rounded))
                         .foregroundStyle(l == shown ? Self.ink : .white)
                         .background {
                             if l == shown { Circle().fill(Self.card).frame(width: marker, height: marker) }
                         }
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        // Exactly one row each: the finger is matched to the letters by their height.
+                        .frame(height: row)
                 }
             }
             .frame(width: 26)
@@ -662,12 +663,11 @@ private struct LetterRail: View {
             .contentShape(Rectangle())
             .gesture(
                 DragGesture(minimumDistance: 0)
-                    .onChanged { v in
-                        let i = min(letters.count - 1, max(0, Int(v.location.y / max(1, row))))
-                        if i != touched { touched = i; select(i) }
+                    .updating($touched) { v, touched, _ in
+                        touched = min(letters.count - 1, max(0, Int(v.location.y / max(1, row))))
                     }
-                    .onEnded { _ in touched = nil }
             )
+            .onChange(of: touched) { _, letter in if let letter { select(letter) } }
             .overlay(alignment: .topTrailing) {
                 if let touched {
                     divider(shown)
