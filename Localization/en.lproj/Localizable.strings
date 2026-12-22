@@ -1064,3 +1064,10 @@
 "Comment utiliser le bac à vinyles" = "How to use the record crate";
 "Grille" = "Grid";
 "Vinyles" = "Records";
+
+/* Mac App Store version: folders that need the user's permission again (App Sandbox). */
+"Autoriser" = "Allow";
+"Autoriser…" = "Allow…";
+"Player a besoin de ton accord pour lire ce dossier" = "Player needs your permission to read this folder";
+"Pour lire « %@ », Player a besoin de ton accord : sélectionne ce dossier, puis clique sur Autoriser." = "To read “%@”, Player needs your permission: select this folder, then click Allow.";
+"Player a besoin de ton accord pour lire « %@ »." = "Player needs your permission to read “%@”.";

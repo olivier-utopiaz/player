@@ -29,6 +29,9 @@ enum FolderAccess {
         if opened[url.path] == nil, url.startAccessingSecurityScopedResource() { opened[url.path] = url }
     }
 
+    /// Whether a bookmark was saved for this folder.
+    static func isRemembered(_ path: String) -> Bool { stored[path] != nil }
+
     /// Forgets a folder removed from the library.
     static func forget(_ path: String) {
         var all = stored
