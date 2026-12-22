@@ -244,23 +244,68 @@ struct WindowButtons: View {
     let id: String
     @ViewState var fullScreen = false
 
+    private var window: NSWindow? { NSApp.windows.first { $0.identifier?.rawValue.hasPrefix(id) == true } }
+
+    private func toggleFullScreen() {
+        guard let window else { return }
+        // SwiftUI forbids full screen for a window sized by its content, and sets this again at each
+        // update: it is allowed right before the switch.
+        window.collectionBehavior.remove(.fullScreenNone)
+        window.collectionBehavior.insert(.fullScreenPrimary)
+        window.toggleFullScreen(nil)
+    }
+
+    private func isThisWindow(_ n: Notification) -> Bool {
+        (n.object as? NSWindow)?.identifier?.rawValue.hasPrefix(id) == true
+    }
+
+    private func showMain() {
+        dismissWindow(id: id)
+        openWindow(id: "main")
+    }
+
+    /// Goes back to the main window once full screen has ended. The wait is not tied to this view:
+    /// party mode removes its buttons when the pointer leaves the window.
+    private func leaveFullScreenThenShowMain() {
+        guard let window else { return }
+        let center = NotificationCenter.default
+        var observer: NSObjectProtocol?
+        func stopWaiting() {
+            if let o = observer { center.removeObserver(o) }
+            observer = nil
+        }
+        observer = center.addObserver(forName: NSWindow.didExitFullScreenNotification, object: window, queue: .main) { _ in
+            MainActor.assumeIsolated {
+                stopWaiting()
+                showMain()
+            }
+        }
+        toggleFullScreen()
+        // macOS ignores the request while the window is still entering full screen: a later exit is not for us.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 3) { stopWaiting() }
+    }
+
     var body: some View {
         HStack(spacing: 2) {
             IconButton(symbol: fullScreen ? "arrow.down.right.and.arrow.up.left" : "arrow.up.left.and.arrow.down.right",
                        size: 13, help: fullScreen ? "Quitter le plein écran (revenir en fenêtre)" : "Plein écran") {
-                NSApp.keyWindow?.toggleFullScreen(nil)
+                toggleFullScreen()
             }
             IconButton(symbol: "macwindow", size: 13, help: "Revenir à la fenêtre principale") {
-                if fullScreen { NSApp.keyWindow?.toggleFullScreen(nil) }
-                dismissWindow(id: id)
-                openWindow(id: "main")
+                if window?.styleMask.contains(.fullScreen) == true {
+                    leaveFullScreenThenShowMain()
+                } else {
+                    showMain()
+                }
             }
         }
+        // Changing the theme in full screen creates these buttons again.
+        .onAppear { fullScreen = window?.styleMask.contains(.fullScreen) == true }
         .onReceive(NotificationCenter.default.publisher(for: NSWindow.didEnterFullScreenNotification)) { n in
-            if (n.object as? NSWindow)?.isKeyWindow == true { fullScreen = true }
+            if isThisWindow(n) { fullScreen = true }
         }
         .onReceive(NotificationCenter.default.publisher(for: NSWindow.didExitFullScreenNotification)) { n in
-            if (n.object as? NSWindow)?.isKeyWindow == true { fullScreen = false }
+            if isThisWindow(n) { fullScreen = false }
         }
     }
 }
@@ -276,6 +321,9 @@ struct PlayerWindowView: View {
     @Environment(\.openWindow) private var openWindow
 
     @AppStorage("show-lyrics") private var showLyrics = false
+    @ViewState var fullScreen = false
+    /// Original style chosen in full screen: its large size waits for the return to a window.
+    @ViewState var growLater = false
 
     private var showsQueue: Bool { engine.context != nil || engine.queue.count > 1 }
     /// Lyrics shown: only for an album track.
@@ -286,25 +334,54 @@ struct PlayerWindowView: View {
             if settings.skin == .standard {
                 standard.frame(minWidth: 640, minHeight: 560)
             } else {
-                SkinnedPlayerView(skin: settings.skin)
+                SkinnedPlayerView(skin: settings.skin, fullScreen: fullScreen)
             }
         }
         .environment(\.colorScheme, .dark)
+        .onReceive(NotificationCenter.default.publisher(for: NSWindow.willEnterFullScreenNotification)) { n in
+            if isPlayer(n) { fullScreen = true }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: NSWindow.willExitFullScreenNotification)) { n in
+            if isPlayer(n) { fullScreen = false }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: NSWindow.didExitFullScreenNotification)) { n in
+            guard growLater, isPlayer(n) else { return }
+            growLater = false
+            if settings.skin == .standard { growWindow() }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: NSWindow.willCloseNotification)) { n in
+            // Closed in full screen: it opens again as a window.
+            if isPlayer(n) { fullScreen = false }
+        }
         .onChange(of: settings.skin) { _, skin in
-            // Back to the original style: the window returns to its large size, keeping its top in place.
-            guard skin == .standard,
-                  let w = NSApp.windows.first(where: { $0.identifier?.rawValue.hasPrefix("player") == true }) else { return }
-            var f = w.frame
-            let size = NSSize(width: max(f.width, 1100), height: max(f.height, 880))
-            f.origin.y += f.height - size.height
-            f.size = size
-            w.setFrame(f, display: true, animate: true)
+            guard skin == .standard else { return }
+            // Also true while the window is leaving full screen.
+            if playerWindow?.styleMask.contains(.fullScreen) == true { growLater = true } else { growWindow() }
         }
         .background(WindowConfigurator { w in
             w.titlebarAppearsTransparent = true
             w.titleVisibility = .hidden
             w.backgroundColor = .black
         })
+    }
+
+    private var playerWindow: NSWindow? {
+        NSApp.windows.first { $0.identifier?.rawValue.hasPrefix("player") == true }
+    }
+
+    /// The notification comes from this window.
+    private func isPlayer(_ n: Notification) -> Bool {
+        (n.object as? NSWindow)?.identifier?.rawValue.hasPrefix("player") == true
+    }
+
+    /// Back to the original style: the window returns to its large size, keeping its top in place.
+    private func growWindow() {
+        guard let w = playerWindow else { return }
+        var f = w.frame
+        let size = NSSize(width: max(f.width, 1100), height: max(f.height, 880))
+        f.origin.y += f.height - size.height
+        f.size = size
+        w.setFrame(f, display: true, animate: true)
     }
 
     /// The original player, in the artwork's colors.
@@ -921,27 +998,37 @@ struct PartyView: View {
         .environment(\.colorScheme, .dark)
         .foregroundStyle(.white)
         .onHover { h in withAnimation { hover = h } }
-        .onExitCommand { dismissWindow(id: "party") }
+        // A shortcut rather than onExitCommand: nothing has the focus here, and Escape would only
+        // leave full screen.
+        .background(Button("") { dismissWindow(id: "party") }.keyboardShortcut(.cancelAction).opacity(0).accessibilityHidden(true))
         .frame(minWidth: 900, minHeight: 560)
         .background(PartyFullScreen())
     }
 }
 
-/// Switches the evening mode window to full screen once only, when it opens.
-struct PartyFullScreen: NSViewRepresentable {
-    final class Coordinator { var done = false }
-    func makeCoordinator() -> Coordinator { Coordinator() }
-    func makeNSView(context: Context) -> NSView {
-        let v = NSView()
-        let c = context.coordinator
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
-            guard !c.done, let w = v.window else { return }
-            c.done = true
-            w.titlebarAppearsTransparent = true
-            w.titleVisibility = .hidden
-            if !w.styleMask.contains(.fullScreen) { w.toggleFullScreen(nil) }
+/// Switches the evening mode window to full screen each time it opens.
+struct PartyFullScreen: View {
+    /// Until the window closes: coming back from the Dock changes nothing.
+    @ViewState var opened = false
+
+    var body: some View {
+        // Not when the view is made: SwiftUI may load the content before the window is shown.
+        WindowProbe { visible in
+            let first = visible && !opened
+            opened = visible
+            guard first else { return }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { enter() }
         }
-        return v
     }
-    func updateNSView(_ nsView: NSView, context: Context) {}
+
+    private func enter() {
+        guard let w = NSApp.windows.first(where: { $0.identifier?.rawValue.hasPrefix("party") == true }), w.isVisible else { return }
+        w.titlebarAppearsTransparent = true
+        w.titleVisibility = .hidden
+        guard !w.styleMask.contains(.fullScreen) else { return }
+        // SwiftUI does not allow full screen for this window either (see WindowButtons).
+        w.collectionBehavior.remove(.fullScreenNone)
+        w.collectionBehavior.insert(.fullScreenPrimary)
+        w.toggleFullScreen(nil)
+    }
 }
