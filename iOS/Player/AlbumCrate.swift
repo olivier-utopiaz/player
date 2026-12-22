@@ -134,6 +134,9 @@ private enum SleevePrinter {
 
     static func cached(_ key: String) -> UIImage? { cache.object(forKey: key as NSString) }
 
+    /// A cover can be replaced at the same address.
+    static func forgetAll() { cache.removeAllObjects() }
+
     static func print(_ sleeve: CrateSleeve, artwork: String?) async -> UIImage? {
         let key = key(sleeve, artwork)
         if let done = cached(key) { return done }
@@ -208,8 +211,8 @@ private struct SleeveView: View {
         .frame(width: CrateScene.side, height: CrateScene.side)
         .overlay(alignment: .top) { Color(red: 1, green: 0.93, blue: 0.82).opacity(0.5).frame(height: 1) }
         .task(id: key) {
-            picture = SleevePrinter.cached(key)
-            if picture == nil { picture = await SleevePrinter.print(sleeve, artwork: artwork) }
+            // The previous picture stays until the new one is ready.
+            if let printed = await SleevePrinter.print(sleeve, artwork: artwork) { picture = printed }
         }
     }
 
@@ -239,6 +242,13 @@ final class CrateMotion: ObservableObject {
         dragStart = nil
         target = index
         position = Double(index)
+    }
+
+    /// Albums were added or removed before the front one: same record in front, without disturbing the finger or the spring.
+    func shift(by sleeves: Int, count: Int) {
+        target = min(max(0, target + sleeves), max(0, count - 1))
+        dragStart = dragStart.map { $0 + Double(sleeves) }
+        if sleeves != 0 { position += Double(sleeves) }
     }
 
     func drag(by sleeves: Double, count: Int) {
@@ -316,6 +326,9 @@ struct AlbumCrate<Album: Identifiable & Hashable>: View where Album.ID == String
     @State private var letters: [Letter] = []
     /// The album being taken out of the crate.
     @State private var chosen: String?
+    @State private var choice: Task<Void, Never>?
+    /// The record is out, its tracks are still on their way: a tap gives up.
+    @State private var waiting = false
     @State private var lift: CGFloat = 0
     @State private var slide: CGFloat = 0
     @State private var onScreen = false
@@ -383,10 +396,12 @@ struct AlbumCrate<Album: Identifiable & Hashable>: View where Album.ID == String
         .onAppear {
             onScreen = true
             // Back from the album page, where the cover may have been changed.
-            covers.urls = [:]
+            covers = CoverMemo()
+            SleevePrinter.forgetAll()
         }
         .onDisappear {
             onScreen = false
+            if waiting { choice?.cancel() }
             motion.place(at: motion.target)
         }
         .alert("Morceaux indisponibles", isPresented: $unavailable) {
@@ -498,6 +513,7 @@ struct AlbumCrate<Album: Identifiable & Hashable>: View where Album.ID == String
 
     /// `height`: above the top edge of the front board, in points of the picture.
     private func tapped(at height: CGFloat) {
+        if waiting { choice?.cancel(); return }
         guard !records.isEmpty, chosen == nil, height > -CrateScene.boardHeight else { return }
         if height <= CrateScene.frontTop {
             choose()
@@ -524,6 +540,7 @@ struct AlbumCrate<Album: Identifiable & Hashable>: View where Album.ID == String
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .accessibilityHidden(true)
+            if waiting { ProgressView() }
             NavigationLink(value: records[front].album) {
                 Image(systemName: "list.bullet").font(.body.weight(.semibold))
                     .frame(width: 44, height: 44)
@@ -541,26 +558,28 @@ struct AlbumCrate<Album: Identifiable & Hashable>: View where Album.ID == String
 
     /// Puts the albums in order in the crate, and keeps the same one in front when the list changes.
     private func fill() {
-        let current = records.indices.contains(motion.target) ? records[motion.target].id : nil
-        covers.urls = [:]
+        let place = front, current = records.isEmpty ? nil : records[place].id
+        covers = CoverMemo()
         records = albums.map { Record(album: $0, sleeve: sleeve($0)) }.sorted { CrateSleeve.precedes($0.sleeve, $1.sleeve) }
         var seen: Set<String> = []
         letters = records.enumerated().compactMap { i, r in
             seen.insert(r.sleeve.letter).inserted ? Letter(id: r.sleeve.letter, index: i) : nil
         }
-        let kept = current.flatMap { id in records.firstIndex { $0.id == id } }
-        // Same place: nothing to move, the finger may be flipping through the crate.
-        if let kept, kept == motion.target { return }
-        motion.place(at: kept ?? min(motion.target, max(0, records.count - 1)))
+        if let kept = current.flatMap({ id in records.firstIndex { $0.id == id } }) {
+            motion.shift(by: kept - place, count: records.count)
+        } else {
+            motion.place(at: min(place, max(0, records.count - 1)))
+        }
     }
 
     /// Takes the front record out of its sleeve, then hands it over to the full player, which puts it on the turntable.
     private func choose() {
+        if waiting { choice?.cancel(); return }
         guard chosen == nil, records.indices.contains(front) else { return }
-        let record = records[front]
+        let record = records[front], request = engine.playRequests
         motion.go(to: front, count: records.count, animated: !reduceMotion)
         chosen = record.id
-        Task {
+        choice = Task {
             async let loading = tracks(record.album)
             if !reduceMotion {
                 withAnimation(.spring(response: 0.45, dampingFraction: 0.85)) { lift = 1 }
@@ -568,12 +587,19 @@ struct AlbumCrate<Album: Identifiable & Hashable>: View where Album.ID == String
                 withAnimation(.easeOut(duration: 0.45)) { slide = 0.5 }
                 try? await Task.sleep(for: .milliseconds(430))
             }
+            waiting = true
             let items = await loading
-            guard onScreen, !items.isEmpty else {
+            waiting = false
+            // Given up, or something else was started meanwhile: the record goes back without a word.
+            let wanted = onScreen && !Task.isCancelled && engine.playRequests == request
+            guard wanted, !items.isEmpty else {
                 withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.3)) { lift = 0; slide = 0 }
-                try? await Task.sleep(for: .milliseconds(300))
-                chosen = nil
-                unavailable = onScreen
+                // On its own: a cancelled task does not sleep.
+                Task {
+                    try? await Task.sleep(for: .milliseconds(300))
+                    chosen = nil
+                    unavailable = wanted
+                }
                 return
             }
             // The record leaves by the top of the screen while the player opens.

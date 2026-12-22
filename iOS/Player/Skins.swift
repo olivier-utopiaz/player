@@ -618,7 +618,10 @@ struct SkinGallery: View {
     var body: some View {
         LazyVGrid(columns: [GridItem(.adaptive(minimum: 140), spacing: 12)], spacing: 14) {
             ForEach(PlayerSkin.allCases) { s in
-                Button { skin = s } label: { card(s) }
+                Button {
+                    skin = s
+                    AudioEngine.shared.leaveTurntable()
+                } label: { card(s) }
                     .buttonStyle(.plain)
                     .accessibilityAddTraits(skin == s ? .isSelected : [])
             }
