@@ -179,6 +179,15 @@ struct LocalAlbumsView: View {
                     .frame(maxWidth: .infinity).padding(.top, 50)
                 } else {
                     status
+                    ForEach(local.foldersNeedingAccess, id: \.self) { f in
+                        HStack(spacing: 10) {
+                            Image(systemName: "lock.fill").foregroundStyle(.orange)
+                            Text("Player a besoin de ton accord pour lire « \(URL(fileURLWithPath: f).lastPathComponent) ».")
+                                .font(.callout).foregroundStyle(.secondary)
+                            Spacer()
+                            Button("Autoriser…") { local.grantAccess(to: f) }
+                        }
+                    }
                     if !local.albums.isEmpty {
                         AlbumFilterBar(filter: $filter, genres: AlbumFilter.genres(local: local.albums, plex: []), count: list.count)
                     }
