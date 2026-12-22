@@ -459,7 +459,7 @@
 "Lecteur" = "Player";
 "Lecture" = "Play";
 "Lecture aléatoire" = "Shuffle";
-"Lecture des morceaux : %lld sur %lld" = "Reading tracks: %lld of %lld";
+"Import en cours : %lld morceaux lus. Les albums prêts s'écoutent déjà." = "Importing: %lld tracks read. Albums that are ready can be played now.";
 "Lecture ou pause" = "Play or pause";
 "Lecture, pause" = "Play, pause";
 "Les albums et épisodes téléchargés restent dans l'iPhone, sans réseau. Ils ne sont pas sauvegardés dans iCloud." = "Downloaded albums and episodes stay on the iPhone, without a network. They aren't backed up to iCloud.";
@@ -666,6 +666,7 @@
 "Retirer" = "Remove";
 "Retirer %@" = "Remove %@";
 "Retirer ce dossier" = "Remove this folder";
+"Retirer un dossier" = "Remove a folder";
 "Retirer de Ma bibliothèque" = "Remove from My library";
 "Retirer de Player" = "Remove from Player";
 "Retirer de ma bibliothèque" = "Remove from my library";

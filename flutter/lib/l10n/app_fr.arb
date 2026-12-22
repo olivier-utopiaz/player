@@ -99,6 +99,15 @@
   "lossless": " · sans perte",
   "remove": "Retirer",
   "removeFolderHelp": "Retirer un dossier ne supprime aucun fichier : Player arrête simplement de le lire.",
+  "removeFolder": "Retirer un dossier…",
+  "removeFolderQuestion": "Retirer « {name} » ?",
+  "@removeFolderQuestion": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "chapters": "Chapitres",
   "chapterN": "Chapitre {number}",
   "@chapterN": {

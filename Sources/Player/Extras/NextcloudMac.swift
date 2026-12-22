@@ -36,6 +36,7 @@ enum NextcloudMount {
 
 struct NextcloudMountView: View {
     @EnvironmentObject private var local: LocalLibrary
+    @EnvironmentObject private var ui: UIState
     @Environment(\.dismiss) private var dismiss
     @AppStorage("nextcloud-server") private var server = ""
     @AppStorage("nextcloud-user") private var user = ""
@@ -90,7 +91,7 @@ struct NextcloudMountView: View {
                 return
             }
             dismiss()
-            local.addFolder(startingAt: point)
+            if local.addFolder(startingAt: point) { ui.showLocalAlbums = true }
         }
     }
 }
