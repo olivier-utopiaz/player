@@ -126,7 +126,7 @@ private enum SleevePrinter {
         c.countLimit = 48
         return c
     }()
-    private static let side: CGFloat = 640
+    nonisolated private static let side: CGFloat = 640
 
     static func key(_ sleeve: CrateSleeve, _ artwork: String?) -> String {
         [artwork ?? "", sleeve.artist, sleeve.title].joined(separator: "\n")
@@ -202,7 +202,7 @@ private struct SleeveView: View {
             // A reflection crosses the cover while it flips.
             if offset < 0, offset > -1 {
                 LinearGradient(colors: [.clear, Color(red: 1, green: 0.89, blue: 0.72).opacity(0.28), .clear], startPoint: .topLeading, endPoint: .bottomTrailing)
-                    .opacity(sin(-offset * .pi))
+                    .opacity(sin(-Double(offset) * .pi))
             }
         }
         .frame(width: CrateScene.side, height: CrateScene.side)
