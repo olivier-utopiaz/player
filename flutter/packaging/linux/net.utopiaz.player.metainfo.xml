@@ -133,6 +133,13 @@
         <p xml:lang="fr">Mauvais dossier de musique, ou musique déplacée ailleurs ? L'onglet Albums permet maintenant de retirer un dossier, depuis son menu ou par un clic droit sur le dossier. Tes fichiers ne sont pas supprimés.</p>
       </description>
     </release>
+    <release version="1.13.8" date="2026-12-22" type="stable">
+      <url type="details">https://github.com/olivier-utopiaz/player/releases/tag/flutter-v1.13.8</url>
+      <description>
+        <p>Mac: albums from a Nextcloud folder or a slow server show up as they are read, and an interrupted import resumes where it stopped. Nothing changes on Windows, Linux and Android.</p>
+        <p xml:lang="fr">Mac : les albums d'un dossier Nextcloud ou d'un serveur lent s'affichent au fur et à mesure de leur lecture, et un import interrompu reprend là où il s'était arrêté. Rien ne change sur Windows, Linux et Android.</p>
+      </description>
+    </release>
     <release version="1.13.7" date="2026-12-22" type="stable">
       <url type="details">https://github.com/olivier-utopiaz/player/releases/tag/flutter-v1.13.7</url>
       <description>

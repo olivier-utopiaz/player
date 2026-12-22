@@ -78,6 +78,12 @@ struct ContentView: View {
             ui.reopenPlayerWindow = false
             openWindow(id: "player")
         }
+        .onChange(of: ui.showLocalAlbums) { _, show in
+            guard show else { return }
+            ui.showLocalAlbums = false
+            query = ""
+            selection = .albumsLocal
+        }
         .sheet(item: $ui.sheet) { sheet in
             sheetContent(sheet)
                 .environmentObject(store).environmentObject(plex).environmentObject(local)
