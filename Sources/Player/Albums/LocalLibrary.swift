@@ -441,7 +441,7 @@ final class LocalLibrary: ObservableObject {
         copying[a.id] = nil
         saveOffline()
         // An import can add tracks to the album during the copy.
-        if let now = album(id: a.id), now.tracks.count > a.tracks.count, saved.contains(a.id) { await makeOffline(now) }
+        if offlineEnabled, let now = album(id: a.id), now.tracks.count > a.tracks.count, saved.contains(a.id) { await makeOffline(now) }
     }
 
     func removeOffline(_ a: LocalAlbum) {
@@ -600,9 +600,10 @@ enum LocalScanner {
         }
     }
 
-    /// Tracks of an album without those not found yet that have the same number and title as one just found.
+    /// Tracks of an album without those not found yet that are the same file as one just found:
+    /// same name, title and date, which a renamed folder keeps (unlike "01 Intro" on two discs).
     static func withoutFormerCopies(_ tracks: [LocalTrack], seen: Set<String>) -> [LocalTrack] {
-        func key(_ t: LocalTrack) -> String { "\(t.disc ?? 1)|\(t.track ?? 0)|\(t.title)" }
+        func key(_ t: LocalTrack) -> String { "\((t.path as NSString).lastPathComponent)|\(Int(t.modified))|\(t.title)" }
         let found = Set(tracks.filter { seen.contains($0.path) }.map(key))
         return tracks.filter { seen.contains($0.path) || !found.contains(key($0)) }
     }
