@@ -31,7 +31,7 @@
 * Index en arrière‑plan pour la recherche et la vue « Tous les albums », avec filtre par style
 * **Page d'album** (0.3) : boutons Lecture et Aléatoire, nombre de titres, durée totale, ton temps d'écoute, **qualité et codec** (« Sans perte · FLAC · 16 bits · 44,1 kHz »), **date de sortie** et **crédits** (production, musiciens, son…) via MusicBrainz
 * **Pochettes en cascade** (Apple Music, Deezer, MusicBrainz), **choix manuel** par un appui long, et enregistrement en `cover.jpg` dans le dossier de l'album
-* **Bac à vinyles** (iPhone) : tes pochettes dans une caisse en bois, à feuilleter du doigt ; le disque choisi se pose sur la platine
+* **Bac à vinyles** (iPhone) : tes pochettes dans une caisse en bois, à feuilleter du doigt, avec un bac par style pour tes dossiers ; le disque choisi se pose sur la platine
 * Vignettes d'albums plus compactes (trois par ligne sur iPhone), **styles illustrés** avec leur palette et leur icône
 * **Retirer un dossier réseau** par un appui long, le menu ••• ou « Gérer mes dossiers » (rien n'est supprimé sur le serveur)
 * **Plex** : connexion par code, « Ma bibliothèque »

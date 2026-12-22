@@ -82,9 +82,9 @@ struct SingleWindow: ViewModifier {
 /// Tells when the window that contains the view really opens or closes, and when a sheet leaves it.
 /// onAppear and onDisappear can't: SwiftUI loads the content of every window at launch, shown or
 /// not, and keeps it afterwards.
-private struct WindowProbe: NSViewRepresentable {
+struct WindowProbe: NSViewRepresentable {
     var visibilityChanged: (Bool) -> Void
-    var sheetEnded: () -> Void
+    var sheetEnded: () -> Void = {}
 
     func makeNSView(context: Context) -> Probe { Probe() }
     func updateNSView(_ v: Probe, context: Context) {
