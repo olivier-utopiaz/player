@@ -126,6 +126,13 @@
   </provides>
 
   <releases>
+    <release version="1.14.5" date="2026-12-23" type="stable">
+      <url type="details">https://github.com/olivier-utopiaz/player/releases/tag/flutter-v1.14.5</url>
+      <description>
+        <p>Android: notifications show a radio icon instead of a white square.</p>
+        <p xml:lang="fr">Android : les notifications affichent une icône de radio au lieu d'un carré blanc.</p>
+      </description>
+    </release>
     <release version="1.14.1" date="2026-12-23" type="stable">
       <url type="details">https://github.com/olivier-utopiaz/player/releases/tag/flutter-v1.14.1</url>
       <description>

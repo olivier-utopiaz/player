@@ -39,6 +39,7 @@ Future<void> main() async {
       androidNotificationChannelId: 'net.utopiaz.player.audio',
       androidNotificationChannelName: tr.playback,
       androidNotificationOngoing: true,
+      androidNotificationIcon: 'drawable/ic_notification',
     );
   }
   await initStorage();

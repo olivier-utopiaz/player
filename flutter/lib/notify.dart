@@ -22,7 +22,7 @@ class Notifier {
     try {
       await _n.initialize(
         InitializationSettings(
-          android: const AndroidInitializationSettings('@mipmap/ic_launcher'),
+          android: const AndroidInitializationSettings('@drawable/ic_notification'),
           windows: const WindowsInitializationSettings(
             appName: 'Player',
             appUserModelId: 'Utopiaz.Player',
