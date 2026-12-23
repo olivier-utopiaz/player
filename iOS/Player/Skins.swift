@@ -568,7 +568,10 @@ struct MiniSkinEmblem: View {
                         .frame(width: 54 * scale, height: 40 * scale)
                 }
             case .pocket:
-                PocketThumbnail(height: 48 * scale)
+                // Laid out at a fixed size, then scaled, like the turntable above.
+                PocketThumbnail(height: 48)
+                    .scaleEffect(scale)
+                    .frame(width: 48 * PocketDial.aspect * scale, height: 48 * scale)
             case .neon:
                 NowPlayingArt(size: 40 * scale, corner: 6 * scale)
                     .overlay(RoundedRectangle(cornerRadius: 6 * scale).strokeBorder(rgb(0xFF9AD5), lineWidth: 2))
@@ -588,6 +591,7 @@ private struct PocketThumbnail: View {
         let size = CGSize(width: height * PocketDial.aspect, height: height)
         ZStack {
             PocketDialPicture(height: height)
+                .drawingGroup() // The dial stays in its place while the mini player shrinks (see turntable).
             NowPlayingArt(size: size.width * PocketDial.screen.width, corner: 0)
                 .frame(width: size.width * PocketDial.screen.width, height: size.height * PocketDial.screen.height)
                 .clipped()
