@@ -130,7 +130,9 @@
       <url type="details">https://github.com/olivier-utopiaz/player/releases/tag/flutter-v1.14.1</url>
       <description>
         <p>Android: the sound no longer stops when you leave Player or turn the screen off, and the playback controls appear in the notifications and on the lock screen. A radio station paused from there resumes live.</p>
+        <p>Merry Christmas and happy holidays!</p>
         <p xml:lang="fr">Android : le son ne s'arrête plus quand tu quittes Player ou que l'écran s'éteint, et les commandes de lecture s'affichent dans les notifications et sur l'écran verrouillé. Une radio mise en pause de là reprend en direct.</p>
+        <p xml:lang="fr">Joyeux Noël et de bonnes fêtes de fin d'année !</p>
       </description>
     </release>
     <release version="1.14.0" date="2026-12-23" type="stable">
