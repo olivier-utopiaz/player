@@ -1542,10 +1542,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get skinRetroHelp =>
-      'Green display, like the MP3 players of the 2000s';
+      'Green display, spectrum and playlist, like the MP3 players of the 2000s';
 
   @override
-  String get skinHifiHelp => 'Aluminium front and blue display';
+  String get skinHifiHelp =>
+      'Aluminum front panel, needle VU meters and blue display';
 
   @override
   String get skinCassetteHelp =>

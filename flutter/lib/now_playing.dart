@@ -23,6 +23,7 @@ import 'player.dart';
 import 'pocket_player.dart';
 import 'radios_page.dart' show StationTile;
 import 'recorder.dart';
+import 'skin_decks.dart';
 import 'stores.dart';
 import 'themes.dart';
 import 'ui.dart';
@@ -105,6 +106,7 @@ class NowPlayingPage extends StatelessWidget {
                       : LayoutBuilder(builder: (context, box) {
                           // Large screen (desktop): artwork on the left, controls on the right.
                           final wide = box.maxWidth >= 680 && box.maxWidth > box.maxHeight * 1.1;
+                          if (skin.hasDeck) return _deckLayout(context, box, c, skin, wide: wide);
                           return wide ? _wideLayout(context, box, c) : _narrowLayout(context, box, c);
                         }),
                 ),
@@ -139,6 +141,53 @@ class NowPlayingPage extends StatelessWidget {
           ),
         );
       },
+    );
+  }
+
+  /// Retro 2000 and Hi-fi 80: the front panel holds everything, except the volume and the bottom bar.
+  Widget _deckLayout(BuildContext context, BoxConstraints box, Media c, PlayerSkin skin, {required bool wide}) {
+    final style = DeckStyle.of(skin);
+    return Center(
+      child: SizedBox(
+        width: (box.maxWidth - 32).clamp(200.0, wide ? 980.0 : 560.0),
+        child: Column(children: [
+          const SizedBox(height: 56),
+          Expanded(
+            child: Center(
+              child: ConstrainedBox(
+                constraints: BoxConstraints(maxHeight: wide ? 500 : 900),
+                child: SkinDeck(
+                  skin: skin,
+                  media: c,
+                  wide: wide,
+                  showLyrics: _showLyrics(c),
+                  seek: _ScrubBar(fill: skin.palette.lcd, track: skin.palette.display, ink: style.ink),
+                  accessories: _accessories(context, c, style.ink),
+                ),
+              ),
+            ),
+          ),
+          if (player.error != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Text(player.error!, style: const TextStyle(color: Colors.white70, fontSize: 13)),
+            ),
+          if (c.kind == MediaKind.radio && recorder.isRecording) const Padding(padding: EdgeInsets.only(top: 8), child: _RecordingBadge()),
+          if (c.kind == MediaKind.episode && player.chapters.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            const _ChapterLine(),
+          ],
+          SizedBox(
+            width: 460,
+            child: Column(children: [
+              if (Platform.isWindows || Platform.isLinux) ...[const SizedBox(height: 10), _volume()],
+              const SizedBox(height: 12),
+              _bottomBar(context, c),
+            ]),
+          ),
+          const SizedBox(height: 8),
+        ]),
+      ),
     );
   }
 
@@ -264,25 +313,20 @@ class NowPlayingPage extends StatelessWidget {
 
   Widget _titles(BuildContext context, Media c) {
     final t = player.track;
-    final s = c.station;
     final skin = themeSettings.skin;
     final p = skin.palette;
     final names = Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Text(t?.title ?? c.title, maxLines: 1, overflow: TextOverflow.ellipsis,
-          style: skin.hasDisplay
-              ? TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: p.lcd, fontFamily: 'monospace')
-              : TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: p.text)),
+          style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: p.text)),
       Text(t?.artist ?? c.subtitle, maxLines: 1, overflow: TextOverflow.ellipsis,
-          style: skin.hasDisplay
-              ? TextStyle(fontSize: 18, color: p.lcd.withValues(alpha: 0.7), fontFamily: 'monospace')
-              : TextStyle(fontSize: 22, color: p.secondary)),
+          style: TextStyle(fontSize: 22, color: p.secondary)),
       // Sound quality, as on Mac: format, bitrate, sample rate.
       ListenableBuilder(
         listenable: audioQuality,
         builder: (context, _) {
           final q = audioQuality.current;
           if (q == null || q.isEmpty) return const SizedBox.shrink();
-          final color = skin.hasDisplay ? p.lcd.withValues(alpha: 0.8) : p.secondary;
+          final color = p.secondary;
           final badge = q.isHiRes ? tr.hiResBadge : (q.isLossless ? tr.losslessBadge : null);
           return Padding(
             padding: const EdgeInsets.only(top: 6),
@@ -300,7 +344,7 @@ class NowPlayingPage extends StatelessWidget {
                     semanticsLabel: tr.soundQuality(q.label),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: color, fontFamily: skin.hasDisplay ? 'monospace' : null)),
+                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: color)),
               ),
             ]),
           );
@@ -308,30 +352,25 @@ class NowPlayingPage extends StatelessWidget {
       ),
     ]);
     return Row(children: [
-      Expanded(
-        // Retro 2000 and Hi-fi 80: title and artist on an illuminated display.
-        child: skin.hasDisplay
-            ? Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                decoration: BoxDecoration(
-                  color: p.display,
-                  borderRadius: BorderRadius.circular(6),
-                  border: Border.all(color: Colors.white12),
-                  boxShadow: [BoxShadow(color: p.lcd.withValues(alpha: 0.15), blurRadius: 12)],
-                ),
-                child: names,
-              )
-            : names,
-      ),
+      Expanded(child: names),
+      ..._accessories(context, c, Colors.white),
+    ]);
+  }
+
+  /// Favorite star and ••• menu.
+  List<Widget> _accessories(BuildContext context, Media c, Color color) {
+    final t = player.track;
+    final s = c.station;
+    return [
       if (s != null && stations.contains(s.url))
         IconButton(
           tooltip: stations.isFavorite(s) ? tr.removeFromFavorites : tr.addToFavorites,
-          icon: Icon(stations.isFavorite(s) ? Icons.star_rounded : Icons.star_outline_rounded, size: 28, color: Colors.white),
+          icon: Icon(stations.isFavorite(s) ? Icons.star_rounded : Icons.star_outline_rounded, size: 28, color: color),
           onPressed: () => stations.toggleFavorite(s),
         ),
       PopupMenuButton<String>(
         tooltip: tr.moreOptions,
-        icon: const Icon(Icons.more_horiz, color: Colors.white, size: 28),
+        icon: Icon(Icons.more_horiz, color: color, size: 28),
         onSelected: (v) {
           switch (v) {
             case 'add':
@@ -391,7 +430,7 @@ class NowPlayingPage extends StatelessWidget {
           PopupMenuItem(value: 'alarm', child: Text(tr.alarm)),
         ],
       ),
-    ]);
+    ];
   }
 
   Widget _controls(Media c) {
@@ -591,7 +630,10 @@ class NowPlayingPage extends StatelessWidget {
 
 /// Thin progress bar, elapsed time on the left and remaining on the right.
 class _ScrubBar extends StatefulWidget {
-  const _ScrubBar();
+  const _ScrubBar({this.fill, this.track, this.ink});
+
+  /// Colors of the front panel the bar is on (null: white, over the artwork's colors).
+  final Color? fill, track, ink;
 
   @override
   State<_ScrubBar> createState() => _ScrubBarState();
@@ -615,8 +657,8 @@ class _ScrubBarState extends State<_ScrubBar> {
               trackHeight: active ? 12 : 7,
               thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 0),
               overlayShape: const RoundSliderOverlayShape(overlayRadius: 14),
-              activeTrackColor: active ? Colors.white : Colors.white70,
-              inactiveTrackColor: Colors.white24,
+              activeTrackColor: widget.fill ?? (active ? Colors.white : Colors.white70),
+              inactiveTrackColor: widget.track ?? Colors.white24,
               trackShape: const RoundedRectSliderTrackShape(),
             ),
             child: Slider(
@@ -632,19 +674,34 @@ class _ScrubBarState extends State<_ScrubBar> {
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 22),
             child: Row(children: [
-              Text(formatDuration(Duration(milliseconds: pos.round())), style: const TextStyle(color: Colors.white60, fontSize: 12)),
+              Text(formatDuration(Duration(milliseconds: pos.round())), style: TextStyle(color: widget.ink ?? Colors.white60, fontSize: 12)),
               const Spacer(),
               if (player.current?.kind == MediaKind.episode && player.rate != 1)
-                Text(NowPlayingPage.speedLabel(player.rate), style: const TextStyle(color: Colors.white70, fontSize: 12, fontWeight: FontWeight.bold)),
+                Text(NowPlayingPage.speedLabel(player.rate), style: TextStyle(color: widget.ink ?? Colors.white70, fontSize: 12, fontWeight: FontWeight.bold)),
               const Spacer(),
               Text(total.inMilliseconds > 0 ? '-${formatDuration(total - Duration(milliseconds: pos.round()))}' : '--:--',
-                  style: const TextStyle(color: Colors.white60, fontSize: 12)),
+                  style: TextStyle(color: widget.ink ?? Colors.white60, fontSize: 12)),
             ]),
           ),
         ]);
       },
     );
   }
+}
+
+class _RecordingBadge extends StatelessWidget {
+  const _RecordingBadge();
+
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+        decoration: BoxDecoration(color: Colors.red.withValues(alpha: 0.3), borderRadius: BorderRadius.circular(10)),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          const Icon(Icons.fiber_manual_record, size: 10, color: Colors.red),
+          const SizedBox(width: 4),
+          Text(tr.recBadge, style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w900)),
+        ]),
+      );
 }
 
 /// For a radio station: a full bar and the LIVE label.
@@ -657,16 +714,7 @@ class _LiveBar extends StatelessWidget {
         const SizedBox(height: 6),
         Row(mainAxisAlignment: MainAxisAlignment.center, children: [
           if (recorder.isRecording)
-            Container(
-              margin: const EdgeInsets.only(right: 8),
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-              decoration: BoxDecoration(color: Colors.red.withValues(alpha: 0.3), borderRadius: BorderRadius.circular(10)),
-              child: Row(mainAxisSize: MainAxisSize.min, children: [
-                Icon(Icons.fiber_manual_record, size: 10, color: Colors.red),
-                SizedBox(width: 4),
-                Text(tr.recBadge, style: TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w900)),
-              ]),
-            ),
+            const Padding(padding: EdgeInsets.only(right: 8), child: _RecordingBadge()),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
             decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.9), borderRadius: BorderRadius.circular(4)),

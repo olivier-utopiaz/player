@@ -235,4 +235,39 @@ void main() {
       expect(p.current?.id, 'https://one.example/live');
     });
   });
+
+  group('Live radio paused from the notification', () {
+    final fip = Station(title: 'FIP', url: 'https://fip.example/live');
+    final limit = PlayerService.livePauseLimit;
+    tearDown(() => PlayerService.livePauseLimit = limit);
+
+    Future<PlayerService> pausedOutside() async {
+      final p = PlayerService();
+      await p.playStation(fip);
+      await _until(() => engine.last.playing && p.isPlaying);
+      engine.last.pressOutside(play: false);
+      await _until(() => !p.isPlaying);
+      expect(p.isPlaying, isFalse);
+      return p;
+    }
+
+    test('starts again at the live point after a long pause', () async {
+      PlayerService.livePauseLimit = Duration.zero;
+      final p = await pausedOutside();
+      engine.last.pressOutside(play: true);
+      await _until(() => engine.last.loads.length == 2);
+      await _settle();
+      expect(engine.last.loads, [[fip.url], [fip.url]]);
+      expect(p.isPlaying, isTrue);
+    });
+
+    test('goes on without a new connection after a short pause', () async {
+      final p = await pausedOutside();
+      engine.last.pressOutside(play: true);
+      await _until(() => p.isPlaying);
+      await _settle();
+      expect(engine.last.loads, [[fip.url]]);
+      expect(p.isPlaying, isTrue);
+    });
+  });
 }

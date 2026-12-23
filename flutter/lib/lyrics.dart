@@ -476,8 +476,11 @@ final lyricsModel = LyricsModel();
 
 /// Lyrics that scroll with the music; tap a line to go to it.
 class LyricsView extends StatefulWidget {
-  const LyricsView({super.key, this.fontSize = 24});
+  const LyricsView({super.key, this.fontSize = 24, this.color = Colors.white});
   final double fontSize;
+
+  /// White over the artwork's colors, or the color of a display (Retro 2000, Hi-fi 80).
+  final Color color;
 
   @override
   State<LyricsView> createState() => _LyricsViewState();
@@ -535,7 +538,7 @@ class _LyricsViewState extends State<LyricsView> {
           return _message(tr.noLyrics,
               detail: LyricsFinder.onlineEnabled ? tr.noLyricsHelp : tr.noLyricsOfflineHelp, retry: true);
         }
-        if (l == null) return const Center(child: CircularProgressIndicator(color: Colors.white));
+        if (l == null) return Center(child: CircularProgressIndicator(color: widget.color));
         if (l.instrumental) return _message(tr.instrumental);
         return _lines(l);
       },
@@ -567,7 +570,7 @@ class _LyricsViewState extends State<LyricsView> {
             ),
           Padding(
             padding: const EdgeInsets.only(top: 12),
-            child: Text(l.sourceLabel, style: const TextStyle(color: Colors.white54, fontSize: 12, fontWeight: FontWeight.w600)),
+            child: Text(l.sourceLabel, style: TextStyle(color: widget.color.withValues(alpha: 0.54), fontSize: 12, fontWeight: FontWeight.w600)),
           ),
         ]),
       ),
@@ -581,7 +584,7 @@ class _LyricsViewState extends State<LyricsView> {
     if (line.text.isEmpty) {
       // Instrumental break: three subtle dots.
       return Text('• • •',
-          style: TextStyle(fontSize: size * 0.7, fontWeight: FontWeight.bold, color: Colors.white.withValues(alpha: isCurrent ? 0.9 : 0.3)));
+          style: TextStyle(fontSize: size * 0.7, fontWeight: FontWeight.bold, color: widget.color.withValues(alpha: isCurrent ? 0.9 : 0.3)));
     }
     if (synced && line.time != null) {
       return Semantics(
@@ -604,7 +607,7 @@ class _LyricsViewState extends State<LyricsView> {
                 fontSize: size,
                 fontWeight: FontWeight.bold,
                 height: 1.25,
-                color: Colors.white.withValues(alpha: isCurrent ? 1 : (past ? 0.4 : 0.5)),
+                color: widget.color.withValues(alpha: isCurrent ? 1 : (past ? 0.4 : 0.5)),
               ),
               child: Text(line.text),
             ),
@@ -613,26 +616,26 @@ class _LyricsViewState extends State<LyricsView> {
       );
     }
     return SelectableText(line.text,
-        style: TextStyle(fontSize: size * 0.75, fontWeight: FontWeight.w600, height: 1.3, color: Colors.white.withValues(alpha: 0.85)));
+        style: TextStyle(fontSize: size * 0.75, fontWeight: FontWeight.w600, height: 1.3, color: widget.color.withValues(alpha: 0.85)));
   }
 
   Widget _message(String title, {String? detail, bool retry = false}) => Center(
         child: Padding(
           padding: const EdgeInsets.all(24),
           child: Column(mainAxisSize: MainAxisSize.min, children: [
-            const Icon(Icons.lyrics_outlined, size: 32, color: Colors.white54),
+            Icon(Icons.lyrics_outlined, size: 32, color: widget.color.withValues(alpha: 0.54)),
             const SizedBox(height: 10),
-            Text(title, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.w600)),
+            Text(title, textAlign: TextAlign.center, style: TextStyle(color: widget.color, fontSize: 17, fontWeight: FontWeight.w600)),
             if (detail != null)
               Padding(
                 padding: const EdgeInsets.only(top: 6),
-                child: Text(detail, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white60)),
+                child: Text(detail, textAlign: TextAlign.center, style: TextStyle(color: widget.color.withValues(alpha: 0.6))),
               ),
             if (retry)
               Padding(
                 padding: const EdgeInsets.only(top: 12),
                 child: OutlinedButton(
-                  style: OutlinedButton.styleFrom(foregroundColor: Colors.white, side: const BorderSide(color: Colors.white54)),
+                  style: OutlinedButton.styleFrom(foregroundColor: widget.color, side: BorderSide(color: widget.color.withValues(alpha: 0.54))),
                   onPressed: () => lyricsModel.reload(player.current),
                   child: Text(tr.retry),
                 ),

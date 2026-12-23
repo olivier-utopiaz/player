@@ -15,14 +15,45 @@ final class PlaybackClock: ObservableObject {
 enum AudioSessionActivator {
     private static let queue = DispatchQueue(label: "net.utopiaz.player.audio-session", qos: .userInitiated)
 
+    /// The session plays next to other apps (`share`). Only used on `queue`.
+    nonisolated(unsafe) private static var isShared = false
+
     /// Returns once the session is active (or activation failed: playback then tries anyway, as before).
     static func activate() async {
         await withCheckedContinuation { (done: CheckedContinuation<Void, Never>) in
             queue.async {
+                let session = AVAudioSession.sharedInstance()
+                do {
+                    if isShared { try setPlaybackCategory() }
+                    try session.setActive(true)
+                    isShared = false
+                } catch {
+                    // In the background, iOS may refuse to stop another app's audio: the alarm then plays next to it.
+                    if isShared { try? setSharedCategory(); try? session.setActive(true) }
+                }
+                done.resume()
+            }
+        }
+    }
+
+    /// Activates the session without stopping other apps' audio (silence of the alarm's direct start).
+    static func share() async {
+        await withCheckedContinuation { (done: CheckedContinuation<Void, Never>) in
+            queue.async {
+                try? setSharedCategory()
+                isShared = true
                 try? AVAudioSession.sharedInstance().setActive(true)
                 done.resume()
             }
         }
+    }
+
+    static func setPlaybackCategory() throws {
+        try AVAudioSession.sharedInstance().setCategory(.playback, mode: .default, policy: .longFormAudio)
+    }
+
+    private static func setSharedCategory() throws {
+        try AVAudioSession.sharedInstance().setCategory(.playback, mode: .default, options: .mixWithOthers)
     }
 }
 
@@ -83,10 +114,22 @@ final class AudioEngine: ObservableObject {
     private var observations: [NSKeyValueObservation] = []
     private var liveTask: Task<Void, Never>?
     private var sleepTask: Task<Void, Never>?
+    private var rampTask: Task<Void, Never>?
     private var playToken = UUID()
-    private var resumeAfterInterruption = false
+    private(set) var resumeAfterInterruption = false
+    /// The last playback stopped without anyone asking: error, end of the stream, call, headphones unplugged.
+    private(set) var stoppedOnItsOwn = false {
+        didSet { if !stoppedOnItsOwn { headphonesUnplugged = false } }
+    }
+    /// That stop was due to headphones unplugged or out of battery.
+    private(set) var headphonesUnplugged = false
+    /// Sound is really coming out: not loading, not stalled, not failed.
+    var isHeard: Bool { isPlaying && errorMessage == nil && player.timeControlStatus == .playing }
+    /// Seconds during which a new interruption is taken as part of the previous one, and the alarm's silence
+    /// leaves the audio session alone (`KeepAwake`). iOS gives about 30 seconds in the background.
+    static let interruptionGrace: TimeInterval = 20
     /// When the last interruption (call, voice message, Siri…) stopped playback.
-    private var interruptedAt = Date.distantPast
+    private(set) var interruptedAt = Date.distantPast
     private var lastSave = Date.distantPast
     private var timeObserver: Any?
 
@@ -116,7 +159,7 @@ final class AudioEngine: ObservableObject {
         nc.addObserver(forName: AVAudioSession.routeChangeNotification, object: nil, queue: .main) { [weak self] n in
             let reason = (n.userInfo?[AVAudioSessionRouteChangeReasonKey] as? UInt).flatMap { AVAudioSession.RouteChangeReason(rawValue: $0) }
             // Headphones unplugged: we stop, like Music.
-            if reason == .oldDeviceUnavailable { Task { @MainActor in if self?.isPlaying == true { self?.pause() } } }
+            if reason == .oldDeviceUnavailable { Task { @MainActor in if self?.isPlaying == true { self?.pause(); self?.stoppedOnItsOwn = true; self?.headphonesUnplugged = true } } }
         }
     }
 
@@ -133,7 +176,7 @@ final class AudioEngine: ObservableObject {
     }
 
     private func configureSession() {
-        try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .default, policy: .longFormAudio)
+        try? AudioSessionActivator.setPlaybackCategory()
     }
 
     // MARK: Starting playback
@@ -191,6 +234,7 @@ final class AudioEngine: ObservableObject {
     private func start(_ item: MediaItem, streamURL: String? = nil) {
         saveProgress(force: true)
         resumeAfterInterruption = false
+        stoppedOnItsOwn = false
         let token = UUID()
         playToken = token
         current = item
@@ -409,6 +453,7 @@ final class AudioEngine: ObservableObject {
     func togglePlay() {
         // The user (or the end of an interruption) decides: nothing left to resume.
         resumeAfterInterruption = false
+        stoppedOnItsOwn = false
         if isPlaying {
             if isLive { stop() } else { pause() }
         } else if let c = current {
@@ -428,6 +473,7 @@ final class AudioEngine: ObservableObject {
 
     func pause() {
         resumeAfterInterruption = false
+        stoppedOnItsOwn = false
         guard isPlaying else { return }
         if isLive { stop(); return }
         player.pause(); isPlaying = false
@@ -439,6 +485,7 @@ final class AudioEngine: ObservableObject {
     /// A live radio does not pause: we stop it, and resume at the live point.
     func stop() {
         resumeAfterInterruption = false
+        stoppedOnItsOwn = false
         saveProgress(force: true)
         playToken = UUID()
         liveTask?.cancel()
@@ -494,12 +541,13 @@ final class AudioEngine: ObservableObject {
             queue = [next.item]; queueIndex = 0
             start(next.item)
         }
-        else { currentAVItem = nil; isPlaying = false; position = 0; updateNowPlaying() }
+        else { currentAVItem = nil; isPlaying = false; stoppedOnItsOwn = true; position = 0; updateNowPlaying() }
     }
 
     private func fail(_ message: String) {
         errorMessage = message
         isPlaying = false; isLoading = false
+        stoppedOnItsOwn = true
         player.removeAllItems()
         currentAVItem = nil; nextPrepared = nil
         updateNowPlaying()
@@ -556,8 +604,14 @@ final class AudioEngine: ObservableObject {
             // Call, alarm, Siri, voice message: we stop and note that we may need to resume.
             let wasPlaying = isPlaying
             if wasPlaying { pause() }
-            resumeAfterInterruption = wasPlaying
-            if wasPlaying { interruptedAt = Date() }
+            if wasPlaying {
+                resumeAfterInterruption = true
+                interruptedAt = Date()
+                stoppedOnItsOwn = true
+            } else if Date().timeIntervalSince(interruptedAt) > Self.interruptionGrace {
+                // Another interruption, with nothing playing: its end must not start what stopped long ago.
+                resumeAfterInterruption = false
+            }
         } else {
             let opts = (info?[AVAudioSessionInterruptionOptionKey] as? UInt).map { AVAudioSession.InterruptionOptions(rawValue: $0) } ?? []
             // Without "should resume" (Messages often omits it), the flag is kept:
@@ -589,6 +643,7 @@ final class AudioEngine: ObservableObject {
     }
 
     func sleep(after minutes: Int?) {
+        // The cancelled task leaves the volume alone: it is reset here, and the alarm may already be raising it.
         sleepTask?.cancel()
         sleepAtEnd = false
         player.volume = 1
@@ -600,11 +655,11 @@ final class AudioEngine: ObservableObject {
             let fadeStart = end.addingTimeInterval(-30)
             try? await Task.sleep(nanoseconds: UInt64(max(0, fadeStart.timeIntervalSinceNow) * 1_000_000_000))
             for i in 0..<30 {
-                guard !Task.isCancelled else { self.player.volume = 1; return }
+                guard !Task.isCancelled else { return }
                 self.player.volume = Float(30 - i) / 30
                 try? await Task.sleep(nanoseconds: 1_000_000_000)
             }
-            guard !Task.isCancelled else { self.player.volume = 1; return }
+            guard !Task.isCancelled else { return }
             self.pause()
             self.player.volume = 1
             self.sleepAt = nil
@@ -624,11 +679,13 @@ final class AudioEngine: ObservableObject {
 
     /// Raises the volume gently (alarm).
     func rampVolume(over seconds: Double) {
-        Task {
+        rampTask?.cancel()
+        rampTask = Task {
             let steps = 45
             for i in 1...steps {
                 self.player.volume = 0.05 + 0.95 * Float(i) / Float(steps)
                 try? await Task.sleep(nanoseconds: UInt64(seconds / Double(steps) * 1_000_000_000))
+                guard !Task.isCancelled else { return }
             }
             self.player.volume = 1
         }

@@ -2,9 +2,9 @@ import SwiftUI
 import UIKit
 
 // Player themes on iPhone and iPad, as on Mac and Android/Windows/Linux: each theme dresses the
-// artwork of the full player. The pictures (Resources/Skins, shared with the other versions) give
-// the materials; the moving parts are drawn over them: cassette hubs, record, tonearm, VU meters,
-// and the Pocket theme's screen and scroll wheel.
+// artwork of the full player, except Retro 2000 and Hi-fi 80, which are whole players (SkinDecks.swift).
+// The pictures (Resources/Skins, shared with the other versions) give the materials; the moving parts
+// are drawn over them: cassette hubs, record, tonearm, and the Pocket theme's screen and scroll wheel.
 
 private func rgb(_ v: UInt32) -> Color {
     Color(red: Double((v >> 16) & 0xFF) / 255, green: Double((v >> 8) & 0xFF) / 255, blue: Double(v & 0xFF) / 255)
@@ -37,8 +37,8 @@ enum PlayerSkin: String, CaseIterable, Identifiable {
     var tagline: LocalizedStringKey {
         switch self {
         case .standard: return "Le style d'origine, aux couleurs de la pochette"
-        case .retro: return "Afficheur vert, comme les lecteurs MP3 des années 2000"
-        case .hifi: return "Façade alu et afficheur bleu"
+        case .retro: return "Afficheur vert, spectre et liste de lecture, comme les lecteurs MP3 des années 2000"
+        case .hifi: return "Façade alu, vumètres à aiguille et afficheur bleu"
         case .cassette: return "Une cassette des années 80 dont les bobines tournent pendant l'écoute"
         case .vinyl: return "Une platine DJ en métal : le disque tourne et le bras se pose dessus"
         case .neon: return "Sombre, rose et bleu électrique"
@@ -74,12 +74,10 @@ enum PlayerSkin: String, CaseIterable, Identifiable {
     /// Picture that stands for the theme in the gallery (nil: drawn).
     var picture: String? {
         switch self {
-        case .retro: return "retro"
-        case .hifi: return "hifi"
         case .cassette: return "cassette"
         case .vinyl: return "turntable"
         case .pocket: return "pocket"
-        case .standard, .neon: return nil
+        case .standard, .retro, .hifi, .neon: return nil
         }
     }
 }
@@ -121,11 +119,10 @@ struct SkinArtwork: View {
 
     var body: some View {
         switch skin {
-        case .standard: NowPlayingArt(size: width, corner: 12)
+        // Retro 2000 and Hi-fi 80 are whole players of their own (SkinDeck).
+        case .standard, .retro, .hifi: NowPlayingArt(size: width, corner: 12)
         case .cassette: cassette
         case .vinyl: turntable
-        case .retro: faceplate("retro", aspect: 900 / 898, screen: CGRect(x: 0.262, y: 0.142, width: 0.474, height: 0.474), meters: false)
-        case .hifi: faceplate("hifi", aspect: 900 / 902, screen: CGRect(x: 0.275, y: 0.135, width: 0.45, height: 0.45), meters: true)
         case .neon: NeonFrame(size: width * 0.86, lit: engine.isPlaying)
         case .pocket: PocketDeck(height: width)
         }
@@ -206,48 +203,10 @@ struct SkinArtwork: View {
         .frame(width: size.width, height: size.height)
         .accessibilityHidden(true)
     }
-
-    // MARK: Retro 2000 and Hi-fi 80
-
-    private func faceplate(_ name: String, aspect: CGFloat, screen: CGRect, meters: Bool) -> some View {
-        let size = CGSize(width: width, height: width / aspect)
-        return ZStack {
-            SkinPicture.image(name).resizable()
-                .shadow(color: .black.opacity(0.5), radius: 16, y: 10)
-            ZStack {
-                NowPlayingArt(size: screen.width * size.width, corner: 0)
-                // Glass glare across the screen.
-                LinearGradient(stops: [.init(color: .white.opacity(0.2), location: 0), .init(color: .white.opacity(0.03), location: 0.35),
-                                       .init(color: .clear, location: 0.36)], startPoint: .topLeading, endPoint: .bottomTrailing)
-                Rectangle().strokeBorder(.black.opacity(0.5), lineWidth: width * 0.004)
-            }
-            .placed(screen, in: size)
-            if meters {
-                TimelineView(.animation(minimumInterval: 1 / 30, paused: !spinning)) { ctx in
-                    let t = ctx.date.timeIntervalSinceReferenceDate
-                    // The ZStack keeps both dials in place (a bare ForEach is laid out as a stack).
-                    ZStack {
-                        ForEach(0..<2, id: \.self) { i in
-                            VUDial(level: spinning ? Self.level(t, channel: i) : 0)
-                                .placed(CGRect(x: i == 0 ? 0.266 : 0.523, y: 0.668, width: 0.211, height: 0.108), in: size)
-                        }
-                    }
-                }
-            }
-        }
-        .frame(width: size.width, height: size.height)
-        .accessibilityHidden(true)
-    }
-
-    /// A lively level between 0 and 1, different for each channel (iOS gives no real level to read).
-    static func level(_ t: Double, channel: Int) -> Double {
-        let c = Double(channel)
-        return min(1, max(0, 0.55 + 0.18 * sin(t * 6.1 + c * 1.7) + 0.12 * sin(t * 13.7 + c) + 0.08 * sin(t * 2.3 + c * 2.3)))
-    }
 }
 
 /// A backlit VU meter dial with its needle.
-private struct VUDial: View {
+struct VUDial: View {
     let level: Double
 
     var body: some View {
@@ -257,7 +216,8 @@ private struct VUDial: View {
                    with: .radialGradient(Gradient(colors: [rgb(0xFFF4D6), rgb(0xF0DDB0), rgb(0xC9AE78)]),
                                          center: CGPoint(x: s.width / 2, y: s.height * 0.7), startRadius: 0, endRadius: s.width * 0.6))
             let pivot = CGPoint(x: s.width / 2, y: s.height * 1.08)
-            let radius = s.height * 0.86
+            // The scale never touches the sides of a narrow dial.
+            let radius = min(s.height * 0.86, s.width * 0.58)
             let from = -Double.pi / 2 - 0.75, to = -Double.pi / 2 + 0.75
             var arc = Path()
             arc.addArc(center: pivot, radius: radius, startAngle: .radians(from), endAngle: .radians(to), clockwise: false)
@@ -570,6 +530,7 @@ private struct GlossBar: View {
 /// The theme's object, small, in the mini player at the bottom of the screen.
 struct MiniSkinEmblem: View {
     @EnvironmentObject private var engine: AudioEngine
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let skin: PlayerSkin
     /// Smaller in the iOS 26 accessory above the tab bar, which is lower than the old bar.
     var scale: CGFloat = 1
@@ -588,7 +549,10 @@ struct MiniSkinEmblem: View {
                     .scaleEffect(scale)
                     .frame(width: 62 * scale, height: 62 * scale / (1200 / 930))
             case .retro, .hifi:
-                SkinArtwork(skin: skin, width: 44 * scale, compact: true)
+                if let palette = skin.deck {
+                    DeckEmblem(skin: skin, palette: palette, active: engine.isPlaying && !engine.isLoading, moving: !reduceMotion)
+                        .frame(width: 54 * scale, height: 40 * scale)
+                }
             case .pocket:
                 PocketThumbnail(height: 48 * scale)
             case .neon:
@@ -645,6 +609,9 @@ struct SkinGallery: View {
                 LinearGradient(colors: s.background, startPoint: .top, endPoint: .bottom)
                 if let picture = s.picture {
                     SkinPicture.image(picture).resizable().scaledToFit().padding(8)
+                } else if let palette = s.deck {
+                    SkinPicture.image(palette.texture).resizable()
+                    DeckEmblem(skin: s, palette: palette, active: true, moving: false).frame(width: 92, height: 56)
                 } else {
                     Image(systemName: s.symbol).font(.system(size: 30, weight: .semibold))
                         .foregroundStyle(s == .neon ? rgb(0xFF3CAC) : .white)

@@ -40,6 +40,7 @@
 **Grand lecteur, dans l'esprit de Musique**
 * Fond aux couleurs de la pochette, barre d'avancement fine avec **temps écoulé et restant**, mention EN DIRECT pour les radios
 * Volume du système, AirPlay, file d'attente, menu « ••• »
+* **Thèmes** : Rétro 2000 (afficheur vert, spectre, liste de lecture) et Hi‑fi 80 (vumètres à aiguille, afficheur bleu) sont des lecteurs complets ; Cassette, Vinyle et Néon habillent la pochette
 
 **Mes écoutes**
 * **Ton année en musique** : temps d'écoute sur 7 jours, le mois ou l'année, graphique, artistes, albums, radios et podcasts favoris, image à partager
@@ -71,6 +72,11 @@ Avec un compte gratuit, l'app doit être réinstallée tous les 7 jours (▶ dan
 Sur iOS 26 et plus, le réveil est une vraie alarme du système : elle sonne même si Player est fermé,
 et le bouton « Écouter la radio » lance ta radio. Sur iOS 17 à 25, une notification sonne à l'heure prévue :
 touche‑la pour lancer ta radio.
+
+**Démarrer directement la radio** (iOS 26 et plus, option du réveil, désactivée au départ) : tant que le réveil est
+activé, Player joue un son muet pour rester actif en arrière‑plan, puis lance ta radio à l'heure. Il doit rester ouvert,
+et la batterie se vide un peu plus vite. L'alarme du système est programmée deux minutes plus tard et n'est annulée
+que si la radio s'entend vraiment : sans réseau, avec un flux en panne ou si Player a été fermé, elle sonne.
 
 **Version App Store** : l'enregistrement des radios n'y figure pas (règles d'Apple). Il reste disponible
 quand tu installes Player depuis Xcode comme ci‑dessus. Techniquement, les builds Release
