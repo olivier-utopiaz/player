@@ -103,7 +103,7 @@ struct RadiosView: View {
                     }
                 }
             }
-            ForEach(store.groups, id: \.self) { group in
+            ForEach(store.displayGroups, id: \.self) { group in
                 let items = filtered.filter { $0.group == group }
                 if !items.isEmpty {
                     Section(group.loc) {
@@ -157,7 +157,7 @@ struct RadiosView: View {
                         favoritesScroller
                     }
                 }
-                ForEach(store.groups, id: \.self) { group in
+                ForEach(store.displayGroups, id: \.self) { group in
                     let items = filtered.filter { $0.group == group }
                     if !items.isEmpty {
                         VStack(alignment: .leading, spacing: 10) {
@@ -294,7 +294,7 @@ struct StationEditor: View {
                     if !store.groups.isEmpty {
                         ScrollView(.horizontal, showsIndicators: false) {
                             HStack {
-                                ForEach(store.groups, id: \.self) { g in
+                                ForEach(store.displayGroups, id: \.self) { g in
                                     Button(g) { group = g }.buttonStyle(.bordered).controlSize(.small)
                                 }
                             }

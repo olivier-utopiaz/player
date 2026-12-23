@@ -94,8 +94,10 @@ final class AudioEngine: ObservableObject {
         }
     }
 
-    /// List of stations, to switch from one to the next.
-    var stations: [Station] = []
+    /// List of stations, to switch from one to the next, in the order of the Radios screen.
+    var stations: [Station] = [] {
+        didSet { stations = StationStore.ownStationsFirst(stations) }
+    }
     var isLive: Bool { current?.kind == .radio }
     var station: Station? { current?.station }
 

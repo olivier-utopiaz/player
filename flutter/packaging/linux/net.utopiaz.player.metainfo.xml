@@ -126,6 +126,13 @@
   </provides>
 
   <releases>
+    <release version="1.14.3" date="2026-12-23" type="stable">
+      <url type="details">https://github.com/olivier-utopiaz/player/releases/tag/flutter-v1.14.3</url>
+      <description>
+        <p>In the Radios tab, the stations you added yourself (My additions) now come first in the list, just after your favorites.</p>
+        <p xml:lang="fr">Dans l'onglet Radios, les stations que tu as ajoutées toi-même (Mes ajouts) sont maintenant les premières de la liste, juste après tes favoris.</p>
+      </description>
+    </release>
     <release version="1.14.1" date="2026-12-23" type="stable">
       <url type="details">https://github.com/olivier-utopiaz/player/releases/tag/flutter-v1.14.1</url>
       <description>
