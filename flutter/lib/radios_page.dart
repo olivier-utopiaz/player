@@ -87,7 +87,7 @@ class _RadiosPageState extends State<RadiosPage> {
               ]),
             ));
           }
-          for (final g in stations.groups) {
+          for (final g in stations.displayGroups) {
             final items = filtered.where((s) => s.group == g).toList();
             if (items.isEmpty) continue;
             if (stations.groups.length > 1 || stations.favoriteStations.isNotEmpty) children.add(SectionHeader(trData(g)));
@@ -318,7 +318,7 @@ class _StationEditorState extends State<StationEditor> {
           Padding(
             padding: const EdgeInsets.only(top: 8),
             child: Wrap(spacing: 8, runSpacing: 4, children: [
-              for (final g in stations.groups) ActionChip(label: Text(trData(g)), onPressed: () => setState(() => _group.text = g)),
+              for (final g in stations.displayGroups) ActionChip(label: Text(trData(g)), onPressed: () => setState(() => _group.text = g)),
             ]),
           ),
         const SizedBox(height: 12),

@@ -12,8 +12,8 @@ options:
 settings:
   base:
     SWIFT_VERSION: "5.0"
-    MARKETING_VERSION: "1.14.2"
-    CURRENT_PROJECT_VERSION: "36"
+    MARKETING_VERSION: "1.14.5"
+    CURRENT_PROJECT_VERSION: "41"
     CODE_SIGN_STYLE: Automatic
     # Apple Developer team of the publisher (Olivier.R - Utopiaz Le Lab). Contributors building
     # with another account can override it in Xcode (Signing & Capabilities).
@@ -42,6 +42,8 @@ targets:
       # Pictures of the player themes (shared with the Mac and Flutter).
       - path: ../Resources/Skins
         buildPhase: resources
+        excludes:
+          - "pocket.webp" # Silver Pocket player of the other versions, too close to an Apple product (guideline 5.2.5).
       # Pictures of the record crate (iPhone only).
       - path: ../Resources/Crate
         buildPhase: resources

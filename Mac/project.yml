@@ -4,7 +4,7 @@
 #   brew install xcodegen   (only once)
 #   cd Mac && xcodegen
 # Release builds (the ones archived for the App Store) define APP_STORE, like on iOS: no Ko-fi
-# link (guideline 3.1.1), no radio recording (5.2.3), no Pocket theme (5.2.5).
+# link (guideline 3.1.1), no radio recording (5.2.3), and a Pocket theme of its own (5.2.5).
 name: PlayerMac
 options:
   bundleIdPrefix: net.utopiaz
@@ -16,8 +16,8 @@ settings:
   base:
     SWIFT_VERSION: "5.0"
     # Keep in step with Resources/Info.plist, which build.sh uses too.
-    MARKETING_VERSION: "1.14.1"
-    CURRENT_PROJECT_VERSION: "34"
+    MARKETING_VERSION: "1.14.5"
+    CURRENT_PROJECT_VERSION: "41"
     CODE_SIGN_STYLE: Automatic
     # Apple Developer team of the publisher (Olivier.R - Utopiaz Le Lab). Contributors building
     # with another account can override it in Xcode (Signing & Capabilities).
@@ -61,3 +61,5 @@ targets:
       configs:
         Release:
           SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) APP_STORE"
+          # The silver Pocket player, replaced by pocket-dial in App Store builds.
+          EXCLUDED_SOURCE_FILE_NAMES: pocket.webp

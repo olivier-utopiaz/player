@@ -142,8 +142,8 @@ jobs:
         run: |
           AAPT=$(ls "$ANDROID_HOME"/build-tools/*/aapt2 | sort -V | tail -1)
           "$AAPT" dump resources build/app/outputs/flutter-apk/app-release.apk > resources.txt
-          for ICONE in play_arrow pause stop skip_next skip_previous; do
-            grep -q "drawable/audio_service_$ICONE" resources.txt || { echo "::error::Icône audio_service_$ICONE absente de l'APK : la lecture s'arrêterait en arrière-plan"; exit 1; }
+          for ICONE in audio_service_play_arrow audio_service_pause audio_service_stop audio_service_skip_next audio_service_skip_previous ic_notification; do
+            grep -q "drawable/$ICONE" resources.txt || { echo "::error::Icône $ICONE absente de l'APK : la lecture s'arrêterait en arrière-plan"; exit 1; }
           done
       - name: Renommer
         run: cp build/app/outputs/flutter-apk/app-release.apk Player-Android.apk
