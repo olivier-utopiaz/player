@@ -27,7 +27,7 @@ enum PocketDial {
         /// given relative to the dial's center in dial radii.
         mutating func move(to p: CGPoint) -> Int {
             // Too close to the center, a tiny move would be a large turn.
-            guard hypot(p.x, p.y) > 0.15 else { last = nil; return 0 }
+            guard hypot(p.x, p.y) > 0.25 else { last = nil; return 0 }
             let a = atan2(Double(p.y), Double(p.x))
             defer { last = a }
             guard let last else { return 0 }
@@ -131,8 +131,9 @@ struct PocketDialDeck: View {
             .gesture(
                 DragGesture(minimumDistance: 0)
                     .onChanged { v in
-                        // A new touch, also when the system cancelled the last one without calling onEnded.
-                        if v.translation == .zero { turn.end() }
+                        // A simple tap does not turn the dial. A new touch starts again here, also when the
+                        // system cancelled the last one without calling onEnded.
+                        guard hypot(v.translation.width, v.translation.height) > 6 else { turn.end(); return }
                         let notches = turn.move(to: CGPoint(x: (v.location.x - radius) / radius, y: (v.location.y - radius) / radius))
                         if notches != 0 { move(by: notches) }
                     }

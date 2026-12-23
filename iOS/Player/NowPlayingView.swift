@@ -29,6 +29,8 @@ struct NowPlayingView: View {
             let wide = geo.size.width > 700 && geo.size.width > geo.size.height * 1.1
             // Fixed usable width: nothing can overflow the screen anymore.
             let width = max(0, geo.size.width - 64)
+            // Pocket theme: room for the title, the bars and the bottom buttons on small screens.
+            let panelRoom: CGFloat = engine.current?.kind == .episode && !engine.chapters.isEmpty ? 335 : 300
             Group {
                 if let c = engine.current {
                     if let palette = skin.deck {
@@ -53,7 +55,7 @@ struct NowPlayingView: View {
                             Spacer(minLength: 16)
                             // Pocket theme: taller, since its keys take the place of the controls below.
                             artwork(width: min(width, geo.size.height * 0.5), item: c,
-                                    pocketHeight: min(width / PocketDial.aspect, geo.size.height * 0.56, 760))
+                                    pocketHeight: min(width / PocketDial.aspect, geo.size.height * 0.56, geo.size.height - panelRoom, 760))
                             Spacer(minLength: 16)
                             panel(c)
                         }
