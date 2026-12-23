@@ -767,7 +767,7 @@ class _DeckPlaylistState extends State<_DeckPlaylist> {
   final _scroll = ScrollController();
   int? _shown;
 
-  int get _current => player.isLive ? stations.list.indexWhere((s) => s.url == player.current?.station?.url) : player.queueIndex;
+  int get _current => player.isLive ? stations.displayList.indexWhere((s) => s.url == player.current?.station?.url) : player.queueIndex;
 
   @override
   void initState() {
@@ -809,6 +809,7 @@ class _DeckPlaylistState extends State<_DeckPlaylist> {
   @override
   Widget build(BuildContext context) {
     final live = player.isLive;
+    final radios = live ? stations.displayList : const <Station>[];
     final current = _current;
     return Material(
       type: MaterialType.transparency,
@@ -816,17 +817,17 @@ class _DeckPlaylistState extends State<_DeckPlaylist> {
         controller: _scroll,
         padding: const EdgeInsets.all(4),
         itemExtent: _line,
-        itemCount: live ? stations.list.length : player.queue.length,
+        itemCount: live ? radios.length : player.queue.length,
         itemBuilder: (context, i) {
           final playing = i == current;
-          final title = live ? stations.list[i].cleanTitle : player.queue[i].title;
+          final title = live ? radios[i].cleanTitle : player.queue[i].title;
           final duration = live ? null : player.queue[i].duration;
           final style = _mono.copyWith(fontSize: 14, fontWeight: playing ? FontWeight.w700 : FontWeight.w400, color: playing ? Colors.white : widget.palette.lcd);
           return Semantics(
             selected: playing,
             child: InkWell(
               // Tapping the line being played must not start it over.
-              onTap: playing ? null : () => live ? player.playStation(stations.list[i]) : player.jump(i),
+              onTap: playing ? null : () => live ? player.playStation(radios[i]) : player.jump(i),
               child: Container(
                 color: playing ? widget.palette.lcd.withValues(alpha: 0.22) : null,
                 padding: const EdgeInsets.symmetric(horizontal: 8),

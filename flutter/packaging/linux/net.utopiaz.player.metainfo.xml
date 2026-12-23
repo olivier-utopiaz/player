@@ -126,6 +126,22 @@
   </provides>
 
   <releases>
+    <release version="1.14.3" date="2026-12-23" type="stable">
+      <url type="details">https://github.com/olivier-utopiaz/player/releases/tag/flutter-v1.14.3</url>
+      <description>
+        <p>In the Radios tab, the stations you added yourself (My additions) now come first in the list, just after your favorites.</p>
+        <p xml:lang="fr">Dans l'onglet Radios, les stations que tu as ajoutées toi-même (Mes ajouts) sont maintenant les premières de la liste, juste après tes favoris.</p>
+      </description>
+    </release>
+    <release version="1.14.1" date="2026-12-23" type="stable">
+      <url type="details">https://github.com/olivier-utopiaz/player/releases/tag/flutter-v1.14.1</url>
+      <description>
+        <p>Android: the sound no longer stops when you leave Player or turn the screen off, and the playback controls appear in the notifications and on the lock screen. A radio station paused from there resumes live.</p>
+        <p>Merry Christmas and happy holidays!</p>
+        <p xml:lang="fr">Android : le son ne s'arrête plus quand tu quittes Player ou que l'écran s'éteint, et les commandes de lecture s'affichent dans les notifications et sur l'écran verrouillé. Une radio mise en pause de là reprend en direct.</p>
+        <p xml:lang="fr">Joyeux Noël et de bonnes fêtes de fin d'année !</p>
+      </description>
+    </release>
     <release version="1.14.0" date="2026-12-23" type="stable">
       <url type="details">https://github.com/olivier-utopiaz/player/releases/tag/flutter-v1.14.0</url>
       <description>

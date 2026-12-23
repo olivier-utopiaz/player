@@ -106,11 +106,11 @@ struct ContentView: View {
             Section("Radios") {
                 Label("Favoris", systemImage: "star.fill").badge(settings.favorites.count).tag(SidebarItem.favorites)
                 Label("Toutes les radios", systemImage: "radio").badge(store.stations.count).tag(SidebarItem.allRadios)
-                ForEach(store.groups.filter { !store.isCountry($0) }, id: \.self) { g in
+                ForEach(store.displayGroups.filter { !store.isCountry($0) }, id: \.self) { g in
                     Label(g.loc, systemImage: "dot.radiowaves.left.and.right").badge(count(g)).tag(SidebarItem.radioGroup(g))
                 }
             }
-            let countries = store.groups.filter { store.isCountry($0) }
+            let countries = store.displayGroups.filter { store.isCountry($0) }
             if !countries.isEmpty {
                 Section("Radios du monde") {
                     ForEach(countries, id: \.self) { g in
