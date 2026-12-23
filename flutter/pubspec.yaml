@@ -1,7 +1,7 @@
 name: player
 description: "Player : radios, albums et podcasts, pour Android, Windows et Linux."
 publish_to: 'none'
-version: 1.14.1+31
+version: 1.14.1+33
 
 environment:
   sdk: ">=3.4.0 <4.0.0"
