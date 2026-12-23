@@ -1092,6 +1092,14 @@
 /* Theme footer in App Store builds (no Pocket theme). */
 "Habille le grand lecteur." = "Habille le grand lecteur.";
 
+/* Alarm: start the radio directly (iPhone, iPad) */
+"Démarrer directement la radio" = "Démarrer directement la radio";
+"Ta radio démarre à l'heure prévue. Si elle ne se lance pas, le réveil sonne %lld minutes plus tard, même si Player est fermé." = "Ta radio démarre à l'heure prévue. Si elle ne se lance pas, le réveil sonne %lld minutes plus tard, même si Player est fermé.";
+"Si le volume de ton iPhone est presque à zéro, ou si le son part vers un casque ou un appareil Bluetooth, le réveil sonne aussi." = "Si le volume de ton iPhone est presque à zéro, ou si le son part vers un casque ou un appareil Bluetooth, le réveil sonne aussi.";
+"Tant que le réveil est activé, Player joue un son muet pour rester actif en arrière‑plan. Laisse‑le ouvert, sans le fermer depuis le sélecteur d'apps, et branche ton iPhone pour la nuit : la batterie se vide un peu plus vite. Si l'iPhone redémarre, ouvre Player une fois." = "Tant que le réveil est activé, Player joue un son muet pour rester actif en arrière‑plan. Laisse‑le ouvert, sans le fermer depuis le sélecteur d'apps, et branche ton iPhone pour la nuit : la batterie se vide un peu plus vite. Si l'iPhone redémarre, ouvre Player une fois.";
+"Ta radio te réveille sans rien toucher, avec la sonnerie en secours. Player doit rester ouvert en arrière‑plan, et la batterie se vide un peu plus vite." = "Ta radio te réveille sans rien toucher, avec la sonnerie en secours. Player doit rester ouvert en arrière‑plan, et la batterie se vide un peu plus vite.";
+"Arrêter le réveil" = "Arrêter le réveil";
+
 /* Record crate (iPhone) */
 "Bac à vinyles" = "Bac à vinyles";
 "Afficher dans le bac à vinyles" = "Afficher dans le bac à vinyles";
