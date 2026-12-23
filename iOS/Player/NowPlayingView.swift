@@ -31,7 +31,11 @@ struct NowPlayingView: View {
             let width = max(0, geo.size.width - 64)
             Group {
                 if let c = engine.current {
-                    if wide {
+                    if let palette = skin.deck {
+                        // iPad: the playlist or the artwork beside the controls, on a panel that is not taller than it needs.
+                        let roomy = geo.size.width > 700
+                        deck(c, palette: palette, wide: roomy, width: min(width + 32, roomy ? 980 : 560))
+                    } else if wide {
                         VStack(spacing: 0) {
                             closeBar
                             HStack(spacing: 56) {
@@ -76,6 +80,42 @@ struct NowPlayingView: View {
         .sheet(isPresented: $showAlarm) { AlarmView() }
         .sheet(isPresented: $showChapters) { ChaptersSheet(clock: engine.clock) }
         .sheet(item: $morning) { m in MorningAlbumView(artist: m.artist, album: m.album, song: m.song) }
+    }
+
+    /// Retro 2000 and Hi-fi 80: the front panel holds everything, except the volume and the bottom bar.
+    private func deck(_ c: MediaItem, palette: DeckPalette, wide: Bool, width: CGFloat) -> some View {
+        VStack(spacing: 0) {
+            if UIDevice.current.userInterfaceIdiom == .pad { closeBar }
+            else { Capsule().fill(.white.opacity(0.3)).frame(width: 36, height: 5).padding(.top, 8) }
+            VStack(spacing: 0) {
+                SkinDeck(skin: skin, palette: palette, wide: wide, showLyrics: showLyrics) {
+                    favoriteButton(c)
+                    moreMenu(c)
+                }
+                .padding(.top, 14)
+                .frame(maxHeight: wide ? 500 : .infinity)
+                if let error = engine.errorMessage {
+                    Text(error).font(.footnote).foregroundStyle(.white.opacity(0.75))
+                        .frame(maxWidth: .infinity, alignment: .leading).padding(.top, 8)
+                }
+                #if !APP_STORE
+                if c.kind == .radio, recorder.isRecording { RecordingBadge().padding(.top, 10) }
+                #endif
+                if c.kind == .episode, !engine.chapters.isEmpty {
+                    ChapterLine(clock: engine.clock) { showChapters = true }.padding(.top, 14)
+                }
+                VStack(spacing: 12) {
+                    volume
+                    bottomBar(c)
+                }
+                .padding(.top, 18).padding(.bottom, 8)
+                .frame(maxWidth: 560)
+            }
+            .frame(width: width)
+            .frame(maxHeight: .infinity)
+        }
+        .frame(maxWidth: .infinity)
+        .foregroundStyle(.white)
     }
 
     /// Title, progress bar, controls, volume and bottom bar.
@@ -174,15 +214,19 @@ struct NowPlayingView: View {
                     .font(.title2).foregroundStyle(.white.opacity(0.75)).lineLimit(1)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            if let s = c.station, store.contains(s.url) {
-                Button { store.toggleFavorite(s) } label: {
-                    Image(systemName: store.isFavorite(s) ? "star.fill" : "star").scaledFont(size: 24, maxScale: 1.3)
-                        .frame(width: 44, height: 44).contentShape(Rectangle())
-                }
-                .accessibilityLabel(store.isFavorite(s) ? "Retirer des favoris" : "Ajouter aux favoris")
-                .sensoryFeedback(.selection, trigger: store.isFavorite(s))
-            }
+            favoriteButton(c)
             moreMenu(c)
+        }
+    }
+
+    @ViewBuilder private func favoriteButton(_ c: MediaItem) -> some View {
+        if let s = c.station, store.contains(s.url) {
+            Button { store.toggleFavorite(s) } label: {
+                Image(systemName: store.isFavorite(s) ? "star.fill" : "star").scaledFont(size: 24, maxScale: 1.3)
+                    .frame(width: 44, height: 44).contentShape(Rectangle())
+            }
+            .accessibilityLabel(store.isFavorite(s) ? "Retirer des favoris" : "Ajouter aux favoris")
+            .sensoryFeedback(.selection, trigger: store.isFavorite(s))
         }
     }
 
@@ -392,6 +436,8 @@ struct NowPlayingView: View {
 /// Elapsed time on the left, remaining time on the right.
 struct ScrubBar: View {
     @ObservedObject var clock: PlaybackClock
+    /// Colors of the front panel the bar is on (Retro 2000, Hi-fi 80).
+    var deck: DeckPalette?
     @EnvironmentObject private var engine: AudioEngine
     @State private var dragging: Double?
     /// Position under the finger when the drag began: the bar moves relative to it, so grabbing
@@ -410,8 +456,8 @@ struct ScrubBar: View {
         VStack(spacing: 6) {
             GeometryReader { geo in
                 ZStack(alignment: .leading) {
-                    Capsule().fill(.white.opacity(0.22))
-                    Capsule().fill(.white.opacity(active ? 1 : 0.75))
+                    Capsule().fill(deck.map { $0.display.opacity(0.85) } ?? .white.opacity(0.22))
+                    Capsule().fill(deck?.lcd ?? .white.opacity(active ? 1 : 0.75))
                         .frame(width: max(0, geo.size.width * pos / total))
                 }
                 .frame(height: active ? 12 : 7)
@@ -452,7 +498,7 @@ struct ScrubBar: View {
                 Text(engine.duration > 0 ? "-" + formatTime(max(0, engine.duration - pos)) : "--:--")
             }
             .font(.caption.monospacedDigit().weight(active ? .semibold : .regular))
-            .foregroundStyle(.white.opacity(active ? 0.95 : 0.6))
+            .foregroundStyle(deck?.ink ?? .white.opacity(active ? 0.95 : 0.6))
         }
         .accessibilityElement()
         .accessibilityLabel("Avancement")
