@@ -22,7 +22,7 @@ enum SkinPicture {
 }
 
 /// Places a view by a rectangle given in fractions of its container (0...1).
-private extension View {
+extension View {
     func placed(_ r: CGRect, in size: CGSize) -> some View {
         frame(width: r.width * size.width, height: r.height * size.height)
             .position(x: r.midX * size.width, y: r.midY * size.height)

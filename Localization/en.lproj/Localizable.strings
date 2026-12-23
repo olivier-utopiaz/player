@@ -1025,6 +1025,7 @@
 /* Player themes: photo-realistic themes and Pocket */
 "Baladeur" = "Pocket";
 "Un baladeur en métal argenté : écran couleur et molette qui fonctionne vraiment" = "A silver pocket player: color screen and a scroll wheel that really works";
+"Bleu ardoise, écran couleur et molette en cuivre qui tourne" = "Slate blue, with a color screen and a copper dial that turns";
 "Une cassette des années 80 dont les bobines tournent pendant l'écoute" = "An 80s cassette whose reels turn while you listen";
 "Une platine DJ en métal : le disque tourne et le bras se pose dessus" = "A metal DJ turntable: the record spins and the arm sets down on it";
 "Lecture en cours" = "Now playing";
@@ -1035,9 +1036,6 @@
 "Molette" = "Wheel";
 "Tourner pour avancer ou reculer dans le morceau" = "Turn to move forward or back in the track";
 "Habille le grand lecteur. Le thème Baladeur a une molette : tourne-la pour avancer ou reculer dans le morceau." = "Dresses the full player. The Pocket theme has a wheel: turn it to move forward or back in the track.";
-
-/* Theme footer in App Store builds (no Pocket theme). */
-"Habille le grand lecteur." = "Dresses the full player.";
 
 /* Alarm: start the radio directly (iPhone, iPad) */
 "Démarrer directement la radio" = "Start the radio directly";
