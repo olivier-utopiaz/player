@@ -545,11 +545,13 @@ jobs:
           # A newer version may have come out in the meantime: it stays the latest one.
           if [ "$(gh release view --json tagName --jq .tagName)" = "$TAG" ]; then LATEST=true; else LATEST=false; fi
           # Mac jobs can finish in any order: a newer build of the same version keeps its Mac app.
-          if [ "$LATEST" = true ]; then
-            for NEWER in $(gh api "repos/$GH_REPO/actions/workflows/flutter.yml/runs?branch=main&per_page=20" --jq ".workflow_runs[] | select(.run_number > $GITHUB_RUN_NUMBER) | .id"); do
-              DONE=$(gh api "repos/$GH_REPO/actions/runs/$NEWER/jobs?per_page=100" --jq '.jobs[] | select(.name == "release-mac") | .conclusion')
-              if [ "$DONE" = success ]; then echo "::notice::A newer build already published its Mac app"; exit 0; fi
-            done
-          fi
+          gh api "repos/$GH_REPO/actions/workflows/flutter.yml/runs?branch=main&per_page=20" \
+            --jq ".workflow_runs[] | select(.run_number > $GITHUB_RUN_NUMBER) | [.id, .head_sha] | @tsv" > newer.tsv
+          while read -r ID SHA; do
+            DONE=$(gh api "repos/$GH_REPO/actions/runs/$ID/jobs?per_page=100" --jq '.jobs[] | select(.name == "release-mac") | .conclusion')
+            if [ "$DONE" != success ]; then continue; fi
+            OTHER=$(gh api -H "Accept: application/vnd.github.raw+json" "repos/$GH_REPO/contents/flutter/pubspec.yaml?ref=$SHA" | sed -n 's/^version: *//p' | sed 's/+.*//')
+            if [ "flutter-v$OTHER" = "$TAG" ]; then echo "::notice::A newer build already published its Mac app"; exit 0; fi
+          done < newer.tsv
           gh release upload "$TAG" Player-Mac.zip --clobber
           gh release edit "$TAG" --notes-file notes.md --latest="$LATEST"
