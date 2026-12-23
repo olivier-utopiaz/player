@@ -131,6 +131,8 @@ struct PocketDialDeck: View {
             .gesture(
                 DragGesture(minimumDistance: 0)
                     .onChanged { v in
+                        // A new touch, also when the system cancelled the last one without calling onEnded.
+                        if v.translation == .zero { turn.end() }
                         let notches = turn.move(to: CGPoint(x: (v.location.x - radius) / radius, y: (v.location.y - radius) / radius))
                         if notches != 0 { move(by: notches) }
                     }
