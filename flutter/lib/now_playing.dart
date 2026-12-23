@@ -18,6 +18,7 @@ import 'design.dart';
 import 'l10n/l10n.dart';
 import 'lyrics.dart';
 import 'models.dart';
+import 'play_store.dart';
 import 'player.dart';
 import 'pocket_player.dart';
 import 'radios_page.dart' show StationTile;
@@ -383,8 +384,8 @@ class NowPlayingPage extends StatelessWidget {
           if (t != null && c.kind == MediaKind.radio)
             PopupMenuItem(value: 'follow', child: Text(history.isFollowed(t.artist) ? tr.unfollowArtist(t.artist) : tr.followArtist(t.artist))),
           if (s != null && recorder.isRecordingStation(s)) PopupMenuItem(value: 'stoprecord', child: Text(tr.stopRecording)),
-          if (s != null && !recorder.isRecording) PopupMenuItem(value: 'record', child: Text(tr.record)),
-          if (s != null && !recorder.isRecording) PopupMenuItem(value: 'record60', child: Text(tr.recordOneHour)),
+          if (hasRecording && s != null && !recorder.isRecording) PopupMenuItem(value: 'record', child: Text(tr.record)),
+          if (hasRecording && s != null && !recorder.isRecording) PopupMenuItem(value: 'record60', child: Text(tr.recordOneHour)),
           if (player.chapters.isNotEmpty) PopupMenuItem(value: 'chapters', child: Text(tr.chapters)),
           if (s != null && stations.contains(s.url)) PopupMenuItem(value: 'logo', child: Text(tr.changeLogo)),
           PopupMenuItem(value: 'alarm', child: Text(tr.alarm)),

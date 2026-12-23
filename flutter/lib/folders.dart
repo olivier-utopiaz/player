@@ -12,6 +12,7 @@ import 'package:permission_handler/permission_handler.dart';
 import 'l10n/l10n.dart';
 import 'models.dart';
 import 'nextcloud.dart';
+import 'play_store.dart';
 import 'player.dart';
 import 'stores.dart';
 
@@ -106,7 +107,7 @@ class FolderLibrary extends ChangeNotifier {
   Future<String?> pick() async {
     if (Platform.isAndroid) {
       // Android: access to the phone's tracks and covers.
-      final statuses = await [Permission.audio, Permission.photos, Permission.storage].request();
+      final statuses = await [Permission.audio, if (readsCoverFiles) Permission.photos, Permission.storage].request();
       if (!statuses.values.any((s) => s.isGranted || s.isLimited)) {
         return tr.musicPermissionDenied;
       }

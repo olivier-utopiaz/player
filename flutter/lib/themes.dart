@@ -8,11 +8,17 @@ import 'package:flutter/material.dart';
 
 import 'design.dart';
 import 'l10n/l10n.dart';
+import 'play_store.dart';
 import 'pocket_player.dart' show PocketGeometry;
 import 'stores.dart';
 import 'ui.dart';
 
-enum PlayerSkin { standard, retro, hifi, cassette, vinyl, neon, pocket }
+enum PlayerSkin {
+  standard, retro, hifi, cassette, vinyl, neon, pocket;
+
+  /// The themes offered in this build.
+  static List<PlayerSkin> get available => [for (final s in values) if (s != pocket || hasPocketTheme) s];
+}
 
 enum Appearance { system, light, dark }
 
@@ -133,7 +139,7 @@ class ThemeSettings extends ChangeNotifier {
   AccentChoice accentChoice = AccentChoice.theme;
 
   void load() {
-    skin = PlayerSkin.values.where((s) => s.name == prefs.getString('skin')).firstOrNull ?? PlayerSkin.standard;
+    skin = PlayerSkin.available.where((s) => s.name == prefs.getString('skin')).firstOrNull ?? PlayerSkin.standard;
     appearance = Appearance.values.where((a) => a.name == prefs.getString('appearance')).firstOrNull ?? Appearance.system;
     accentChoice = AccentChoice.values.where((a) => a.name == prefs.getString('accent')).firstOrNull ?? AccentChoice.theme;
   }
@@ -234,7 +240,7 @@ class ThemesPage extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 8),
                 child: Wrap(spacing: 12, runSpacing: 12, children: [
-                  for (final s in PlayerSkin.values) _SkinCard(s, selected: themeSettings.skin == s),
+                  for (final s in PlayerSkin.available) _SkinCard(s, selected: themeSettings.skin == s),
                 ]),
               ),
             ]),

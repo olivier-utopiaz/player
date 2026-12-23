@@ -9,6 +9,7 @@ import 'package:flutter/services.dart';
 import 'history.dart';
 import 'l10n/l10n.dart';
 import 'models.dart';
+import 'play_store.dart';
 import 'player.dart';
 import 'recorder.dart';
 import 'stats.dart';
@@ -55,8 +56,8 @@ class ForYouPage extends StatelessWidget {
               const SizedBox(height: 8),
               _heard(context),
               _followed(context),
-              const SizedBox(height: 20),
-              _card(
+              if (hasRecording) const SizedBox(height: 20),
+              if (hasRecording) _card(
                 context,
                 leading: Container(
                   width: 52,

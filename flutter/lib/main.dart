@@ -20,6 +20,7 @@ import 'mpv_audio.dart';
 import 'nextcloud.dart';
 import 'notify.dart';
 import 'offline.dart';
+import 'play_store.dart';
 import 'player.dart';
 import 'recorder.dart';
 import 'stats.dart';
@@ -57,7 +58,7 @@ Future<void> main() async {
   alarm.load();
   history.load();
   listening.load();
-  recorder.load();
+  if (hasRecording) recorder.load();
   player.restoreLastStation();
   // Sound quality of what is playing (full player, albums).
   audioQuality.current;
