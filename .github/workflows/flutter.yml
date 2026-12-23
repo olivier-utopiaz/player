@@ -135,6 +135,14 @@ jobs:
       - name: Tests
         run: flutter test
       - run: flutter build apk --release
+      # Without these icons, playback stops in the background on Android 13 and later (see res/raw/keep.xml).
+      - name: Vérifier les icônes de la notification de lecture
+        run: |
+          AAPT=$(ls "$ANDROID_HOME"/build-tools/*/aapt2 | sort -V | tail -1)
+          "$AAPT" dump resources build/app/outputs/flutter-apk/app-release.apk > resources.txt
+          for ICONE in play_arrow pause stop skip_next skip_previous; do
+            grep -q "drawable/audio_service_$ICONE" resources.txt || { echo "::error::Icône audio_service_$ICONE absente de l'APK : la lecture s'arrêterait en arrière-plan"; exit 1; }
+          done
       - name: Renommer
         run: cp build/app/outputs/flutter-apk/app-release.apk Player-Android.apk
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2

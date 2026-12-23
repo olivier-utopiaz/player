@@ -40,6 +40,7 @@ class FakeAudioPlayer extends AudioPlayerPlatform {
   static Duration sourceDuration = const Duration(minutes: 60);
 
   final _events = StreamController<PlaybackEventMessage>.broadcast();
+  final _data = StreamController<PlayerDataMessage>.broadcast();
 
   /// URIs of the sources of each load, in order (an album is one load with several URIs).
   final loads = <List<String>>[];
@@ -81,8 +82,17 @@ class FakeAudioPlayer extends AudioPlayerPlatform {
         _ => <String>[],
       };
 
+  /// Simulates pause or play pressed outside the app (notification, lock screen, headset).
+  void pressOutside({required bool play}) {
+    playing = play;
+    _data.add(PlayerDataMessage(playing: play));
+  }
+
   @override
   Stream<PlaybackEventMessage> get playbackEventMessageStream => _events.stream;
+
+  @override
+  Stream<PlayerDataMessage> get playerDataMessageStream => _data.stream;
 
   @override
   Future<LoadResponse> load(LoadRequest request) async {
@@ -164,6 +174,7 @@ class FakeAudioPlayer extends AudioPlayerPlatform {
   @override
   Future<DisposeResponse> dispose(DisposeRequest request) async {
     await _events.close();
+    await _data.close();
     return DisposeResponse();
   }
 }
