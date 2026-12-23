@@ -17,6 +17,7 @@ import 'lyrics.dart';
 import 'music_sources.dart';
 import 'now_playing.dart';
 import 'offline.dart';
+import 'play_store.dart';
 import 'player.dart';
 import 'podcasts_page.dart';
 import 'radios_page.dart';
@@ -797,7 +798,7 @@ class SettingsPage extends StatelessWidget {
               ),
               SettingsGroup(
                 title: 'Player',
-                footer: tr.supportHelp,
+                footer: hasSupportLink ? tr.supportHelp : null,
                 children: [
                 ListTile(leading: const Icon(Icons.waving_hand_outlined), title: Text(tr.seeWelcomeAgain), onTap: () => showWelcome(context)),
                 ListTile(
@@ -807,7 +808,7 @@ class SettingsPage extends StatelessWidget {
                   onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const CopyrightPage())),
                 ),
                 // Support on Ko-fi: free and optional, it unlocks nothing.
-                ListTile(
+                if (hasSupportLink) ListTile(
                   // A little wider than the other icons, centered on the same axis so the texts stay aligned.
                   leading: const SizedBox(width: 24, height: 28, child: OverflowBox(maxWidth: 28, child: KofiMug())),
                   title: Text(tr.supportOnKofi, style: const TextStyle(fontWeight: FontWeight.w600)),
@@ -839,7 +840,7 @@ class CopyrightPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final paragraphs = [tr.copyrightNoContent, tr.copyrightOwnFiles, tr.copyrightRights, tr.copyrightNoBypass, tr.copyrightRecording, tr.copyrightPrivacy];
+    final paragraphs = [tr.copyrightNoContent, tr.copyrightOwnFiles, tr.copyrightRights, tr.copyrightNoBypass, if (hasRecording) tr.copyrightRecording, tr.copyrightPrivacy];
     return Scaffold(
       appBar: AppBar(title: Text(tr.copyrightTitle)),
       body: Center(

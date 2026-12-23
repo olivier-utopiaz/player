@@ -12,6 +12,7 @@ import 'package:permission_handler/permission_handler.dart';
 import 'l10n/l10n.dart';
 import 'models.dart';
 import 'nextcloud.dart';
+import 'play_store.dart';
 import 'player.dart';
 import 'stores.dart';
 
@@ -66,9 +67,16 @@ class FolderLibrary extends ChangeNotifier {
     coverOverrides[path] = src;
     covers[path] = src;
     prefs.setString('cover-overrides', jsonEncode(coverOverrides));
-    prefs.setString('folder-covers', jsonEncode(covers));
+    _saveCovers();
     notifyListeners();
   }
+
+  void _saveCovers() => prefs.setString('folder-covers', jsonEncode({
+        for (final e in covers.entries)
+          // Without access to cover files, an album whose cover was not found (offline, for example) is looked up
+          // again at the next launch.
+          if (readsCoverFiles || e.value.isNotEmpty) e.key: e.value,
+      }));
 
   void load() {
     roots = prefs.getStringList('music-folders') ?? [];
@@ -106,7 +114,7 @@ class FolderLibrary extends ChangeNotifier {
   Future<String?> pick() async {
     if (Platform.isAndroid) {
       // Android: access to the phone's tracks and covers.
-      final statuses = await [Permission.audio, Permission.photos, Permission.storage].request();
+      final statuses = await [Permission.audio, if (readsCoverFiles) Permission.photos, Permission.storage].request();
       if (!statuses.values.any((s) => s.isGranted || s.isLimited)) {
         return tr.musicPermissionDenied;
       }
@@ -184,7 +192,10 @@ class FolderLibrary extends ChangeNotifier {
       artist: artist,
       genre: genre,
       tracks: entries.where((e) => e.isAudio).map((e) => join(path, e.name)).toList(),
-      cover: coverOverrides[path] ?? cover ?? ((covers[path]?.isNotEmpty ?? false) ? covers[path] : null),
+      // Without access to cover files, opening the album starts the online search, as its thumbnail does.
+      cover: coverOverrides[path] ??
+          cover ??
+          (readsCoverFiles ? ((covers[path]?.isNotEmpty ?? false) ? covers[path] : null) : this.cover(path)),
     );
   }
 
@@ -221,7 +232,7 @@ class FolderLibrary extends ChangeNotifier {
       found = await AlbumCoverFinder.cover(a.artist, a.title) ?? '';
     }
     covers[path] = found;
-    prefs.setString('folder-covers', jsonEncode(covers));
+    _saveCovers();
     notifyListeners();
   }
 }

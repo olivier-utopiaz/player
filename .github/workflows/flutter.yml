@@ -151,6 +151,35 @@ jobs:
         with:
           name: Player-Android
           path: flutter/Player-Android.apk
+      # Google Play: an app bundle without what the store may refuse (lib/play_store.dart), signed with
+      # Olivier's upload key when the PLAY_KEYSTORE_BASE64 and PLAY_KEYSTORE_PASSWORD secrets exist.
+      # After the APK, because it changes the generated Android project.
+      # A problem here must not hold back the releases of the other platforms.
+      - name: Paquet pour Google Play
+        continue-on-error: true
+        env:
+          PLAY_KEYSTORE_BASE64: ${{ secrets.PLAY_KEYSTORE_BASE64 }}
+          PLAY_KEYSTORE_PASSWORD: ${{ secrets.PLAY_KEYSTORE_PASSWORD }}
+          PLAY_KEY_ALIAS: upload
+        run: |
+          OUT=Player-Android-PlayStore-unsigned.aab
+          if [ -n "$PLAY_KEYSTORE_BASE64" ]; then
+            export PLAY_KEYSTORE="$RUNNER_TEMP/upload.jks"
+            trap 'rm -f "$PLAY_KEYSTORE"' EXIT
+            (umask 077; printf '%s' "$PLAY_KEYSTORE_BASE64" | base64 -d > "$PLAY_KEYSTORE")
+            OUT=Player-Android-PlayStore.aab
+          else
+            echo "::notice::Secret PLAY_KEYSTORE_BASE64 absent : paquet Google Play compilé mais pas signé."
+          fi
+          python3 packaging/android/play_store.py prepare
+          flutter build appbundle --release --dart-define=PLAY_STORE=true
+          python3 packaging/android/play_store.py check build/app/outputs/bundle/release/app-release.aab
+          cp build/app/outputs/bundle/release/app-release.aab "$OUT"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: Player-Android-PlayStore
+          path: flutter/Player-Android-PlayStore*.aab
+          if-no-files-found: warn
 
   windows:
     runs-on: windows-latest
@@ -431,6 +460,7 @@ jobs:
           make_latest: false
           files: |
             dist/Player-Android.apk
+            dist/Player-Android-PlayStore.aab
             dist/Player-Windows.zip
             dist/Player-Windows-Store.msix
             dist/Player-Linux-amd64.deb
@@ -444,6 +474,8 @@ jobs:
             **Android** : télécharge `Player-Android.apk` sur ton téléphone et ouvre‑le. Android demande d'autoriser l'installation d'applications depuis ton navigateur ou ton gestionnaire de fichiers : accepte pour cette fois.
 
             **Windows** : télécharge `Player-Windows.zip`, décompresse‑le où tu veux, puis lance `player.exe`. Windows SmartScreen peut afficher « Windows a protégé votre ordinateur » : clique sur **Informations complémentaires**, puis **Exécuter quand même**.
+
+            `Player-Android-PlayStore.aab` est le paquet préparé pour Google Play : il ne s'installe pas tel quel, il est destiné à la Play Console.
 
             `Player-Windows-Store.msix` est le paquet préparé pour le Microsoft Store : il ne s'installe pas tel quel, il est destiné à l'Espace partenaires.
 

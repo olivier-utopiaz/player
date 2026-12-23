@@ -45,6 +45,8 @@ jobs:
       - run: flutter analyze --no-fatal-infos --no-fatal-warnings
       - name: Tests
         run: flutter test
+      - name: Tests of the Google Play build
+        run: flutter test --dart-define=PLAY_STORE=true test/play_store_test.dart
 
   # Mac tests (Tests/PlayerTests), with the same Xcode as the Mac build in flutter.yml.
   mac:
