@@ -28,6 +28,22 @@ final class StationStore: ObservableObject {
         return seen
     }
 
+    /// Group given to the stations the user adds.
+    nonisolated static let ownGroup = "Mes ajouts"
+
+    /// Groups as shown on screen: the user's own additions first. Display only: `groups` also
+    /// decides the order in which the playlist is saved, which must not change.
+    var displayGroups: [String] { Self.ownGroupFirst(groups) }
+
+    nonisolated static func ownGroupFirst(_ groups: [String]) -> [String] {
+        groups.filter { $0 == ownGroup } + groups.filter { $0 != ownGroup }
+    }
+
+    /// Same order for the stations themselves: next/previous and the Retro 2000 list follow the screen.
+    nonisolated static func ownStationsFirst(_ list: [Station]) -> [Station] {
+        list.filter { $0.group == ownGroup } + list.filter { $0.group != ownGroup }
+    }
+
     var favoriteStations: [Station] { favorites.compactMap { url in stations.first { $0.url == url } } }
 
     /// Loads the radio stations only once (useful when Siri starts a station without opening the app).

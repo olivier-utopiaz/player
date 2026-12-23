@@ -459,7 +459,7 @@ class PlayerService extends ChangeNotifier {
         await _start(current!);
       }
     } else if (stations.list.isNotEmpty) {
-      await playStation(stations.list.first);
+      await playStation(stations.displayList.first);
     }
   }
 
@@ -505,7 +505,7 @@ class PlayerService extends ChangeNotifier {
   }
 
   Future<void> _step(int d) async {
-    final list = stations.list;
+    final list = stations.displayList;
     if (list.isEmpty) return;
     var i = list.indexWhere((s) => s.url == current?.station?.url);
     if (i < 0) i = d > 0 ? -1 : 0;
