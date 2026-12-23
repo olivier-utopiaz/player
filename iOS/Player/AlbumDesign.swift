@@ -25,6 +25,17 @@ struct TrackTech: Equatable {
         return parts.joined(separator: " · ")
     }
 
+    static func codec(forSubtype s: FourCharCode) -> String? {
+        switch s {
+        case kAudioFormatMPEGLayer3: return "MP3"
+        case kAudioFormatMPEG4AAC, kAudioFormatMPEG4AAC_HE, kAudioFormatMPEG4AAC_HE_V2: return "AAC"
+        case kAudioFormatAppleLossless: return "ALAC"
+        case kAudioFormatFLAC: return "FLAC"
+        case kAudioFormatOpus: return "Opus"
+        default: return nil
+        }
+    }
+
     static func khz(_ rate: Double) -> String {
         let k = rate / 1000
         return (k == k.rounded() ? String(Int(k)) : String(format: "%.1f", k).replacingOccurrences(of: ".", with: Locale.app.decimalSeparator ?? ",")) + " kHz"
@@ -72,7 +83,7 @@ final class TrackInspector: ObservableObject {
         if let rate = try? await track.load(.estimatedDataRate), rate > 0 { t.bitrate = Double(rate) }
         if let f = (try? await track.load(.formatDescriptions))?.first {
             let sub = CMFormatDescriptionGetMediaSubType(f)
-            if let name = codec(forSubtype: sub) { t.codec = name }
+            if let name = TrackTech.codec(forSubtype: sub) { t.codec = name }
             if let asbd = CMAudioFormatDescriptionGetStreamBasicDescription(f)?.pointee {
                 t.sampleRate = asbd.mSampleRate
                 if asbd.mBitsPerChannel > 0 {
@@ -84,17 +95,6 @@ final class TrackInspector: ObservableObject {
             }
         }
         return t
-    }
-
-    nonisolated private static func codec(forSubtype s: FourCharCode) -> String? {
-        switch s {
-        case kAudioFormatMPEGLayer3: return "MP3"
-        case kAudioFormatMPEG4AAC, kAudioFormatMPEG4AAC_HE, kAudioFormatMPEG4AAC_HE_V2: return "AAC"
-        case kAudioFormatAppleLossless: return "ALAC"
-        case kAudioFormatFLAC: return "FLAC"
-        case kAudioFormatOpus: return "Opus"
-        default: return nil
-        }
     }
 
     nonisolated private static func codec(forExtension e: String) -> String {

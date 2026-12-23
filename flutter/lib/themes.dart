@@ -9,6 +9,7 @@ import 'package:flutter/material.dart';
 import 'design.dart';
 import 'l10n/l10n.dart';
 import 'pocket_player.dart' show PocketGeometry;
+import 'skin_decks.dart' show DeckEmblem;
 import 'stores.dart';
 import 'ui.dart';
 
@@ -97,8 +98,8 @@ extension PlayerSkinInfo on PlayerSkin {
         PlayerSkin.pocket => Icons.smartphone_rounded,
       };
 
-  /// The themes that show title and artist on an illuminated display.
-  bool get hasDisplay => this == PlayerSkin.retro || this == PlayerSkin.hifi;
+  /// The themes that are a whole front panel, with their own displays and keys (SkinDeck).
+  bool get hasDeck => this == PlayerSkin.retro || this == PlayerSkin.hifi;
 
   SkinPalette get palette => switch (this) {
         PlayerSkin.standard => const SkinPalette(
@@ -328,19 +329,11 @@ class _SkinCard extends StatelessWidget {
               Container(
                 height: 120,
                 decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: p.background)),
-                child: Center(
-                  child: Row(mainAxisSize: MainAxisSize.min, children: [
-                    SkinArtwork(skin: skin, size: 84, playing: false, child: Container(color: p.accent, child: Icon(skin.icon, color: Colors.white, size: 36))),
-                    if (skin.hasDisplay) ...[
-                      const SizedBox(width: 10),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-                        decoration: BoxDecoration(color: p.display, borderRadius: BorderRadius.circular(4)),
-                        child: Text('FIP\n128k', style: TextStyle(color: p.lcd, fontFamily: 'monospace', fontSize: 12, height: 1.2)),
+                child: skin.hasDeck
+                    ? DeckEmblem(skin: skin)
+                    : Center(
+                        child: SkinArtwork(skin: skin, size: 84, playing: false, child: Container(color: p.accent, child: Icon(skin.icon, color: Colors.white, size: 36))),
                       ),
-                    ],
-                  ]),
-                ),
               ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
@@ -364,7 +357,7 @@ class _SkinCard extends StatelessWidget {
 // MARK: Artwork dressed according to the theme
 
 /// The full player's artwork, dressed by the theme: spinning record (Vinyl),
-/// cassette with spinning reels (Cassette), glowing frame (Neon), device front panel (Retro, Hi-fi).
+/// cassette with spinning reels (Cassette), glowing frame (Neon).
 class SkinArtwork extends StatefulWidget {
   const SkinArtwork({super.key, required this.skin, required this.size, required this.playing, required this.child, this.label});
   final PlayerSkin skin;
@@ -383,7 +376,7 @@ class _SkinArtworkState extends State<SkinArtwork> with SingleTickerProviderStat
   // One turn in 1.8 s: a record at 33 1/3 rpm; the cassette reels use the same pace.
   late final _spin = AnimationController(vsync: this, duration: const Duration(milliseconds: 1800));
 
-  bool get _turns => widget.skin == PlayerSkin.vinyl || widget.skin == PlayerSkin.cassette || widget.skin == PlayerSkin.hifi;
+  bool get _turns => widget.skin == PlayerSkin.vinyl || widget.skin == PlayerSkin.cassette;
 
   @override
   void initState() {
@@ -418,7 +411,8 @@ class _SkinArtworkState extends State<SkinArtwork> with SingleTickerProviderStat
     final s = widget.size;
     final p = widget.skin.palette;
     switch (widget.skin) {
-      case PlayerSkin.standard:
+      // Retro 2000 and Hi-fi 80 are whole players of their own (SkinDeck).
+      case PlayerSkin.standard || PlayerSkin.retro || PlayerSkin.hifi:
         return ClipRRect(borderRadius: BorderRadius.circular(12), child: SizedBox(width: s, height: s, child: widget.child));
       case PlayerSkin.vinyl:
         return _Turntable(size: s, spin: _spin, playing: widget.playing, child: widget.child);
@@ -439,12 +433,6 @@ class _SkinArtworkState extends State<SkinArtwork> with SingleTickerProviderStat
         return _Cassette(size: s, spin: _spin, label: widget.label, child: widget.child);
       case PlayerSkin.neon:
         return _NeonFrame(size: s, accent: p.accent, second: p.lcd, child: widget.child);
-      case PlayerSkin.retro:
-        return _Faceplate(size: s, asset: 'assets/skins/retro.webp', aspect: 900 / 898,
-            screen: const Rect.fromLTRB(0.262, 0.142, 0.736, 0.616), lcd: true, child: widget.child);
-      case PlayerSkin.hifi:
-        return _Faceplate(size: s, asset: 'assets/skins/hifi.webp', aspect: 900 / 902,
-            screen: const Rect.fromLTRB(0.275, 0.135, 0.725, 0.585), meters: widget.playing ? _spin : null, child: widget.child);
     }
   }
 }
@@ -669,144 +657,6 @@ class _Turntable extends StatelessWidget {
       ]),
     );
   }
-}
-
-/// A device front (Retro 2000 MP3 player, Hi-fi 80 faceplate) whose screen shows the artwork.
-/// Hi-fi 80 also has two VU meters, whose needles move while playing.
-class _Faceplate extends StatelessWidget {
-  const _Faceplate({required this.size, required this.asset, required this.aspect, required this.screen, required this.child, this.lcd = false, this.meters});
-  final double size;
-  final String asset;
-  final double aspect;
-  final Rect screen;
-  final Widget child;
-
-  /// Thin pixel grid over the artwork, as on an LCD screen.
-  final bool lcd;
-
-  /// Ticks while playing, to move the VU meters (null: needles at rest).
-  final Animation<double>? meters;
-
-  // The two VU meter windows of assets/skins/hifi.webp.
-  static const _vu = [Rect.fromLTRB(0.266, 0.668, 0.477, 0.776), Rect.fromLTRB(0.523, 0.668, 0.734, 0.776)];
-
-  @override
-  Widget build(BuildContext context) {
-    final w = size;
-    final h = size / aspect;
-    Positioned at(Rect r, Widget c) => Positioned(left: r.left * w, top: r.top * h, width: r.width * w, height: r.height * h, child: c);
-    return SizedBox(
-      width: w,
-      height: h,
-      child: Stack(children: [
-        Positioned.fill(
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(w * 0.03),
-              boxShadow: const [BoxShadow(color: Colors.black54, blurRadius: 22, offset: Offset(0, 12))],
-            ),
-            child: Image.asset(asset, fit: BoxFit.fill, filterQuality: FilterQuality.medium),
-          ),
-        ),
-        at(
-          screen,
-          Stack(fit: StackFit.expand, children: [
-            child,
-            if (lcd) CustomPaint(painter: _PixelGridPainter()),
-            // Glass glare across the screen.
-            const DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [Color(0x33FFFFFF), Color(0x08FFFFFF), Colors.transparent, Colors.transparent],
-                  stops: [0, 0.35, 0.36, 1],
-                ),
-              ),
-            ),
-            // Inner shadow of the recessed window.
-            DecoratedBox(decoration: BoxDecoration(border: Border.all(color: Colors.black.withValues(alpha: 0.5), width: w * 0.004))),
-          ]),
-        ),
-        if (asset.endsWith('hifi.webp'))
-          for (final (i, r) in _vu.indexed)
-            at(
-              r,
-              meters == null
-                  ? CustomPaint(painter: _VuPainter(level: 0))
-                  : AnimatedBuilder(
-                      animation: meters!,
-                      builder: (context, child) => CustomPaint(painter: _VuPainter(level: _level(meters!.value, i))),
-                    ),
-            ),
-      ]),
-    );
-  }
-
-  /// A lively level between 0 and 1, different for each channel (the app has no real level to read).
-  static double _level(double t, int channel) {
-    final x = t * 2 * math.pi;
-    final v = 0.55 + 0.18 * math.sin(x * 3 + channel * 1.7) + 0.12 * math.sin(x * 7 + channel) + 0.08 * math.sin(x * 13 + channel * 2.3);
-    return v.clamp(0.0, 1.0);
-  }
-}
-
-/// A backlit VU meter dial with its needle.
-class _VuPainter extends CustomPainter {
-  _VuPainter({required this.level});
-  final double level;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final rect = Offset.zero & size;
-    final rr = RRect.fromRectAndRadius(rect, Radius.circular(size.height * 0.06));
-    canvas.drawRRect(rr, Paint()..shader = const RadialGradient(center: Alignment(0, 0.4), radius: 1.1, colors: [Color(0xFFFFF4D6), Color(0xFFF0DDB0), Color(0xFFC9AE78)]).createShader(rect));
-    final pivot = Offset(size.width / 2, size.height * 1.08);
-    final radius = size.height * 0.86;
-    const from = -math.pi / 2 - 0.75, to = -math.pi / 2 + 0.75;
-    final scale = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = size.height * 0.025
-      ..color = const Color(0xFF2B2420);
-    canvas.drawArc(Rect.fromCircle(center: pivot, radius: radius), from, to - from, false, scale);
-    // Red zone above 0 dB.
-    canvas.drawArc(Rect.fromCircle(center: pivot, radius: radius), from + (to - from) * 0.72, (to - from) * 0.28, false,
-        Paint()..style = PaintingStyle.stroke..strokeWidth = size.height * 0.06..color = const Color(0xFFC8362A));
-    for (var i = 0; i <= 10; i++) {
-      final a = from + (to - from) * i / 10;
-      final len = i % 5 == 0 ? 0.14 : 0.08;
-      canvas.drawLine(pivot + Offset(math.cos(a), math.sin(a)) * radius, pivot + Offset(math.cos(a), math.sin(a)) * radius * (1 + len), scale);
-    }
-    final a = from + (to - from) * level.clamp(0.0, 1.0);
-    canvas.drawLine(pivot, pivot + Offset(math.cos(a), math.sin(a)) * radius * 1.12,
-        Paint()..strokeWidth = size.height * 0.03..color = const Color(0xFF151210)..strokeCap = StrokeCap.round);
-    // Glass over the dial.
-    canvas.drawRRect(rr, Paint()..shader = const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0x40FFFFFF), Colors.transparent]).createShader(rect));
-    canvas.drawRRect(rr, Paint()..style = PaintingStyle.stroke..strokeWidth = size.height * 0.04..color = Colors.black26);
-  }
-
-  @override
-  bool shouldRepaint(_VuPainter old) => old.level != level;
-}
-
-/// A thin grid of dark lines, as the pixels of an LCD screen.
-class _PixelGridPainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final step = math.max(2.0, size.width / 120);
-    final line = Paint()
-      ..color = Colors.black.withValues(alpha: 0.18)
-      ..strokeWidth = step * 0.25;
-    for (var x = 0.0; x < size.width; x += step) {
-      canvas.drawLine(Offset(x, 0), Offset(x, size.height), line);
-    }
-    for (var y = 0.0; y < size.height; y += step) {
-      canvas.drawLine(Offset(0, y), Offset(size.width, y), line);
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter old) => false;
 }
 
 /// Neon: the artwork framed by two glowing tubes, pink and electric blue, mirrored on a glossy floor.
