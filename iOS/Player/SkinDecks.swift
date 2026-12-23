@@ -60,7 +60,9 @@ struct SkinDeck<Accessories: View>: View {
     /// Favorite and ••• buttons, placed at the end of the keys.
     @ViewBuilder let accessories: Accessories
 
-    @State private var tech: TrackTech?
+    @ObservedObject private var inspector = TrackInspector.shared
+    /// What a stream (radio, episode) delivers, with the id of the media it was read from.
+    @State private var stream: (id: String, tech: TrackTech)?
 
     private var playing: Bool { engine.isPlaying && !engine.isLoading }
     private var lyrics: Bool { showLyrics && engine.current?.kind == .track }
@@ -70,7 +72,7 @@ struct SkinDeck<Accessories: View>: View {
             if skin == .hifi { hifi } else { retro }
         }
         .background { DeckPanel(palette: palette, screws: skin == .hifi) }
-        .task(id: engine.current?.id) { await readTech() }
+        .task(id: "\(engine.current?.id ?? "")|\(playing)") { await readTech() }
     }
 
     // MARK: Retro 2000
@@ -228,7 +230,7 @@ struct SkinDeck<Accessories: View>: View {
 
     private var secondary: String {
         guard let c = engine.current else { return "" }
-        return engine.track.map { engine.isLive ? "\($0.artist) · \(c.title)" : $0.artist } ?? (engine.program ?? c.subtitle)
+        return engine.track.map { engine.isLive ? "\(c.title) · \($0.artist)" : $0.artist } ?? (engine.program ?? c.subtitle)
     }
 
     /// "3. " in a list of several titles.
@@ -247,16 +249,23 @@ struct SkinDeck<Accessories: View>: View {
         return String(Int((t.sampleRate / 1000).rounded()))
     }
 
-    /// Bitrate and format of what is playing. A stream takes a few seconds to deliver them.
+    /// Bitrate and format of what is playing.
+    private var tech: TrackTech? {
+        guard let c = engine.current else { return nil }
+        if c.kind == .track { return inspector.info[c.id] }
+        return stream?.id == c.id ? stream?.tech : nil
+    }
+
+    /// A stream takes a few seconds to deliver its format. While the engine is loading,
+    /// its player still holds the previous stream: `playing` waits for the new one.
     private func readTech() async {
-        tech = nil
         guard let c = engine.current else { return }
-        if c.kind == .track { TrackInspector.shared.inspect([c]) }
+        if c.kind == .track { inspector.inspect([c]); return }
+        guard playing else { return }
         for _ in 0..<12 {
-            if c.kind == .track {
-                if let t = TrackInspector.shared.info[c.id] { tech = t; return }
-            } else if engine.isPlaying, let item = engine.player.currentItem, let t = await TrackTech.stream(of: item) {
-                tech = t
+            if let item = engine.player.currentItem, let t = await TrackTech.stream(of: item) {
+                if Task.isCancelled { return }
+                stream = (c.id, t)
                 if t.bitrate > 0 { return }
             }
             do { try await Task.sleep(for: .seconds(1)) } catch { return }
@@ -273,10 +282,8 @@ extension TrackTech {
             t.codec = codec(forSubtype: CMFormatDescriptionGetMediaSubType(f)) ?? ""
             if let asbd = CMAudioFormatDescriptionGetStreamBasicDescription(f)?.pointee { t.sampleRate = asbd.mSampleRate }
         }
-        if let e = item.accessLog()?.events.last {
-            let b = e.indicatedBitrate > 0 ? e.indicatedBitrate : e.observedBitrate
-            if b > 0, b < 2_000_000 { t.bitrate = b }
-        }
+        // Not observedBitrate: it is the speed of the network, not the bitrate of the stream.
+        if let b = item.accessLog()?.events.last?.indicatedBitrate, b > 0 { t.bitrate = b }
         if t.bitrate == 0, let r = try? await track?.load(.estimatedDataRate), r > 0 { t.bitrate = Double(r) }
         guard !t.codec.isEmpty || t.bitrate > 0 else { return nil }
         return t
@@ -545,7 +552,7 @@ private struct DeckKeys<Accessories: View>: View {
 
     var body: some View {
         let episode = engine.current?.kind == .episode
-        HStack(spacing: round ? 14 : 4) {
+        HStack(spacing: round ? 10 : 4) {
             Button { episode ? engine.skip(-15) : engine.previous() } label: {
                 Image(systemName: episode ? "gobackward.15" : "backward.end.fill")
             }

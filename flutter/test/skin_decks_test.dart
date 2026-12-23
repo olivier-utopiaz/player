@@ -60,7 +60,7 @@ void main() {
   });
 
   for (final skin in const [PlayerSkin.retro, PlayerSkin.hifi]) {
-    for (final size in const [Size(320, 568), Size(360, 640), Size(411, 891), Size(380, 520), Size(800, 1200), Size(720, 520), Size(1280, 720), Size(1920, 1080)]) {
+    for (final size in const [Size(320, 568), Size(360, 640), Size(411, 891), Size(380, 520), Size(800, 1200), Size(720, 520), Size(770, 698), Size(1280, 720), Size(1920, 1080)]) {
       testWidgets('${skin.name} fits a ${size.width.round()} x ${size.height.round()} window', (tester) async {
         for (final media in [_album, _radio]) {
           media();
@@ -93,6 +93,30 @@ void main() {
     await tester.pump();
     expect(find.text('31. Station 30'), findsOneWidget);
     expect(find.text('1. Station 0'), findsNothing);
+  });
+
+  testWidgets('the ••• menu can be reached on the narrowest phone', (tester) async {
+    _radio();
+    await _open(tester, PlayerSkin.hifi, const Size(320, 568));
+    // The panel scrolls on a screen this short.
+    await tester.ensureVisible(find.byTooltip(tr.moreOptions));
+    await tester.pump();
+    await tester.tap(find.byTooltip(tr.moreOptions));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.byType(PopupMenuItem<String>), findsWidgets);
+  });
+
+  testWidgets('a long title scrolls by its whole width', (tester) async {
+    _album();
+    await _open(tester, PlayerSkin.retro, const Size(411, 891));
+    final texts = find.textContaining('A Very Long Title That Has To Scroll On The Small Green Display — ');
+    final start = tester.getTopLeft(texts.first).dx;
+    final second = tester.getTopLeft(texts.at(1)).dx;
+    // Just before the end of a turn, the second copy is where the first one started.
+    final turn = (second - start) / 32 * 1000;
+    await tester.pump(Duration(milliseconds: turn.floor() - 150));
+    expect(tester.getTopLeft(texts.at(1)).dx, closeTo(start, 12));
   });
 
   testWidgets('the lyrics take the place of the playlist', (tester) async {

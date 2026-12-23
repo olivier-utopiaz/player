@@ -137,7 +137,8 @@ class _SkinDeckState extends State<SkinDeck> with SingleTickerProviderStateMixin
   Widget _retro() {
     final p = _palette;
     final screens = Row(children: [
-      AspectRatio(aspectRatio: 1, child: _lcd(padding: const EdgeInsets.all(4), child: FittedBox(child: _art))),
+      // At most half the width, so that the clock and the spectrum always have room.
+      Flexible(child: AspectRatio(aspectRatio: 1, child: _lcd(padding: const EdgeInsets.all(4), child: FittedBox(child: _art)))),
       const SizedBox(width: 8),
       Expanded(
         child: _lcd(
@@ -271,7 +272,7 @@ class _SkinDeckState extends State<SkinDeck> with SingleTickerProviderStateMixin
 
   String get _secondary {
     final t = player.track;
-    if (t != null) return player.isLive ? '${t.artist} · ${widget.media.title}' : t.artist;
+    if (t != null) return player.isLive ? '${widget.media.title} · ${t.artist}' : t.artist;
     return player.program ?? widget.media.subtitle;
   }
 
@@ -466,10 +467,8 @@ class _MarqueeState extends State<_Marquee> with SingleTickerProviderStateMixin 
             child: ClipRect(
               child: AnimatedBuilder(
                 animation: _scroll,
-                builder: (context, child) => FractionalTranslation(translation: Offset(-_scroll.value, 0), child: child),
+                builder: (context, child) => Transform.translate(offset: Offset(-_scroll.value * (width + _gap), 0), child: child),
                 child: SizedBox(
-                  // One text and its gap: the translation above is a fraction of this width.
-                  width: width + _gap,
                   height: height,
                   child: OverflowBox(
                     alignment: Alignment.centerLeft,
@@ -687,14 +686,20 @@ class _DeckKeys extends StatelessWidget {
         child: Icon(episode ? Icons.forward_30 : Icons.skip_next_rounded, size: 26, color: style.symbol),
       ),
     ];
-    return Row(children: [
-      for (final (i, k) in keys.indexed) ...[
-        if (i > 0) SizedBox(width: round ? 14 : 4),
-        round ? k : Expanded(child: k),
-      ],
-      if (round) const Spacer(),
-      ...accessories,
-    ]);
+    // On a narrow phone the round keys shrink, so that ••• always stays in the row.
+    return LayoutBuilder(builder: (context, box) {
+      final gap = round ? 14.0 : 4.0;
+      final room = box.maxWidth - accessories.length * 48 - 2 * gap;
+      final scale = round ? math.min(1.0, room / (48 + 60 + 48)) : 1.0;
+      return Row(children: [
+        for (final (i, k) in keys.indexed) ...[
+          if (i > 0) SizedBox(width: gap),
+          round ? SizedBox.square(dimension: (i == 1 ? 60 : 48) * scale, child: FittedBox(child: k)) : Expanded(child: k),
+        ],
+        if (round) const Spacer(),
+        ...accessories,
+      ]);
+    });
   }
 }
 
