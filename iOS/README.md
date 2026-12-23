@@ -40,6 +40,7 @@
 **Grand lecteur, dans l'esprit de Musique**
 * Fond aux couleurs de la pochette, barre d'avancement fine avec **temps écoulé et restant**, mention EN DIRECT pour les radios
 * Volume du système, AirPlay, file d'attente, menu « ••• »
+* **Thèmes** : Rétro 2000 (afficheur vert, spectre, liste de lecture) et Hi‑fi 80 (vumètres à aiguille, afficheur bleu) sont des lecteurs complets ; Cassette, Vinyle et Néon habillent la pochette
 
 **Mes écoutes**
 * **Ton année en musique** : temps d'écoute sur 7 jours, le mois ou l'année, graphique, artistes, albums, radios et podcasts favoris, image à partager
