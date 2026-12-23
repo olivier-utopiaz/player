@@ -47,12 +47,14 @@ struct DeckPalette {
 // MARK: - Full player
 
 /// The front panel of a theme. It takes all the height it is given: the playlist (Retro 2000)
-/// or the artwork (Hi-fi 80) grows with the screen.
+/// or the artwork (Hi-fi 80) grows with the screen, below the controls or, when `wide`, beside them.
 struct SkinDeck<Accessories: View>: View {
     @EnvironmentObject private var engine: AudioEngine
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let skin: PlayerSkin
     let palette: DeckPalette
+    /// iPad: the playlist or the artwork is beside the controls.
+    let wide: Bool
     /// The lyrics take the place of the playlist or of the artwork.
     let showLyrics: Bool
     /// Favorite and ••• buttons, placed at the end of the keys.
@@ -76,107 +78,148 @@ struct SkinDeck<Accessories: View>: View {
     private var retro: some View {
         VStack(spacing: 10) {
             TitleStrip(palette: palette)
-            HStack(spacing: 8) {
-                LCDBox(palette: palette) { NowPlayingArt(size: 104, corner: 0).padding(4) }
-                    .fixedSize()
-                    .accessibilityHidden(true)
-                LCDBox(palette: palette) {
-                    VStack(spacing: 6) {
-                        HStack(spacing: 6) {
-                            Image(systemName: engine.isPlaying ? "play.fill" : "pause.fill")
-                                .font(.system(size: 13, weight: .bold)).foregroundStyle(palette.lcd)
-                            Spacer(minLength: 0)
-                            LCDClock(clock: engine.clock, palette: palette, size: 34)
-                        }
-                        SkinSpectrum(active: playing, moving: !reduceMotion)
-                    }
-                    .padding(8)
+            if wide {
+                HStack(spacing: 12) {
+                    VStack(spacing: 10) { retroControls }
+                    retroList
                 }
-                .accessibilityHidden(true)
+            } else {
+                retroControls
+                retroList
             }
-            .frame(height: 112)
-            LCDBox(palette: palette) {
-                Marquee(text: [position + primary, secondary].filter { !$0.isEmpty }.joined(separator: " — "), size: 16, color: palette.lcd)
-                    .padding(.horizontal, 8).padding(.vertical, 5)
-            }
-            .fixedSize(horizontal: false, vertical: true)
-            HStack(spacing: 6) {
-                LCDField(palette: palette, value: kbps, unit: "kbps")
-                LCDField(palette: palette, value: khz, unit: "kHz")
-                Spacer(minLength: 0)
-                if engine.isLive { LiveLight(palette: palette) }
-            }
-            if !engine.isLive { ScrubBar(clock: engine.clock, deck: palette) }
-            DeckKeys(palette: palette, round: false) { accessories }
-            LCDBox(palette: palette) {
-                if lyrics { lyricsView } else { DeckPlaylist(palette: palette) }
-            }
-            .frame(minHeight: 80, maxHeight: .infinity)
         }
         .padding(12)
+    }
+
+    @ViewBuilder private var retroControls: some View {
+        HStack(spacing: 8) {
+            LCDBox(palette: palette) {
+                GeometryReader { geo in NowPlayingArt(size: max(0, geo.size.width), corner: 0) }.padding(4)
+            }
+            .aspectRatio(1, contentMode: .fit)
+            .accessibilityHidden(true)
+            LCDBox(palette: palette) {
+                VStack(spacing: 6) {
+                    HStack(spacing: 6) {
+                        Image(systemName: engine.isPlaying ? "play.fill" : "pause.fill")
+                            .font(.system(size: 13, weight: .bold)).foregroundStyle(palette.lcd)
+                        Spacer(minLength: 0)
+                        LCDClock(clock: engine.clock, palette: palette, size: wide ? 48 : 34)
+                    }
+                    SkinSpectrum(active: playing, moving: !reduceMotion)
+                }
+                .padding(8)
+            }
+            .accessibilityHidden(true)
+        }
+        // Beside the playlist, the artwork and the spectrum fill the height left.
+        .frame(minHeight: 112, maxHeight: wide ? .infinity : 112)
+        LCDBox(palette: palette) {
+            Marquee(text: [position + primary, secondary].filter { !$0.isEmpty }.joined(separator: " — "), size: 16, color: palette.lcd)
+                .padding(.horizontal, 8).padding(.vertical, 5)
+        }
+        .fixedSize(horizontal: false, vertical: true)
+        HStack(spacing: 6) {
+            LCDField(palette: palette, value: kbps, unit: "kbps")
+            LCDField(palette: palette, value: khz, unit: "kHz")
+            Spacer(minLength: 0)
+            Text(verbatim: tech?.codec ?? "").font(.system(size: 12, weight: .heavy, design: .monospaced)).foregroundStyle(palette.lcd)
+        }
+        seekBar
+        DeckKeys(palette: palette, round: false) { accessories }
+    }
+
+    private var retroList: some View {
+        LCDBox(palette: palette) {
+            if lyrics { lyricsView } else { DeckPlaylist(palette: palette) }
+        }
+        .frame(minHeight: 80, maxHeight: .infinity)
+    }
+
+    /// The times below the bar stop growing before they outgrow the displays.
+    @ViewBuilder private var seekBar: some View {
+        if !engine.isLive { ScrubBar(clock: engine.clock, deck: palette).dynamicTypeSize(...DynamicTypeSize.xxLarge) }
     }
 
     // MARK: Hi-fi 80
 
     private var hifi: some View {
-        VStack(spacing: 12) {
-            Group {
-                if lyrics {
-                    LCDBox(palette: palette) { lyricsView }
-                } else {
-                    GeometryReader { geo in
-                        let side = min(geo.size.width, geo.size.height)
-                        LCDBox(palette: palette) { NowPlayingArt(size: max(0, side - 10), corner: 0).padding(5) }
-                            .frame(width: side, height: side)
-                            .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    }
-                    .accessibilityHidden(true)
+        Group {
+            if wide {
+                HStack(spacing: 18) {
+                    VStack(spacing: 12) { hifiControls }
+                    hifiWindow
+                }
+            } else {
+                VStack(spacing: 12) {
+                    hifiWindow
+                    hifiControls
                 }
             }
-            .frame(minHeight: 80, maxHeight: .infinity)
-            HStack(spacing: 12) {
-                VUMeter(active: playing, moving: !reduceMotion, channel: 0)
-                VUMeter(active: playing, moving: !reduceMotion, channel: 1)
-            }
-            .frame(height: 92)
-            .accessibilityHidden(true)
-            LCDBox(palette: palette) {
-                VStack(alignment: .leading, spacing: 3) {
-                    Marquee(text: primary, size: 18, color: palette.lcd)
-                    HStack(spacing: 8) {
-                        Text(secondary).lineLimit(1)
-                        Spacer(minLength: 0)
-                        if engine.isLive { LiveLight(palette: palette) } else { LCDClock(clock: engine.clock, palette: palette, size: 18) }
-                    }
-                    .scaledFont(size: 13, weight: .semibold, design: .monospaced, maxScale: 1.3)
-                    .foregroundStyle(palette.lcd.opacity(0.85))
-                    Text(tech?.quality ?? " ")
-                        .scaledFont(size: 11, weight: .semibold, design: .monospaced, maxScale: 1.3)
-                        .foregroundStyle(palette.lcd.opacity(0.75)).lineLimit(1)
-                }
-                .padding(.horizontal, 10).padding(.vertical, 8)
-            }
-            .shadow(color: palette.lcd.opacity(0.25), radius: 6)
-            .fixedSize(horizontal: false, vertical: true)
-            if !engine.isLive { ScrubBar(clock: engine.clock, deck: palette) }
-            DeckKeys(palette: palette, round: true) { accessories }
-            HStack(spacing: 6) {
-                Text(verbatim: "PLAYER").font(.system(size: 12, weight: .heavy, design: .serif)).tracking(4)
-                Text(verbatim: "STEREO HIGH FIDELITY").font(.system(size: 8, weight: .bold)).tracking(1.2)
-                Spacer(minLength: 0)
-                Circle().fill(.red.opacity(engine.isPlaying ? 1 : 0.25)).frame(width: 6, height: 6)
-                    .shadow(color: engine.isPlaying ? .red : .clear, radius: 4)
-                Text(verbatim: "POWER").font(.system(size: 8, weight: .bold)).tracking(1)
-            }
-            .lineLimit(1)
-            .foregroundStyle(palette.ink.opacity(0.75))
-            .accessibilityHidden(true)
         }
         .padding(.horizontal, 18).padding(.vertical, 20)
     }
 
+    /// The artwork in its square window, or the lyrics.
+    private var hifiWindow: some View {
+        Group {
+            if lyrics {
+                LCDBox(palette: palette) { lyricsView }
+            } else {
+                GeometryReader { geo in
+                    let side = min(geo.size.width, geo.size.height)
+                    LCDBox(palette: palette) { NowPlayingArt(size: max(0, side - 10), corner: 0).padding(5) }
+                        .frame(width: side, height: side)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                }
+                .accessibilityHidden(true)
+            }
+        }
+        .frame(minHeight: 80, maxHeight: .infinity)
+    }
+
+    @ViewBuilder private var hifiControls: some View {
+        HStack(spacing: 12) {
+            VUMeter(active: playing, moving: !reduceMotion, channel: 0)
+            VUMeter(active: playing, moving: !reduceMotion, channel: 1)
+        }
+        .frame(height: wide ? 150 : 92)
+        .accessibilityHidden(true)
+        LCDBox(palette: palette) {
+            VStack(alignment: .leading, spacing: 3) {
+                Marquee(text: primary, size: 18, color: palette.lcd)
+                HStack(spacing: 8) {
+                    Text(secondary).lineLimit(1)
+                    Spacer(minLength: 0)
+                    if engine.isLive { LiveLight(palette: palette) } else { LCDClock(clock: engine.clock, palette: palette, size: 18) }
+                }
+                .scaledFont(size: 13, weight: .semibold, design: .monospaced, maxScale: 1.3)
+                .foregroundStyle(palette.lcd.opacity(0.85))
+                Text(tech?.quality ?? " ")
+                    .scaledFont(size: 11, weight: .semibold, design: .monospaced, maxScale: 1.3)
+                    .foregroundStyle(palette.lcd.opacity(0.75)).lineLimit(1)
+            }
+            .padding(.horizontal, 10).padding(.vertical, 8)
+        }
+        .shadow(color: palette.lcd.opacity(0.25), radius: 6)
+        .fixedSize(horizontal: false, vertical: true)
+        seekBar
+        DeckKeys(palette: palette, round: true) { accessories }
+        HStack(spacing: 6) {
+            Text(verbatim: "PLAYER").font(.system(size: 12, weight: .heavy, design: .serif)).tracking(4)
+            Text(verbatim: "STEREO HIGH FIDELITY").font(.system(size: 8, weight: .bold)).tracking(1.2)
+            Spacer(minLength: 0)
+            Circle().fill(.red.opacity(engine.isPlaying ? 1 : 0.25)).frame(width: 6, height: 6)
+                .shadow(color: engine.isPlaying ? .red : .clear, radius: 4)
+            Text(verbatim: "POWER").font(.system(size: 8, weight: .bold)).tracking(1)
+        }
+        .lineLimit(1)
+        .foregroundStyle(palette.ink.opacity(0.75))
+        .accessibilityHidden(true)
+    }
+
     private var lyricsView: some View {
-        LyricsView(clock: engine.clock, fontSize: 22).padding(.horizontal, 10)
+        LyricsView(clock: engine.clock, fontSize: 22, color: palette.lcd).padding(.horizontal, 10)
     }
 
     // MARK: What the displays say
@@ -212,7 +255,7 @@ struct SkinDeck<Accessories: View>: View {
         for _ in 0..<12 {
             if c.kind == .track {
                 if let t = TrackInspector.shared.info[c.id] { tech = t; return }
-            } else if engine.isPlaying, let item = engine.player.currentItem, let t = TrackTech.stream(of: item) {
+            } else if engine.isPlaying, let item = engine.player.currentItem, let t = await TrackTech.stream(of: item) {
                 tech = t
                 if t.bitrate > 0 { return }
             }
@@ -223,10 +266,10 @@ struct SkinDeck<Accessories: View>: View {
 
 extension TrackTech {
     /// Format and bitrate of a stream being played (radio, episode), as on Mac.
-    @MainActor static func stream(of item: AVPlayerItem) -> TrackTech? {
+    @MainActor static func stream(of item: AVPlayerItem) async -> TrackTech? {
         var t = TrackTech(duration: 0, codec: "", sampleRate: 0, bits: 0, bitrate: 0)
         let track = item.tracks.compactMap { $0.assetTrack }.first
-        if let f = (track?.formatDescriptions as? [CMFormatDescription])?.first {
+        if let f = (try? await track?.load(.formatDescriptions))?.first {
             t.codec = codec(forSubtype: CMFormatDescriptionGetMediaSubType(f)) ?? ""
             if let asbd = CMAudioFormatDescriptionGetStreamBasicDescription(f)?.pointee { t.sampleRate = asbd.mSampleRate }
         }
@@ -234,7 +277,7 @@ extension TrackTech {
             let b = e.indicatedBitrate > 0 ? e.indicatedBitrate : e.observedBitrate
             if b > 0, b < 2_000_000 { t.bitrate = b }
         }
-        if t.bitrate == 0, let r = track?.estimatedDataRate, r > 0 { t.bitrate = Double(r) }
+        if t.bitrate == 0, let r = try? await track?.load(.estimatedDataRate), r > 0 { t.bitrate = Double(r) }
         guard !t.codec.isEmpty || t.bitrate > 0 else { return nil }
         return t
     }

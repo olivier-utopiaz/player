@@ -2744,13 +2744,13 @@ abstract class AppLocalizations {
   /// No description provided for @skinRetroHelp.
   ///
   /// In fr, this message translates to:
-  /// **'Afficheur vert, comme les lecteurs MP3 des années 2000'**
+  /// **'Afficheur vert, spectre et liste de lecture, comme les lecteurs MP3 des années 2000'**
   String get skinRetroHelp;
 
   /// No description provided for @skinHifiHelp.
   ///
   /// In fr, this message translates to:
-  /// **'Façade alu et afficheur bleu'**
+  /// **'Façade alu, vumètres à aiguille et afficheur bleu'**
   String get skinHifiHelp;
 
   /// No description provided for @skinCassetteHelp.

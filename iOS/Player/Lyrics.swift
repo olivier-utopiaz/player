@@ -486,6 +486,8 @@ struct LyricsView: View {
     @ObservedObject private var model = LyricsModel.shared
     var fontSize: CGFloat = 24
     var alignment: HorizontalAlignment = .leading
+    /// White over the artwork's colors, or the color of a display (Retro 2000, Hi-fi 80).
+    var color: Color = .white
     @State private var translating = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -493,7 +495,7 @@ struct LyricsView: View {
         Group {
             switch model.state {
             case .idle, .loading:
-                ProgressView().tint(.white).frame(maxWidth: .infinity, maxHeight: .infinity)
+                ProgressView().tint(color).frame(maxWidth: .infinity, maxHeight: .infinity)
             case .none:
                 message("Pas de paroles trouvées pour ce morceau.",
                         detail: LyricsFinder.onlineEnabled
@@ -539,7 +541,7 @@ struct LyricsView: View {
         if line.text.isEmpty {
             // Instrumental break: three subtle dots.
             Text("• • •").font(.system(size: fontSize * 0.7, weight: .bold))
-                .foregroundStyle(.white.opacity(isCurrent ? 0.9 : 0.3))
+                .foregroundStyle(color.opacity(isCurrent ? 0.9 : 0.3))
         } else if synced, let t = line.time {
             Button {
                 engine.seek(to: t)
@@ -548,7 +550,7 @@ struct LyricsView: View {
                 Text(line.text)
                     .font(.system(size: fontSize, weight: .bold))
                     .multilineTextAlignment(alignment == .center ? .center : .leading)
-                    .foregroundStyle(.white.opacity(isCurrent ? 1 : (past ? 0.4 : 0.5)))
+                    .foregroundStyle(color.opacity(isCurrent ? 1 : (past ? 0.4 : 0.5)))
                     .scaleEffect(isCurrent || reduceMotion ? 1 : 0.97, anchor: alignment == .center ? .center : .leading)
                     .animation(reduceMotion ? .easeOut(duration: 0.15) : .spring(duration: 0.35), value: isCurrent)
                     .contentShape(Rectangle())
@@ -559,7 +561,7 @@ struct LyricsView: View {
             Text(line.text)
                 .font(.system(size: fontSize * 0.75, weight: .semibold))
                 .multilineTextAlignment(alignment == .center ? .center : .leading)
-                .foregroundStyle(.white.opacity(0.85))
+                .foregroundStyle(color.opacity(0.85))
                 .textSelection(.enabled)
         }
     }
@@ -573,19 +575,19 @@ struct LyricsView: View {
             }
         }
         .font(.caption.weight(.semibold))
-        .foregroundStyle(.white.opacity(0.5))
+        .foregroundStyle(color.opacity(0.5))
     }
 
     private func message(_ title: String, detail: String?, retry: Bool) -> some View {
         VStack(spacing: 10) {
-            Image(systemName: "quote.bubble").scaledFont(size: 30).foregroundStyle(.white.opacity(0.5))
-            Text(title.loc).font(.headline).foregroundStyle(.white)
+            Image(systemName: "quote.bubble").scaledFont(size: 30).foregroundStyle(color.opacity(0.5))
+            Text(title.loc).font(.headline).foregroundStyle(color)
             if let detail {
-                Text(detail.loc).font(.callout).foregroundStyle(.white.opacity(0.6)).multilineTextAlignment(.center)
+                Text(detail.loc).font(.callout).foregroundStyle(color.opacity(0.6)).multilineTextAlignment(.center)
             }
             if retry {
                 Button("Réessayer") { Task { await model.reload(engine.current, engine: engine) } }
-                    .buttonStyle(.bordered).tint(.white).padding(.top, 4)
+                    .buttonStyle(.bordered).tint(color).padding(.top, 4)
             }
         }
         .padding(24)

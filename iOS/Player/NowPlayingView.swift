@@ -32,7 +32,9 @@ struct NowPlayingView: View {
             Group {
                 if let c = engine.current {
                     if let palette = skin.deck {
-                        deck(c, palette: palette, width: min(width + 32, 560))
+                        // iPad: the playlist or the artwork beside the controls, on a panel that is not taller than it needs.
+                        let roomy = geo.size.width > 700
+                        deck(c, palette: palette, wide: roomy, width: min(width + 32, roomy ? 980 : 560))
                     } else if wide {
                         VStack(spacing: 0) {
                             closeBar
@@ -81,16 +83,17 @@ struct NowPlayingView: View {
     }
 
     /// Retro 2000 and Hi-fi 80: the front panel holds everything, except the volume and the bottom bar.
-    private func deck(_ c: MediaItem, palette: DeckPalette, width: CGFloat) -> some View {
+    private func deck(_ c: MediaItem, palette: DeckPalette, wide: Bool, width: CGFloat) -> some View {
         VStack(spacing: 0) {
             if UIDevice.current.userInterfaceIdiom == .pad { closeBar }
             else { Capsule().fill(.white.opacity(0.3)).frame(width: 36, height: 5).padding(.top, 8) }
             VStack(spacing: 0) {
-                SkinDeck(skin: skin, palette: palette, showLyrics: showLyrics) {
+                SkinDeck(skin: skin, palette: palette, wide: wide, showLyrics: showLyrics) {
                     favoriteButton(c)
                     moreMenu(c)
                 }
                 .padding(.top, 14)
+                .frame(maxHeight: wide ? 500 : .infinity)
                 if let error = engine.errorMessage {
                     Text(error).font(.footnote).foregroundStyle(.white.opacity(0.75))
                         .frame(maxWidth: .infinity, alignment: .leading).padding(.top, 8)
@@ -101,10 +104,15 @@ struct NowPlayingView: View {
                 if c.kind == .episode, !engine.chapters.isEmpty {
                     ChapterLine(clock: engine.clock) { showChapters = true }.padding(.top, 14)
                 }
-                volume.padding(.top, 18)
-                bottomBar(c).padding(.top, 12).padding(.bottom, 8)
+                VStack(spacing: 12) {
+                    volume
+                    bottomBar(c)
+                }
+                .padding(.top, 18).padding(.bottom, 8)
+                .frame(maxWidth: 560)
             }
             .frame(width: width)
+            .frame(maxHeight: .infinity)
         }
         .frame(maxWidth: .infinity)
         .foregroundStyle(.white)

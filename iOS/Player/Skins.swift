@@ -216,7 +216,8 @@ struct VUDial: View {
                    with: .radialGradient(Gradient(colors: [rgb(0xFFF4D6), rgb(0xF0DDB0), rgb(0xC9AE78)]),
                                          center: CGPoint(x: s.width / 2, y: s.height * 0.7), startRadius: 0, endRadius: s.width * 0.6))
             let pivot = CGPoint(x: s.width / 2, y: s.height * 1.08)
-            let radius = s.height * 0.86
+            // The scale never touches the sides of a narrow dial.
+            let radius = min(s.height * 0.86, s.width * 0.58)
             let from = -Double.pi / 2 - 0.75, to = -Double.pi / 2 + 0.75
             var arc = Path()
             arc.addArc(center: pivot, radius: radius, startAngle: .radians(from), endAngle: .radians(to), clockwise: false)
