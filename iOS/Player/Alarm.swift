@@ -132,7 +132,7 @@ final class AlarmClock: ObservableObject {
             updateKeepAwake()
             // Direct start in progress: another station or volume does not change the alarm that is under way.
             if watch != nil, settings.enabled == oldValue.enabled, settings.hour == oldValue.hour,
-               settings.minute == oldValue.minute, settings.days == oldValue.days { return }
+               settings.minute == oldValue.minute, settings.days == oldValue.days, settings.direct == oldValue.direct { return }
             reschedule()
         }
     }
@@ -334,7 +334,8 @@ final class AlarmClock: ObservableObject {
         } else if Date().timeIntervalSince(due) < 20 * 60 {
             ringFromAlarm()
         } else {
-            reschedule()
+            // Too late to ring: a one-time alarm is over, it does not come back tomorrow.
+            finishRing()
         }
         return true
     }
