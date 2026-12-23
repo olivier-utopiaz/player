@@ -12,13 +12,16 @@ struct NowPlayingView: View {
     @State private var morning: MorningSource?
     @State private var showChapters = false
     @AppStorage("show-lyrics") private var showLyrics = false
-    @AppStorage("skin") private var skin = PlayerSkin.standard
+    @AppStorage("skin") private var chosenSkin = PlayerSkin.standard
     #if !APP_STORE
     @ObservedObject private var recorder = Recorder.shared
     #endif
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    /// An album picked in the record crate is always on the turntable.
+    private var skin: PlayerSkin { engine.onTurntable ? .vinyl : chosenSkin }
 
     var body: some View {
         GeometryReader { geo in
@@ -61,6 +64,13 @@ struct NowPlayingView: View {
         // The background is placed behind, without affecting the screen's size.
         .background { background }
         .preferredColorScheme(.dark)
+        .task {
+            // The record comes down once the player is open, then the arm sets down on it.
+            guard engine.recordLanding else { return }
+            try? await Task.sleep(for: .milliseconds(450))
+            withAnimation(.easeIn(duration: 0.45)) { engine.recordLanded() }
+        }
+        .onDisappear { engine.recordLanded() }
         .sheet(isPresented: $showQueue) { QueueSheet() }
         .sheet(isPresented: $showNotes) { EpisodeNotes() }
         .sheet(isPresented: $showAlarm) { AlarmView() }
@@ -109,7 +119,9 @@ struct NowPlayingView: View {
     private var background: some View {
         ZStack {
             Color(white: 0.14)
-            if skin != .standard {
+            if engine.onTurntable {
+                TurntableDesk()
+            } else if skin != .standard {
                 LinearGradient(colors: skin.background, startPoint: .top, endPoint: .bottom)
             } else if let t = engine.tint {
                 LinearGradient(colors: [t.top, t.bottom], startPoint: .top, endPoint: .bottom)
@@ -216,7 +228,7 @@ struct NowPlayingView: View {
                 Button { showQueue = true } label: { Label("À suivre", systemImage: "list.bullet") }
             }
             Button { showAlarm = true } label: { Label("Réveil", systemImage: "alarm") }
-            Picker(selection: $skin) {
+            Picker(selection: Binding(get: { skin }, set: { engine.leaveTurntable(); chosenSkin = $0 })) {
                 ForEach(PlayerSkin.allCases) { s in Text(s.name).tag(s) }
             } label: { Label("Thème du lecteur", systemImage: "paintpalette") }
             .pickerStyle(.menu)

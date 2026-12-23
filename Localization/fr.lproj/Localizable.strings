@@ -1102,6 +1102,31 @@
 "Ta radio te réveille sans rien toucher, avec la sonnerie en secours. Player doit rester ouvert en arrière‑plan, et la batterie se vide un peu plus vite." = "Ta radio te réveille sans rien toucher, avec la sonnerie en secours. Player doit rester ouvert en arrière‑plan, et la batterie se vide un peu plus vite.";
 "Arrêter le réveil" = "Arrêter le réveil";
 
+/* Record crate (iPhone) */
+"Bac à vinyles" = "Bac à vinyles";
+"Afficher dans le bac à vinyles" = "Afficher dans le bac à vinyles";
+"Touche deux fois pour poser le disque sur la platine" = "Touche deux fois pour poser le disque sur la platine";
+"%lld sur %lld" = "%lld sur %lld";
+"Voir les morceaux" = "Voir les morceaux";
+"Morceaux indisponibles" = "Morceaux indisponibles";
+"Player n'a pas pu lire les morceaux de cet album. Vérifie ta connexion, puis réessaie." = "Player n'a pas pu lire les morceaux de cet album. Vérifie ta connexion, puis réessaie.";
+"Nouveau : le bac à vinyles" = "Nouveau : le bac à vinyles";
+"Feuillette tes albums comme chez un disquaire." = "Feuillette tes albums comme chez un disquaire.";
+"Ton bac à vinyles" = "Ton bac à vinyles";
+"Feuillette" = "Feuillette";
+"Glisse un doigt de haut en bas sur les pochettes, ou de bas en haut." = "Glisse un doigt de haut en bas sur les pochettes, ou de bas en haut.";
+"Saute à un artiste" = "Saute à un artiste";
+"Fais glisser ton doigt sur les lettres, à droite." = "Fais glisser ton doigt sur les lettres, à droite.";
+"Écoute un disque" = "Écoute un disque";
+"Touche la pochette de devant : le disque se pose sur la platine." = "Touche la pochette de devant : le disque se pose sur la platine.";
+"Choisis un morceau" = "Choisis un morceau";
+"Touche la liste, à côté du titre de l'album." = "Touche la liste, à côté du titre de l'album.";
+"Reviens à la grille" = "Reviens à la grille";
+"Touche « Grille », en haut à droite." = "Touche « Grille », en haut à droite.";
+"Comment utiliser le bac à vinyles" = "Comment utiliser le bac à vinyles";
+"Grille" = "Grille";
+"Vinyles" = "Vinyles";
+
 /* Mac App Store version: folders that need the user's permission again (App Sandbox). */
 "Autoriser" = "Autoriser";
 "Autoriser…" = "Autoriser…";

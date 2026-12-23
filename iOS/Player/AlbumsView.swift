@@ -5,8 +5,29 @@ import UniformTypeIdentifiers
 /// and your Bandcamp collection (or a Subsonic server).
 struct AlbumsView: View {
     @AppStorage("albums-source") private var source = "dossiers"
+    @AppStorage(AlbumDisplay.key) private var display = AlbumDisplay.grid
+    @AppStorage("crate-invited") private var invited = false
+    @AppStorage("crate-guide-seen") private var guideSeen = false
     @EnvironmentObject private var plex: PlexLibrary
+    @EnvironmentObject private var folders: FolderLibrary
+    @ObservedObject private var subsonic = SubsonicLibrary.shared
     @ObservedObject private var router = AppRouter.shared
+    @Environment(\.colorScheme) private var colorScheme
+
+    /// The crate needs records: without any, each source shows its usual screen.
+    private var hasAlbums: Bool {
+        switch source {
+        case "plex": return !plex.albums.isEmpty || !plex.saved.isEmpty
+        case "subsonic": return !subsonic.albums.isEmpty || !subsonic.saved.isEmpty
+        default: return !folders.albums.isEmpty
+        }
+    }
+    private var inCrate: Bool { display == .crate && AlbumDisplay.crateAvailable && hasAlbums && !signingInToPlex }
+    /// The code to enter is shown by the usual screen.
+    private var signingInToPlex: Bool {
+        if source == "plex", case .waitingForCode = plex.state { return true }
+        return false
+    }
 
     var body: some View {
         NavigationStack {
@@ -19,14 +40,48 @@ struct AlbumsView: View {
                 .pickerStyle(.segmented)
                 .padding(.horizontal)
                 .padding(.bottom, 8)
+                // The room of the record crate goes up behind the picker and the navigation bar.
+                .environment(\.colorScheme, inCrate ? .dark : colorScheme)
+                .zIndex(1)
+                if AlbumDisplay.crateAvailable, hasAlbums, !inCrate, !invited {
+                    CrateInvitation { display = .crate; invited = true } close: { invited = true }
+                }
                 switch source {
-                case "plex": PlexAlbumsContent()
-                case "subsonic": SubsonicAlbumsContent()
-                default: FolderAlbumsContent()
+                case "plex": if inCrate { PlexCrate() } else { PlexAlbumsContent() }
+                case "subsonic": if inCrate { SubsonicCrate() } else { SubsonicAlbumsContent() }
+                default: if inCrate { FolderCrate() } else { FolderAlbumsContent() }
                 }
             }
+            .overlay {
+                if inCrate, !guideSeen { CrateGuide { guideSeen = true }.transition(.opacity) }
+            }
+            .animation(.easeOut(duration: 0.2), value: guideSeen)
             .navigationTitle("Albums")
-            .toolbar { ToolbarItem(placement: .topBarLeading) { SettingsButton() } }
+            .navigationBarTitleDisplayMode(inCrate ? .inline : .automatic)
+            .toolbarColorScheme(inCrate ? .dark : nil, for: .navigationBar)
+            .toolbarBackground(inCrate ? .hidden : .automatic, for: .navigationBar)
+            .toolbar {
+                ToolbarItem(placement: .topBarLeading) { SettingsButton() }
+                if AlbumDisplay.crateAvailable, hasAlbums {
+                    if inCrate {
+                        ToolbarItem(placement: .topBarTrailing) {
+                            Button { guideSeen = false } label: { Image(systemName: "questionmark.circle") }
+                                .accessibilityLabel("Comment utiliser le bac à vinyles")
+                        }
+                    }
+                    ToolbarItem(placement: .topBarTrailing) {
+                        // With its name: the icon alone went unnoticed.
+                        Button { display = inCrate ? .grid : .crate; invited = true } label: {
+                            HStack(spacing: 5) {
+                                Image(systemName: inCrate ? "square.grid.2x2" : "opticaldisc")
+                                Text(inCrate ? "Grille" : "Vinyles")
+                            }
+                            .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+                        }
+                        .accessibilityLabel(inCrate ? "Afficher en grille" : "Afficher dans le bac à vinyles")
+                    }
+                }
+            }
             .navigationDestination(for: PlexAlbum.self) { AlbumDetail(album: $0) }
             .navigationDestination(for: SubsonicAlbum.self) { SubsonicAlbumDetail(album: $0) }
             .navigationDestination(for: SubsonicPlaylist.self) { SubsonicPlaylistDetail(playlist: $0) }
@@ -34,13 +89,93 @@ struct AlbumsView: View {
             .navigationDestination(for: FolderPath.self) { FolderBrowserView(path: $0) }
             .onChange(of: router.pending, initial: true) { _, action in
                 // From the home screen: choose the right source; the folder and Nextcloud open in "My folders".
-                if action == .addFolder || action == .connectNextcloud { source = "dossiers" }
+                // The grid does it, not the crate.
+                if action == .addFolder || action == .connectNextcloud { source = "dossiers"; display = .grid }
                 if router.take(.connectPlex) {
                     source = "plex"
                     if !plex.isSignedIn { Task { await plex.signIn() } }
                 }
             }
         }
+    }
+}
+
+// MARK: Record crate
+
+/// Folders are sorted by genre, then artist: one crate per genre, or everything in the same one.
+private struct FolderCrate: View {
+    @EnvironmentObject private var library: FolderLibrary
+    /// Empty: every genre.
+    @AppStorage("crate-genre") private var chosenGenre = ""
+
+    var body: some View {
+        let genres = library.genres
+        // The genre may be gone since the last time.
+        let genre = genres.contains(chosenGenre) ? chosenGenre : ""
+        VStack(spacing: 0) {
+            if genres.count > 1 {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 8) {
+                        GenreChip(title: "Tous", selected: genre.isEmpty) { chosenGenre = "" }
+                            .accessibilityAddTraits(genre.isEmpty ? .isSelected : [])
+                        ForEach(genres, id: \.self) { g in
+                            GenreChip(title: g, selected: genre == g) { chosenGenre = genre == g ? "" : g }
+                                .accessibilityAddTraits(genre == g ? .isSelected : [])
+                        }
+                    }
+                    .padding(.horizontal)
+                }
+                .padding(.bottom, 8)
+                .environment(\.colorScheme, .dark)
+                .zIndex(1)
+            }
+            AlbumCrate(albums: genre.isEmpty ? library.albums : library.albums.filter { $0.genre == genre }) {
+                CrateSleeve(id: $0.id, title: $0.title, artist: $0.artist)
+            }
+            artwork: { library.artworkURL($0) }
+            tracks: { library.items(for: $0) }
+            // Another crate: it starts from its first record.
+            .id(genre)
+        }
+    }
+}
+
+/// "My library" when there is one, otherwise the whole server.
+private struct PlexCrate: View {
+    @EnvironmentObject private var plex: PlexLibrary
+    /// Decided once: adding a first album to "My library" must not empty the crate.
+    @State private var showAll: Bool?
+
+    private var all: Bool { plex.saved.isEmpty || (showAll == true && !plex.albums.isEmpty) }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            if !plex.saved.isEmpty, !plex.albums.isEmpty {
+                Picker("Albums", selection: Binding { all } set: { showAll = $0 }) {
+                    Text("Ma bibliothèque").tag(false)
+                    Text("Tout \(plex.serverName.isEmpty ? "Plex" : plex.serverName)").tag(true)
+                }
+                .pickerStyle(.segmented)
+                .padding(.horizontal)
+                .padding(.bottom, 8)
+                .environment(\.colorScheme, .dark)
+                .zIndex(1)
+            }
+            AlbumCrate(albums: all ? plex.albums : plex.saved) { CrateSleeve(id: $0.id, title: $0.title, artist: $0.artist) }
+                artwork: { plex.artworkURL($0) ?? plex.cachedItems[$0.id]?.first?.artworkURL }
+                tracks: { await plex.playableItems(of: $0) }
+        }
+        .onAppear { if showAll == nil { showAll = plex.saved.isEmpty } }
+    }
+}
+
+private struct SubsonicCrate: View {
+    @ObservedObject private var lib = SubsonicLibrary.shared
+
+    var body: some View {
+        AlbumCrate(albums: lib.albums.isEmpty ? lib.saved : lib.albums) { CrateSleeve(id: $0.id, title: $0.title, artist: $0.artist) }
+            artwork: { lib.artworkURL($0) }
+            tracks: { await lib.playableItems(of: $0) }
     }
 }
 
@@ -219,10 +354,7 @@ struct AlbumDetail: View {
         }
         .task {
             loading = true
-            let tracks = await plex.tracks(of: album)
-            let fresh = plex.items(for: album, tracks: tracks)
-            items = fresh.isEmpty ? (plex.cachedItems[album.id] ?? []) : fresh
-            if !fresh.isEmpty, plex.isSaved(album) { plex.remember(fresh, for: album) }
+            items = await plex.playableItems(of: album)
             loading = false
         }
     }

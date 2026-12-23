@@ -146,6 +146,7 @@ struct ContentView: View {
         .modifier(MiniPlayerAccessory(showPlayer: $showPlayer, zoom: playerZoom))
         .modifier(PlayerPresentation(isPresented: $showPlayer, zoom: MiniPlayerAccessory.isAvailable ? playerZoom : nil))
         .onChange(of: showPlayer) { _, open in UserDefaults.standard.set(open, forKey: AppRouter.playerOpenKey) }
+        .onChange(of: router.playerRequests) { _, _ in showPlayer = true }
         .onReceive(router.$reopenPlayer) { reopen in
             // Not on top of the welcome screens.
             guard reopen, !router.showWelcome else { return }
@@ -203,10 +204,14 @@ enum StartAction: Hashable { case importRadios, addFolder, connectNextcloud, con
     }
     /// At launch: reopen the full player on the episode that was playing.
     @Published var reopenPlayer = false
+    /// Goes up each time a screen asks for the full player.
+    @Published private(set) var playerRequests = 0
     @Published var showWelcome = false
     @Published private(set) var pending: StartAction?
     private var queued: StartAction?
     private var replayAfterSettings = false
+
+    func openPlayer() { playerRequests += 1 }
 
     /// Closes the welcome screens on a tab. The action runs once the welcome screens are closed
     /// (a presentation cannot open another one while it is closing).

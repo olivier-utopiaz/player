@@ -46,7 +46,11 @@ actor Artwork {
             try? FileManager.default.createDirectory(at: Self.cacheFolder, withIntermediateDirectories: true)
             try? data.write(to: file)
         }
-        guard let img else { failed.insert(src); return nil }
+        guard let img else {
+            // A request given up because its view went away says nothing about the image.
+            if !Task.isCancelled { failed.insert(src) }
+            return nil
+        }
         if memory.count > 300 { memory.removeAll(keepingCapacity: true) }
         memory[src] = img
         return img
