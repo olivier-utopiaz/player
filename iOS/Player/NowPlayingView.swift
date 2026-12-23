@@ -39,7 +39,8 @@ struct NowPlayingView: View {
                         VStack(spacing: 0) {
                             closeBar
                             HStack(spacing: 56) {
-                                artwork(width: min(geo.size.height - 140, geo.size.width * 0.46), item: c)
+                                artwork(width: min(geo.size.height - 140, geo.size.width * 0.46), item: c,
+                                        pocketHeight: min(geo.size.height - 140, geo.size.width * 0.46 / PocketDial.aspect, 760))
                                 panel(c).frame(width: min(440, geo.size.width * 0.4))
                             }
                             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -50,7 +51,9 @@ struct NowPlayingView: View {
                             if UIDevice.current.userInterfaceIdiom == .pad { closeBar }
                             else { Capsule().fill(.white.opacity(0.3)).frame(width: 36, height: 5).padding(.top, 8) }
                             Spacer(minLength: 16)
-                            artwork(width: min(width, geo.size.height * 0.5), item: c)
+                            // Pocket theme: taller, since its keys take the place of the controls below.
+                            artwork(width: min(width, geo.size.height * 0.5), item: c,
+                                    pocketHeight: min(width / PocketDial.aspect, geo.size.height * 0.56, 760))
                             Spacer(minLength: 16)
                             panel(c)
                         }
@@ -133,7 +136,7 @@ struct NowPlayingView: View {
                 if c.kind == .radio { LiveBar(program: engine.program) } else { ScrubBar(clock: engine.clock) }
             }
             .padding(.top, c.kind == .episode && !engine.chapters.isEmpty ? 10 : 22)
-            // Pocket theme: the wheel already has these buttons (unless the lyrics hide it).
+            // Pocket theme: the player already has these keys (unless the lyrics hide it).
             if skin != .pocket || (showLyrics && c.kind == .track) { controls(c).padding(.top, 18) }
             volume.padding(.top, 26)
             bottomBar(c).padding(.top, 22).padding(.bottom, 8)
@@ -179,7 +182,7 @@ struct NowPlayingView: View {
 
     /// Large when playing, smaller when paused, as in Music.
     /// When shown, the lyrics take the place of the artwork.
-    @ViewBuilder private func artwork(width: CGFloat, item: MediaItem) -> some View {
+    @ViewBuilder private func artwork(width: CGFloat, item: MediaItem, pocketHeight: CGFloat) -> some View {
         if showLyrics && item.kind == .track {
             LyricsView(clock: engine.clock, fontSize: 26)
                 .frame(width: width, height: width)
@@ -189,8 +192,8 @@ struct NowPlayingView: View {
                 .transition(.opacity)
         } else if skin != .standard {
             // The themes dress the artwork (cassette, turntable, front panels, neon, pocket player).
-            SkinArtwork(skin: skin, width: width)
-                .frame(width: width, height: width)
+            SkinArtwork(skin: skin, width: width, pocketHeight: pocketHeight)
+                .frame(width: width, height: skin == .pocket ? pocketHeight : width)
                 .transition(.opacity)
         } else {
             let side = engine.isPlaying ? width : width * 0.78

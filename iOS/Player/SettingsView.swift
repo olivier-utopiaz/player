@@ -164,11 +164,7 @@ struct SettingsView: View {
                 } header: {
                     Text("Thème du lecteur")
                 } footer: {
-                    #if APP_STORE
-                    Text("Habille le grand lecteur.")
-                    #else
                     Text("Habille le grand lecteur. Le thème Baladeur a une molette : tourne-la pour avancer ou reculer dans le morceau.")
-                    #endif
                 }
 
                 Section("Player") {

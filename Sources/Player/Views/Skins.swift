@@ -12,12 +12,6 @@ fileprivate func rgb(_ v: UInt32) -> Color {
 enum PlayerSkin: String, CaseIterable, Identifiable {
     case standard, retro, hifi, cassette, vinyl, neon, pocket
 
-    #if APP_STORE
-    /// App Store builds leave out Pocket: its scroll wheel and "MENU" recall an Apple product
-    /// too closely for App Review (guideline 5.2.5). It stays in build.sh builds, as on iOS.
-    static var allCases: [PlayerSkin] { [.standard, .retro, .hifi, .cassette, .vinyl, .neon] }
-    #endif
-
     var id: String { rawValue }
 
     var name: String {
@@ -40,7 +34,11 @@ enum PlayerSkin: String, CaseIterable, Identifiable {
         case .cassette: return "Une cassette des années 80 dont les bobines tournent pendant l'écoute".loc
         case .vinyl: return "Une platine DJ en métal : le disque tourne et le bras se pose dessus".loc
         case .neon: return "Sombre, rose et bleu électrique".loc
+        #if APP_STORE
+        case .pocket: return "Un baladeur bleu ardoise : écran couleur et molette en cuivre qui fonctionne vraiment".loc
+        #else
         case .pocket: return "Un baladeur en métal argenté : écran couleur et molette qui fonctionne vraiment".loc
+        #endif
         }
     }
 
@@ -52,7 +50,11 @@ enum PlayerSkin: String, CaseIterable, Identifiable {
         case .cassette: return "recordingtape"
         case .vinyl: return "opticaldisc"
         case .neon: return "sparkles"
+        #if APP_STORE
+        case .pocket: return "dial.medium"
+        #else
         case .pocket: return "ipod"
+        #endif
         }
     }
 
@@ -103,7 +105,11 @@ enum PlayerSkin: String, CaseIterable, Identifiable {
         case .hifi: return "hifi"
         case .cassette: return "cassette"
         case .vinyl: return "turntable"
+        #if APP_STORE
+        case .pocket: return nil
+        #else
         case .pocket: return "pocket"
+        #endif
         case .standard, .neon: return nil
         }
     }
@@ -1083,7 +1089,11 @@ struct SkinnedPlayerView: View {
             }
         case .pocket:
             VStack(spacing: 14) {
+                #if APP_STORE
+                PocketDialDeck(height: 560)
+                #else
                 PocketDeck(height: 560)
+                #endif
                 SkinExtras()
             }
         case .standard:
@@ -1345,7 +1355,11 @@ struct SkinnedMiniView: View {
         case .neon:
             NeonArtwork(size: 66, reflection: false)
         case .pocket:
+            #if APP_STORE
+            PocketDialThumbnail(height: 84)
+            #else
             PocketThumbnail(height: 84)
+            #endif
         case .standard:
             NowArtwork()
         }
@@ -1399,6 +1413,9 @@ struct SkinCard: View {
                 LinearGradient(colors: p.background, startPoint: .top, endPoint: .bottom)
                 if let picture = skin.picture {
                     SkinPicture.image(picture).resizable().scaledToFit().padding(6)
+                        .shadow(color: .black.opacity(0.4), radius: 3, y: 2)
+                } else if skin == .pocket {
+                    PocketDialPicture(height: 54)
                         .shadow(color: .black.opacity(0.4), radius: 3, y: 2)
                 } else if skin.hasDisplay {
                     RoundedRectangle(cornerRadius: 3).fill(p.display)

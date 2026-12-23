@@ -1079,6 +1079,7 @@
 /* Player themes: photo-realistic themes and Pocket */
 "Baladeur" = "Baladeur";
 "Un baladeur en métal argenté : écran couleur et molette qui fonctionne vraiment" = "Un baladeur en métal argenté : écran couleur et molette qui fonctionne vraiment";
+"Un baladeur bleu ardoise : écran couleur et molette en cuivre qui fonctionne vraiment" = "Un baladeur bleu ardoise : écran couleur et molette en cuivre qui fonctionne vraiment";
 "Une cassette des années 80 dont les bobines tournent pendant l'écoute" = "Une cassette des années 80 dont les bobines tournent pendant l'écoute";
 "Une platine DJ en métal : le disque tourne et le bras se pose dessus" = "Une platine DJ en métal : le disque tourne et le bras se pose dessus";
 "Lecture en cours" = "Lecture en cours";
@@ -1088,9 +1089,6 @@
 "Molette" = "Molette";
 "Tourner pour avancer ou reculer dans le morceau" = "Tourner pour avancer ou reculer dans le morceau";
 "Habille le grand lecteur. Le thème Baladeur a une molette : tourne-la pour avancer ou reculer dans le morceau." = "Habille le grand lecteur. Le thème Baladeur a une molette : tourne-la pour avancer ou reculer dans le morceau.";
-
-/* Theme footer in App Store builds (no Pocket theme). */
-"Habille le grand lecteur." = "Habille le grand lecteur.";
 
 /* Record crate (iPhone) */
 "Bac à vinyles" = "Bac à vinyles";
