@@ -1551,10 +1551,11 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get skinRetroHelp =>
-      'Afficheur vert, comme les lecteurs MP3 des années 2000';
+      'Afficheur vert, spectre et liste de lecture, comme les lecteurs MP3 des années 2000';
 
   @override
-  String get skinHifiHelp => 'Façade alu et afficheur bleu';
+  String get skinHifiHelp =>
+      'Façade alu, vumètres à aiguille et afficheur bleu';
 
   @override
   String get skinCassetteHelp =>

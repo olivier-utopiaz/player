@@ -126,6 +126,13 @@
   </provides>
 
   <releases>
+    <release version="1.14.0" date="2026-12-23" type="stable">
+      <url type="details">https://github.com/olivier-utopiaz/player/releases/tag/flutter-v1.14.0</url>
+      <description>
+        <p>The Retro 2000 and Hi-fi 80 themes are redrawn as whole players. Retro 2000 gets its green screens back, with the clock, the spectrum, the scrolling title and the playlist. Hi-fi 80 has a brushed metal front, two needle meters and a blue display.</p>
+        <p xml:lang="fr">Les thèmes Rétro 2000 et Hi-fi 80 sont redessinés comme de vrais lecteurs. Rétro 2000 retrouve ses écrans verts, avec l'horloge, le spectre, le titre qui défile et la liste de lecture. Hi-fi 80 a une façade en métal brossé, deux cadrans à aiguille et un afficheur bleu.</p>
+      </description>
+    </release>
     <release version="1.13.9" date="2026-12-22" type="stable">
       <url type="details">https://github.com/olivier-utopiaz/player/releases/tag/flutter-v1.13.9</url>
       <description>
