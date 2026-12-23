@@ -28,6 +28,11 @@ final class StationStore: ObservableObject {
         groups.filter { $0 == ownGroup } + groups.filter { $0 != ownGroup }
     }
 
+    /// Same order for the stations themselves: next/previous and the Retro 2000 list follow the screen.
+    nonisolated static func ownStationsFirst(_ list: [Station]) -> [Station] {
+        list.filter { $0.group == ownGroup } + list.filter { $0.group != ownGroup }
+    }
+
     /// A "country" group has genres (e.g. Angleterre · Soul). The user's own additions often have one
     /// too (it comes from the web search), but they are not a country.
     func isCountry(_ group: String) -> Bool {

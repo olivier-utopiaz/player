@@ -116,6 +116,10 @@ class StationStore extends ChangeNotifier {
     return [...all.where((g) => g == ownGroup), ...all.where((g) => g != ownGroup)];
   }
 
+  /// Same order for the stations themselves: next/previous and the Retro 2000 list follow the screen.
+  List<Station> get displayList =>
+      [...list.where((s) => s.group == ownGroup), ...list.where((s) => s.group != ownGroup)];
+
   List<Station> get favoriteStations =>
       [for (final url in favorites) ...list.where((s) => s.url == url)];
   bool contains(String url) => list.any((s) => s.url == url);

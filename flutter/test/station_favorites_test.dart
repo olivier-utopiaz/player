@@ -114,6 +114,7 @@ void main() {
       ..add(_station('y', group: 'News'))
       ..add(_station('z', group: 'Mes ajouts'));
     expect(store.displayGroups, ['Mes ajouts', 'Jazz', 'News']);
+    expect(store.displayList.map((s) => s.title), ['z', 'x', 'y']);
     expect(store.groups, ['Jazz', 'News', 'Mes ajouts']);
 
     final reopened = StationStore();

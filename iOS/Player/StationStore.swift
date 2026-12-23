@@ -39,6 +39,11 @@ final class StationStore: ObservableObject {
         groups.filter { $0 == ownGroup } + groups.filter { $0 != ownGroup }
     }
 
+    /// Same order for the stations themselves: next/previous and the Retro 2000 list follow the screen.
+    nonisolated static func ownStationsFirst(_ list: [Station]) -> [Station] {
+        list.filter { $0.group == ownGroup } + list.filter { $0.group != ownGroup }
+    }
+
     var favoriteStations: [Station] { favorites.compactMap { url in stations.first { $0.url == url } } }
 
     /// Loads the radio stations only once (useful when Siri starts a station without opening the app).
