@@ -1,6 +1,8 @@
 # Builds Player for Mac (zip), Android (APK), Windows (zip) and Linux (.deb, .rpm, AppImage) on GitHub's
 # servers, then publishes the files: the "Android, Windows and Linux" beta release, and for each new
 # version a "Player X.Y.Z" release with every platform, shown as the latest release.
+# GitHub often has no Mac runner free: the release does not wait for the Mac app, which joins it when it
+# is built (release-mac below, tried again by mac-retry.yml).
 name: Mac, Android, Windows et Linux
 
 on:
@@ -388,14 +390,27 @@ jobs:
           fi
 
   release:
-    needs: [version, mac, android, windows, linux, fedora]
+    # Not the mac job: see release-mac.
+    needs: [version, android, windows, linux, fedora]
     # We only publish from main (test runs on another branch stop after the build).
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: read
     defaults:
       run:
         working-directory: .
     steps:
+      # Not waiting for the Mac does not mean ignoring it: a failed Mac test or build still stops the release.
+      - name: No failure on the Mac side so far
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN: repos/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          MAC=$(gh api "$RUN/jobs?per_page=100" --jq '.jobs[] | select(.name == "mac") | .conclusion')
+          echo "mac job: ${MAC:-not finished}"
+          if [ "$MAC" = failure ]; then echo "::error::The Mac tests or build failed: nothing is published"; exit 1; fi
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           path: dist
@@ -458,6 +473,33 @@ jobs:
           print('\nTélécharger : Mac (`Player-Mac.zip`), Android (`Player-Android.apk`), Windows (`Player-Windows.zip`), Linux (`.deb`, `.rpm`, `AppImage`). Mode d\'emploi dans la [version bêta](https://github.com/olivier-utopiaz/player/releases/tag/android-windows-beta).')
           PY
           cat notes.md
+      # The final notes, for release-mac.
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: Release-notes
+          path: notes.md
+          overwrite: true
+      # The latest release must always offer a Mac app. While this version's is not built yet, it carries
+      # the one from the previous release, and the notes say which version it is.
+      - name: Mac app until this version's is ready
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          if [ -f dist/Player-Mac.zip ]; then echo "Mac app already built by this run"; exit 0; fi
+          mkdir mac
+          if ! gh release download "flutter-v$VERSION" -p Player-Mac.zip -D mac; then
+            PREVIOUS=$(gh api "repos/$GH_REPO/releases?per_page=30" --jq '[.[] | select(.draft or .prerelease | not) | select(any(.assets[]; .name == "Player-Mac.zip")) | .tag_name][0] // ""')
+            if [ -z "$PREVIOUS" ]; then echo "::warning::No earlier Mac app found: released without one for now"; exit 0; fi
+            gh release download "$PREVIOUS" -p Player-Mac.zip -D mac
+            cp mac/Player-Mac.zip dist/
+          fi
+          MAC=$(python3 -c "import plistlib, sys, zipfile; print(plistlib.loads(zipfile.ZipFile(sys.argv[1]).read('Player.app/Contents/Info.plist'))['CFBundleShortVersionString'])" mac/Player-Mac.zip)
+          echo "Mac app in the release: $MAC"
+          if [ "$MAC" != "$VERSION" ] && [ "$MAC" != "${VERSION%.0}" ]; then
+            printf '\n**Mac** : la version %s est en cours de fabrication et remplacera ce fichier dès qu'"'"'elle sera prête. En attendant, `Player-Mac.zip` contient la version %s.\n\n**Mac**: version %s is still being built and will replace this file as soon as it is ready. Until then, `Player-Mac.zip` is version %s.\n' "$VERSION" "$MAC" "$VERSION" "$MAC" >> notes.md
+          fi
       - uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2.6.2
         with:
           tag_name: flutter-v${{ needs.version.outputs.version }}
@@ -475,3 +517,41 @@ jobs:
             dist/Player-Linux-x86_64.rpm
             dist/Player-Linux-x86_64.AppImage
             dist/Player-Linux-x86_64.tar.gz
+
+  # Puts this version's Mac app in its release, as soon as a Mac runner has built it.
+  release-mac:
+    needs: [version, mac, release]
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: read
+    defaults:
+      run:
+        working-directory: .
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: Player-Mac
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: Release-notes
+      - name: Mac app and final notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: flutter-v${{ needs.version.outputs.version }}
+        run: |
+          # A newer version may have come out in the meantime: it stays the latest one.
+          if [ "$(gh release view --json tagName --jq .tagName)" = "$TAG" ]; then LATEST=true; else LATEST=false; fi
+          # Mac jobs can finish in any order: a newer build of the same version keeps its Mac app.
+          gh api "repos/$GH_REPO/actions/workflows/flutter.yml/runs?branch=main&per_page=20" \
+            --jq ".workflow_runs[] | select(.run_number > $GITHUB_RUN_NUMBER) | [.id, .head_sha] | @tsv" > newer.tsv
+          while read -r ID SHA; do
+            DONE=$(gh api "repos/$GH_REPO/actions/runs/$ID/jobs?per_page=100" --jq '.jobs[] | select(.name == "release-mac") | .conclusion')
+            if [ "$DONE" != success ]; then continue; fi
+            OTHER=$(gh api -H "Accept: application/vnd.github.raw+json" "repos/$GH_REPO/contents/flutter/pubspec.yaml?ref=$SHA" | sed -n 's/^version: *//p' | sed 's/+.*//')
+            if [ "flutter-v$OTHER" = "$TAG" ]; then echo "::notice::A newer build already published its Mac app"; exit 0; fi
+          done < newer.tsv
+          gh release upload "$TAG" Player-Mac.zip --clobber
+          gh release edit "$TAG" --notes-file notes.md --latest="$LATEST"
