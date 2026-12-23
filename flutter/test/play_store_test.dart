@@ -1,8 +1,14 @@
 // What the Google Play build leaves out. The CI runs this file twice: as is, and with
 // --dart-define=PLAY_STORE=true.
 
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:player/folders.dart';
 import 'package:player/for_you.dart';
 import 'package:player/l10n/l10n.dart';
 import 'package:player/play_store.dart';
@@ -57,4 +63,39 @@ void main() {
     expect(find.text(tr.copyrightNoContent), findsOneWidget);
     expect(find.text(tr.copyrightRecording), kept);
   });
+
+  // That build cannot see the pictures stored next to the tracks.
+  group('covers of local albums on Google Play', () {
+    /// Opens an album folder that holds one track, with the online search answered by [answer].
+    Future<String> openAlbum(String name, http.Response Function() answer) async {
+      final path = '${dataFolder.path}/$name';
+      Directory(path).createSync();
+      File('$path/01 - Song.mp3').createSync();
+      await http.runWithClient(() async {
+        folders.album(path, await folders.list(path));
+        for (var i = 0; i < 100 && folders.covers[path] == null; i++) {
+          await Future<void>.delayed(const Duration(milliseconds: 10));
+        }
+      }, () => MockClient((_) async => answer()));
+      return path;
+    }
+
+    test('opening an album looks its cover up online', () async {
+      final path = await openAlbum('Blue Train', () => http.Response(
+          jsonEncode({
+            'results': [
+              {'collectionName': 'Blue Train', 'artworkUrl100': 'https://img.example/100x100.jpg'},
+            ],
+          }),
+          200));
+      expect(folders.album(path, folders.cached(path)!).cover, 'https://img.example/1200x1200.jpg');
+      expect(prefs.getString('folder-covers'), contains('1200x1200'));
+    });
+
+    test('a cover not found while offline is searched again at the next launch', () async {
+      final path = await openAlbum('Offline', () => http.Response('', 503));
+      expect(folders.covers[path], isEmpty);
+      expect(prefs.getString('folder-covers'), isNot(contains('Offline')));
+    });
+  }, skip: playStore ? null : 'only for the Google Play build');
 }
