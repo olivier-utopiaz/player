@@ -80,6 +80,7 @@ class PlayerService extends ChangeNotifier {
       final loading = s.processingState == ProcessingState.loading || s.processingState == ProcessingState.buffering;
       final playing = s.playing && s.processingState != ProcessingState.completed && s.processingState != ProcessingState.idle;
       if (s.processingState == ProcessingState.completed) _finished();
+      _followLivePause(s);
       if (loading != isLoading || playing != isPlaying) {
         isLoading = loading;
         isPlaying = playing;
@@ -314,6 +315,8 @@ class PlayerService extends ChangeNotifier {
     _saveProgress(true);
     final token = ++_token;
     _playlist = false;
+    _livePausedAt = null;
+    _livePlayed = false;
     isLoading = true;
     isPlaying = true;
     _setCurrent(m);
@@ -389,6 +392,31 @@ class PlayerService extends ChangeNotifier {
     return link;
   }
 
+  /// When a live radio was paused from outside the app (notification, lock screen, headset, phone call).
+  DateTime? _livePausedAt;
+  /// The live radio has really played since it was started: until then, "not playing" is only loading.
+  bool _livePlayed = false;
+
+  /// Beyond this pause, a live radio is started again at the live point rather than from its old buffer.
+  @visibleForTesting
+  static Duration livePauseLimit = const Duration(seconds: 10);
+
+  /// The app's own button stops a live radio, but Android's controls pause it: on resume after a while,
+  /// the stream is opened again, otherwise old sound would play until the cut connection is noticed.
+  void _followLivePause(PlayerState s) {
+    if (!isLive) return;
+    if (!s.playing) {
+      if (_livePlayed) _livePausedAt ??= DateTime.now();
+      return;
+    }
+    _livePlayed = true;
+    if (_livePausedAt case final paused?) {
+      _livePausedAt = null;
+      final station = current?.station;
+      if (station != null && DateTime.now().difference(paused) >= livePauseLimit) unawaited(playStation(station));
+    }
+  }
+
   void _finished() {
     final c = current;
     if (c == null || c.kind == MediaKind.radio || _finishing) return;
@@ -446,6 +474,8 @@ class PlayerService extends ChangeNotifier {
     _userStops++;
     _saveProgress(true);
     _token++;
+    _livePausedAt = null;
+    _livePlayed = false;
     _liveTimer?.cancel();
     await _p.stop();
     isPlaying = false;
