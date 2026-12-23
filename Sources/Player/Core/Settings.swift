@@ -32,9 +32,7 @@ final class AppSettings: ObservableObject {
         notifications = d.object(forKey: "notifications") as? Bool ?? true
         visualizer = d.object(forKey: "visualizer") as? Bool ?? true
         miniOnTop = d.object(forKey: "miniOnTop") as? Bool ?? true
-        let savedSkin = PlayerSkin(rawValue: d.string(forKey: "skin") ?? "") ?? .standard
-        // A theme left out of App Store builds (Pocket) falls back to the standard one.
-        skin = PlayerSkin.allCases.contains(savedSkin) ? savedSkin : .standard
+        skin = PlayerSkin(rawValue: d.string(forKey: "skin") ?? "") ?? .standard
         favorites = d.stringArray(forKey: "favorites") ?? []
         onboarded = d.bool(forKey: "onboarded")
     }
