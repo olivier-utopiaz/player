@@ -15,6 +15,9 @@ android/app/src/main/*
 !android/app/src/main/AndroidManifest.xml
 !android/app/src/main/res/
 android/app/src/main/res/*
+!android/app/src/main/res/drawable/
+android/app/src/main/res/drawable/*
+!android/app/src/main/res/drawable/ic_notification.xml
 !android/app/src/main/res/raw/
 android/app/src/main/res/raw/*
 !android/app/src/main/res/raw/keep.xml

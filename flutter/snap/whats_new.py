@@ -17,10 +17,10 @@ LANG = "{http://www.w3.org/XML/1998/namespace}lang"
 
 
 def about_linux(text):
-    """False for a version made only for Apple devices (see how its notes begin or what they say)."""
+    """False for a version made only for other platforms (see how its notes begin or what they say)."""
     platforms = text.split(":")[0]
-    apple = re.match(r"(Mac|iPhone|iPad)\b", text) and "Linux" not in platforms
-    return not apple and not re.search(r"nothing changes on [^.;]*Linux", text)
+    others = re.match(r"(Mac|iPhone|iPad|Android|Windows)\b", text) and "Linux" not in platforms
+    return not others and not re.search(r"nothing changes on [^.;]*Linux", text)
 
 
 def news(releases):

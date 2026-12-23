@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Icons of the playback notification. audio_service looks them up by name at run time, so the release
+<!-- Icons of the notifications. audio_service looks them up by name at run time, so the release
      build believes they are unused and removes them. Without them, Android 13 and later never starts the
      playback service, and the sound stops when Player goes to the background. -->
 <resources xmlns:tools="http://schemas.android.com/tools"
-    tools:keep="@drawable/audio_service_*" />
+    tools:keep="@drawable/audio_service_*,@drawable/ic_notification" />
