@@ -35,7 +35,7 @@ enum PlayerSkin: String, CaseIterable, Identifiable {
         case .vinyl: return "Une platine DJ en métal : le disque tourne et le bras se pose dessus".loc
         case .neon: return "Sombre, rose et bleu électrique".loc
         #if APP_STORE
-        case .pocket: return "Un baladeur bleu ardoise : écran couleur et molette en cuivre qui fonctionne vraiment".loc
+        case .pocket: return "Bleu ardoise, écran couleur et molette en cuivre qui tourne".loc
         #else
         case .pocket: return "Un baladeur en métal argenté : écran couleur et molette qui fonctionne vraiment".loc
         #endif
@@ -90,11 +90,19 @@ enum PlayerSkin: String, CaseIterable, Identifiable {
                                edgeLight: rgb(0xFF3CAC), edgeDark: rgb(0x2B0B3F), display: rgb(0x07020C), lcd: rgb(0x2DE2FF),
                                accent: rgb(0xFF3CAC), text: .white, secondary: rgb(0xC6A8FF), ink: .white,
                                buttonTop: rgb(0x2A1244), buttonBottom: rgb(0x12071D), symbol: rgb(0x2DE2FF), design: .rounded)
+        #if APP_STORE
+        case .pocket:
+            return SkinPalette(background: [rgb(0x3A3F4A), rgb(0x121418)], panel: rgb(0x34526A),
+                               edgeLight: rgb(0x6F93AE), edgeDark: rgb(0x16232E), display: rgb(0x101722), lcd: rgb(0xF2EDE3),
+                               accent: rgb(0xE99A69), text: .white, secondary: rgb(0xB4BAC4), ink: .white,
+                               buttonTop: rgb(0x4A6072), buttonBottom: rgb(0x2C3E4D), symbol: rgb(0xE8EDF2), design: .default)
+        #else
         case .pocket:
             return SkinPalette(background: [rgb(0x3A3F4A), rgb(0x121418)], panel: rgb(0xC9CDD3),
                                edgeLight: .white, edgeDark: rgb(0x80858D), display: .white, lcd: rgb(0x111418),
                                accent: rgb(0x3C82E6), text: .white, secondary: rgb(0xB4BAC4), ink: rgb(0x23262B),
                                buttonTop: rgb(0xF0F2F5), buttonBottom: rgb(0xA9AEB6), symbol: rgb(0x2A2D33), design: .default)
+        #endif
         }
     }
 

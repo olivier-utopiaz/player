@@ -36,7 +36,7 @@ enum PlayerSkin: String, CaseIterable, Identifiable {
         case .cassette: return "Une cassette des années 80 dont les bobines tournent pendant l'écoute"
         case .vinyl: return "Une platine DJ en métal : le disque tourne et le bras se pose dessus"
         case .neon: return "Sombre, rose et bleu électrique"
-        case .pocket: return "Un baladeur bleu ardoise : écran couleur et molette en cuivre qui fonctionne vraiment"
+        case .pocket: return "Bleu ardoise, écran couleur et molette en cuivre qui tourne"
         }
     }
 
@@ -350,6 +350,7 @@ struct PocketDeck: View {
     let height: CGFloat
 
     @State private var turn = PocketDial.Turn()
+    @State private var lastSeek = (target: 0.0, date: Date.distantPast)
     @State private var clicks = 0
     @State private var taps = 0
 
@@ -404,10 +405,15 @@ struct PocketDeck: View {
                 DragGesture(minimumDistance: 0)
                     .onChanged { v in
                         guard !engine.isLive else { return }
+                        let p = CGPoint(x: (v.location.x - radius) / radius, y: (v.location.y - radius) / radius)
                         // A simple tap does not turn the dial. A new touch starts again here, also when the
                         // system cancelled the last one without calling onEnded.
-                        guard hypot(v.translation.width, v.translation.height) > 6 else { turn.end(); return }
-                        let notches = turn.move(to: CGPoint(x: (v.location.x - radius) / radius, y: (v.location.y - radius) / radius))
+                        guard hypot(v.translation.width, v.translation.height) > 6 else {
+                            turn.end()
+                            _ = turn.move(to: p)
+                            return
+                        }
+                        let notches = turn.move(to: p)
                         if notches != 0 { move(by: notches) }
                     }
                     .onEnded { _ in turn.end() }
@@ -427,7 +433,11 @@ struct PocketDeck: View {
 
     /// One notch moves 5 seconds in the track (nothing on a live radio).
     private func move(by notches: Int) {
-        engine.skip(Double(notches) * 5)
+        // On a quick turn, the player still reports the time from before the last seek: start from its target.
+        let from = Date.now.timeIntervalSince(lastSeek.date) < 0.5 ? lastSeek.target : engine.position
+        let end = engine.duration > 0 ? engine.duration - 1 : .infinity
+        lastSeek = (min(max(0, from + Double(notches) * 5), end), .now)
+        engine.seek(to: lastSeek.target)
         clicks += 1
     }
 }
