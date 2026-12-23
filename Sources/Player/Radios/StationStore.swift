@@ -17,9 +17,21 @@ final class StationStore: ObservableObject {
         return seen
     }
 
-    /// A "country" group has genres (e.g. Angleterre · Soul).
+    /// Group given to the stations the user adds.
+    nonisolated static let ownGroup = "Mes ajouts"
+
+    /// Groups as shown on screen: the user's own additions first. Display only: `groups` also
+    /// decides the order in which the playlist is saved, which must not change.
+    var displayGroups: [String] { Self.ownGroupFirst(groups) }
+
+    nonisolated static func ownGroupFirst(_ groups: [String]) -> [String] {
+        groups.filter { $0 == ownGroup } + groups.filter { $0 != ownGroup }
+    }
+
+    /// A "country" group has genres (e.g. Angleterre · Soul). The user's own additions often have one
+    /// too (it comes from the web search), but they are not a country.
     func isCountry(_ group: String) -> Bool {
-        stations.contains { $0.group == group && !$0.style.isEmpty }
+        group != Self.ownGroup && stations.contains { $0.group == group && !$0.style.isEmpty }
     }
 
     func styles(in group: String, among list: [Station]) -> [String] {

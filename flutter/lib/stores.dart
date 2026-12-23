@@ -106,6 +106,16 @@ class StationStore extends ChangeNotifier {
     return seen;
   }
 
+  /// Group given to the stations the user adds.
+  static const ownGroup = 'Mes ajouts';
+
+  /// Groups as shown on screen: the user's own additions first. Display only: [groups] also
+  /// decides the order in which the playlist is saved, which must not change.
+  List<String> get displayGroups {
+    final all = groups;
+    return [...all.where((g) => g == ownGroup), ...all.where((g) => g != ownGroup)];
+  }
+
   List<Station> get favoriteStations =>
       [for (final url in favorites) ...list.where((s) => s.url == url)];
   bool contains(String url) => list.any((s) => s.url == url);

@@ -65,6 +65,19 @@ void main() {
       expect(tester.getTopLeft(find.text(tr.favorites)).dy, lessThan(tester.getTopLeft(find.text('Jazz Radio')).dy));
     });
 
+    testWidgets('shows the own additions before the other groups, below the favorites', (tester) async {
+      stations.list = [
+        Station(title: 'Jazz Radio', url: 'https://jazz.example/live', group: 'Jazz'),
+        Station(title: 'My Radio', url: 'https://mine.example/live', group: 'Mes ajouts'),
+      ];
+      stations.favorites = ['https://jazz.example/live'];
+      await tester.pumpWidget(_app(const RadiosPage()));
+
+      double top(String text) => tester.getTopLeft(find.text(text)).dy;
+      expect(top(tr.favorites), lessThan(top(tr.dataMyAdditions)));
+      expect(top(tr.dataMyAdditions), lessThan(top('Jazz')));
+    });
+
     testWidgets('tapping a station starts playing it', (tester) async {
       stations.list = [Station(title: 'Jazz Radio', url: 'https://jazz.example/live')];
       await tester.pumpWidget(_app(const RadiosPage()));

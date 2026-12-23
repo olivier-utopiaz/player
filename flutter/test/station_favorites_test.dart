@@ -108,6 +108,19 @@ void main() {
     expect(reopened.list.map((s) => s.title), ['x', 'z', 'y']);
   });
 
+  test('the own additions come first on screen, without changing the saved order', () async {
+    final store = StationStore()
+      ..add(_station('x', group: 'Jazz'))
+      ..add(_station('y', group: 'News'))
+      ..add(_station('z', group: 'Mes ajouts'));
+    expect(store.displayGroups, ['Mes ajouts', 'Jazz', 'News']);
+    expect(store.groups, ['Jazz', 'News', 'Mes ajouts']);
+
+    final reopened = StationStore();
+    await reopened.load();
+    expect(reopened.list.map((s) => s.title), ['x', 'y', 'z']);
+  });
+
   test('importFiles skips stations that are already in the list', () async {
     final store = _store();
     final path = '${dataFolder.path}/import.m3u';

@@ -23,7 +23,7 @@ struct StationGrid: View {
                         Notice(text: "Aucune station ici.", symbol: "radio")
                     }
                 }
-                ForEach(store.groups.filter { g in list.contains { $0.group == g } }, id: \.self) { g in
+                ForEach(store.displayGroups.filter { g in list.contains { $0.group == g } }, id: \.self) { g in
                     if filter != .group(g) { SectionTitle(text: g, big: true) }
                     ForEach(store.styles(in: g, among: list), id: \.self) { style in
                         if !style.isEmpty { SectionTitle(text: style) }
@@ -155,7 +155,7 @@ struct StationEditor: View {
                 HStack {
                     TextField("Catégorie ou pays", text: $group)
                     Menu {
-                        ForEach(store.groups, id: \.self) { g in Button(g) { group = g } }
+                        ForEach(store.displayGroups, id: \.self) { g in Button(g) { group = g } }
                     } label: { Image(systemName: "chevron.up.chevron.down") }
                     .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
                 }
