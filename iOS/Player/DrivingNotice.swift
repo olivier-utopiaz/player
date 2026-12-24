@@ -56,6 +56,7 @@ struct DrivingNoticeView: View {
                 Image(systemName: "car.fill").font(.largeTitle).foregroundStyle(.red).accessibilityHidden(true)
                 Text("Avertissement de sécurité").font(.largeTitle.bold()).accessibilityAddTraits(.isHeader)
                 DrivingNoticeText()
+                Link("Lire les conditions d'utilisation", destination: Links.drivingTerms)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(24)

@@ -186,6 +186,7 @@ struct SettingsView: View {
                 if UIDevice.current.userInterfaceIdiom == .phone {
                     Section {
                         DrivingNoticeText().font(.subheadline)
+                        Link(destination: Links.drivingTerms) { Label("Lire les conditions d'utilisation", systemImage: "doc.text") }
                     } header: {
                         Label("CarPlay", systemImage: "car")
                     } footer: {
