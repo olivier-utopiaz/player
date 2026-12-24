@@ -143,10 +143,10 @@ struct PlayerView: View {
 
     var body: some View {
         if let s = engine.station {
-            VStack(spacing: 6) {
-                HStack(alignment: .center) {
-                    StationLogo(station: s, size: 44)
-                    Spacer()
+            VStack(spacing: 4) {
+                // The logo stays in the middle, whatever the volume control takes on the side.
+                ZStack(alignment: .trailing) {
+                    StationLogo(station: s, size: 54).frame(maxWidth: .infinity)
                     VolumeControl().frame(width: 30, height: 44)
                 }
                 VStack(spacing: 1) {
