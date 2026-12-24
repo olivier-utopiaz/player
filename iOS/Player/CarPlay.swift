@@ -542,8 +542,7 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
 
     /// Same speeds as in the iPhone player, one after the other.
     private func nextRate() {
-        let rates: [Float] = [0.75, 1, 1.25, 1.5, 1.75, 2]
-        engine.setRate(rates.first { $0 > engine.rate } ?? rates[0])
+        engine.setRate(AudioEngine.rates.first { $0 > engine.rate } ?? AudioEngine.rates[0])
     }
 
     private func openQueue() async {
@@ -571,7 +570,7 @@ extension CarPlaySceneDelegate: CPInterfaceControllerDelegate {
 }
 
 extension CarPlaySceneDelegate: CPNowPlayingTemplateObserver {
-    func nowPlayingTemplateUpNextButtonTapped(_ template: CPNowPlayingTemplate) {
-        Task { await openQueue() }
+    nonisolated func nowPlayingTemplateUpNextButtonTapped(_ template: CPNowPlayingTemplate) {
+        Task { @MainActor in await self.openQueue() }
     }
 }
