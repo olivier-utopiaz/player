@@ -132,6 +132,8 @@ final class AudioEngine: ObservableObject {
     static let interruptionGrace: TimeInterval = 20
     /// Playback has really begun since the last `start`.
     private var heardSinceStart = false
+    /// The station chosen by the person, while another one of the same style plays because it does not answer.
+    @Published private(set) var replacedStation: Station?
     /// A radio station is still connecting: `watchRadioStart` starts it again if needed.
     var isStartingRadio: Bool { isPlaying && isLive && !heardSinceStart }
     /// When the last interruption (call, voice message, Siri…) stopped playback.
@@ -237,8 +239,8 @@ final class AudioEngine: ObservableObject {
         start(queue[index])
     }
 
-    /// `attempt`: for a radio station, how many times it has already been started again (`retryRadio`).
-    private func start(_ item: MediaItem, streamURL: String? = nil, attempt: Int = 0) {
+    /// `retry`: for a radio station, what has already been tried (`retryRadio`).
+    private func start(_ item: MediaItem, streamURL: String? = nil, retry: RadioRetry = RadioRetry()) {
         saveProgress(force: true)
         resumeAfterInterruption = false
         stoppedOnItsOwn = false
@@ -253,6 +255,7 @@ final class AudioEngine: ObservableObject {
         position = 0; duration = item.duration ?? 0
         isLoading = true; isPlaying = true
         heardSinceStart = false
+        replacedStation = retry.original
         liveTask?.cancel()
         observations = []
         updateNowPlaying()
@@ -277,7 +280,7 @@ final class AudioEngine: ObservableObject {
                 output.setDelegate(self.meta, queue: .main)
                 avItem.add(output)
             }
-            self.observe(avItem, item: item, token: token, link: link, attempt: attempt)
+            self.observe(avItem, item: item, token: token, link: link, retry: retry)
             self.player.removeAllItems()
             self.nextPrepared = nil
             self.currentAVItem = avItem
@@ -289,7 +292,7 @@ final class AudioEngine: ObservableObject {
             }
             self.configureProcessing(for: item, avItem: avItem)
             self.player.play()
-            if item.kind == .radio { self.watchRadioStart(item, token: token, attempt: attempt) }
+            if item.kind == .radio { self.watchRadioStart(item, token: token, retry: retry) }
             if let s = item.station { self.startLiveInfo(for: s, token: token) }
             if item.kind == .episode {
                 Task {
@@ -325,29 +328,61 @@ final class AudioEngine: ObservableObject {
     }
 
     /// Seconds given to a radio station to be heard, at each attempt.
-    private static let radioPatience: [Double] = [8, 12, 20, 30]
+    private static let radioPatience: [Double] = [8, 10]
+    /// Stations tried in place of the one that does not answer.
+    private static let maxReplacements = 3
+
+    /// What has been tried since the person chose a radio station.
+    private struct RadioRetry {
+        var attempt = 0
+        /// The station chosen, when another one is tried in its place.
+        var original: Station?
+        /// Addresses of the stations tried in its place.
+        var replacements: [String] = []
+    }
 
     /// Some stations send each listener to a server drawn at random, and part of them may not answer: AVPlayer
     /// then waits without any error. Without sound after a while, the station is started again.
-    private func watchRadioStart(_ item: MediaItem, token: UUID, attempt: Int) {
-        let patience = Self.radioPatience[min(attempt, Self.radioPatience.count - 1)]
+    private func watchRadioStart(_ item: MediaItem, token: UUID, retry: RadioRetry) {
+        let patience = Self.radioPatience[min(retry.attempt, Self.radioPatience.count - 1)]
         Task {
             try? await Task.sleep(nanoseconds: UInt64(patience * 1_000_000_000))
             guard self.playToken == token, self.isStartingRadio, self.player.timeControlStatus != .playing else { return }
-            self.retryRadio(item, attempt: attempt)
+            self.retryRadio(item, retry)
         }
     }
 
     /// Always from the station's own address: the https version tried after a failure may not exist.
-    private func retryRadio(_ item: MediaItem, attempt: Int) {
-        if attempt + 1 < Self.radioPatience.count {
-            start(item, streamURL: item.streamURL, attempt: attempt + 1)
-        } else {
-            fail(String(localized: "\(item.title) ne répond pas pour le moment."))
+    /// After the last attempt, a station of the same style takes over.
+    private func retryRadio(_ item: MediaItem, _ retry: RadioRetry) {
+        var next = retry
+        // A replacement only gets one attempt.
+        if retry.original == nil, retry.attempt + 1 < Self.radioPatience.count {
+            next.attempt += 1
+            start(item, streamURL: item.streamURL, retry: next)
+            return
         }
+        let original = retry.original ?? item.station
+        if let original, retry.replacements.count < Self.maxReplacements,
+           let station = StationStore.shared.loaded().replacement(for: original, excluding: retry.replacements) {
+            next = RadioRetry(original: original, replacements: retry.replacements + [station.url])
+            start(.radio(station), retry: next)
+            return
+        }
+        // Nothing answers: back to the station chosen, so that the play button tries it again.
+        if retry.original != nil, let original {
+            current = .radio(original)
+            replacedStation = nil
+            setCover(nil)
+            loadArtwork(.radio(original), token: playToken)
+        }
+        // Several stations in a row: the connection is more likely to be the cause.
+        fail(retry.replacements.isEmpty
+             ? String(localized: "\(item.title) ne répond pas pour le moment.")
+             : String(localized: "Aucune radio ne répond. Vérifie ta connexion Internet."))
     }
 
-    private func observe(_ avItem: AVPlayerItem, item: MediaItem, token: UUID, link: String, attempt: Int = 0) {
+    private func observe(_ avItem: AVPlayerItem, item: MediaItem, token: UUID, link: String, retry: RadioRetry = RadioRetry()) {
         observations = [
             avItem.observe(\.status, options: [.new]) { [weak self] it, _ in
                 let status = it.status
@@ -357,9 +392,9 @@ final class AudioEngine: ObservableObject {
                     if status == .failed {
                         // Many radio stations have moved to https: we try once more before giving up.
                         if item.kind == .radio, link.hasPrefix("http://") {
-                            self.start(item, streamURL: "https://" + link.dropFirst(7), attempt: attempt)
+                            self.start(item, streamURL: "https://" + link.dropFirst(7), retry: retry)
                         } else if item.kind == .radio {
-                            self.retryRadio(item, attempt: attempt)
+                            self.retryRadio(item, retry)
                         } else {
                             self.fail(String(localized: "\(item.title) ne répond pas pour le moment."))
                         }
@@ -501,7 +536,7 @@ final class AudioEngine: ObservableObject {
                     guard self.isPlaying else { return }
                     self.player.play()
                 }
-            } else if let s = c.station { play(s) } else { start(c) }
+            } else if let s = replacedStation ?? c.station { play(s) } else { start(c) }
         } else if let first = stations.first {
             play(first)
         }

@@ -99,7 +99,7 @@ struct NowPlayingView: View {
                 }
                 .padding(.top, 14)
                 .frame(maxHeight: wide ? 500 : .infinity)
-                if let error = engine.errorMessage {
+                if let error = engine.errorMessage ?? replacementNote {
                     Text(error).font(.footnote).foregroundStyle(.white.opacity(0.75))
                         .frame(maxWidth: .infinity, alignment: .leading).padding(.top, 8)
                 }
@@ -123,11 +123,17 @@ struct NowPlayingView: View {
         .foregroundStyle(.white)
     }
 
+    /// Why another station than the one chosen is playing.
+    private var replacementNote: String? {
+        guard let original = engine.replacedStation, let station = engine.current?.station else { return nil }
+        return String(localized: "\(original.cleanTitle) ne répond pas pour le moment. En attendant, voici \(station.cleanTitle).")
+    }
+
     /// Title, progress bar, controls, volume and bottom bar.
     @ViewBuilder private func panel(_ c: MediaItem) -> some View {
         VStack(spacing: 0) {
             titles(c)
-            if let error = engine.errorMessage {
+            if let error = engine.errorMessage ?? replacementNote {
                 Text(error).font(.footnote).foregroundStyle(.white.opacity(0.75))
                     .frame(maxWidth: .infinity, alignment: .leading).padding(.top, 4)
             }

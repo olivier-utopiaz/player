@@ -465,7 +465,8 @@ final class AlarmClock: ObservableObject {
             try? await Task.sleep(nanoseconds: 1_000_000_000)
             guard !Task.isCancelled else { return .silent }
             // Something else was chosen in Player: the person is awake, and the alarm's station must not come back.
-            if engine.current?.station?.url != station.url { return .stoppedByPerson }
+            // A station that does not answer can be replaced by another one of the same style: nobody chose that.
+            if (engine.replacedStation ?? engine.current?.station)?.url != station.url { return .stoppedByPerson }
             if engine.isHeard {
                 lastHeard = Date()
                 lastSound = lastHeard
