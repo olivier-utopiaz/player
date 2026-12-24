@@ -146,8 +146,9 @@ struct PlayerView: View {
             VStack(spacing: 4) {
                 // The logo stays in the middle, whatever the volume control takes on the side.
                 ZStack(alignment: .trailing) {
-                    StationLogo(station: s, size: 54).frame(maxWidth: .infinity)
-                    VolumeControl().frame(width: 30, height: 44)
+                    StationLogo(station: s, size: 52).frame(maxWidth: .infinity)
+                    // The system draws it at one size only: reduced so that it stays quieter than the logo.
+                    VolumeControl().scaleEffect(0.6).frame(width: 26, height: 26).padding(.trailing, 4)
                 }
                 VStack(spacing: 1) {
                     // The message names the station and needs the room.
