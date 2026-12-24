@@ -141,8 +141,15 @@ final class AudioEngine: ObservableObject {
     private var rampTask: Task<Void, Never>?
     private var playToken = UUID()
     /// While the car screen is on.
-    var inCar = false { didSet { if inCar != oldValue { updateNowPlaying() } } }
+    var inCar = false {
+        didSet {
+            guard inCar != oldValue else { return }
+            if !inCar { qualityTask?.cancel(); quality = nil }
+            updateNowPlaying()
+        }
+    }
     private var quality: (token: UUID, label: String?)?
+    private var qualityTask: Task<Void, Never>?
     private(set) var resumeAfterInterruption = false
     /// The last playback stopped without anyone asking: error, end of the stream, call, headphones unplugged.
     private(set) var stoppedOnItsOwn = false {
@@ -990,41 +997,52 @@ final class AudioEngine: ObservableObject {
         guard inCar, isPlaying, let item = current, item.kind != .episode, quality?.token != playToken else { return }
         let token = playToken
         quality = (token, nil)
-        Task {
-            let label = item.kind == .track ? await trackQuality(item, token: token) : await radioQuality(token: token)
-            guard let label, self.playToken == token else { return }
-            self.quality = (token, label)
-            self.updateNowPlaying()
+        qualityTask?.cancel()
+        qualityTask = Task {
+            if item.kind == .track { await readTrackQuality(item, token: token) } else { await readRadioQuality(token: token) }
         }
     }
 
-    private func trackQuality(_ item: MediaItem, token: UUID) async -> String? {
+    private func show(quality label: String?, token: UUID) {
+        guard !Task.isCancelled, playToken == token, quality?.token == token, quality?.label != label else { return }
+        quality = (token, label)
+        updateNowPlaying()
+    }
+
+    private func readTrackQuality(_ item: MediaItem, token: UUID) async {
         TrackInspector.shared.inspect([item])
-        for _ in 0..<20 where playToken == token {
-            if let tech = TrackInspector.shared.info[item.id] { return tech.label }
+        for _ in 0..<20 where !Task.isCancelled {
+            if var tech = TrackInspector.shared.info[item.id] {
+                if tech.bitrate == 0, tech.codec == "MP3" { tech.bitrate = await TrackTech.averageBitrate(of: item, duration: tech.duration) ?? 0 }
+                return show(quality: tech.label, token: token)
+            }
             try? await Task.sleep(for: .seconds(1))
         }
-        return nil
     }
 
-    private func radioQuality(token: UUID) async -> String? {
-        var known: TrackTech?
-        for second in 0..<40 where playToken == token {
+    private func readRadioQuality(token: UUID) async {
+        var tries = 0
+        while !Task.isCancelled, playToken == token, tries < 6 {
             // Until it is heard, the player can still hold the previous station.
-            if heardAt != nil, let item = player.currentItem, let tech = await TrackTech.stream(of: item) {
-                if tech.bitrate > 0 { return tech.label }
-                known = tech
-            }
-            // Many live streams do not give their bitrate to the system, only in the header of their answer.
-            if heardAt != nil, second >= 5 {
-                guard playToken == token, let url = (player.currentItem?.asset as? AVURLAsset)?.url else { return known?.label }
-                var tech = known ?? TrackTech(duration: 0, codec: "", sampleRate: 0, bits: 0, bitrate: 0)
-                tech.bitrate = await TrackTech.announcedBitrate(of: url) ?? 0
-                return tech.label
+            if heardAt != nil, let item = player.currentItem {
+                let tech = await TrackTech.stream(of: item)
+                if let tech, tech.bitrate > 0 {
+                    show(quality: tech.label, token: token)
+                    // An HLS stream changes its quality with the network. The others keep the same one.
+                    guard item.accessLog()?.events.last.map({ $0.indicatedBitrate > 0 }) == true else { return }
+                    try? await Task.sleep(for: .seconds(5))
+                    continue
+                }
+                tries += 1
+                // Many live streams do not give their bitrate to the system, only in the header of their answer.
+                if tries == 6, let url = (item.asset as? AVURLAsset)?.url {
+                    var known = tech ?? TrackTech(duration: 0, codec: "", sampleRate: 0, bits: 0, bitrate: 0)
+                    known.bitrate = await TrackTech.announcedBitrate(of: url) ?? 0
+                    return show(quality: known.label, token: token)
+                }
             }
             try? await Task.sleep(for: .seconds(1))
         }
-        return nil
     }
 
     func updateNowPlaying() {

@@ -51,8 +51,10 @@ enum LibraryAlbum {
     /// Siri can start Player for this alone: the servers have not been asked for anything yet.
     @MainActor static func connect() async {
         let plex = PlexLibrary.shared, subsonic = SubsonicLibrary.shared
-        async let first: Void = plex.isSignedIn && plex.state == .signedOut ? plex.start() : ()
-        async let second: Void = subsonic.isConfigured && subsonic.state == .signedOut ? subsonic.start() : ()
+        let plexAsleep = plex.isSignedIn && plex.state == .signedOut
+        let subsonicAsleep = subsonic.isConfigured && subsonic.state == .signedOut
+        async let first: Void = plexAsleep ? plex.start() : ()
+        async let second: Void = subsonicAsleep ? subsonic.start() : ()
         _ = await (first, second)
         // Already on its way, when the car has just started Player.
         for _ in 0..<8 where plex.state == .connecting || subsonic.state == .connecting { try? await Task.sleep(for: .seconds(1)) }
@@ -63,7 +65,8 @@ enum LibraryAlbum {
 /// the rest. The others are found by asking for "an album" or "an artist": Siri then asks which one.
 @MainActor
 enum SiriNames {
-    static var limit: Int { max(0, (950 - 3 * StationStore.shared.loaded().stations.count) / 3) }
+    static let stationLimit = 250
+    static var limit: Int { (950 - 3 * min(stationLimit, StationStore.shared.loaded().stations.count)) / 3 }
 
     /// The albums played last come first.
     static func albums() -> [LibraryAlbum] {

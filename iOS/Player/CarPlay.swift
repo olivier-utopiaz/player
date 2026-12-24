@@ -138,7 +138,7 @@ final class CarList {
     private var pictures: Task<Void, Never>?
 
     /// Apple's own limit while driving. Kept when parked too: nobody gets used to a longer list.
-    static let limit = 12
+    nonisolated static let limit = 12
 
     init(title: String, empty: String, artwork: CarArtwork, limit: Int = CarList.limit, content: @escaping () -> [CarSection]) {
         self.artwork = artwork
@@ -567,7 +567,7 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
     }
 
     private func open(_ artists: [CarArtist], title: String) async {
-        await open(title: title, empty: "Aucun album pour l'instant".loc, limit: max(CarList.limit, artists.count)) {
+        await open(title: title, empty: "Aucun album pour l'instant".loc, limit: max(CarList.limit, artists.count)) { [weak self] in
             [CarSection(rows: artists.map { artist in
                 // A single album plays at once.
                 var row = artist.albums[0].row()
@@ -580,7 +580,7 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
                 row.detail = String(localized: "\(artist.albums.count) albums")
                 row.opens = true
                 row.playing = false
-                row.action = { [weak self] in await self?.open(artist) }
+                row.action = { await self?.open(artist) }
                 return row
             })]
         }
@@ -748,7 +748,7 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
         guard let car, car.topTemplate === CPNowPlayingTemplate.shared else { return }
         if car.templates.count >= Self.deepest {
             _ = try? await car.popToRootTemplate(animated: false)
-            await showNowPlaying()
+            _ = try? await car.pushTemplate(CPNowPlayingTemplate.shared, animated: false)
         }
         await open(title: "À suivre".loc, empty: "Aucun album pour l'instant".loc) { [weak self] in
             guard let self else { return [] }

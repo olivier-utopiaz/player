@@ -46,6 +46,37 @@ struct TrackTech: Equatable {
         return rate * 1000
     }
 
+    /// iOS does not tell the bitrate of an MP3 file: it is computed from its size, without the tag at the beginning,
+    /// which often holds a large cover. Only the first bytes are read.
+    static func averageBitrate(of item: MediaItem, duration: Double) async -> Double? {
+        let local = await Downloads.shared.localURL(for: item.id)
+        guard duration > 1, let url = local ?? URL(string: item.streamURL) else { return nil }
+        let head: Data, size: Double
+        if url.isFileURL {
+            guard let file = try? FileHandle(forReadingFrom: url), let start = try? file.read(upToCount: 10),
+                  let end = try? file.seekToEnd() else { return nil }
+            (head, size) = (start, Double(end))
+        } else {
+            var request = URLRequest(url: url, timeoutInterval: 8)
+            Nextcloud.headers(for: url)?.forEach { request.setValue($0.value, forHTTPHeaderField: $0.key) }
+            request.setValue("bytes=0-9", forHTTPHeaderField: "Range")
+            guard let (bytes, response) = try? await URLSession.shared.bytes(for: request) else { return nil }
+            defer { bytes.task.cancel() }
+            // "bytes 0-9/5242880". A server that sends the whole file instead is left alone.
+            guard let http = response as? HTTPURLResponse, http.statusCode == 206,
+                  let total = http.value(forHTTPHeaderField: "Content-Range")?.split(separator: "/").last.flatMap({ Double($0) }) else { return nil }
+            var start = Data()
+            do { for try await byte in bytes.prefix(10) { start.append(byte) } } catch { return nil }
+            (head, size) = (start, total)
+        }
+        var tag = 0.0
+        if head.count == 10, head.starts(with: Data("ID3".utf8)) {
+            tag = 10 + Double(head.suffix(4).reduce(0) { $0 << 7 | Int($1 & 0x7F) })
+        }
+        let rate = (size - tag) * 8 / duration
+        return (8000...2_000_000).contains(rate) ? rate : nil
+    }
+
     static func codec(forSubtype s: FourCharCode) -> String? {
         switch s {
         case kAudioFormatMPEGLayer3: return "MP3"

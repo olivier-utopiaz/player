@@ -37,13 +37,13 @@ struct StationQuery: EntityStringQuery {
         }
     }
 
-    /// Favorites first, then all radio stations.
+    /// Favorites first, then the other radio stations. In a very long list, the last ones are found by typing their name.
     func suggestedEntities() async throws -> [StationEntity] {
         await MainActor.run {
             let store = StationStore.shared.loaded()
             let favorites = store.favoriteStations
             let others = store.stations.filter { !store.isFavorite($0) }
-            return (favorites + others).map(StationEntity.init)
+            return (favorites + others).prefix(SiriNames.stationLimit).map(StationEntity.init)
         }
     }
 }
