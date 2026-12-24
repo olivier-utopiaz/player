@@ -377,7 +377,7 @@ struct NowPlayingView: View {
     private var speedMenu: some View {
         Menu {
             Section("Vitesse") {
-                ForEach([0.75, 1, 1.25, 1.5, 1.75, 2] as [Float], id: \.self) { r in
+                ForEach(AudioEngine.rates, id: \.self) { r in
                     Button { engine.setRate(r) } label: {
                         if r == engine.rate { Label(Self.speed(r), systemImage: "checkmark") } else { Text(Self.speed(r)) }
                     }

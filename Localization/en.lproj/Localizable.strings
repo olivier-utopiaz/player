@@ -1081,6 +1081,24 @@
 "Pour lire « %@ », Player a besoin de ton accord : sélectionne ce dossier, puis clique sur Autoriser." = "To read “%@”, Player needs your permission: select this folder, then click Allow.";
 "Player a besoin de ton accord pour lire « %@ »." = "Player needs your permission to read “%@”.";
 
+/* CarPlay (iPhone). */
+"Aucun épisode pour l'instant" = "No episodes yet";
+"Aucun album pour l'instant" = "No albums yet";
+"Écoutés récemment" = "Recently played";
+"En voiture, demande plutôt à Siri : « Dis Siri, écoute FIP dans Player »." = "In the car, ask Siri instead: “Hey Siri, play FIP in Player”.";
+"Avertissement de sécurité. Utiliser un écran en conduisant peut provoquer un accident grave. Choisis ton écoute à l'arrêt et respecte le code de la route. Le conducteur est seul responsable de sa conduite." = "Safety warning. Using a screen while driving can cause a serious accident. Choose what to play while parked and follow the rules of the road. The driver alone is responsible for their driving.";
+"Utiliser un écran en conduisant peut provoquer un accident grave. Choisis ton écoute à l'arrêt." = "Using a screen while driving can cause a serious accident. Choose what to play while parked.";
+"Utiliser un écran en conduisant peut provoquer un accident grave." = "Using a screen while driving can cause a serious accident.";
+"Choisis ton écoute à l'arrêt, avant de prendre la route." = "Choose what to play while parked, before setting off.";
+"Ne cherche jamais une radio, un podcast ou un album en conduisant." = "Never look for a radio station, a podcast or an album while driving.";
+"Ne manipule pas ton iPhone au volant." = "Do not handle your iPhone at the wheel.";
+"Respecte le code de la route en toutes circonstances." = "Follow the rules of the road at all times.";
+"Le conducteur est seul responsable de sa conduite et de l'usage de Player au volant." = "The driver alone is responsible for their driving and for using Player at the wheel.";
+"Avertissement de sécurité" = "Safety warning";
+"J'ai compris et j'accepte" = "I understand and accept";
+"J'accepte" = "I accept";
+"Lire les conditions d'utilisation" = "Read the terms of use";
+
 /* Apple Watch app. */
 "À l'écoute" = "Now playing";
 "Tes favoris de l'iPhone apparaîtront ici." = "Your iPhone favorites will appear here.";

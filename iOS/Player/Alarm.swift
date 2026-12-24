@@ -150,6 +150,8 @@ final class AlarmClock: ObservableObject {
     /// Player was launched in the background by the "Stop" button of the alarm: the station must not start as it does
     /// when the person opens Player.
     static var launchedInBackground = false
+    /// Player was launched by CarPlay: the person is in the car, and an alarm that rang a moment ago is over.
+    static var launchedByCar = false
     /// Identifier of the one-time notification; repeating ones add the weekday ("player-alarm-2").
     nonisolated static let notificationID = "player-alarm"
     private static var allNotificationIDs: [String] { [notificationID] + (1...7).map { "\(notificationID)-\($0)" } + (0...3).map { "\(notificationID)-date-\($0)" } }
@@ -164,6 +166,8 @@ final class AlarmClock: ObservableObject {
         if Self.launchedInBackground, settings.enabled,
            settings.justDue(at: now) != nil || unfinishedAlarm().map({ now.timeIntervalSince($0) < 20 * 60 }) ?? false {
             // `stopFromAlarm` decides.
+        } else if Self.launchedByCar, unfinishedAlarm() != nil {
+            finishRing()
         } else if !catchUp() {
             reschedule()
         }
@@ -338,6 +342,11 @@ final class AlarmClock: ObservableObject {
             finishRing()
         }
         return true
+    }
+
+    /// The person is in the car: an alarm that rang a moment ago must not replace what they play there.
+    func carConnected() {
+        if watch == nil, unfinishedAlarm() != nil { finishRing() }
     }
 
     /// The last alarm time, if the alarm is not over yet (see `finishRing`).

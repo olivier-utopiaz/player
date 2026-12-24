@@ -11,13 +11,17 @@ struct PlayerApp: App {
     @StateObject private var plex = PlexLibrary.shared
     @StateObject private var downloads = Downloads.shared
     @StateObject private var folders = FolderLibrary.shared
+    @StateObject private var drivingNotice = DrivingNotice.shared
     @Environment(\.scenePhase) private var scenePhase
 
     init() { WatchSync.shared.start() }
 
     var body: some Scene {
         WindowGroup {
-            ContentView()
+            // One container for both, so that what follows is only done once.
+            ZStack {
+                if drivingNotice.isNeeded { DrivingNoticeView() } else { ContentView() }
+            }
                 .environmentObject(store)
                 .environmentObject(engine)
                 .environmentObject(podcasts)
@@ -25,27 +29,11 @@ struct PlayerApp: App {
                 .environmentObject(downloads)
                 .environmentObject(folders)
                 .task {
-                    _ = store.loaded()
-                    engine.stations = store.stations
-                    SyncCenter.shared.start(source: AppSyncSource())
-                    engine.restoreLastStation()
+                    AppLaunch.start()
                     // Closed while listening to an episode with the full player open: it opens again on that episode.
                     if engine.current?.kind == .episode, UserDefaults.standard.bool(forKey: AppRouter.playerOpenKey) {
                         AppRouter.shared.reopenPlayer = true
                     }
-                    PlayerShortcuts.updateAppShortcutParameters()
-                    _ = AlarmClock.shared
-                    UNUserNotificationCenter.current().delegate = NotificationRouter.shared
-                    #if !APP_STORE
-                    _ = Recorder.shared
-                    #endif
-                    WidgetSync.shared.update()
-                    History.shared.startWatching()
-                    Task { await podcasts.load() }
-                    // Index built only once; afterwards, updated on demand (••• menu).
-                    if !folders.isEmpty, folders.albums.isEmpty { Task { await folders.scan() } }
-                    Task { await SubsonicLibrary.shared.start() }
-                    await plex.start()
                 }
                 .onChange(of: scenePhase) { _, phase in
                     if phase == .active {
@@ -77,6 +65,40 @@ struct PlayerApp: App {
         let req = BGAppRefreshTaskRequest(identifier: refreshID)
         req.earliestBeginDate = Date().addingTimeInterval(2 * 3600)
         try? BGTaskScheduler.shared.submit(req)
+    }
+}
+
+/// What Player prepares once per launch, whichever screen comes first: the iPhone window or CarPlay.
+@MainActor enum AppLaunch {
+    private static var started = false
+
+    /// Returns false when it was already done.
+    @discardableResult
+    static func start(fromCar: Bool = false) -> Bool {
+        guard !started else { return false }
+        started = true
+        AlarmClock.launchedByCar = fromCar
+        let store = StationStore.shared.loaded()
+        if DefaultSelection.installedThisLaunch { UserDefaults.standard.set(true, forKey: AppRouter.welcomeDueKey) }
+        let engine = AudioEngine.shared
+        let folders = FolderLibrary.shared
+        engine.stations = store.stations
+        SyncCenter.shared.start(source: AppSyncSource())
+        engine.restoreLastStation()
+        PlayerShortcuts.updateAppShortcutParameters()
+        _ = AlarmClock.shared
+        UNUserNotificationCenter.current().delegate = NotificationRouter.shared
+        #if !APP_STORE
+        _ = Recorder.shared
+        #endif
+        WidgetSync.shared.update()
+        History.shared.startWatching()
+        Task { await PodcastStore.shared.load() }
+        // Index built only once; afterwards, updated on demand (••• menu).
+        if !folders.isEmpty, folders.albums.isEmpty { Task { await folders.scan() } }
+        Task { await SubsonicLibrary.shared.start() }
+        Task { await PlexLibrary.shared.start() }
+        return true
     }
 }
 
@@ -176,8 +198,9 @@ struct ContentView: View {
     /// (a tester updating the app) does not see them: they can see them again from Settings.
     private func showWelcomeIfNeeded() {
         guard !welcomeSeen else { return }
-        // The default selection, copied at this launch, does not count: it is a new install.
-        let hasContent = !DefaultSelection.installedThisLaunch && (!store.stations.isEmpty
+        // The default selection does not count: it is a new install.
+        let isNew = DefaultSelection.installedThisLaunch || UserDefaults.standard.bool(forKey: AppRouter.welcomeDueKey)
+        let hasContent = !isNew && (!store.stations.isEmpty
             || FileManager.default.fileExists(atPath: PodcastStore.opml.path)
             || !FolderLibrary.shared.isEmpty
             || PlexLibrary.shared.isSignedIn)
@@ -196,6 +219,8 @@ enum StartAction: Hashable { case importRadios, addFolder, connectNextcloud, con
 @MainActor final class AppRouter: ObservableObject {
     static let shared = AppRouter()
     static let welcomeKey = "accueil-vu"
+    /// New install: the welcome screens may have to wait for a later launch (safety warning, first launch from a car).
+    static let welcomeDueKey = "welcome-due"
     /// Whether the full player was open when Player was closed.
     static let playerOpenKey = "full-player-open"
     private static let tabKey = "tab"

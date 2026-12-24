@@ -221,6 +221,7 @@ final class AudioEngine: ObservableObject {
         guard items.indices.contains(index) else { return }
         queue = items; queueIndex = index
         playRequests += 1
+        RecentAlbums.add(items)
         leaveTurntable()
         start(items[index])
     }
@@ -800,6 +801,9 @@ final class AudioEngine: ObservableObject {
 
     // MARK: Speed and volume
 
+    /// Speeds offered by the player and by CarPlay.
+    nonisolated static let rates: [Float] = [0.75, 1, 1.25, 1.5, 1.75, 2]
+
     func setRate(_ r: Float) {
         rate = r
         UserDefaults.standard.set(r, forKey: "podcast-rate")
@@ -917,6 +921,14 @@ final class AudioEngine: ObservableObject {
         c.skipBackwardCommand.preferredIntervals = [15]
         c.skipForwardCommand.addTarget { [weak self] _ in Task { @MainActor in self?.skip(30) }; return .success }
         c.skipBackwardCommand.addTarget { [weak self] _ in Task { @MainActor in self?.skip(-15) }; return .success }
+        // Without this command, the speed button of CarPlay shows "×0".
+        c.changePlaybackRateCommand.supportedPlaybackRates = Self.rates.map { NSNumber(value: $0) }
+        c.changePlaybackRateCommand.addTarget { [weak self] e in
+            let r = (e as? MPChangePlaybackRateCommandEvent)?.playbackRate
+            guard let r, Self.rates.contains(r) else { return .commandFailed }
+            Task { @MainActor in self?.setRate(r) }
+            return .success
+        }
     }
 
     func updateNowPlaying() {
@@ -927,6 +939,7 @@ final class AudioEngine: ObservableObject {
         c.nextTrackCommand.isEnabled = !episode
         c.previousTrackCommand.isEnabled = !episode
         c.changePlaybackPositionCommand.isEnabled = !isLive
+        c.changePlaybackRateCommand.isEnabled = episode
 
         let center = MPNowPlayingInfoCenter.default()
         guard let cur = current else { center.nowPlayingInfo = nil; WidgetSync.shared.update(); return }
