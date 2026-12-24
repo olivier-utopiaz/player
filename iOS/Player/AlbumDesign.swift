@@ -25,6 +25,27 @@ struct TrackTech: Equatable {
         return parts.joined(separator: " · ")
     }
 
+    /// In a word or two, for the car screen: "HD · 192 kbit/s", "Sans perte · FLAC". Nil when nothing is known.
+    var label: String? {
+        if isLossless { return (isHiRes ? "Hi‑Res" : "Sans perte".loc) + " · " + codec }
+        let rate = Int((bitrate / 1000).rounded())
+        guard rate > 0 else { return ["MP3", "AAC", "Opus"].contains(codec) ? codec : nil }
+        // A file or a stream called "192" is often measured a little lower.
+        if rate >= 180 { return "HD · \(rate) kbit/s" }
+        return (rate < 90 ? "Basse définition".loc + " · " : "") + "\(rate) kbit/s"
+    }
+
+    /// Bitrate that a live stream gives in the header of its answer. Only the header is read.
+    static func announcedBitrate(of url: URL) async -> Double? {
+        guard ["http", "https"].contains(url.scheme ?? "") else { return nil }
+        guard let (bytes, response) = try? await URLSession.shared.bytes(for: URLRequest(url: url, timeoutInterval: 8)) else { return nil }
+        bytes.task.cancel()
+        // "128", or "128, 128" on some servers.
+        let first = (response as? HTTPURLResponse)?.value(forHTTPHeaderField: "icy-br")?.prefix { $0.isNumber }
+        guard let first, let rate = Double(first), (8...2000).contains(rate) else { return nil }
+        return rate * 1000
+    }
+
     static func codec(forSubtype s: FourCharCode) -> String? {
         switch s {
         case kAudioFormatMPEGLayer3: return "MP3"

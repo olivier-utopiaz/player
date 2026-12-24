@@ -126,6 +126,22 @@ struct PlayerShortcuts: AppShortcutsProvider {
             systemImageName: "dot.radiowaves.left.and.right"
         )
         AppShortcut(
+            intent: PlayAlbumIntent(),
+            phrases: ["Écoute l'album \(\.$album) dans \(.applicationName)", "Écoute un album dans \(.applicationName)"],
+            shortTitle: "Écouter un album",
+            systemImageName: "opticaldisc"
+        )
+        AppShortcut(
+            intent: PlayArtistIntent(),
+            phrases: [
+                "Écoute l'artiste \(\.$artist) dans \(.applicationName)",
+                "Écoute \(\.$artist) dans \(.applicationName)",
+                "Écoute un artiste dans \(.applicationName)"
+            ],
+            shortTitle: "Écouter un artiste",
+            systemImageName: "music.mic"
+        )
+        AppShortcut(
             intent: ResumeIntent(),
             phrases: ["Reprends \(.applicationName)", "Remets la radio dans \(.applicationName)"],
             shortTitle: "Reprendre",

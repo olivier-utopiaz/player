@@ -140,6 +140,9 @@ final class AudioEngine: ObservableObject {
     private var sleepTask: Task<Void, Never>?
     private var rampTask: Task<Void, Never>?
     private var playToken = UUID()
+    /// While the car screen is on.
+    var inCar = false { didSet { if inCar != oldValue { updateNowPlaying() } } }
+    private var quality: (token: UUID, label: String?)?
     private(set) var resumeAfterInterruption = false
     /// The last playback stopped without anyone asking: error, end of the stream, call, headphones unplugged.
     private(set) var stoppedOnItsOwn = false {
@@ -982,7 +985,50 @@ final class AudioEngine: ObservableObject {
         }
     }
 
+    /// Quality of what is playing, for the car screen. A stream takes a few seconds to tell it.
+    private func readQuality() {
+        guard inCar, isPlaying, let item = current, item.kind != .episode, quality?.token != playToken else { return }
+        let token = playToken
+        quality = (token, nil)
+        Task {
+            let label = item.kind == .track ? await trackQuality(item, token: token) : await radioQuality(token: token)
+            guard let label, self.playToken == token else { return }
+            self.quality = (token, label)
+            self.updateNowPlaying()
+        }
+    }
+
+    private func trackQuality(_ item: MediaItem, token: UUID) async -> String? {
+        TrackInspector.shared.inspect([item])
+        for _ in 0..<20 where playToken == token {
+            if let tech = TrackInspector.shared.info[item.id] { return tech.label }
+            try? await Task.sleep(for: .seconds(1))
+        }
+        return nil
+    }
+
+    private func radioQuality(token: UUID) async -> String? {
+        var known: TrackTech?
+        for second in 0..<40 where playToken == token {
+            // Until it is heard, the player can still hold the previous station.
+            if heardAt != nil, let item = player.currentItem, let tech = await TrackTech.stream(of: item) {
+                if tech.bitrate > 0 { return tech.label }
+                known = tech
+            }
+            // Many live streams do not give their bitrate to the system, only in the header of their answer.
+            if heardAt != nil, second >= 5 {
+                guard playToken == token, let url = (player.currentItem?.asset as? AVURLAsset)?.url else { return known?.label }
+                var tech = known ?? TrackTech(duration: 0, codec: "", sampleRate: 0, bits: 0, bitrate: 0)
+                tech.bitrate = await TrackTech.announcedBitrate(of: url) ?? 0
+                return tech.label
+            }
+            try? await Task.sleep(for: .seconds(1))
+        }
+        return nil
+    }
+
     func updateNowPlaying() {
+        readQuality()
         let c = MPRemoteCommandCenter.shared()
         let episode = current?.kind == .episode
         c.skipForwardCommand.isEnabled = episode
@@ -1001,8 +1047,11 @@ final class AudioEngine: ObservableObject {
             MPNowPlayingInfoPropertyPlaybackRate: isPlaying ? Double(cur.kind == .episode ? rate : 1) : 0.0,
             MPNowPlayingInfoPropertyDefaultPlaybackRate: Double(cur.kind == .episode ? rate : 1)
         ]
-        if isLive { info[MPMediaItemPropertyAlbumTitle] = cur.title }
-        else {
+        // In a car, the third line also tells the quality. The artist line of a track already holds its album.
+        let sound = inCar && quality?.token == playToken ? quality?.label : nil
+        let line = [isLive ? cur.title : nil, sound].compactMap { $0 }.joined(separator: " · ")
+        if !line.isEmpty { info[MPMediaItemPropertyAlbumTitle] = line }
+        if !isLive {
             info[MPMediaItemPropertyPlaybackDuration] = duration
             info[MPNowPlayingInfoPropertyElapsedPlaybackTime] = position
         }

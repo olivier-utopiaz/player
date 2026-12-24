@@ -1137,8 +1137,19 @@
 /* CarPlay (iPhone). */
 "Aucun épisode pour l'instant" = "Aucun épisode pour l'instant";
 "Aucun album pour l'instant" = "Aucun album pour l'instant";
+"Par artiste" = "Par artiste";
+"Basse définition" = "Basse définition";
+"Album" = "Album";
+"Écouter un album" = "Écouter un album";
+"Écouter un artiste" = "Écouter un artiste";
+"Lance un album de ta bibliothèque dans Player." = "Lance un album de ta bibliothèque dans Player.";
+"Lance les albums d'un artiste de ta bibliothèque dans Player." = "Lance les albums d'un artiste de ta bibliothèque dans Player.";
+"Quel album veux-tu écouter ?" = "Quel album veux-tu écouter ?";
+"Quel artiste veux-tu écouter ?" = "Quel artiste veux-tu écouter ?";
+"Écouter ${album}" = "Écouter ${album}";
+"Écouter ${artist}" = "Écouter ${artist}";
 "Écoutés récemment" = "Écoutés récemment";
-"En voiture, demande plutôt à Siri : « Dis Siri, écoute FIP dans Player »." = "En voiture, demande plutôt à Siri : « Dis Siri, écoute FIP dans Player ».";
+"En voiture, demande plutôt à Siri : « Dis Siri, écoute FIP dans Player », ou « Dis Siri, écoute l'album Discovery dans Player »." = "En voiture, demande plutôt à Siri : « Dis Siri, écoute FIP dans Player », ou « Dis Siri, écoute l'album Discovery dans Player ».";
 "Avertissement de sécurité. Utiliser un écran en conduisant peut provoquer un accident grave. Choisis ton écoute à l'arrêt et respecte le code de la route. Le conducteur est seul responsable de sa conduite." = "Avertissement de sécurité. Utiliser un écran en conduisant peut provoquer un accident grave. Choisis ton écoute à l'arrêt et respecte le code de la route. Le conducteur est seul responsable de sa conduite.";
 "Utiliser un écran en conduisant peut provoquer un accident grave. Choisis ton écoute à l'arrêt." = "Utiliser un écran en conduisant peut provoquer un accident grave. Choisis ton écoute à l'arrêt.";
 "Utiliser un écran en conduisant peut provoquer un accident grave." = "Utiliser un écran en conduisant peut provoquer un accident grave.";
@@ -1147,8 +1158,6 @@
 "Ne manipule pas ton iPhone au volant." = "Ne manipule pas ton iPhone au volant.";
 "Respecte le code de la route en toutes circonstances." = "Respecte le code de la route en toutes circonstances.";
 "Le conducteur est seul responsable de sa conduite et de l'usage de Player au volant." = "Le conducteur est seul responsable de sa conduite et de l'usage de Player au volant.";
-"Avertissement de sécurité" = "Avertissement de sécurité";
-"J'ai compris et j'accepte" = "J'ai compris et j'accepte";
 "J'accepte" = "J'accepte";
 "Lire les conditions d'utilisation" = "Lire les conditions d'utilisation";
 

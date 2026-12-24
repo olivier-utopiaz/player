@@ -190,7 +190,7 @@ struct SettingsView: View {
                     } header: {
                         Label("CarPlay", systemImage: "car")
                     } footer: {
-                        Text("En voiture, demande plutôt à Siri : « Dis Siri, écoute FIP dans Player ».")
+                        Text("En voiture, demande plutôt à Siri : « Dis Siri, écoute FIP dans Player », ou « Dis Siri, écoute l'album Discovery dans Player ».")
                     }
                 }
 
