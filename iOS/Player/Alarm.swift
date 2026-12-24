@@ -478,8 +478,8 @@ final class AlarmClock: ObservableObject {
             if headphonesMeanAwake, engine.headphonesUnplugged { return .stoppedByPerson }
             // Wi-Fi may need a moment to come back in the morning: another try every 15 seconds.
             // Not during a call: the radio comes back by itself afterwards.
-            // A stream that connects or stalls for more than 20 seconds is also started again.
-            let stalled = engine.isPlaying && Date().timeIntervalSince(max(lastTry, lastSound)) > 20
+            // A stream that stalls for more than 20 seconds is also started again. While it connects, the engine does it.
+            let stalled = engine.isPlaying && !engine.isStartingRadio && Date().timeIntervalSince(max(lastTry, lastSound)) > 20
             if stalled || (engine.stoppedOnItsOwn && !engine.resumeAfterInterruption && Date().timeIntervalSince(lastTry) > 15) {
                 lastTry = Date()
                 engine.play(station)

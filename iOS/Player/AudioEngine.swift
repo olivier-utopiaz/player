@@ -130,6 +130,10 @@ final class AudioEngine: ObservableObject {
     /// Seconds during which a new interruption is taken as part of the previous one, and the alarm's silence
     /// leaves the audio session alone (`KeepAwake`). iOS gives about 30 seconds in the background.
     static let interruptionGrace: TimeInterval = 20
+    /// Playback has really begun since the last `start`.
+    private var heardSinceStart = false
+    /// A radio station is still connecting: `watchRadioStart` starts it again if needed.
+    var isStartingRadio: Bool { isPlaying && isLive && !heardSinceStart }
     /// When the last interruption (call, voice message, Siri…) stopped playback.
     private(set) var interruptedAt = Date.distantPast
     private var lastSave = Date.distantPast
@@ -248,6 +252,7 @@ final class AudioEngine: ObservableObject {
         if streamURL == nil { setCover(nil) }
         position = 0; duration = item.duration ?? 0
         isLoading = true; isPlaying = true
+        heardSinceStart = false
         liveTask?.cancel()
         observations = []
         updateNowPlaying()
@@ -284,7 +289,7 @@ final class AudioEngine: ObservableObject {
             }
             self.configureProcessing(for: item, avItem: avItem)
             self.player.play()
-            if item.kind == .radio { self.watchRadioStart(item, link: link, token: token, attempt: attempt) }
+            if item.kind == .radio { self.watchRadioStart(item, token: token, attempt: attempt) }
             if let s = item.station { self.startLiveInfo(for: s, token: token) }
             if item.kind == .episode {
                 Task {
@@ -324,24 +329,25 @@ final class AudioEngine: ObservableObject {
 
     /// Some stations send each listener to a server drawn at random, and part of them may not answer: AVPlayer
     /// then waits without any error. Without sound after a while, the station is started again.
-    private func watchRadioStart(_ item: MediaItem, link: String, token: UUID, attempt: Int) {
+    private func watchRadioStart(_ item: MediaItem, token: UUID, attempt: Int) {
         let patience = Self.radioPatience[min(attempt, Self.radioPatience.count - 1)]
         Task {
             try? await Task.sleep(nanoseconds: UInt64(patience * 1_000_000_000))
-            guard self.playToken == token, self.isPlaying, self.player.timeControlStatus != .playing else { return }
-            self.retryRadio(item, link: link, attempt: attempt)
+            guard self.playToken == token, self.isStartingRadio, self.player.timeControlStatus != .playing else { return }
+            self.retryRadio(item, attempt: attempt)
         }
     }
 
-    private func retryRadio(_ item: MediaItem, link: String, attempt: Int) {
+    /// Always from the station's own address: the https version tried after a failure may not exist.
+    private func retryRadio(_ item: MediaItem, attempt: Int) {
         if attempt + 1 < Self.radioPatience.count {
-            start(item, streamURL: link, attempt: attempt + 1)
+            start(item, streamURL: item.streamURL, attempt: attempt + 1)
         } else {
             fail(String(localized: "\(item.title) ne répond pas pour le moment."))
         }
     }
 
-    private func observe(_ avItem: AVPlayerItem, item: MediaItem, token: UUID, link: String, attempt: Int) {
+    private func observe(_ avItem: AVPlayerItem, item: MediaItem, token: UUID, link: String, attempt: Int = 0) {
         observations = [
             avItem.observe(\.status, options: [.new]) { [weak self] it, _ in
                 let status = it.status
@@ -353,7 +359,7 @@ final class AudioEngine: ObservableObject {
                         if item.kind == .radio, link.hasPrefix("http://") {
                             self.start(item, streamURL: "https://" + link.dropFirst(7), attempt: attempt)
                         } else if item.kind == .radio {
-                            self.retryRadio(item, link: link, attempt: attempt)
+                            self.retryRadio(item, attempt: attempt)
                         } else {
                             self.fail(String(localized: "\(item.title) ne répond pas pour le moment."))
                         }
@@ -363,9 +369,11 @@ final class AudioEngine: ObservableObject {
             },
             player.observe(\.timeControlStatus, options: [.new]) { [weak self] p, _ in
                 let waiting = p.timeControlStatus == .waitingToPlayAtSpecifiedRate
+                let playing = p.timeControlStatus == .playing
                 Task { @MainActor in
                     guard let self, self.playToken == token else { return }
                     self.isLoading = waiting
+                    if playing { self.heardSinceStart = true }
                 }
             }
         ]
