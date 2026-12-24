@@ -71,10 +71,10 @@ enum SiriNames {
     /// The albums played last come first.
     static func albums() -> [LibraryAlbum] {
         let recent = Dictionary(RecentAlbums.names.enumerated().map { ($1, $0) }, uniquingKeysWith: min)
-        func rank(_ a: LibraryAlbum) -> Int { recent[a.artist.isEmpty ? a.title : a.artist + " · " + a.title] ?? .max }
         return LibraryAlbum.all().enumerated()
-            .sorted { (rank($0.element), $0.offset) < (rank($1.element), $1.offset) }
-            .map(\.element)
+            .map { (rank: recent[$1.artist.isEmpty ? $1.title : $1.artist + " · " + $1.title] ?? .max, offset: $0, album: $1) }
+            .sorted { ($0.rank, $0.offset) < ($1.rank, $1.offset) }
+            .map(\.album)
     }
 
     static func artists() -> [String] {

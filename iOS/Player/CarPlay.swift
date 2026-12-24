@@ -748,7 +748,10 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
         guard let car, car.topTemplate === CPNowPlayingTemplate.shared else { return }
         if car.templates.count >= Self.deepest {
             _ = try? await car.popToRootTemplate(animated: false)
-            _ = try? await car.pushTemplate(CPNowPlayingTemplate.shared, animated: false)
+            // Just taken off the screen, it is refused for a moment.
+            for _ in 0..<10 where car.topTemplate !== CPNowPlayingTemplate.shared {
+                if (try? await car.pushTemplate(CPNowPlayingTemplate.shared, animated: false)) != true { try? await Task.sleep(for: .milliseconds(100)) }
+            }
         }
         await open(title: "À suivre".loc, empty: "Aucun album pour l'instant".loc) { [weak self] in
             guard let self else { return [] }
