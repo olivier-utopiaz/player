@@ -1,8 +1,8 @@
 # Politique de confidentialité de Player
 
-*Dernière mise à jour : 7 décembre 2026* · [English version below](#player-privacy-policy)
+*Dernière mise à jour : 24 décembre 2026* · [English version below](#player-privacy-policy)
 
-Player est une application d'écoute de radios, d'albums et de podcasts, éditée par Utopiaz (Olivier), pour Mac, iPhone, iPad, Android, Windows et Linux.
+Player est une application d'écoute de radios, d'albums et de podcasts, éditée par Utopiaz (Olivier), pour Mac, iPhone, iPad, Apple Watch, Android, Windows et Linux.
 
 **En bref : Player ne collecte aucune donnée personnelle.** Il n'y a ni compte, ni publicité, ni pistage, ni statistiques d'utilisation, ni rapport de plantage envoyé.
 
@@ -13,6 +13,8 @@ Tes radios, tes podcasts, tes dossiers de musique, tes réglages et ta progressi
 Les identifiants que tu saisis pour un serveur Nextcloud, Subsonic (comme Navidrome) ou pour Bandcamp sont gardés dans le coffre sécurisé de ton système et ne sont envoyés qu'au service concerné.
 
 Sur Mac, iPhone et iPad, si tu actives la synchronisation, tes listes passent par **ton propre** iCloud Drive, géré par Apple.
+
+Si tu utilises Player sur Apple Watch, ta liste de radios passe directement de ton iPhone à ta montre.
 
 ## Les services que Player contacte
 
@@ -44,9 +46,9 @@ Questions : developer@utopiaz.net. Le code source de Player est public : https:/
 
 # Player privacy policy
 
-*Last updated: December 7, 2026*
+*Last updated: December 24, 2026*
 
-Player is an app for listening to radio stations, albums and podcasts, published by Utopiaz (Olivier), for Mac, iPhone, iPad, Android, Windows and Linux.
+Player is an app for listening to radio stations, albums and podcasts, published by Utopiaz (Olivier), for Mac, iPhone, iPad, Apple Watch, Android, Windows and Linux.
 
 **In short: Player does not collect any personal data.** There is no account, no advertising, no tracking, no usage statistics and no crash reports sent.
 
@@ -57,6 +59,8 @@ Your radio stations, podcasts, music folders, settings and listening progress ar
 The credentials you enter for a Nextcloud server, a Subsonic server (such as Navidrome) or Bandcamp are kept in your system's secure storage and are only sent to that service.
 
 On Mac, iPhone and iPad, if you turn on sync, your lists go through **your own** iCloud Drive, run by Apple.
+
+If you use Player on Apple Watch, your list of radio stations goes straight from your iPhone to your watch.
 
 ## Services Player connects to
 
