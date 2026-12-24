@@ -14,6 +14,8 @@ struct PlayerApp: App {
     @StateObject private var drivingNotice = DrivingNotice.shared
     @Environment(\.scenePhase) private var scenePhase
 
+    init() { WatchSync.shared.start() }
+
     var body: some Scene {
         WindowGroup {
             // One container for both, so that what follows is only done once.

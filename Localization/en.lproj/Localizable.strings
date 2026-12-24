@@ -1094,3 +1094,8 @@
 "J'ai compris et j'accepte" = "I understand and accept";
 "J'accepte" = "I accept";
 "Lire les conditions d'utilisation" = "Read the terms of use";
+
+/* Apple Watch app. */
+"À l'écoute" = "Now playing";
+"Tes favoris de l'iPhone apparaîtront ici." = "Your iPhone favorites will appear here.";
+"Choisis des écouteurs pour écouter la radio sur la montre." = "Choose headphones to listen to the radio on your watch.";
