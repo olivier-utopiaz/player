@@ -134,6 +134,8 @@ final class AudioEngine: ObservableObject {
     @Published private var heardAt: Date?
     /// What has already been tried for the radio station being played.
     private var radioRetry = RadioRetry()
+    /// Waits for the sound to come back when a radio station goes silent while listening.
+    private var stallWatch: Task<Void, Never>?
     /// The station chosen by the person, while another one of the same style plays because it does not answer.
     @Published private(set) var replacedStation: Station?
     /// The radio station did not answer and is being started again.
@@ -358,13 +360,23 @@ final class AudioEngine: ObservableObject {
         }
     }
 
-    /// The station refused the connection, or its server closed it while listening.
+    /// The server went silent while listening, without closing the connection: AVPlayer would wait for ever.
+    private func watchStall(_ item: MediaItem, token: UUID) {
+        stallWatch = Task {
+            try? await Task.sleep(nanoseconds: 15_000_000_000)
+            guard !Task.isCancelled, self.playToken == token, self.heardAt != nil, self.player.timeControlStatus != .playing else { return }
+            self.radioCut(item)
+        }
+    }
+
+    /// The station refused the connection, or its server closed it or went silent while listening.
     private func radioCut(_ item: MediaItem) {
         guard isPlaying else { return }
         let token = playToken, retry = radioRetry
         // Cut soon after it started, it counts as a failed attempt: otherwise a broken station would start for ever.
         let wasListening = heardAt.map { Date().timeIntervalSince($0) > 30 } ?? false
         isLoading = true
+        heardAt = nil
         Task {
             // It may be a short network cut: all the attempts must not be used at once.
             try? await Task.sleep(nanoseconds: 2_000_000_000)
@@ -435,6 +447,8 @@ final class AudioEngine: ObservableObject {
                     if playing, self.heardAt == nil { self.heardAt = Date() }
                     // After a failure, the emptied player says that it is waiting: nothing is loading any more.
                     self.isLoading = self.isPlaying && (waiting || self.isStartingRadio)
+                    self.stallWatch?.cancel()
+                    if waiting, item.kind == .radio, self.heardAt != nil { self.watchStall(item, token: token) }
                 }
             }
         ]
