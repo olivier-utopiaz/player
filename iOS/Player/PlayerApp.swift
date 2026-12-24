@@ -23,27 +23,11 @@ struct PlayerApp: App {
                 .environmentObject(downloads)
                 .environmentObject(folders)
                 .task {
-                    _ = store.loaded()
-                    engine.stations = store.stations
-                    SyncCenter.shared.start(source: AppSyncSource())
-                    engine.restoreLastStation()
+                    AppLaunch.start()
                     // Closed while listening to an episode with the full player open: it opens again on that episode.
                     if engine.current?.kind == .episode, UserDefaults.standard.bool(forKey: AppRouter.playerOpenKey) {
                         AppRouter.shared.reopenPlayer = true
                     }
-                    PlayerShortcuts.updateAppShortcutParameters()
-                    _ = AlarmClock.shared
-                    UNUserNotificationCenter.current().delegate = NotificationRouter.shared
-                    #if !APP_STORE
-                    _ = Recorder.shared
-                    #endif
-                    WidgetSync.shared.update()
-                    History.shared.startWatching()
-                    Task { await podcasts.load() }
-                    // Index built only once; afterwards, updated on demand (••• menu).
-                    if !folders.isEmpty, folders.albums.isEmpty { Task { await folders.scan() } }
-                    Task { await SubsonicLibrary.shared.start() }
-                    await plex.start()
                 }
                 .onChange(of: scenePhase) { _, phase in
                     if phase == .active {
@@ -75,6 +59,35 @@ struct PlayerApp: App {
         let req = BGAppRefreshTaskRequest(identifier: refreshID)
         req.earliestBeginDate = Date().addingTimeInterval(2 * 3600)
         try? BGTaskScheduler.shared.submit(req)
+    }
+}
+
+/// What Player prepares once per launch, whichever screen comes first: the iPhone window or CarPlay.
+@MainActor enum AppLaunch {
+    private static var started = false
+
+    static func start() {
+        guard !started else { return }
+        started = true
+        let store = StationStore.shared.loaded()
+        let engine = AudioEngine.shared
+        let folders = FolderLibrary.shared
+        engine.stations = store.stations
+        SyncCenter.shared.start(source: AppSyncSource())
+        engine.restoreLastStation()
+        PlayerShortcuts.updateAppShortcutParameters()
+        _ = AlarmClock.shared
+        UNUserNotificationCenter.current().delegate = NotificationRouter.shared
+        #if !APP_STORE
+        _ = Recorder.shared
+        #endif
+        WidgetSync.shared.update()
+        History.shared.startWatching()
+        Task { await PodcastStore.shared.load() }
+        // Index built only once; afterwards, updated on demand (••• menu).
+        if !folders.isEmpty, folders.albums.isEmpty { Task { await folders.scan() } }
+        Task { await SubsonicLibrary.shared.start() }
+        Task { await PlexLibrary.shared.start() }
     }
 }
 

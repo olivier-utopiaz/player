@@ -1129,3 +1129,10 @@
 "Player a besoin de ton accord pour lire ce dossier" = "Player a besoin de ton accord pour lire ce dossier";
 "Pour lire « %@ », Player a besoin de ton accord : sélectionne ce dossier, puis clique sur Autoriser." = "Pour lire « %@ », Player a besoin de ton accord : sélectionne ce dossier, puis clique sur Autoriser.";
 "Player a besoin de ton accord pour lire « %@ »." = "Player a besoin de ton accord pour lire « %@ ».";
+
+/* CarPlay (iPhone). */
+"Catégories" = "Catégories";
+"Page précédente" = "Page précédente";
+"Page suivante" = "Page suivante";
+"Aucun épisode pour l'instant" = "Aucun épisode pour l'instant";
+"Aucun album pour l'instant" = "Aucun album pour l'instant";
