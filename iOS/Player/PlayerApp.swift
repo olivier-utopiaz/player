@@ -77,6 +77,7 @@ struct PlayerApp: App {
         started = true
         AlarmClock.launchedByCar = fromCar
         let store = StationStore.shared.loaded()
+        if DefaultSelection.installedThisLaunch { UserDefaults.standard.set(true, forKey: AppRouter.welcomeDueKey) }
         let engine = AudioEngine.shared
         let folders = FolderLibrary.shared
         engine.stations = store.stations
@@ -195,8 +196,9 @@ struct ContentView: View {
     /// (a tester updating the app) does not see them: they can see them again from Settings.
     private func showWelcomeIfNeeded() {
         guard !welcomeSeen else { return }
-        // The default selection, copied at this launch, does not count: it is a new install.
-        let hasContent = !DefaultSelection.installedThisLaunch && (!store.stations.isEmpty
+        // The default selection does not count: it is a new install.
+        let isNew = DefaultSelection.installedThisLaunch || UserDefaults.standard.bool(forKey: AppRouter.welcomeDueKey)
+        let hasContent = !isNew && (!store.stations.isEmpty
             || FileManager.default.fileExists(atPath: PodcastStore.opml.path)
             || !FolderLibrary.shared.isEmpty
             || PlexLibrary.shared.isSignedIn)
@@ -215,6 +217,8 @@ enum StartAction: Hashable { case importRadios, addFolder, connectNextcloud, con
 @MainActor final class AppRouter: ObservableObject {
     static let shared = AppRouter()
     static let welcomeKey = "accueil-vu"
+    /// New install: the welcome screens may have to wait for a later launch (safety warning, first launch from a car).
+    static let welcomeDueKey = "welcome-due"
     /// Whether the full player was open when Player was closed.
     static let playerOpenKey = "full-player-open"
     private static let tabKey = "tab"
