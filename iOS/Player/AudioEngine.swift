@@ -340,7 +340,11 @@ final class AudioEngine: ObservableObject {
     }
 
     /// Seconds given to a radio station to be heard, at each attempt.
-    private static let radioPatience: [Double] = [6, 6, 8]
+    private static let radioPatience: [Double] = [8, 8, 8]
+    /// Seconds given to a station tried in its place, which only gets one attempt.
+    private static let replacementPatience: Double = 12
+    /// More seconds, once, for a station that has begun to answer: a slow connection is not a silent server.
+    private static let slowStartPatience: Double = 6
     /// Stations tried in place of the one that does not answer.
     private static let maxReplacements = 3
 
@@ -356,10 +360,15 @@ final class AudioEngine: ObservableObject {
     /// Some stations send each listener to a server drawn at random, and part of them may not answer: AVPlayer
     /// then waits without any error. Without sound after a while, the station is started again.
     private func watchRadioStart(_ item: MediaItem, token: UUID, retry: RadioRetry) {
-        let patience = Self.radioPatience[min(retry.attempt, Self.radioPatience.count - 1)]
+        let patience = retry.original == nil ? Self.radioPatience[min(retry.attempt, Self.radioPatience.count - 1)] : Self.replacementPatience
+        func isSilent() -> Bool { playToken == token && isStartingRadio && player.timeControlStatus != .playing }
         Task {
             try? await Task.sleep(nanoseconds: UInt64(patience * 1_000_000_000))
-            guard self.playToken == token, self.isStartingRadio, self.player.timeControlStatus != .playing else { return }
+            guard isSilent() else { return }
+            if let avItem = self.currentAVItem, avItem.status == .readyToPlay || !avItem.loadedTimeRanges.isEmpty {
+                try? await Task.sleep(nanoseconds: UInt64(Self.slowStartPatience * 1_000_000_000))
+                guard isSilent() else { return }
+            }
             self.retryRadio(item, retry)
         }
     }
