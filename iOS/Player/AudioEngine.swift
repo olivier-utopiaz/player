@@ -136,6 +136,8 @@ final class AudioEngine: ObservableObject {
     private var radioRetry = RadioRetry()
     /// Waits for the sound to come back when a radio station goes silent while listening.
     private var stallWatch: Task<Void, Never>?
+    /// When the station went silent.
+    private var stalledAt: Date?
     /// The station chosen by the person, while another one of the same style plays because it does not answer.
     @Published private(set) var replacedStation: Station?
     /// The radio station did not answer and is being started again.
@@ -261,6 +263,8 @@ final class AudioEngine: ObservableObject {
         position = 0; duration = item.duration ?? 0
         isLoading = true; isPlaying = true
         heardAt = nil
+        stalledAt = nil
+        stallWatch?.cancel()
         radioRetry = retry
         replacedStation = retry.original
         isRetryingRadio = retry.attempt > 0
@@ -362,8 +366,9 @@ final class AudioEngine: ObservableObject {
 
     /// The server went silent while listening, without closing the connection: AVPlayer would wait for ever.
     private func watchStall(_ item: MediaItem, token: UUID) {
+        stalledAt = Date()
         stallWatch = Task {
-            try? await Task.sleep(nanoseconds: 15_000_000_000)
+            try? await Task.sleep(nanoseconds: 12_000_000_000)
             guard !Task.isCancelled, self.playToken == token, self.heardAt != nil, self.player.timeControlStatus != .playing else { return }
             self.radioCut(item)
         }
@@ -374,7 +379,7 @@ final class AudioEngine: ObservableObject {
         guard isPlaying else { return }
         let token = playToken, retry = radioRetry
         // Cut soon after it started, it counts as a failed attempt: otherwise a broken station would start for ever.
-        let wasListening = heardAt.map { Date().timeIntervalSince($0) > 30 } ?? false
+        let wasListening = heardAt.map { (stalledAt ?? Date()).timeIntervalSince($0) > 60 } ?? false
         isLoading = true
         heardAt = nil
         Task {
@@ -447,8 +452,13 @@ final class AudioEngine: ObservableObject {
                     if playing, self.heardAt == nil { self.heardAt = Date() }
                     // After a failure, the emptied player says that it is waiting: nothing is loading any more.
                     self.isLoading = self.isPlaying && (waiting || self.isStartingRadio)
-                    self.stallWatch?.cancel()
-                    if waiting, item.kind == .radio, self.heardAt != nil { self.watchStall(item, token: token) }
+                    if !waiting {
+                        self.stallWatch?.cancel()
+                        self.stalledAt = nil
+                    } else if item.kind == .radio, self.heardAt != nil, self.stalledAt == nil {
+                        // Once only: AVPlayer reports that it is waiting several times during the same silence.
+                        self.watchStall(item, token: token)
+                    }
                 }
             }
         ]
