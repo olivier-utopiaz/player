@@ -236,15 +236,6 @@ enum RecentAlbums {
     }
 }
 
-/// The reminder about driving. Shown once on the car screen; the full text stays in the settings of the iPhone.
-enum DrivingNotice {
-    static let acceptedKey = "carplay-notice-accepted"
-    static let text = "La route avant tout. Choisis ton écoute avant de démarrer et garde ton attention sur la conduite. N'utilise Player que lorsque les conditions de circulation le permettent, dans le respect du code de la route. Tu restes responsable de ta conduite."
-    /// Read at a glance. Cars with a small screen take the shorter one.
-    static let short = ["La route avant tout. Choisis ton écoute avant de démarrer et garde ton attention sur la conduite.",
-                        "La route avant tout. Garde ton attention sur la conduite."]
-}
-
 /// The CarPlay screen. iOS can start Player for it alone, with the iPhone locked and no window.
 @MainActor
 final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegate {
@@ -271,6 +262,7 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
     func templateApplicationScene(_ scene: CPTemplateApplicationScene, didConnect interfaceController: CPInterfaceController) {
         if AppLaunch.start(fromCar: true) { Self.refreshedAt = Date() }
         car = interfaceController
+        DrivingNotice.shared.inCar = true
         interfaceController.delegate = self
         artwork = CarArtwork(scale: interfaceController.carTraitCollection.displayScale)
         let stations = [favoritesTab(), radiosTab()]
@@ -293,6 +285,7 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
         tabs = []; opened = []
         alert = nil
         car = nil
+        DrivingNotice.shared.inCar = false
     }
 
     /// Follows the stores. They publish just before they change: everything is read on the next turn.
@@ -560,11 +553,11 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
         car.presentTemplate(shown, animated: true, completion: nil)
     }
 
-    /// The first time Player is used in a car, until it is accepted. The sound does not wait for it.
+    /// Not accepted on the iPhone yet: nothing can be chosen on the car screen before it is.
     private func showDrivingNotice() {
-        guard let car, car.presentedTemplate == nil, !UserDefaults.standard.bool(forKey: DrivingNotice.acceptedKey) else { return }
-        let accept = CPAlertAction(title: "J'ai compris".loc, style: .default) { [weak self] _ in
-            UserDefaults.standard.set(true, forKey: DrivingNotice.acceptedKey)
+        guard let car, car.presentedTemplate == nil, !DrivingNotice.shared.accepted else { return }
+        let accept = CPAlertAction(title: "J'accepte".loc, style: .default) { [weak self] _ in
+            DrivingNotice.shared.accept()
             self?.car?.dismissTemplate(animated: true, completion: nil)
         }
         car.presentTemplate(CPAlertTemplate(titleVariants: DrivingNotice.short.map(\.loc), actions: [accept]), animated: true, completion: nil)

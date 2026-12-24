@@ -172,6 +172,7 @@ struct ContentView: View {
         }
         .fullScreenCover(isPresented: $router.showWelcome, onDismiss: router.welcomeClosed) { WelcomeView() }
         .task { showWelcomeIfNeeded() }
+        .modifier(DrivingNoticeGate())
         .alert(alertMessage, isPresented: showAlert) {
             Button("OK", role: .cancel) {}
         }

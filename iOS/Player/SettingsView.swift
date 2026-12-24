@@ -185,7 +185,7 @@ struct SettingsView: View {
                 // CarPlay only exists on the iPhone.
                 if UIDevice.current.userInterfaceIdiom == .phone {
                     Section {
-                        Text(DrivingNotice.text.loc).font(.subheadline)
+                        DrivingNoticeText().font(.subheadline)
                     } header: {
                         Label("CarPlay", systemImage: "car")
                     } footer: {
