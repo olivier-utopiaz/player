@@ -1078,8 +1078,11 @@
 "Player a besoin de ton accord pour lire « %@ »." = "Player needs your permission to read “%@”.";
 
 /* CarPlay (iPhone). */
-"Catégories" = "Categories";
-"Page précédente" = "Previous page";
-"Page suivante" = "Next page";
 "Aucun épisode pour l'instant" = "No episodes yet";
 "Aucun album pour l'instant" = "No albums yet";
+"Écoutés récemment" = "Recently played";
+"J'ai compris" = "I understand";
+"La route avant tout. Choisis ton écoute avant de démarrer et garde ton attention sur la conduite." = "The road comes first. Choose what to play before setting off and keep your attention on driving.";
+"La route avant tout. Garde ton attention sur la conduite." = "The road comes first. Keep your attention on driving.";
+"La route avant tout. Choisis ton écoute avant de démarrer et garde ton attention sur la conduite. N'utilise Player que lorsque les conditions de circulation le permettent, dans le respect du code de la route. Tu restes responsable de ta conduite." = "The road comes first. Choose what to play before setting off and keep your attention on driving. Only use Player when traffic conditions allow it, and follow the rules of the road. You remain responsible for your driving.";
+"En voiture, demande plutôt à Siri : « Dis Siri, écoute FIP dans Player »." = "In the car, ask Siri instead: “Hey Siri, play FIP in Player”.";

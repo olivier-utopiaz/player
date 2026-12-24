@@ -1131,8 +1131,11 @@
 "Player a besoin de ton accord pour lire « %@ »." = "Player a besoin de ton accord pour lire « %@ ».";
 
 /* CarPlay (iPhone). */
-"Catégories" = "Catégories";
-"Page précédente" = "Page précédente";
-"Page suivante" = "Page suivante";
 "Aucun épisode pour l'instant" = "Aucun épisode pour l'instant";
 "Aucun album pour l'instant" = "Aucun album pour l'instant";
+"Écoutés récemment" = "Écoutés récemment";
+"J'ai compris" = "J'ai compris";
+"La route avant tout. Choisis ton écoute avant de démarrer et garde ton attention sur la conduite." = "La route avant tout. Choisis ton écoute avant de démarrer et garde ton attention sur la conduite.";
+"La route avant tout. Garde ton attention sur la conduite." = "La route avant tout. Garde ton attention sur la conduite.";
+"La route avant tout. Choisis ton écoute avant de démarrer et garde ton attention sur la conduite. N'utilise Player que lorsque les conditions de circulation le permettent, dans le respect du code de la route. Tu restes responsable de ta conduite." = "La route avant tout. Choisis ton écoute avant de démarrer et garde ton attention sur la conduite. N'utilise Player que lorsque les conditions de circulation le permettent, dans le respect du code de la route. Tu restes responsable de ta conduite.";
+"En voiture, demande plutôt à Siri : « Dis Siri, écoute FIP dans Player »." = "En voiture, demande plutôt à Siri : « Dis Siri, écoute FIP dans Player ».";

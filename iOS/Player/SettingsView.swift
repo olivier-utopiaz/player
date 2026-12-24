@@ -182,6 +182,17 @@ struct SettingsView: View {
                     Link(destination: Links.privacy) { Label("Politique de confidentialité", systemImage: "hand.raised") }
                 }
 
+                // CarPlay only exists on the iPhone.
+                if UIDevice.current.userInterfaceIdiom == .phone {
+                    Section {
+                        Text(DrivingNotice.text.loc).font(.subheadline)
+                    } header: {
+                        Label("CarPlay", systemImage: "car")
+                    } footer: {
+                        Text("En voiture, demande plutôt à Siri : « Dis Siri, écoute FIP dans Player ».")
+                    }
+                }
+
                 Section {
                     LabeledContent("Version", value: version)
                 } footer: {

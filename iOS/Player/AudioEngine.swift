@@ -207,6 +207,7 @@ final class AudioEngine: ObservableObject {
         guard items.indices.contains(index) else { return }
         queue = items; queueIndex = index
         playRequests += 1
+        RecentAlbums.add(items)
         leaveTurntable()
         start(items[index])
     }
