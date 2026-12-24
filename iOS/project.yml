@@ -13,8 +13,8 @@ options:
 settings:
   base:
     SWIFT_VERSION: "5.0"
-    MARKETING_VERSION: "1.14.5"
-    CURRENT_PROJECT_VERSION: "41"
+    MARKETING_VERSION: "1.14.8"
+    CURRENT_PROJECT_VERSION: "44"
     CODE_SIGN_STYLE: Automatic
     # Apple Developer team of the publisher (Olivier.R - Utopiaz Le Lab). Contributors building
     # with another account can override it in Xcode (Signing & Capabilities).
@@ -54,6 +54,9 @@ targets:
     entitlements:
       path: Player/Player.entitlements
       properties:
+        # Granted by Apple to this team on request (developer.apple.com/contact/carplay). Contributors who
+        # sign with another account must remove this line to run Player on a device.
+        com.apple.developer.carplay-audio: true
         com.apple.security.application-groups: [group.net.utopiaz.player]
     settings:
       base:
@@ -78,6 +81,14 @@ targets:
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         UILaunchScreen: {}
         UIBackgroundModes: [audio, fetch]
+        # The iPhone window is still described by SwiftUI (PlayerApp); only the CarPlay screen has a delegate.
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false
+          UISceneConfigurations:
+            CPTemplateApplicationSceneSessionRoleApplication:
+              - UISceneClassName: CPTemplateApplicationScene
+                UISceneConfigurationName: CarPlay
+                UISceneDelegateClassName: $(PRODUCT_MODULE_NAME).CarPlaySceneDelegate
         BGTaskSchedulerPermittedIdentifiers: [net.utopiaz.player.refresh]
         UIApplicationSupportsIndirectInputEvents: true
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]

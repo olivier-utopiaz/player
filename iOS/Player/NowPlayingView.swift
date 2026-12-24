@@ -99,7 +99,7 @@ struct NowPlayingView: View {
                 }
                 .padding(.top, 14)
                 .frame(maxHeight: wide ? 500 : .infinity)
-                if let error = engine.errorMessage {
+                if let error = engine.errorMessage ?? replacementNote {
                     Text(error).font(.footnote).foregroundStyle(.white.opacity(0.75))
                         .frame(maxWidth: .infinity, alignment: .leading).padding(.top, 8)
                 }
@@ -123,11 +123,22 @@ struct NowPlayingView: View {
         .foregroundStyle(.white)
     }
 
+    /// The station chosen does not answer: what Player is doing about it. Another one is only named once it is heard.
+    private var replacementNote: String? {
+        guard engine.isPlaying, let station = engine.current?.station else { return nil }
+        guard let original = engine.replacedStation else {
+            guard engine.isRetryingRadio, engine.isStartingRadio else { return nil }
+            return String(localized: "\(station.cleanTitle) ne répond pas, nouvel essai…")
+        }
+        if engine.isStartingRadio { return String(localized: "\(original.cleanTitle) ne répond pas, recherche d'une autre radio…") }
+        return String(localized: "\(original.cleanTitle) ne répond pas pour le moment. En attendant, voici \(station.cleanTitle).")
+    }
+
     /// Title, progress bar, controls, volume and bottom bar.
     @ViewBuilder private func panel(_ c: MediaItem) -> some View {
         VStack(spacing: 0) {
             titles(c)
-            if let error = engine.errorMessage {
+            if let error = engine.errorMessage ?? replacementNote {
                 Text(error).font(.footnote).foregroundStyle(.white.opacity(0.75))
                     .frame(maxWidth: .infinity, alignment: .leading).padding(.top, 4)
             }
@@ -366,7 +377,7 @@ struct NowPlayingView: View {
     private var speedMenu: some View {
         Menu {
             Section("Vitesse") {
-                ForEach([0.75, 1, 1.25, 1.5, 1.75, 2] as [Float], id: \.self) { r in
+                ForEach(AudioEngine.rates, id: \.self) { r in
                     Button { engine.setRate(r) } label: {
                         if r == engine.rate { Label(Self.speed(r), systemImage: "checkmark") } else { Text(Self.speed(r)) }
                     }

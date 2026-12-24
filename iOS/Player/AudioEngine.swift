@@ -1,5 +1,6 @@
 import AVFoundation
 import MediaPlayer
+import Network
 import CoreImage
 import SwiftUI
 import UIKit
@@ -57,6 +58,22 @@ enum AudioSessionActivator {
     }
 }
 
+/// Whether iOS reports that there is no network at all.
+@MainActor
+final class NetworkState {
+    static let shared = NetworkState()
+    private(set) var isOffline = false
+    private let monitor = NWPathMonitor()
+
+    private init() {
+        monitor.pathUpdateHandler = { path in
+            let offline = path.status != .satisfied
+            Task { @MainActor in NetworkState.shared.isOffline = offline }
+        }
+        monitor.start(queue: .main)
+    }
+}
+
 /// Single playback engine: radio stations, Plex tracks and podcast episodes.
 /// Background playback, lock screen, AirPlay, offline files.
 @MainActor
@@ -92,6 +109,11 @@ final class AudioEngine: ObservableObject {
     private(set) var position: Double {
         get { clock.position }
         set { if clock.position != newValue { clock.position = newValue } }
+    }
+
+    /// The album was played to its end.
+    var isQueueOver: Bool {
+        !isPlaying && errorMessage == nil && player.currentItem == nil && !queue.isEmpty && queueIndex == queue.count - 1
     }
 
     /// List of stations, to switch from one to the next, in the order of the Radios screen.
@@ -130,6 +152,20 @@ final class AudioEngine: ObservableObject {
     /// Seconds during which a new interruption is taken as part of the previous one, and the alarm's silence
     /// leaves the audio session alone (`KeepAwake`). iOS gives about 30 seconds in the background.
     static let interruptionGrace: TimeInterval = 20
+    /// When playback has really begun since the last `start`.
+    @Published private var heardAt: Date?
+    /// What has already been tried for the radio station being played.
+    private var radioRetry = RadioRetry()
+    /// Waits for the sound to come back when a radio station goes silent while listening.
+    private var stallWatch: Task<Void, Never>?
+    /// When the station went silent.
+    private var stalledAt: Date?
+    /// The station chosen by the person, while another one of the same style plays because it does not answer.
+    @Published private(set) var replacedStation: Station?
+    /// The radio station did not answer and is being started again.
+    @Published private(set) var isRetryingRadio = false
+    /// A radio station is still connecting: `watchRadioStart` starts it again if needed.
+    var isStartingRadio: Bool { isPlaying && isLive && heardAt == nil }
     /// When the last interruption (call, voice message, Siri…) stopped playback.
     private(set) var interruptedAt = Date.distantPast
     private var lastSave = Date.distantPast
@@ -146,6 +182,7 @@ final class AudioEngine: ObservableObject {
         startListeningClock()
         AudioProcessor.shared.onSilence = { [weak self] silent in Task { @MainActor in self?.silenceChanged(silent) } }
         _ = Equalizer.shared // equalizer settings sent to the audio processing at launch
+        _ = NetworkState.shared
         let nc = NotificationCenter.default
         nc.addObserver(forName: .AVPlayerItemDidPlayToEndTime, object: nil, queue: .main) { [weak self] n in
             let item = n.object as? AVPlayerItem
@@ -207,6 +244,7 @@ final class AudioEngine: ObservableObject {
         guard items.indices.contains(index) else { return }
         queue = items; queueIndex = index
         playRequests += 1
+        RecentAlbums.add(items)
         leaveTurntable()
         start(items[index])
     }
@@ -233,7 +271,8 @@ final class AudioEngine: ObservableObject {
         start(queue[index])
     }
 
-    private func start(_ item: MediaItem, streamURL: String? = nil) {
+    /// `retry`: for a radio station, what has already been tried (`retryRadio`).
+    private func start(_ item: MediaItem, streamURL: String? = nil, retry: RadioRetry = RadioRetry()) {
         saveProgress(force: true)
         resumeAfterInterruption = false
         stoppedOnItsOwn = false
@@ -247,6 +286,12 @@ final class AudioEngine: ObservableObject {
         if streamURL == nil { setCover(nil) }
         position = 0; duration = item.duration ?? 0
         isLoading = true; isPlaying = true
+        heardAt = nil
+        stalledAt = nil
+        stallWatch?.cancel()
+        radioRetry = retry
+        replacedStation = retry.original
+        isRetryingRadio = retry.attempt > 0
         liveTask?.cancel()
         observations = []
         updateNowPlaying()
@@ -271,7 +316,7 @@ final class AudioEngine: ObservableObject {
                 output.setDelegate(self.meta, queue: .main)
                 avItem.add(output)
             }
-            self.observe(avItem, item: item, token: token, link: link)
+            self.observe(avItem, item: item, token: token, link: link, retry: retry)
             self.player.removeAllItems()
             self.nextPrepared = nil
             self.currentAVItem = avItem
@@ -283,6 +328,7 @@ final class AudioEngine: ObservableObject {
             }
             self.configureProcessing(for: item, avItem: avItem)
             self.player.play()
+            if item.kind == .radio { self.watchRadioStart(item, token: token, retry: retry) }
             if let s = item.station { self.startLiveInfo(for: s, token: token) }
             if item.kind == .episode {
                 Task {
@@ -317,7 +363,127 @@ final class AudioEngine: ObservableObject {
         return it
     }
 
-    private func observe(_ avItem: AVPlayerItem, item: MediaItem, token: UUID, link: String) {
+    /// Seconds given to a radio station to be heard, at each attempt.
+    private static let radioPatience: [Double] = [8, 8, 8]
+    /// Seconds given to a station tried in its place, which only gets one attempt.
+    private static let replacementPatience: Double = 12
+    /// More seconds, once, for a station that has begun to answer: a slow connection is not a silent server.
+    private static let slowStartPatience: Double = 6
+    /// Stations tried in place of the one that does not answer.
+    private static let maxReplacements = 3
+
+    /// What has been tried since the person chose a radio station.
+    private struct RadioRetry {
+        var attempt = 0
+        /// The station chosen, when another one is tried in its place.
+        var original: Station?
+        /// Addresses of the stations tried in its place.
+        var replacements: [String] = []
+        /// Cut while listening: without network, the station is waited for, as in a tunnel.
+        var wasHeard = false
+    }
+
+    /// Some stations send each listener to a server drawn at random, and part of them may not answer: AVPlayer
+    /// then waits without any error. Without sound after a while, the station is started again.
+    private func watchRadioStart(_ item: MediaItem, token: UUID, retry: RadioRetry) {
+        let patience = retry.original == nil ? Self.radioPatience[min(retry.attempt, Self.radioPatience.count - 1)] : Self.replacementPatience
+        func isSilent() -> Bool { playToken == token && isStartingRadio && player.timeControlStatus != .playing }
+        Task {
+            try? await Task.sleep(nanoseconds: UInt64(patience * 1_000_000_000))
+            guard isSilent() else { return }
+            if let avItem = self.currentAVItem, avItem.status == .readyToPlay || !avItem.loadedTimeRanges.isEmpty {
+                try? await Task.sleep(nanoseconds: UInt64(Self.slowStartPatience * 1_000_000_000))
+                guard isSilent() else { return }
+            }
+            guard await self.networkIsBack(token: token, retry: retry), isSilent() else { return }
+            self.retryRadio(item, retry)
+        }
+    }
+
+    /// The server went silent while listening, without closing the connection: AVPlayer would wait for ever.
+    private func watchStall(_ item: MediaItem, token: UUID) {
+        stalledAt = Date()
+        stallWatch = Task {
+            try? await Task.sleep(nanoseconds: 12_000_000_000)
+            guard !Task.isCancelled, self.playToken == token, self.heardAt != nil, self.player.timeControlStatus != .playing else { return }
+            self.radioCut(item)
+        }
+    }
+
+    /// The station refused the connection, or its server closed it or went silent while listening.
+    private func radioCut(_ item: MediaItem) {
+        guard isPlaying else { return }
+        let token = playToken
+        var retry = radioRetry
+        if heardAt != nil { retry.wasHeard = true }
+        radioRetry = retry
+        // Cut soon after it started, it counts as a failed attempt: otherwise a broken station would start for ever.
+        let wasListening = heardAt.map { (stalledAt ?? Date()).timeIntervalSince($0) > 60 } ?? false
+        isLoading = true
+        heardAt = nil
+        Task { [retry] in
+            // It may be a short network cut: all the attempts must not be used at once.
+            try? await Task.sleep(nanoseconds: 2_000_000_000)
+            guard await self.networkIsBack(token: token, retry: retry) else { return }
+            // The sound came back by itself in the meantime.
+            if self.player.currentItem?.status == .readyToPlay, self.player.timeControlStatus == .playing {
+                if self.heardAt == nil { self.heardAt = Date() }
+                self.isLoading = false
+                return
+            }
+            if wasListening {
+                self.start((retry.original ?? item.station).map { .radio($0) } ?? item, retry: RadioRetry(attempt: 1, wasHeard: true))
+            } else {
+                self.retryRadio(item, retry)
+            }
+        }
+    }
+
+    /// A station cut while listening is not at fault when the iPhone has no network (tunnel, lift): no attempt is
+    /// used before it is back, for five minutes at most. False if something else was started or stopped meanwhile.
+    private func networkIsBack(token: UUID, retry: RadioRetry) async -> Bool {
+        let limit = Date().addingTimeInterval(300)
+        while retry.wasHeard, NetworkState.shared.isOffline, Date() < limit, playToken == token, isPlaying {
+            try? await Task.sleep(nanoseconds: 1_000_000_000)
+        }
+        return playToken == token && isPlaying
+    }
+
+    /// Always from the station's own address: the https version tried after a failure may not exist.
+    /// After the last attempt, a station of the same style takes over.
+    private func retryRadio(_ item: MediaItem, _ retry: RadioRetry) {
+        var next = retry
+        // A replacement only gets one attempt.
+        if retry.original == nil, retry.attempt + 1 < Self.radioPatience.count {
+            next.attempt += 1
+            start(item, streamURL: item.streamURL, retry: next)
+            return
+        }
+        let original = retry.original ?? item.station
+        if let original, retry.replacements.count < Self.maxReplacements,
+           let station = StationStore.shared.loaded().replacement(for: original, excluding: retry.replacements) {
+            next = RadioRetry(original: original, replacements: retry.replacements + [station.url], wasHeard: retry.wasHeard)
+            start(.radio(station), retry: next)
+            return
+        }
+        // The song titles of the station that failed must not go on arriving.
+        liveTask?.cancel()
+        playToken = UUID()
+        track = nil; program = nil
+        // Nothing answers: back to the station chosen, so that the play button tries it again.
+        if retry.original != nil, let original {
+            current = .radio(original)
+            replacedStation = nil
+            setCover(nil)
+        }
+        if let current { loadArtwork(current, token: playToken) }
+        // Several stations in a row: the connection is more likely to be the cause.
+        fail(retry.replacements.isEmpty
+             ? String(localized: "\(item.title) ne répond pas pour le moment.")
+             : String(localized: "Aucune radio ne répond. Vérifie ta connexion Internet."))
+    }
+
+    private func observe(_ avItem: AVPlayerItem, item: MediaItem, token: UUID, link: String, retry: RadioRetry = RadioRetry()) {
         observations = [
             avItem.observe(\.status, options: [.new]) { [weak self] it, _ in
                 let status = it.status
@@ -327,7 +493,11 @@ final class AudioEngine: ObservableObject {
                     if status == .failed {
                         // Many radio stations have moved to https: we try once more before giving up.
                         if item.kind == .radio, link.hasPrefix("http://") {
-                            self.start(item, streamURL: "https://" + link.dropFirst(7))
+                            var next = retry
+                            next.wasHeard = self.radioRetry.wasHeard || self.heardAt != nil
+                            self.start(item, streamURL: "https://" + link.dropFirst(7), retry: next)
+                        } else if item.kind == .radio {
+                            self.radioCut(item)
                         } else {
                             self.fail(String(localized: "\(item.title) ne répond pas pour le moment."))
                         }
@@ -337,9 +507,19 @@ final class AudioEngine: ObservableObject {
             },
             player.observe(\.timeControlStatus, options: [.new]) { [weak self] p, _ in
                 let waiting = p.timeControlStatus == .waitingToPlayAtSpecifiedRate
+                let playing = p.timeControlStatus == .playing
                 Task { @MainActor in
                     guard let self, self.playToken == token else { return }
-                    self.isLoading = waiting
+                    if playing, self.heardAt == nil { self.heardAt = Date() }
+                    // After a failure, the emptied player says that it is waiting: nothing is loading any more.
+                    self.isLoading = self.isPlaying && (waiting || self.isStartingRadio)
+                    if !waiting {
+                        self.stallWatch?.cancel()
+                        self.stalledAt = nil
+                    } else if item.kind == .radio, self.heardAt != nil, self.stalledAt == nil {
+                        // Once only: AVPlayer reports that it is waiting several times during the same silence.
+                        self.watchStall(item, token: token)
+                    }
                 }
             }
         ]
@@ -467,7 +647,7 @@ final class AudioEngine: ObservableObject {
                     guard self.isPlaying else { return }
                     self.player.play()
                 }
-            } else if let s = c.station { play(s) } else { start(c) }
+            } else if let s = replacedStation ?? c.station { play(s) } else { start(c) }
         } else if let first = stations.first {
             play(first)
         }
@@ -522,7 +702,7 @@ final class AudioEngine: ObservableObject {
 
     private func stepStation(_ d: Int) {
         guard !stations.isEmpty else { return }
-        let i = stations.firstIndex { $0.url == current?.station?.url } ?? -d
+        let i = stations.firstIndex { $0.url == (replacedStation ?? current?.station)?.url } ?? -d
         play(stations[(i + d + stations.count) % stations.count])
     }
 
@@ -535,6 +715,8 @@ final class AudioEngine: ObservableObject {
             isPlaying = false; position = 0; updateNowPlaying()
             return
         }
+        // A live stream has no end: its server closed the connection.
+        if let c = current, c.kind == .radio { radioCut(c); return }
         if let n = nextPrepared, n.index == queueIndex + 1, queue.indices.contains(n.index) { adopt(n) }
         else if queueIndex + 1 < queue.count { queueIndex += 1; start(queue[queueIndex]) }
         else if current?.kind == .episode, PodcastStore.shared.autoplayNext, let id = current?.id,
@@ -670,6 +852,9 @@ final class AudioEngine: ObservableObject {
 
     // MARK: Speed and volume
 
+    /// Speeds offered by the player and by CarPlay.
+    nonisolated static let rates: [Float] = [0.75, 1, 1.25, 1.5, 1.75, 2]
+
     func setRate(_ r: Float) {
         rate = r
         UserDefaults.standard.set(r, forKey: "podcast-rate")
@@ -787,6 +972,14 @@ final class AudioEngine: ObservableObject {
         c.skipBackwardCommand.preferredIntervals = [15]
         c.skipForwardCommand.addTarget { [weak self] _ in Task { @MainActor in self?.skip(30) }; return .success }
         c.skipBackwardCommand.addTarget { [weak self] _ in Task { @MainActor in self?.skip(-15) }; return .success }
+        // Without this command, the speed button of CarPlay shows "×0".
+        c.changePlaybackRateCommand.supportedPlaybackRates = Self.rates.map { NSNumber(value: $0) }
+        c.changePlaybackRateCommand.addTarget { [weak self] e in
+            let r = (e as? MPChangePlaybackRateCommandEvent)?.playbackRate
+            guard let r, Self.rates.contains(r) else { return .commandFailed }
+            Task { @MainActor in self?.setRate(r) }
+            return .success
+        }
     }
 
     func updateNowPlaying() {
@@ -797,6 +990,7 @@ final class AudioEngine: ObservableObject {
         c.nextTrackCommand.isEnabled = !episode
         c.previousTrackCommand.isEnabled = !episode
         c.changePlaybackPositionCommand.isEnabled = !isLive
+        c.changePlaybackRateCommand.isEnabled = episode
 
         let center = MPNowPlayingInfoCenter.default()
         guard let cur = current else { center.nowPlayingInfo = nil; WidgetSync.shared.update(); return }

@@ -46,6 +46,36 @@ final class StationStore: ObservableObject {
 
     var favoriteStations: [Station] { favorites.compactMap { url in stations.first { $0.url == url } } }
 
+    /// Another station of the same style, for when `station` does not answer: favorites first, then the closest styles,
+    /// then stations hosted elsewhere, which are less likely to be down too. Stations without a style stay in their group.
+    /// Without any match, a favorite.
+    func replacement(for station: Station, excluding tried: [String]) -> Station? {
+        let host = URL(string: station.url)?.host
+        let words = Self.styleWords(station.style)
+        var best: (station: Station, score: Int)?
+        for s in stations where s.url != station.url && !tried.contains(s.url) {
+            let common: Int
+            if words.isEmpty {
+                // These groups say where a station comes from, not what it plays.
+                guard s.group == station.group, s.style.isEmpty, ![Self.ownGroup, "Radios", "Importées"].contains(s.group) else { continue }
+                common = 1
+            } else {
+                common = words.intersection(Self.styleWords(s.style)).count
+            }
+            guard common > 0 else { continue }
+            let score = common * 4 + (favorites.contains(s.url) ? 100 : 0) + (URL(string: s.url)?.host != host ? 1 : 0)
+            if score > best?.score ?? 0 { best = (s, score) }
+        }
+        return best?.station ?? favoriteStations.first { $0.url != station.url && !tried.contains($0.url) }
+    }
+
+    /// "Rock, Alternative" and "Rock et pop alternatifs" have "rock" in common.
+    nonisolated static func styleWords(_ style: String) -> Set<String> {
+        let folded = style.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil)
+        let words = folded.components(separatedBy: CharacterSet.alphanumerics.inverted).filter { $0.count >= 3 }
+        return Set(words).subtracting(["and", "the", "music", "musique", "radio"])
+    }
+
     /// Loads the radio stations only once (useful when Siri starts a station without opening the app).
     func loaded() -> StationStore {
         if !didLoad { load() }

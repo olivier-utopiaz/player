@@ -154,6 +154,12 @@ enum Links {
             ? URL(string: "https://player.utopiaz.net/confidentialite/")!
             : URL(string: "https://player.utopiaz.net/en/privacy/")!
     }
+    /// Terms of use on the app's website, at the section about driving.
+    static var drivingTerms: URL {
+        Bundle.main.preferredLocalizations.first == "fr"
+            ? URL(string: "https://player.utopiaz.net/conditions-utilisation/#voiture")!
+            : URL(string: "https://player.utopiaz.net/en/terms/#driving")!
+    }
 }
 
 // MARK: What the app can play

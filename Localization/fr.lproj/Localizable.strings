@@ -26,6 +26,10 @@
 "%@ n'a pas pu être récupéré depuis le nuage. Vérifie ta connexion." = "%@ n'a pas pu être récupéré depuis le nuage. Vérifie ta connexion.";
 "%@ ne connaît pas cette fonction." = "%@ ne connaît pas cette fonction.";
 "%@ ne répond pas pour le moment." = "%@ ne répond pas pour le moment.";
+"%@ ne répond pas pour le moment. En attendant, voici %@." = "%1$@ ne répond pas pour le moment. En attendant, voici %2$@.";
+"%@ ne répond pas, nouvel essai…" = "%@ ne répond pas, nouvel essai…";
+"%@ ne répond pas, recherche d'une autre radio…" = "%@ ne répond pas, recherche d'une autre radio…";
+"Aucune radio ne répond. Vérifie ta connexion Internet." = "Aucune radio ne répond. Vérifie ta connexion Internet.";
 "%@ passe sur %@" = "%@ passe sur %@";
 "%@ refuse l'identifiant ou le mot de passe." = "%@ refuse l'identifiant ou le mot de passe.";
 "%@ restantes" = "%@ restantes";
@@ -1129,6 +1133,24 @@
 "Player a besoin de ton accord pour lire ce dossier" = "Player a besoin de ton accord pour lire ce dossier";
 "Pour lire « %@ », Player a besoin de ton accord : sélectionne ce dossier, puis clique sur Autoriser." = "Pour lire « %@ », Player a besoin de ton accord : sélectionne ce dossier, puis clique sur Autoriser.";
 "Player a besoin de ton accord pour lire « %@ »." = "Player a besoin de ton accord pour lire « %@ ».";
+
+/* CarPlay (iPhone). */
+"Aucun épisode pour l'instant" = "Aucun épisode pour l'instant";
+"Aucun album pour l'instant" = "Aucun album pour l'instant";
+"Écoutés récemment" = "Écoutés récemment";
+"En voiture, demande plutôt à Siri : « Dis Siri, écoute FIP dans Player »." = "En voiture, demande plutôt à Siri : « Dis Siri, écoute FIP dans Player ».";
+"Avertissement de sécurité. Utiliser un écran en conduisant peut provoquer un accident grave. Choisis ton écoute à l'arrêt et respecte le code de la route. Le conducteur est seul responsable de sa conduite." = "Avertissement de sécurité. Utiliser un écran en conduisant peut provoquer un accident grave. Choisis ton écoute à l'arrêt et respecte le code de la route. Le conducteur est seul responsable de sa conduite.";
+"Utiliser un écran en conduisant peut provoquer un accident grave. Choisis ton écoute à l'arrêt." = "Utiliser un écran en conduisant peut provoquer un accident grave. Choisis ton écoute à l'arrêt.";
+"Utiliser un écran en conduisant peut provoquer un accident grave." = "Utiliser un écran en conduisant peut provoquer un accident grave.";
+"Choisis ton écoute à l'arrêt, avant de prendre la route." = "Choisis ton écoute à l'arrêt, avant de prendre la route.";
+"Ne cherche jamais une radio, un podcast ou un album en conduisant." = "Ne cherche jamais une radio, un podcast ou un album en conduisant.";
+"Ne manipule pas ton iPhone au volant." = "Ne manipule pas ton iPhone au volant.";
+"Respecte le code de la route en toutes circonstances." = "Respecte le code de la route en toutes circonstances.";
+"Le conducteur est seul responsable de sa conduite et de l'usage de Player au volant." = "Le conducteur est seul responsable de sa conduite et de l'usage de Player au volant.";
+"Avertissement de sécurité" = "Avertissement de sécurité";
+"J'ai compris et j'accepte" = "J'ai compris et j'accepte";
+"J'accepte" = "J'accepte";
+"Lire les conditions d'utilisation" = "Lire les conditions d'utilisation";
 
 /* Apple Watch app. */
 "À l'écoute" = "À l'écoute";

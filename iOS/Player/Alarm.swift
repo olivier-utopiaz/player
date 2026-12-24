@@ -150,6 +150,8 @@ final class AlarmClock: ObservableObject {
     /// Player was launched in the background by the "Stop" button of the alarm: the station must not start as it does
     /// when the person opens Player.
     static var launchedInBackground = false
+    /// Player was launched by CarPlay: the person is in the car, and an alarm that rang a moment ago is over.
+    static var launchedByCar = false
     /// Identifier of the one-time notification; repeating ones add the weekday ("player-alarm-2").
     nonisolated static let notificationID = "player-alarm"
     private static var allNotificationIDs: [String] { [notificationID] + (1...7).map { "\(notificationID)-\($0)" } + (0...3).map { "\(notificationID)-date-\($0)" } }
@@ -164,6 +166,8 @@ final class AlarmClock: ObservableObject {
         if Self.launchedInBackground, settings.enabled,
            settings.justDue(at: now) != nil || unfinishedAlarm().map({ now.timeIntervalSince($0) < 20 * 60 }) ?? false {
             // `stopFromAlarm` decides.
+        } else if Self.launchedByCar, unfinishedAlarm() != nil {
+            finishRing()
         } else if !catchUp() {
             reschedule()
         }
@@ -340,6 +344,11 @@ final class AlarmClock: ObservableObject {
         return true
     }
 
+    /// The person is in the car: an alarm that rang a moment ago must not replace what they play there.
+    func carConnected() {
+        if watch == nil, unfinishedAlarm() != nil { finishRing() }
+    }
+
     /// The last alarm time, if the alarm is not over yet (see `finishRing`).
     private func unfinishedAlarm() -> Date? {
         let pending = UserDefaults.standard.double(forKey: "alarm-pending")
@@ -465,7 +474,8 @@ final class AlarmClock: ObservableObject {
             try? await Task.sleep(nanoseconds: 1_000_000_000)
             guard !Task.isCancelled else { return .silent }
             // Something else was chosen in Player: the person is awake, and the alarm's station must not come back.
-            if engine.current?.station?.url != station.url { return .stoppedByPerson }
+            // A station that does not answer can be replaced by another one of the same style: nobody chose that.
+            if (engine.replacedStation ?? engine.current?.station)?.url != station.url { return .stoppedByPerson }
             if engine.isHeard {
                 lastHeard = Date()
                 lastSound = lastHeard
@@ -478,8 +488,8 @@ final class AlarmClock: ObservableObject {
             if headphonesMeanAwake, engine.headphonesUnplugged { return .stoppedByPerson }
             // Wi-Fi may need a moment to come back in the morning: another try every 15 seconds.
             // Not during a call: the radio comes back by itself afterwards.
-            // A stream that connects or stalls for more than 20 seconds is also started again.
-            let stalled = engine.isPlaying && Date().timeIntervalSince(max(lastTry, lastSound)) > 20
+            // A stream that stalls for more than 20 seconds is also started again. While it connects, the engine does it.
+            let stalled = engine.isPlaying && !engine.isStartingRadio && Date().timeIntervalSince(max(lastTry, lastSound)) > 20
             if stalled || (engine.stoppedOnItsOwn && !engine.resumeAfterInterruption && Date().timeIntervalSince(lastTry) > 15) {
                 lastTry = Date()
                 engine.play(station)
