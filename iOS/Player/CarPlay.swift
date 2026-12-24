@@ -25,20 +25,43 @@ struct CarRow {
     var signature: [String] { [id, title, art?.key ?? ""] }
 }
 
+/// A group of lines. They are only built when they are shown: an album library can hold thousands.
 struct CarSection {
     var title: String?
-    var rows: [CarRow]
+    var count: Int
+    var row: (Int) -> CarRow
+
+    init(title: String? = nil, rows: [CarRow]) {
+        self.init(title: title, rows) { $0 }
+    }
+
+    init<T>(title: String? = nil, _ list: [T], row: @escaping (T) -> CarRow) {
+        self.title = title
+        count = list.count
+        self.row = { row(list[$0]) }
+    }
+
+    /// The same section with only part of its lines.
+    func part(_ range: Range<Int>) -> CarSection {
+        var part = self
+        part.count = range.count
+        part.row = { [row] in row(range.lowerBound + $0) }
+        return part
+    }
 }
 
 /// Picture of a line: a logo or a cover, drawn at the size of the car screen.
 enum CarArt {
     case station(Station)
     case cover(String?, symbol: String)
+    /// Cover of a server album. Its address holds the credentials, read from the keychain: only asked for when drawing.
+    case album(key: String, url: @MainActor () -> String?)
 
-    var source: String? {
+    @MainActor var source: String? {
         switch self {
         case .station(let s): return s.image.isEmpty ? nil : s.image
         case .cover(let url, _): return url
+        case .album(_, let url): return url()
         }
     }
 
@@ -46,6 +69,7 @@ enum CarArt {
         switch self {
         case .station(let s): return "station " + s.image + " " + s.title
         case .cover(let url, let symbol): return symbol + " " + (url ?? "")
+        case .album(let key, _): return "album " + key
         }
     }
 }
@@ -92,7 +116,9 @@ final class CarArtwork {
                 ])
                 let t = text.size()
                 text.draw(at: CGPoint(x: rect.midX - t.width / 2, y: rect.midY - t.height / 2))
-            case .cover(_, let symbol):
+            case .cover, .album:
+                var symbol = "opticaldisc"
+                if case .cover(_, let own) = art { symbol = own }
                 UIColor.systemGray.setFill()
                 UIRectFill(rect)
                 let config = UIImage.SymbolConfiguration(pointSize: rect.height * 0.4)
@@ -139,22 +165,23 @@ final class CarList {
     /// Reads the content again. When the lines are the same, only their state changes:
     /// sending the list again would lose the place where the driver was.
     func reload() {
-        let all = Self.fitted(content().filter { !$0.rows.isEmpty }, sections: CPListTemplate.maximumSectionCount)
+        let all = Self.fitted(content().filter { $0.count > 0 }, sections: CPListTemplate.maximumSectionCount)
         let paged = Self.page(page, of: all, limit: CPListTemplate.maximumItemCount)
         page = paged.index
         var sections = paged.sections
         if paged.index > 0 { sections.insert(CarSection(rows: [turn(to: paged.index - 1, "Page précédente")]), at: 0) }
         if paged.index + 1 < paged.count { sections.append(CarSection(rows: [turn(to: paged.index + 1, "Page suivante")])) }
 
-        let rows = sections.flatMap(\.rows)
-        let signature = sections.map { [$0.title ?? ""] + $0.rows.flatMap(\.signature) }
+        let built = sections.map { s in (title: s.title, rows: (0..<s.count).map(s.row)) }
+        let rows = built.flatMap(\.rows)
+        let signature = built.map { [$0.title ?? ""] + $0.rows.flatMap(\.signature) }
         if signature == shown {
             for (item, row) in zip(items, rows) { update(item, row) }
             return
         }
         shown = signature
         items = []
-        template.updateSections(sections.map { section in
+        template.updateSections(built.map { section in
             let list = section.rows.map(item)
             items += list
             return CPListSection(items: list, header: section.title, sectionIndexTitle: nil)
@@ -173,17 +200,18 @@ final class CarList {
         let item = CPListItem(text: row.title, detailText: row.detail,
                               image: row.art.map { artwork.ready($0) ?? artwork.placeholder($0) })
         item.accessoryType = row.opens ? .disclosureIndicator : .none
+        update(item, row)
+        return item
+    }
+
+    private func update(_ item: CPListItem, _ row: CarRow) {
+        // Always the latest one: the tracks of an album can change without its line changing.
         item.handler = { _, done in
             Task { @MainActor in
                 await row.action()
                 done()
             }
         }
-        update(item, row)
-        return item
-    }
-
-    private func update(_ item: CPListItem, _ row: CarRow) {
         if item.detailText != row.detail { item.setDetailText(row.detail) }
         if item.isPlaying != row.playing { item.isPlaying = row.playing }
         let progress = CGFloat(row.progress ?? 0)
@@ -194,7 +222,7 @@ final class CarList {
     private func loadPictures(_ rows: [CarRow]) {
         pictures?.cancel()
         let missing = zip(items, rows).compactMap { item, row in
-            row.art.flatMap { art in art.source != nil && artwork.ready(art) == nil ? (item, art) : nil }
+            row.art.flatMap { art in artwork.ready(art) == nil ? (item, art) : nil }
         }
         guard !missing.isEmpty else { return }
         pictures = Task { [artwork] in
@@ -219,13 +247,14 @@ final class CarList {
         // Two are kept for the lines that turn the pages.
         let limit = max(1, limit - 2)
         guard sections.count > limit else { return sections }
-        let rest = CarSection(title: sections[limit - 1].title, rows: sections[(limit - 1)...].flatMap(\.rows))
+        let last = sections[(limit - 1)...].flatMap { s in (0..<s.count).map { (s, $0) } }
+        let rest = CarSection(title: sections[limit - 1].title, last) { $0.0.row($0.1) }
         return Array(sections[..<(limit - 1)]) + [rest]
     }
 
     /// The sections of one page. The two lines that turn the pages are counted in the limit.
     static func page(_ wanted: Int, of sections: [CarSection], limit: Int) -> (sections: [CarSection], index: Int, count: Int) {
-        let total = sections.reduce(0) { $0 + $1.rows.count }
+        let total = sections.reduce(0) { $0 + $1.count }
         guard total > limit else { return (sections, 0, 1) }
         let size = max(1, limit - 2)
         let count = (total + size - 1) / size
@@ -234,11 +263,11 @@ final class CarList {
         var start = 0
         var out: [CarSection] = []
         for section in sections {
-            let part = range.clamped(to: start..<(start + section.rows.count))
+            let part = range.clamped(to: start..<(start + section.count))
             if !part.isEmpty {
-                out.append(CarSection(title: section.title, rows: Array(section.rows[(part.lowerBound - start)..<(part.upperBound - start)])))
+                out.append(section.part((part.lowerBound - start)..<(part.upperBound - start)))
             }
-            start += section.rows.count
+            start += section.count
         }
         return (out, index, count)
     }
@@ -253,6 +282,10 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
     /// Lists opened from a tab.
     private var opened: [CarList] = []
     private var watching: Set<AnyCancellable> = []
+    /// Counts the albums asked for: only the last one plays.
+    private var albumRequests = 0
+    /// Last time the podcasts and the servers were asked again.
+    private static var refreshedAt = Date.distantPast
 
     private let engine = AudioEngine.shared
     private let store = StationStore.shared
@@ -262,7 +295,7 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
     private let subsonic = SubsonicLibrary.shared
 
     func templateApplicationScene(_ scene: CPTemplateApplicationScene, didConnect interfaceController: CPInterfaceController) {
-        AppLaunch.start()
+        if AppLaunch.start(fromCar: true) { Self.refreshedAt = Date() }
         car = interfaceController
         interfaceController.delegate = self
         artwork = CarArtwork(scale: interfaceController.carTraitCollection.displayScale)
@@ -273,6 +306,7 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
         let root = CPTabBarTemplate(templates: tabs.prefix(CPTabBarTemplate.maximumTabCount).map(\.template))
         interfaceController.setRootTemplate(root, animated: false, completion: nil)
         watch()
+        refreshIfNeeded()
     }
 
     func templateApplicationScene(_ scene: CPTemplateApplicationScene, didDisconnectInterfaceController interfaceController: CPInterfaceController) {
@@ -307,6 +341,22 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
             .store(in: &watching)
     }
 
+    /// The car screen has no refresh button. Player may have been running since yesterday, or have been started
+    /// in a garage without network: what is old or failed is asked again.
+    private func refreshIfNeeded() {
+        let age = Date().timeIntervalSince(Self.refreshedAt)
+        guard age > 60 else { return }
+        let oldFeeds = age > 1800 || podcasts.podcasts.contains { !$0.loaded }
+        var retryPlex = false, retrySubsonic = false
+        if case .failed = plex.state { retryPlex = true }
+        if case .failed = subsonic.state { retrySubsonic = true }
+        guard oldFeeds || retryPlex || retrySubsonic else { return }
+        Self.refreshedAt = Date()
+        if oldFeeds { Task { await podcasts.refresh() } }
+        if retryPlex { Task { await plex.start() } }
+        if retrySubsonic { Task { await subsonic.start() } }
+    }
+
     private func reload() { (tabs + opened).forEach { $0.reload() } }
 
     // MARK: Radios
@@ -328,7 +378,7 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
     private func openCategory(_ group: String) async {
         await open(title: group.loc, empty: "Aucune radio pour l'instant".loc) { [weak self] in
             guard let self else { return [] }
-            return [CarSection(rows: self.store.stations.filter { $0.group == group }.map(self.row))]
+            return [CarSection(self.store.stations.filter { $0.group == group }, row: self.row)]
         }
     }
 
@@ -351,14 +401,14 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
                 .filter { EpisodeProgress.isInProgress($0.id) }
                 .sorted { ($0.date ?? .distantPast) > ($1.date ?? .distantPast) }
             let fresh = self.podcasts.latest.filter { !EpisodeProgress.isPlayed($0.id) && !EpisodeProgress.isInProgress($0.id) }
-            let shows = self.podcasts.podcasts.map { p in
+            let shows = CarSection(title: "Podcasts".loc, self.podcasts.podcasts) { p in
                 CarRow(id: "podcast " + p.feedURL, title: p.title, detail: p.author.isEmpty ? nil : p.author,
                        art: .cover(p.artwork, symbol: "mic"), opens: true) { [weak self] in await self?.openPodcast(p) }
             }
             // Short lists first: the subscriptions stay within reach.
             return [CarSection(title: "Reprendre".loc, rows: started.prefix(3).map(self.row)),
                     CarSection(title: "Nouveaux épisodes".loc, rows: fresh.prefix(5).map(self.row)),
-                    CarSection(title: "Podcasts".loc, rows: shows)]
+                    shows]
         }
         list.template.tabTitle = "Podcasts".loc
         list.template.tabImage = UIImage(systemName: "mic")
@@ -368,7 +418,7 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
     private func openPodcast(_ p: Podcast) async {
         await open(title: p.title, empty: "Aucun épisode pour l'instant".loc) { [weak self] in
             guard let self else { return [] }
-            return [CarSection(rows: (self.podcasts.podcast(p.feedURL)?.episodes.prefix(100) ?? []).map(self.row))]
+            return [CarSection(Array(self.podcasts.podcast(p.feedURL)?.episodes.prefix(100) ?? []), row: self.row)]
         }
     }
 
@@ -429,9 +479,9 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
 
     private func openFolders(genre: String?) async {
         await openAlbums(title: genre ?? "Tous les albums".loc) { [weak self] in
-            guard let self else { return [] }
-            return self.folders.albums.filter { genre == nil || $0.genre == genre }.map { a in
-                self.row(id: a.id, title: a.title, artist: a.artist, cover: self.folders.artworkURL(a)) { [weak self] in
+            guard let self else { return CarSection(rows: []) }
+            return CarSection(self.folders.albums.filter { genre == nil || $0.genre == genre }) { a in
+                self.row(id: a.id, title: a.title, artist: a.artist, art: .cover(self.folders.artworkURL(a), symbol: "opticaldisc")) { [weak self] in
                     self?.folders.items(for: a) ?? []
                 }
             }
@@ -440,10 +490,15 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
 
     private func openPlex(saved: Bool) async {
         await openAlbums(title: saved ? "Ma bibliothèque".loc : "Tous les albums".loc) { [weak self] in
-            guard let self else { return [] }
-            return (saved ? self.plex.saved : self.plex.albums).map { a in
-                let cover = self.plex.artworkURL(a) ?? self.plex.cachedItems[a.id]?.first?.artworkURL
-                return self.row(id: a.id, title: a.title, artist: a.artist, cover: cover) { [weak self] in
+            guard let self else { return CarSection(rows: []) }
+            let plex = self.plex
+            // The covers come from the server: they are asked for again once it answers.
+            let server = plex.state == .ready ? "plex " : "plex offline "
+            return CarSection(saved ? plex.saved : plex.albums) { a in
+                let art = CarArt.album(key: server + a.id + " " + (plex.customCovers[a.id] ?? a.thumb ?? "")) {
+                    plex.artworkURL(a) ?? plex.cachedItems[a.id]?.first?.artworkURL
+                }
+                return self.row(id: a.id, title: a.title, artist: a.artist, art: art) { [weak self] in
                     await self?.plex.playableItems(of: a) ?? []
                 }
             }
@@ -452,27 +507,32 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
 
     private func openSubsonic(saved: Bool) async {
         await openAlbums(title: saved ? "Ma bibliothèque".loc : "Tous les albums".loc) { [weak self] in
-            guard let self else { return [] }
-            return (saved ? self.subsonic.saved : self.subsonic.albums).map { a in
-                self.row(id: a.id, title: a.title, artist: a.artist, cover: self.subsonic.artworkURL(a)) { [weak self] in
+            guard let self else { return CarSection(rows: []) }
+            let subsonic = self.subsonic
+            return CarSection(saved ? subsonic.saved : subsonic.albums) { a in
+                let art = CarArt.album(key: "subsonic " + a.id + " " + (subsonic.customCovers[a.id] ?? a.coverArt ?? "")) {
+                    subsonic.artworkURL(a)
+                }
+                return self.row(id: a.id, title: a.title, artist: a.artist, art: art) { [weak self] in
                     await self?.subsonic.playableItems(of: a) ?? []
                 }
             }
         }
     }
 
-    private func openAlbums(title: String, rows: @escaping () -> [CarRow]) async {
-        await open(title: title, empty: "Aucun album pour l'instant".loc) { [CarSection(rows: rows())] }
+    private func openAlbums(title: String, section: @escaping () -> CarSection) async {
+        await open(title: title, empty: "Aucun album pour l'instant".loc) { [section()] }
     }
 
-    private func row(id: String, title: String, artist: String, cover: String?,
+    private func row(id: String, title: String, artist: String, art: CarArt,
                      tracks: @escaping @MainActor () async -> [MediaItem]) -> CarRow {
-        CarRow(id: "album " + id, title: title, detail: artist.isEmpty ? nil : artist, art: .cover(cover, symbol: "opticaldisc")) { [weak self] in
+        CarRow(id: "album " + id, title: title, detail: artist.isEmpty ? nil : artist, art: art) { [weak self] in
             guard let self else { return }
-            let request = self.engine.playRequests
+            self.albumRequests += 1
+            let request = self.albumRequests, playing = self.engine.playRequests
             let items = await tracks()
             // Something else was started, or CarPlay left, while a slow server was answering.
-            guard self.car != nil, self.engine.playRequests == request else { return }
+            guard self.car != nil, self.albumRequests == request, self.engine.playRequests == playing else { return }
             guard !items.isEmpty else {
                 self.show(error: "Player n'a pas pu lire les morceaux de cet album. Vérifie ta connexion, puis réessaie.".loc)
                 return
@@ -487,8 +547,7 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
     private func open(title: String, empty: String, content: @escaping () -> [CarSection]) async {
         guard let car else { return }
         let list = CarList(title: title, empty: empty, artwork: artwork, content: content)
-        // Lists the driver came back from are no longer kept up to date.
-        opened = opened.filter { old in car.templates.contains { $0 === old.template } } + [list]
+        opened.append(list)
         _ = try? await car.pushTemplate(list.template, animated: true)
     }
 
@@ -527,7 +586,7 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
         } else if engine.current?.kind == .episode {
             buttons = [CPNowPlayingPlaybackRateButton { [weak self] _ in self?.nextRate() }]
         }
-        let state = (engine.current?.id ?? "") + (engine.current?.station.map { store.isFavorite($0) ? " star" : "" } ?? "")
+        let state = (engine.current?.id ?? "") + " " + (engine.current?.station.map { "\(store.contains($0.url)) \(store.isFavorite($0))" } ?? "")
         if state != nowPlayingState {
             nowPlayingState = state
             screen.updateNowPlayingButtons(buttons)
@@ -566,6 +625,13 @@ extension CarPlaySceneDelegate: CPInterfaceControllerDelegate {
     /// Back on a list: started and finished episodes have moved.
     func templateWillAppear(_ template: CPTemplate, animated: Bool) {
         (tabs + opened).first { $0.template === template }?.reload()
+        if tabs.contains(where: { $0.template === template }) { refreshIfNeeded() }
+    }
+
+    /// Lists the driver came back from are no longer kept up to date.
+    func templateDidAppear(_ template: CPTemplate, animated: Bool) {
+        guard let car else { return }
+        opened.removeAll { old in !car.templates.contains { $0 === old.template } }
     }
 }
 

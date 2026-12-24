@@ -66,9 +66,12 @@ struct PlayerApp: App {
 @MainActor enum AppLaunch {
     private static var started = false
 
-    static func start() {
-        guard !started else { return }
+    /// Returns false when it was already done.
+    @discardableResult
+    static func start(fromCar: Bool = false) -> Bool {
+        guard !started else { return false }
         started = true
+        AlarmClock.launchedByCar = fromCar
         let store = StationStore.shared.loaded()
         let engine = AudioEngine.shared
         let folders = FolderLibrary.shared
@@ -88,6 +91,7 @@ struct PlayerApp: App {
         if !folders.isEmpty, folders.albums.isEmpty { Task { await folders.scan() } }
         Task { await SubsonicLibrary.shared.start() }
         Task { await PlexLibrary.shared.start() }
+        return true
     }
 }
 
