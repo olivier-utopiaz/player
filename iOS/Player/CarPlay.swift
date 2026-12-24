@@ -529,8 +529,8 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
                 self.show(error: "Player n'a pas pu lire les morceaux de cet album. Vérifie ta connexion, puis réessaie.".loc)
                 return
             }
-            // Already on this album: its place is kept.
-            if let current = self.engine.current, items.contains(where: { $0.id == current.id }) {
+            // Already on this album: its place is kept, unless it was played to the end.
+            if !self.engine.isQueueOver, let current = self.engine.current, items.contains(where: { $0.id == current.id }) {
                 if !self.engine.isPlaying { self.engine.togglePlay() }
             } else {
                 self.engine.play(items)
@@ -562,9 +562,7 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
         guard let car else { return }
         guard let error else { dismissAlert(); return }
         guard car.presentedTemplate == nil else { return }
-        let ok = CPAlertAction(title: "OK", style: .cancel) { [weak self] _ in
-            self?.car?.dismissTemplate(animated: true, completion: nil)
-        }
+        let ok = CPAlertAction(title: "OK", style: .cancel) { [weak self] _ in self?.closeAlert() }
         let shown = CPAlertTemplate(titleVariants: [error], actions: [ok])
         alert = shown
         alertContext = (engine.playRequests, engine.isPlaying)
@@ -572,8 +570,15 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
     }
 
     private func dismissAlert() {
-        if let alert, car?.presentedTemplate === alert { car?.dismissTemplate(animated: true, completion: nil) }
+        if let alert, car?.presentedTemplate === alert { closeAlert() }
         alert = nil
+    }
+
+    /// The error may have taken the place of the driving notice.
+    private func closeAlert() {
+        car?.dismissTemplate(animated: true) { [weak self] _, _ in
+            Task { @MainActor in self?.showDrivingNotice() }
+        }
     }
 
     /// An album that could not be read is not an error of the engine: it leaves when something is started, by voice or

@@ -1,5 +1,6 @@
 import AVFoundation
 import MediaPlayer
+import Network
 import CoreImage
 import SwiftUI
 import UIKit
@@ -57,6 +58,22 @@ enum AudioSessionActivator {
     }
 }
 
+/// Whether iOS reports that there is no network at all.
+@MainActor
+final class NetworkState {
+    static let shared = NetworkState()
+    private(set) var isOffline = false
+    private let monitor = NWPathMonitor()
+
+    private init() {
+        monitor.pathUpdateHandler = { path in
+            let offline = path.status != .satisfied
+            Task { @MainActor in NetworkState.shared.isOffline = offline }
+        }
+        monitor.start(queue: .main)
+    }
+}
+
 /// Single playback engine: radio stations, Plex tracks and podcast episodes.
 /// Background playback, lock screen, AirPlay, offline files.
 @MainActor
@@ -92,6 +109,11 @@ final class AudioEngine: ObservableObject {
     private(set) var position: Double {
         get { clock.position }
         set { if clock.position != newValue { clock.position = newValue } }
+    }
+
+    /// The album was played to its end.
+    var isQueueOver: Bool {
+        !isPlaying && errorMessage == nil && player.currentItem == nil && !queue.isEmpty && queueIndex == queue.count - 1
     }
 
     /// List of stations, to switch from one to the next, in the order of the Radios screen.
@@ -160,6 +182,7 @@ final class AudioEngine: ObservableObject {
         startListeningClock()
         AudioProcessor.shared.onSilence = { [weak self] silent in Task { @MainActor in self?.silenceChanged(silent) } }
         _ = Equalizer.shared // equalizer settings sent to the audio processing at launch
+        _ = NetworkState.shared
         let nc = NotificationCenter.default
         nc.addObserver(forName: .AVPlayerItemDidPlayToEndTime, object: nil, queue: .main) { [weak self] n in
             let item = n.object as? AVPlayerItem
@@ -356,6 +379,8 @@ final class AudioEngine: ObservableObject {
         var original: Station?
         /// Addresses of the stations tried in its place.
         var replacements: [String] = []
+        /// Cut while listening: without network, the station is waited for, as in a tunnel.
+        var wasHeard = false
     }
 
     /// Some stations send each listener to a server drawn at random, and part of them may not answer: AVPlayer
@@ -370,6 +395,7 @@ final class AudioEngine: ObservableObject {
                 try? await Task.sleep(nanoseconds: UInt64(Self.slowStartPatience * 1_000_000_000))
                 guard isSilent() else { return }
             }
+            guard await self.networkIsBack(token: token, retry: retry), isSilent() else { return }
             self.retryRadio(item, retry)
         }
     }
@@ -387,21 +413,40 @@ final class AudioEngine: ObservableObject {
     /// The station refused the connection, or its server closed it or went silent while listening.
     private func radioCut(_ item: MediaItem) {
         guard isPlaying else { return }
-        let token = playToken, retry = radioRetry
+        let token = playToken
+        var retry = radioRetry
+        if heardAt != nil { retry.wasHeard = true }
+        radioRetry = retry
         // Cut soon after it started, it counts as a failed attempt: otherwise a broken station would start for ever.
         let wasListening = heardAt.map { (stalledAt ?? Date()).timeIntervalSince($0) > 60 } ?? false
         isLoading = true
         heardAt = nil
-        Task {
+        Task { [retry] in
             // It may be a short network cut: all the attempts must not be used at once.
             try? await Task.sleep(nanoseconds: 2_000_000_000)
-            guard self.playToken == token, self.isPlaying else { return }
+            guard await self.networkIsBack(token: token, retry: retry) else { return }
+            // The sound came back by itself in the meantime.
+            if self.player.currentItem?.status == .readyToPlay, self.player.timeControlStatus == .playing {
+                if self.heardAt == nil { self.heardAt = Date() }
+                self.isLoading = false
+                return
+            }
             if wasListening {
-                self.start((retry.original ?? item.station).map { .radio($0) } ?? item, retry: RadioRetry(attempt: 1))
+                self.start((retry.original ?? item.station).map { .radio($0) } ?? item, retry: RadioRetry(attempt: 1, wasHeard: true))
             } else {
                 self.retryRadio(item, retry)
             }
         }
+    }
+
+    /// A station cut while listening is not at fault when the iPhone has no network (tunnel, lift): no attempt is
+    /// used before it is back, for five minutes at most. False if something else was started or stopped meanwhile.
+    private func networkIsBack(token: UUID, retry: RadioRetry) async -> Bool {
+        let limit = Date().addingTimeInterval(300)
+        while retry.wasHeard, NetworkState.shared.isOffline, Date() < limit, playToken == token, isPlaying {
+            try? await Task.sleep(nanoseconds: 1_000_000_000)
+        }
+        return playToken == token && isPlaying
     }
 
     /// Always from the station's own address: the https version tried after a failure may not exist.
@@ -417,17 +462,21 @@ final class AudioEngine: ObservableObject {
         let original = retry.original ?? item.station
         if let original, retry.replacements.count < Self.maxReplacements,
            let station = StationStore.shared.loaded().replacement(for: original, excluding: retry.replacements) {
-            next = RadioRetry(original: original, replacements: retry.replacements + [station.url])
+            next = RadioRetry(original: original, replacements: retry.replacements + [station.url], wasHeard: retry.wasHeard)
             start(.radio(station), retry: next)
             return
         }
+        // The song titles of the station that failed must not go on arriving.
+        liveTask?.cancel()
+        playToken = UUID()
+        track = nil; program = nil
         // Nothing answers: back to the station chosen, so that the play button tries it again.
         if retry.original != nil, let original {
             current = .radio(original)
             replacedStation = nil
             setCover(nil)
-            loadArtwork(.radio(original), token: playToken)
         }
+        if let current { loadArtwork(current, token: playToken) }
         // Several stations in a row: the connection is more likely to be the cause.
         fail(retry.replacements.isEmpty
              ? String(localized: "\(item.title) ne répond pas pour le moment.")
@@ -444,7 +493,9 @@ final class AudioEngine: ObservableObject {
                     if status == .failed {
                         // Many radio stations have moved to https: we try once more before giving up.
                         if item.kind == .radio, link.hasPrefix("http://") {
-                            self.start(item, streamURL: "https://" + link.dropFirst(7), retry: retry)
+                            var next = retry
+                            next.wasHeard = self.radioRetry.wasHeard || self.heardAt != nil
+                            self.start(item, streamURL: "https://" + link.dropFirst(7), retry: next)
                         } else if item.kind == .radio {
                             self.radioCut(item)
                         } else {
@@ -651,7 +702,7 @@ final class AudioEngine: ObservableObject {
 
     private func stepStation(_ d: Int) {
         guard !stations.isEmpty else { return }
-        let i = stations.firstIndex { $0.url == current?.station?.url } ?? -d
+        let i = stations.firstIndex { $0.url == (replacedStation ?? current?.station)?.url } ?? -d
         play(stations[(i + d + stations.count) % stations.count])
     }
 
