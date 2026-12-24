@@ -47,6 +47,7 @@ final class WatchStations: NSObject, ObservableObject {
     private func receive(_ payload: WatchPayload) {
         guard payload != list else { return }
         list = payload
+        WatchEngine.shared.stationsChanged(payload)
         try? FileManager.default.createDirectory(at: Self.file.deletingLastPathComponent(), withIntermediateDirectories: true)
         if let data = try? JSONEncoder().encode(payload) { try? data.write(to: Self.file, options: .atomic) }
     }

@@ -21,7 +21,10 @@ final class WatchSync: NSObject {
             .sink { [weak self] _ in MainActor.assumeIsolated { self?.send() } }
     }
 
+    /// Nothing before the first real opening of the iPhone app: woken up by the watch, it would copy the default
+    /// selection in the background, and the welcome screens would then be skipped.
     private var payload: [String: Any]? {
+        guard FileManager.default.fileExists(atPath: StationStore.file.path) else { return nil }
         let store = StationStore.shared.loaded()
         return WatchPayload(favorites: store.favorites, stations: store.stations).dictionary
     }

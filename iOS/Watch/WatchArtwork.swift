@@ -17,7 +17,7 @@ actor WatchArtwork {
         guard src.hasPrefix("http"), !failed.contains(src) else { return nil }
         let file = Self.folder.appendingPathComponent(Naming.hash(src) + "-" + String(src.count) + ".png")
         if let data = try? Data(contentsOf: file), let img = UIImage(data: data) {
-            memory[src] = img
+            remember(img, for: src)
             return img
         }
         guard let data = await Net.download(src), let img = Self.thumbnail(data) else {
@@ -27,8 +27,14 @@ actor WatchArtwork {
         }
         try? FileManager.default.createDirectory(at: Self.folder, withIntermediateDirectories: true)
         try? img.pngData()?.write(to: file)
-        memory[src] = img
+        remember(img, for: src)
         return img
+    }
+
+    /// The watch has little memory: the files stay in the cache folder.
+    private func remember(_ img: UIImage, for src: String) {
+        if memory.count >= 60 { memory.removeAll(keepingCapacity: true) }
+        memory[src] = img
     }
 
     func retryFailures() { failed.removeAll() }

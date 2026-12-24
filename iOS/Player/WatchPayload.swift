@@ -28,21 +28,30 @@ struct WatchPayload: Codable, Equatable {
         self = payload
     }
 
-    /// Compressed list. A huge imported playlist is shortened, never the favorites unless they alone are too big.
+    /// Compressed list. A huge imported playlist is shortened just enough, the favorites last.
     func encoded() -> Data? {
-        let order = Dictionary(favorites.enumerated().map { ($1, $0) }, uniquingKeysWith: { first, _ in first })
-        let starred = stations.filter { order[$0.url] != nil }.sorted { order[$0.url]! < order[$1.url]! }
-        var kept = starred + stations.filter { order[$0.url] == nil }
-        while true {
-            // Back to the order of the playlist, which the watch shows.
-            let urls = Set(kept.map(\.url))
-            let payload = WatchPayload(favorites: favorites.filter(urls.contains),
-                                       stations: stations.filter { urls.contains($0.url) }.map(Self.portable))
-            guard let data = try? JSONEncoder().encode(payload),
-                  let packed = try? (data as NSData).compressed(using: .zlib) as Data else { return nil }
-            if packed.count <= Self.maxSize { return packed }
-            kept = Array(kept.prefix(kept.count / 2))
+        let starred = Set(favorites)
+        let byPriority = stations.filter { starred.contains($0.url) } + stations.filter { !starred.contains($0.url) }
+        guard let all = packed(byPriority) else { return nil }
+        if all.count <= Self.maxSize { return all }
+        // The largest number of stations that fits.
+        var best: Data?
+        var low = 0, high = byPriority.count - 1
+        while low <= high {
+            let middle = (low + high) / 2
+            guard let data = packed(byPriority.prefix(middle)) else { return nil }
+            if data.count <= Self.maxSize { best = data; low = middle + 1 } else { high = middle - 1 }
         }
+        return best
+    }
+
+    private func packed(_ kept: some Sequence<Station>) -> Data? {
+        // Back to the order of the playlist, which the watch shows.
+        let urls = Set(kept.map(\.url))
+        let payload = WatchPayload(favorites: favorites.filter(urls.contains),
+                                   stations: stations.filter { urls.contains($0.url) }.map(Self.portable))
+        guard let data = try? JSONEncoder().encode(payload) else { return nil }
+        return try? (data as NSData).compressed(using: .zlib) as Data
     }
 
     /// A logo picked from the photo library is a file of the iPhone: the watch cannot read it.

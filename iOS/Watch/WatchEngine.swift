@@ -18,7 +18,8 @@ final class WatchEngine: ObservableObject {
     var isOn: Bool { state == .playing || state == .connecting }
 
     private let player = AVPlayer()
-    private let meta = MetadataBridge()
+    /// Receives the titles of the stream being played (AVFoundation does not keep it).
+    private var meta: MetadataBridge?
     private var observations: [NSKeyValueObservation] = []
     private var liveTask: Task<Void, Never>?
     private var watchdog: Task<Void, Never>?
@@ -27,8 +28,13 @@ final class WatchEngine: ObservableObject {
     private var attempt = 0
     private var heardAt: Date?
     private var resumeAfterInterruption = false
-    /// Previous and next go through the list the station was picked from.
-    private var neighbors: [Station] = []
+    private var interruptedAt = Date.distantPast
+    /// Previous and next go through the list the station was picked from: the favorites, or its category.
+    private var amongFavorites = false
+    private var neighbors: [Station] {
+        let stations = WatchStations.shared
+        return amongFavorites ? stations.favorites : stations.list.stations.filter { $0.group == station?.group }
+    }
 
     private static let lastKey = "last"
     /// Seconds given to a station to be heard, at each attempt. Some stations send each listener to a server
@@ -37,7 +43,6 @@ final class WatchEngine: ObservableObject {
 
     private init() {
         try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .default, policy: .longFormAudio)
-        meta.onTitle = { [weak self] raw in Task { @MainActor in self?.received(icy: raw) } }
         setupRemoteCommands()
         let nc = NotificationCenter.default
         nc.addObserver(forName: AVAudioSession.interruptionNotification, object: nil, queue: .main) { [weak self] n in
@@ -52,12 +57,14 @@ final class WatchEngine: ObservableObject {
             guard reason == AVAudioSession.RouteChangeReason.oldDeviceUnavailable.rawValue else { return }
             Task { @MainActor in self?.stop() }
         }
-        nc.addObserver(forName: .AVPlayerItemDidPlayToEndTime, object: nil, queue: .main) { [weak self] n in
-            let item = n.object as? AVPlayerItem
-            Task { @MainActor in
-                // A live stream has no end: its server closed the connection.
-                guard let self, let item, item === self.player.currentItem, let s = self.station else { return }
-                self.retry(s, after: self.attempt)
+        // A live stream has no end: its server closed the connection, or the network went away.
+        for name in [Notification.Name.AVPlayerItemDidPlayToEndTime, .AVPlayerItemFailedToPlayToEndTime] {
+            nc.addObserver(forName: name, object: nil, queue: .main) { [weak self] n in
+                let item = n.object as? AVPlayerItem
+                Task { @MainActor in
+                    guard let self, let item, item === self.player.currentItem, let s = self.station else { return }
+                    self.cut(s, token: self.playToken)
+                }
             }
         }
     }
@@ -65,16 +72,32 @@ final class WatchEngine: ObservableObject {
     // MARK: Controls
 
     /// At launch: the last station, ready to be played again.
-    func restoreLast(from list: WatchPayload, favorites: [Station]) {
+    func restoreLast() {
+        let list = WatchStations.shared.list
         guard station == nil, let url = UserDefaults.standard.string(forKey: Self.lastKey),
               let s = list.stations.first(where: { $0.url == url }) else { return }
         station = s
-        neighbors = favorites.contains(s) ? favorites : list.stations.filter { $0.group == s.group }
+        amongFavorites = list.favorites.contains(url)
         loadLogo(s)
     }
 
-    func play(_ s: Station, among list: [Station]) {
-        neighbors = list
+    /// The iPhone sent a new list: the station may have been renamed, or deleted.
+    func stationsChanged(_ list: WatchPayload) {
+        guard let current = station else { return }
+        if let s = list.stations.first(where: { $0.url == current.url }) {
+            guard s != current else { return }
+            station = s
+            loadLogo(s)
+        } else if !isOn {
+            resumeAfterInterruption = false
+            state = .stopped
+            station = nil
+            MPNowPlayingInfoCenter.default().nowPlayingInfo = nil
+        }
+    }
+
+    func play(_ s: Station, amongFavorites: Bool) {
+        self.amongFavorites = amongFavorites
         if station?.url == s.url, isOn { return }
         play(s)
     }
@@ -92,7 +115,8 @@ final class WatchEngine: ObservableObject {
     var canStep: Bool { neighbors.count > 1 }
 
     func step(_ d: Int) {
-        guard canStep else { return }
+        let neighbors = neighbors
+        guard neighbors.count > 1 else { return }
         let i = neighbors.firstIndex { $0.url == station?.url } ?? -d
         play(neighbors[(i + d + neighbors.count) % neighbors.count])
     }
@@ -142,7 +166,11 @@ final class WatchEngine: ObservableObject {
             guard self.playToken == token else { return }
             let item = AVPlayerItem(url: url)
             let output = AVPlayerItemMetadataOutput(identifiers: nil)
-            output.setDelegate(self.meta, queue: .main)
+            // One per stream: a title that arrives late must not land on the next station.
+            let meta = MetadataBridge()
+            meta.onTitle = { [weak self] raw in Task { @MainActor in self?.received(icy: raw, token: token) } }
+            self.meta = meta
+            output.setDelegate(meta, queue: .main)
             item.add(output)
             self.observe(item, station: s, link: link, token: token)
             self.player.replaceCurrentItem(with: item)
@@ -159,8 +187,8 @@ final class WatchEngine: ObservableObject {
                 Task { @MainActor in
                     guard let self, self.playToken == token else { return }
                     // Many radio stations have moved to https: we try once more before giving up.
-                    if link.hasPrefix("http://") { self.start(s, attempt: self.attempt, link: "https://" + link.dropFirst(7)) }
-                    else { self.retry(s, after: self.attempt) }
+                    if self.heardAt == nil, link.hasPrefix("http://") { self.start(s, attempt: self.attempt, link: "https://" + link.dropFirst(7)) }
+                    else { self.cut(s, token: token) }
                 }
             },
             player.observe(\.timeControlStatus, options: [.new]) { [weak self] p, _ in
@@ -176,6 +204,9 @@ final class WatchEngine: ObservableObject {
                         // The stream went silent while listening: it gets the same patience as at the start.
                         self.state = .connecting
                         self.expectSound(s, token: token)
+                    } else if status == .paused, self.state == .playing {
+                        // Nobody asked for it: `stop` changes the token first.
+                        self.cut(s, token: token)
                     }
                 }
             }
@@ -183,14 +214,21 @@ final class WatchEngine: ObservableObject {
     }
 
     /// Without sound after a while, the station is started again.
-    private func expectSound(_ s: Station, token: UUID) {
+    private func expectSound(_ s: Station, token: UUID, within seconds: Double? = nil) {
         watchdog?.cancel()
         let attempt = attempt
         watchdog = Task {
-            try? await Task.sleep(for: .seconds(Self.patience[attempt]))
+            try? await Task.sleep(for: .seconds(seconds ?? Self.patience[attempt]))
             guard !Task.isCancelled, self.playToken == token, self.state == .connecting else { return }
             self.retry(s, after: attempt)
         }
+    }
+
+    /// The stream broke. It may be a short network cut (from Wi-Fi to cellular): all the attempts must not be used at once.
+    private func cut(_ s: Station, token: UUID) {
+        guard playToken == token, isOn else { return }
+        state = .connecting
+        expectSound(s, token: token, within: 5)
     }
 
     private func retry(_ s: Station, after attempt: Int) {
@@ -206,16 +244,25 @@ final class WatchEngine: ObservableObject {
             guard isOn else { return }
             halt(.stopped)
             resumeAfterInterruption = true
-        } else if resumeAfterInterruption {
-            resumeAfterInterruption = false
-            if shouldResume { toggle() }
+            interruptedAt = Date()
+        } else if resumeAfterInterruption, shouldResume {
+            // Messages often omits "should resume": the flag is then kept for the next return to Player.
+            toggle()
         }
+    }
+
+    /// Player comes back on screen: resumes what an interruption stopped (not after hours, nor over other audio).
+    func resumeAfterInterruptionIfNeeded() {
+        guard resumeAfterInterruption else { return }
+        guard !isOn, Date().timeIntervalSince(interruptedAt) < 3600 else { resumeAfterInterruption = false; return }
+        guard !AVAudioSession.sharedInstance().isOtherAudioPlaying else { return }
+        toggle()
     }
 
     // MARK: Title and logo
 
-    private func received(icy raw: String) {
-        guard isOn, let s = station, RadioFrance.id(for: s.url) == nil else { return }
+    private func received(icy raw: String, token: UUID) {
+        guard playToken == token, isOn, let s = station, RadioFrance.id(for: s.url) == nil else { return }
         setTrack(TrackInfo(icy: raw, station: s))
     }
 

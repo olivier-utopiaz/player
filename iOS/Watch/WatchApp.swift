@@ -9,7 +9,7 @@ struct PlayerWatchApp: App {
 
     init() {
         WatchStations.shared.start()
-        WatchEngine.shared.restoreLast(from: WatchStations.shared.list, favorites: WatchStations.shared.favorites)
+        WatchEngine.shared.restoreLast()
     }
 
     var body: some Scene {
@@ -21,6 +21,7 @@ struct PlayerWatchApp: App {
         .onChange(of: scenePhase) { _, phase in
             guard phase == .active else { return }
             stations.refresh()
+            engine.resumeAfterInterruptionIfNeeded()
             Task { await WatchArtwork.shared.retryFailures() }
         }
     }
@@ -49,7 +50,7 @@ struct StationsView: View {
                         .listRowBackground(Color.clear)
                 } else {
                     Section("Favoris") {
-                        ForEach(stations.favorites) { s in row(s, among: stations.favorites) }
+                        ForEach(stations.favorites) { s in row(s, amongFavorites: true) }
                     }
                 }
                 Section("Toutes les radios") {
@@ -63,16 +64,16 @@ struct StationsView: View {
                 switch screen {
                 case .player: PlayerView()
                 case .group(let g):
-                    let list = stations.list.stations.filter { $0.group == g }
-                    List(list) { s in row(s, among: list) }.navigationTitle(g.loc)
+                    List(stations.list.stations.filter { $0.group == g }) { s in row(s, amongFavorites: false) }
+                        .navigationTitle(g.loc)
                 }
             }
         }
     }
 
-    private func row(_ s: Station, among list: [Station]) -> some View {
+    private func row(_ s: Station, amongFavorites: Bool) -> some View {
         Button {
-            engine.play(s, among: list)
+            engine.play(s, amongFavorites: amongFavorites)
             path.append(.player)
         } label: {
             StationRow(station: s, detail: s.style.loc, isOn: engine.isOn && engine.station?.url == s.url)
@@ -119,7 +120,12 @@ struct StationLogo: View {
         .frame(width: size, height: size)
         .clipShape(RoundedRectangle(cornerRadius: size * 0.2, style: .continuous))
         .accessibilityHidden(true)
-        .task(id: station.image) { image = await WatchArtwork.shared.image(station.image) }
+        .task(id: station.image) {
+            image = nil
+            let logo = await WatchArtwork.shared.image(station.image)
+            // Another station has taken this place in the meantime.
+            if !Task.isCancelled { image = logo }
+        }
     }
 
     /// Stable color derived from the name.
