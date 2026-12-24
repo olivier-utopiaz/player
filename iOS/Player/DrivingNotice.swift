@@ -14,6 +14,9 @@ final class DrivingNotice: ObservableObject {
     /// While the car screen is on, the iPhone never asks for anything.
     @Published var inCar = false
 
+    /// CarPlay only exists on the iPhone.
+    var isNeeded: Bool { !accepted && !inCar && UIDevice.current.userInterfaceIdiom == .phone }
+
     func accept() {
         UserDefaults.standard.set(Self.version, forKey: Self.key)
         accepted = true
@@ -45,21 +48,9 @@ struct DrivingNoticeText: View {
     }
 }
 
-/// Covers the whole app until it is accepted. A layer rather than a sheet: it never competes with the welcome screens
-/// or the full player, which open on their own at launch.
-struct DrivingNoticeGate: ViewModifier {
-    @ObservedObject private var notice = DrivingNotice.shared
-
-    // CarPlay only exists on the iPhone.
-    private var shown: Bool { !notice.accepted && !notice.inCar && UIDevice.current.userInterfaceIdiom == .phone }
-
-    func body(content: Content) -> some View {
-        content
-            .accessibilityHidden(shown)
-            .overlay { if shown { screen } }
-    }
-
-    private var screen: some View {
+/// Shown instead of the app until it is accepted: no other screen can open above it.
+struct DrivingNoticeView: View {
+    var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
                 Image(systemName: "car.fill").font(.largeTitle).foregroundStyle(.red).accessibilityHidden(true)
@@ -70,7 +61,7 @@ struct DrivingNoticeGate: ViewModifier {
             .padding(24)
         }
         .safeAreaInset(edge: .bottom) {
-            Button { notice.accept() } label: {
+            Button { DrivingNotice.shared.accept() } label: {
                 Text("J'ai compris et j'accepte").fontWeight(.semibold).frame(maxWidth: .infinity)
             }
             .buttonStyle(.borderedProminent)

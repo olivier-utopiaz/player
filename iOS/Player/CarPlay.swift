@@ -156,6 +156,8 @@ final class CarList {
         let signature = built.map { [$0.title ?? ""] + $0.rows.flatMap(\.signature) }
         if signature == shown {
             for (item, row) in zip(items, rows) { update(item, row) }
+            // Pictures missed without network.
+            if pictures == nil { loadPictures(rows) }
             return
         }
         shown = signature
@@ -193,11 +195,12 @@ final class CarList {
     /// Logos and covers arrive one by one, a few at a time.
     private func loadPictures(_ rows: [CarRow]) {
         pictures?.cancel()
+        pictures = nil
         let missing = zip(items, rows).compactMap { item, row in
             row.art.flatMap { art in artwork.ready(art) == nil ? (item, art) : nil }
         }
         guard !missing.isEmpty else { return }
-        pictures = Task { [artwork] in
+        pictures = Task { [weak self, artwork] in
             await withTaskGroup(of: Void.self) { group in
                 for lane in 0..<min(6, missing.count) {
                     group.addTask { @MainActor in
@@ -209,6 +212,7 @@ final class CarList {
                     }
                 }
             }
+            if !Task.isCancelled { self?.pictures = nil }
         }
     }
 
@@ -247,6 +251,8 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
     private var watching: Set<AnyCancellable> = []
     /// The error on screen, if any.
     private var alert: CPAlertTemplate?
+    /// What the engine was doing when the error was shown.
+    private var alertContext = (requests: 0, playing: false)
     /// Counts the albums asked for: only the last one plays.
     private var albumRequests = 0
     /// Last time the podcasts and the servers were asked again.
@@ -260,7 +266,7 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
     private let subsonic = SubsonicLibrary.shared
 
     func templateApplicationScene(_ scene: CPTemplateApplicationScene, didConnect interfaceController: CPInterfaceController) {
-        if AppLaunch.start(fromCar: true) { Self.refreshedAt = Date() }
+        if AppLaunch.start(fromCar: true) { Self.refreshedAt = Date() } else { AlarmClock.shared.carConnected() }
         car = interfaceController
         DrivingNotice.shared.inCar = true
         interfaceController.delegate = self
@@ -306,7 +312,7 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
             .store(in: &watching)
         Publishers.Merge3(engine.$current.map { _ in () }, engine.$isPlaying.map { _ in () }, engine.$queueIndex.map { _ in () })
             .receive(on: DispatchQueue.main)
-            .sink { [weak self] in self?.reload(); self?.updateNowPlaying() }
+            .sink { [weak self] in self?.reload(); self?.updateNowPlaying(); self?.dismissOldAlert() }
             .store(in: &watching)
         engine.$errorMessage.dropFirst().removeDuplicates().receive(on: DispatchQueue.main)
             .sink { [weak self] in self?.show(error: $0) }
@@ -318,9 +324,12 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
     private func refreshIfNeeded() {
         let age = Date().timeIntervalSince(Self.refreshedAt)
         guard age > 60 else { return }
+        Artwork.shared.retryFailures()
         let oldFeeds = age > 1800 || podcasts.podcasts.contains { !$0.loaded }
         var retryPlex = false, retrySubsonic = false
         if case .failed = plex.state { retryPlex = true }
+        // Launched without network, it can say it is ready with nothing in it.
+        if plex.isSignedIn, plex.albums.isEmpty, plex.state == .ready { retryPlex = true }
         if case .failed = subsonic.state { retrySubsonic = true }
         guard oldFeeds || retryPlex || retrySubsonic else { return }
         Self.refreshedAt = Date()
@@ -443,6 +452,12 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
         var row: () -> CarRow
         /// Same text as the subtitle of its tracks.
         var name: String { artist.isEmpty ? title : artist + " · " + title }
+
+        /// The artist of a track is not always the one of the album: guests, compilations.
+        func mayHold(trackNamed name: String) -> Bool {
+            let various = ["", "various artists", "various", "artistes divers", "artistes variés", "compilation"]
+            return various.contains(artist.lowercased()) || name.localizedCaseInsensitiveContains(artist)
+        }
     }
 
     /// No library to go through while driving: the albums played last, then a few others from the library.
@@ -452,15 +467,13 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
         let all = saved + folderAlbums + plexAlbums + subsonicAlbums
 
         let names = RecentAlbums.names
-        var exact: [String: CarAlbum] = [:], sameTitle: [String: CarAlbum] = [:]
-        let wanted = Set(names), titles = Set(names.map(Self.albumTitle))
-        for a in all where titles.contains(a.title) {
-            if wanted.contains(a.name), exact[a.name] == nil { exact[a.name] = a }
-            // On a compilation, the artist of the track is not the one of the album.
-            if sameTitle[a.title] == nil { sameTitle[a.title] = a }
-        }
+        let titles = Set(names.map(Self.albumTitle))
+        let sameTitle = Dictionary(grouping: all.filter { titles.contains($0.title) }, by: \.title)
         var seen = Set<String>()
-        let recent = names.compactMap { exact[$0] ?? sameTitle[Self.albumTitle($0)] }.filter { seen.insert($0.id).inserted }.prefix(8)
+        let recent = names.compactMap { name -> CarAlbum? in
+            let found = sameTitle[Self.albumTitle(name)] ?? []
+            return found.first { $0.name == name } ?? found.first { $0.mayHold(trackNamed: name) }
+        }.filter { seen.insert($0.id).inserted }.prefix(8)
         seen = Set(recent.map(\.id))
         var others: [CarAlbum] = []
         for a in all where others.count < CarList.limit - recent.count && seen.insert(a.id).inserted { others.append(a) }
@@ -513,7 +526,12 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
                 self.show(error: "Player n'a pas pu lire les morceaux de cet album. Vérifie ta connexion, puis réessaie.".loc)
                 return
             }
-            self.engine.play(items)
+            // Already on this album: its place is kept.
+            if let current = self.engine.current, items.contains(where: { $0.id == current.id }) {
+                if !self.engine.isPlaying { self.engine.togglePlay() }
+            } else {
+                self.engine.play(items)
+            }
             await self.showNowPlaying()
         }
     }
@@ -539,18 +557,27 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
     /// An error on the car screen, removed as soon as something else plays.
     private func show(error: String?) {
         guard let car else { return }
-        guard let error else {
-            if let alert, car.presentedTemplate === alert { car.dismissTemplate(animated: true, completion: nil) }
-            alert = nil
-            return
-        }
+        guard let error else { dismissAlert(); return }
         guard car.presentedTemplate == nil else { return }
         let ok = CPAlertAction(title: "OK", style: .cancel) { [weak self] _ in
             self?.car?.dismissTemplate(animated: true, completion: nil)
         }
         let shown = CPAlertTemplate(titleVariants: [error], actions: [ok])
         alert = shown
+        alertContext = (engine.playRequests, engine.isPlaying)
         car.presentTemplate(shown, animated: true, completion: nil)
+    }
+
+    private func dismissAlert() {
+        if let alert, car?.presentedTemplate === alert { car?.dismissTemplate(animated: true, completion: nil) }
+        alert = nil
+    }
+
+    /// An album that could not be read is not an error of the engine: it leaves when something is started, by voice or
+    /// from the steering wheel.
+    private func dismissOldAlert() {
+        guard alert != nil else { return }
+        if engine.playRequests != alertContext.requests || (engine.isPlaying && !alertContext.playing) { dismissAlert() }
     }
 
     /// Not accepted on the iPhone yet: nothing can be chosen on the car screen before it is.

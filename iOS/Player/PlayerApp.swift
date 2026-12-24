@@ -11,11 +11,15 @@ struct PlayerApp: App {
     @StateObject private var plex = PlexLibrary.shared
     @StateObject private var downloads = Downloads.shared
     @StateObject private var folders = FolderLibrary.shared
+    @StateObject private var drivingNotice = DrivingNotice.shared
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some Scene {
         WindowGroup {
-            ContentView()
+            // One container for both, so that what follows is only done once.
+            ZStack {
+                if drivingNotice.isNeeded { DrivingNoticeView() } else { ContentView() }
+            }
                 .environmentObject(store)
                 .environmentObject(engine)
                 .environmentObject(podcasts)
@@ -172,7 +176,6 @@ struct ContentView: View {
         }
         .fullScreenCover(isPresented: $router.showWelcome, onDismiss: router.welcomeClosed) { WelcomeView() }
         .task { showWelcomeIfNeeded() }
-        .modifier(DrivingNoticeGate())
         .alert(alertMessage, isPresented: showAlert) {
             Button("OK", role: .cancel) {}
         }

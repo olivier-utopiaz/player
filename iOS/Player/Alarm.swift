@@ -344,6 +344,11 @@ final class AlarmClock: ObservableObject {
         return true
     }
 
+    /// The person is in the car: an alarm that rang a moment ago must not replace what they play there.
+    func carConnected() {
+        if watch == nil, unfinishedAlarm() != nil { finishRing() }
+    }
+
     /// The last alarm time, if the alarm is not over yet (see `finishRing`).
     private func unfinishedAlarm() -> Date? {
         let pending = UserDefaults.standard.double(forKey: "alarm-pending")

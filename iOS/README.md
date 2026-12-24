@@ -54,6 +54,7 @@
 * **iPad** : lecteur en plein écran, pochette à gauche et commandes à droite
 * **Minuteur** : 5 à 90 minutes ou fin de l'épisode, avec fondu
 * **Réveil en musique** : heure, jours, radio, volume progressif, notification de secours
+* **CarPlay** (iPhone) : favoris, radios, podcasts et derniers albums écoutés, en listes courtes, sans recherche ni saisie
 * **Siri et Raccourcis** : « Dis Siri, écoute FIP dans Player »
 * Lecture en arrière‑plan, écran verrouillé, Centre de contrôle
 
@@ -63,6 +64,8 @@
 2. Générer le projet : `cd iOS && xcodegen`
 3. Ouvrir `PlayeriOS.xcodeproj`
 4. Cible **Player** › **Signing & Capabilities** › **Team** : choisir sa « Personal Team »
+   (CarPlay demande une autorisation d'Apple : avec un autre compte, retirer la ligne
+   `com.apple.developer.carplay-audio` de `project.yml` avant l'étape 2)
 5. Brancher l'iPhone (mode développeur activé), le choisir en haut de la fenêtre, puis ▶
 6. Sur l'iPhone : Réglages › Général › VPN et gestion de l'appareil › se fier à son identifiant
 
