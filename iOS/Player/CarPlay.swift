@@ -324,7 +324,10 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
     private func refreshIfNeeded() {
         let age = Date().timeIntervalSince(Self.refreshedAt)
         guard age > 60 else { return }
-        Artwork.shared.retryFailures()
+        Task {
+            await Artwork.shared.retryFailures()
+            reload()
+        }
         let oldFeeds = age > 1800 || podcasts.podcasts.contains { !$0.loaded }
         var retryPlex = false, retrySubsonic = false
         if case .failed = plex.state { retryPlex = true }
