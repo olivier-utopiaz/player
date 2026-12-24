@@ -22,6 +22,10 @@
 "%@ n'a pas pu être récupéré depuis le nuage. Vérifie ta connexion." = "%@ couldn't be fetched from the cloud. Check your connection.";
 "%@ ne connaît pas cette fonction." = "%@ doesn't support this feature.";
 "%@ ne répond pas pour le moment." = "%@ isn't responding right now.";
+"%@ ne répond pas pour le moment. En attendant, voici %@." = "%1$@ isn't responding right now. In the meantime, here is %2$@.";
+"%@ ne répond pas, nouvel essai…" = "%@ isn't responding, trying again…";
+"%@ ne répond pas, recherche d'une autre radio…" = "%@ isn't responding, looking for another station…";
+"Aucune radio ne répond. Vérifie ta connexion Internet." = "No station is responding. Check your Internet connection.";
 "%@ passe sur %@" = "%1$@ is playing on %2$@";
 "%@ refuse l'identifiant ou le mot de passe." = "%@ rejects the login or password.";
 "%@ restantes" = "%@ left";

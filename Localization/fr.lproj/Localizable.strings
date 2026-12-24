@@ -26,6 +26,10 @@
 "%@ n'a pas pu être récupéré depuis le nuage. Vérifie ta connexion." = "%@ n'a pas pu être récupéré depuis le nuage. Vérifie ta connexion.";
 "%@ ne connaît pas cette fonction." = "%@ ne connaît pas cette fonction.";
 "%@ ne répond pas pour le moment." = "%@ ne répond pas pour le moment.";
+"%@ ne répond pas pour le moment. En attendant, voici %@." = "%1$@ ne répond pas pour le moment. En attendant, voici %2$@.";
+"%@ ne répond pas, nouvel essai…" = "%@ ne répond pas, nouvel essai…";
+"%@ ne répond pas, recherche d'une autre radio…" = "%@ ne répond pas, recherche d'une autre radio…";
+"Aucune radio ne répond. Vérifie ta connexion Internet." = "Aucune radio ne répond. Vérifie ta connexion Internet.";
 "%@ passe sur %@" = "%@ passe sur %@";
 "%@ refuse l'identifiant ou le mot de passe." = "%@ refuse l'identifiant ou le mot de passe.";
 "%@ restantes" = "%@ restantes";
