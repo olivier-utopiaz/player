@@ -40,6 +40,8 @@ final class WatchEngine: ObservableObject {
     /// Seconds given to a station to be heard, at each attempt. Some stations send each listener to a server
     /// drawn at random, and part of them may not answer: AVPlayer then waits without any error.
     private static let patience: [Double] = [10, 10, 12]
+    /// End of all the attempts: an http address tried again in https must not double the wait.
+    private var giveUpAt = Date.distantFuture
 
     private init() {
         try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .default, policy: .longFormAudio)
@@ -149,6 +151,7 @@ final class WatchEngine: ObservableObject {
         halt(.connecting)
         self.attempt = attempt
         let token = playToken
+        let isFirstTry = attempt == 0 && link == nil
         let link = link ?? s.url
         Task {
             // watchOS asks for headphones when there are none, and answers false if the person declines.
@@ -159,6 +162,8 @@ final class WatchEngine: ObservableObject {
                 self.halt(.failed("Choisis des écouteurs pour écouter la radio sur la montre.".loc))
                 return
             }
+            // Counted from here: choosing headphones may take a while.
+            if isFirstTry { self.giveUpAt = Date().addingTimeInterval(Self.patience.reduce(0, +)) }
             guard let url = await StreamResolver.resolve(link) else {
                 if self.playToken == token { self.halt(.failed(String(localized: "Lien invalide pour \(s.cleanTitle)."))) }
                 return
@@ -197,6 +202,7 @@ final class WatchEngine: ObservableObject {
                     guard let self, self.playToken == token else { return }
                     if status == .playing {
                         self.watchdog?.cancel()
+                        self.giveUpAt = .distantFuture
                         self.state = .playing
                         if self.heardAt == nil { self.heardAt = Date() }
                         self.updateNowPlaying()
@@ -217,8 +223,9 @@ final class WatchEngine: ObservableObject {
     private func expectSound(_ s: Station, token: UUID, within seconds: Double? = nil) {
         watchdog?.cancel()
         let attempt = attempt
+        let wait = min(seconds ?? Self.patience[attempt], max(0, giveUpAt.timeIntervalSinceNow))
         watchdog = Task {
-            try? await Task.sleep(for: .seconds(seconds ?? Self.patience[attempt]))
+            try? await Task.sleep(for: .seconds(wait))
             guard !Task.isCancelled, self.playToken == token, self.state == .connecting else { return }
             self.retry(s, after: attempt)
         }
@@ -235,7 +242,7 @@ final class WatchEngine: ObservableObject {
         // Heard for a while: it was a network cut, all the attempts are available again. Cut soon after it started,
         // it counts as a failed attempt: otherwise a broken station would start for ever.
         if let heardAt, Date().timeIntervalSince(heardAt) > 60 { start(s, attempt: 0); return }
-        if attempt + 1 < Self.patience.count { start(s, attempt: attempt + 1) }
+        if attempt + 1 < Self.patience.count, Date() < giveUpAt { start(s, attempt: attempt + 1) }
         else { halt(.failed(String(localized: "\(s.cleanTitle) ne répond pas pour le moment."))) }
     }
 

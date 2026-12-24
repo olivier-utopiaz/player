@@ -145,17 +145,20 @@ struct PlayerView: View {
         if let s = engine.station {
             VStack(spacing: 6) {
                 HStack(alignment: .center) {
-                    StationLogo(station: s, size: 58)
+                    StationLogo(station: s, size: 44)
                     Spacer()
-                    VolumeControl().frame(width: 30, height: 58)
+                    VolumeControl().frame(width: 30, height: 44)
                 }
                 VStack(spacing: 1) {
-                    Text(engine.track?.title ?? s.cleanTitle).font(.headline).lineLimit(failure == nil ? 1 : 2)
+                    // The message names the station and needs the room.
+                    if failure == nil { Text(engine.track?.title ?? s.cleanTitle).font(.headline).lineLimit(1) }
                     Text(status(s)).font(.caption2).foregroundStyle(.secondary)
                         .lineLimit(failure == nil ? 1 : 3).multilineTextAlignment(.center)
                 }
                 .minimumScaleFactor(0.8)
                 .frame(maxWidth: .infinity)
+                // Before the spacer, which would otherwise keep the room of a message's second line.
+                .layoutPriority(1)
                 Spacer(minLength: 0)
                 HStack(spacing: 10) {
                     button("backward.fill", "Radio précédente") { engine.step(-1) }.disabled(!engine.canStep)
@@ -173,6 +176,9 @@ struct PlayerView: View {
                 }
             }
             .padding(.horizontal, 6)
+            // The page needs the bottom margin: without it, the logo slides under the back button and the messages are cut.
+            .padding(.bottom, 8)
+            .ignoresSafeArea(.container, edges: .bottom)
             .navigationTitle(s.cleanTitle)
         }
     }
