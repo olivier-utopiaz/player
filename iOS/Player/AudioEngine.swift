@@ -130,14 +130,16 @@ final class AudioEngine: ObservableObject {
     /// Seconds during which a new interruption is taken as part of the previous one, and the alarm's silence
     /// leaves the audio session alone (`KeepAwake`). iOS gives about 30 seconds in the background.
     static let interruptionGrace: TimeInterval = 20
-    /// Playback has really begun since the last `start`.
-    @Published private var heardSinceStart = false
+    /// When playback has really begun since the last `start`.
+    @Published private var heardAt: Date?
+    /// What has already been tried for the radio station being played.
+    private var radioRetry = RadioRetry()
     /// The station chosen by the person, while another one of the same style plays because it does not answer.
     @Published private(set) var replacedStation: Station?
     /// The radio station did not answer and is being started again.
     @Published private(set) var isRetryingRadio = false
     /// A radio station is still connecting: `watchRadioStart` starts it again if needed.
-    var isStartingRadio: Bool { isPlaying && isLive && !heardSinceStart }
+    var isStartingRadio: Bool { isPlaying && isLive && heardAt == nil }
     /// When the last interruption (call, voice message, Siri…) stopped playback.
     private(set) var interruptedAt = Date.distantPast
     private var lastSave = Date.distantPast
@@ -256,7 +258,8 @@ final class AudioEngine: ObservableObject {
         if streamURL == nil { setCover(nil) }
         position = 0; duration = item.duration ?? 0
         isLoading = true; isPlaying = true
-        heardSinceStart = false
+        heardAt = nil
+        radioRetry = retry
         replacedStation = retry.original
         isRetryingRadio = retry.attempt > 0
         liveTask?.cancel()
@@ -331,7 +334,7 @@ final class AudioEngine: ObservableObject {
     }
 
     /// Seconds given to a radio station to be heard, at each attempt.
-    private static let radioPatience: [Double] = [8, 10]
+    private static let radioPatience: [Double] = [6, 6, 8]
     /// Stations tried in place of the one that does not answer.
     private static let maxReplacements = 3
 
@@ -352,6 +355,25 @@ final class AudioEngine: ObservableObject {
             try? await Task.sleep(nanoseconds: UInt64(patience * 1_000_000_000))
             guard self.playToken == token, self.isStartingRadio, self.player.timeControlStatus != .playing else { return }
             self.retryRadio(item, retry)
+        }
+    }
+
+    /// The station refused the connection, or its server closed it while listening.
+    private func radioCut(_ item: MediaItem) {
+        guard isPlaying else { return }
+        let token = playToken, retry = radioRetry
+        // Cut soon after it started, it counts as a failed attempt: otherwise a broken station would start for ever.
+        let wasListening = heardAt.map { Date().timeIntervalSince($0) > 30 } ?? false
+        isLoading = true
+        Task {
+            // It may be a short network cut: all the attempts must not be used at once.
+            try? await Task.sleep(nanoseconds: 2_000_000_000)
+            guard self.playToken == token, self.isPlaying else { return }
+            if wasListening {
+                self.start((retry.original ?? item.station).map { .radio($0) } ?? item, retry: RadioRetry(attempt: 1))
+            } else {
+                self.retryRadio(item, retry)
+            }
         }
     }
 
@@ -397,10 +419,7 @@ final class AudioEngine: ObservableObject {
                         if item.kind == .radio, link.hasPrefix("http://") {
                             self.start(item, streamURL: "https://" + link.dropFirst(7), retry: retry)
                         } else if item.kind == .radio {
-                            // An immediate failure may be a short network cut: all the attempts must not be used at once.
-                            try? await Task.sleep(nanoseconds: 2_000_000_000)
-                            guard self.playToken == token, self.isPlaying else { return }
-                            self.retryRadio(item, retry)
+                            self.radioCut(item)
                         } else {
                             self.fail(String(localized: "\(item.title) ne répond pas pour le moment."))
                         }
@@ -413,7 +432,7 @@ final class AudioEngine: ObservableObject {
                 let playing = p.timeControlStatus == .playing
                 Task { @MainActor in
                     guard let self, self.playToken == token else { return }
-                    if playing, !self.heardSinceStart { self.heardSinceStart = true }
+                    if playing, self.heardAt == nil { self.heardAt = Date() }
                     // After a failure, the emptied player says that it is waiting: nothing is loading any more.
                     self.isLoading = self.isPlaying && (waiting || self.isStartingRadio)
                 }
@@ -611,6 +630,8 @@ final class AudioEngine: ObservableObject {
             isPlaying = false; position = 0; updateNowPlaying()
             return
         }
+        // A live stream has no end: its server closed the connection.
+        if let c = current, c.kind == .radio { radioCut(c); return }
         if let n = nextPrepared, n.index == queueIndex + 1, queue.indices.contains(n.index) { adopt(n) }
         else if queueIndex + 1 < queue.count { queueIndex += 1; start(queue[queueIndex]) }
         else if current?.kind == .episode, PodcastStore.shared.autoplayNext, let id = current?.id,
