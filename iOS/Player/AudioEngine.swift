@@ -233,7 +233,8 @@ final class AudioEngine: ObservableObject {
         start(queue[index])
     }
 
-    private func start(_ item: MediaItem, streamURL: String? = nil) {
+    /// `attempt`: for a radio station, how many times it has already been started again (`retryRadio`).
+    private func start(_ item: MediaItem, streamURL: String? = nil, attempt: Int = 0) {
         saveProgress(force: true)
         resumeAfterInterruption = false
         stoppedOnItsOwn = false
@@ -271,7 +272,7 @@ final class AudioEngine: ObservableObject {
                 output.setDelegate(self.meta, queue: .main)
                 avItem.add(output)
             }
-            self.observe(avItem, item: item, token: token, link: link)
+            self.observe(avItem, item: item, token: token, link: link, attempt: attempt)
             self.player.removeAllItems()
             self.nextPrepared = nil
             self.currentAVItem = avItem
@@ -283,6 +284,7 @@ final class AudioEngine: ObservableObject {
             }
             self.configureProcessing(for: item, avItem: avItem)
             self.player.play()
+            if item.kind == .radio { self.watchRadioStart(item, link: link, token: token, attempt: attempt) }
             if let s = item.station { self.startLiveInfo(for: s, token: token) }
             if item.kind == .episode {
                 Task {
@@ -317,7 +319,29 @@ final class AudioEngine: ObservableObject {
         return it
     }
 
-    private func observe(_ avItem: AVPlayerItem, item: MediaItem, token: UUID, link: String) {
+    /// Seconds given to a radio station to be heard, at each attempt.
+    private static let radioPatience: [Double] = [8, 12, 20, 30]
+
+    /// Some stations send each listener to a server drawn at random, and part of them may not answer: AVPlayer
+    /// then waits without any error. Without sound after a while, the station is started again.
+    private func watchRadioStart(_ item: MediaItem, link: String, token: UUID, attempt: Int) {
+        let patience = Self.radioPatience[min(attempt, Self.radioPatience.count - 1)]
+        Task {
+            try? await Task.sleep(nanoseconds: UInt64(patience * 1_000_000_000))
+            guard self.playToken == token, self.isPlaying, self.player.timeControlStatus != .playing else { return }
+            self.retryRadio(item, link: link, attempt: attempt)
+        }
+    }
+
+    private func retryRadio(_ item: MediaItem, link: String, attempt: Int) {
+        if attempt + 1 < Self.radioPatience.count {
+            start(item, streamURL: link, attempt: attempt + 1)
+        } else {
+            fail(String(localized: "\(item.title) ne répond pas pour le moment."))
+        }
+    }
+
+    private func observe(_ avItem: AVPlayerItem, item: MediaItem, token: UUID, link: String, attempt: Int) {
         observations = [
             avItem.observe(\.status, options: [.new]) { [weak self] it, _ in
                 let status = it.status
@@ -327,7 +351,9 @@ final class AudioEngine: ObservableObject {
                     if status == .failed {
                         // Many radio stations have moved to https: we try once more before giving up.
                         if item.kind == .radio, link.hasPrefix("http://") {
-                            self.start(item, streamURL: "https://" + link.dropFirst(7))
+                            self.start(item, streamURL: "https://" + link.dropFirst(7), attempt: attempt)
+                        } else if item.kind == .radio {
+                            self.retryRadio(item, link: link, attempt: attempt)
                         } else {
                             self.fail(String(localized: "\(item.title) ne répond pas pour le moment."))
                         }
