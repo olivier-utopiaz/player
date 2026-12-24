@@ -7,6 +7,7 @@ options:
   bundleIdPrefix: net.utopiaz
   deploymentTarget:
     iOS: "17.0"
+    watchOS: "10.0"
   createIntermediateGroups: true
   developmentLanguage: en
 settings:
@@ -49,6 +50,7 @@ targets:
         buildPhase: resources
     dependencies:
       - target: PlayerWidget
+      - target: PlayerWatch
     entitlements:
       path: Player/Player.entitlements
       properties:
@@ -134,3 +136,54 @@ targets:
         CFBundleDevelopmentRegion: en
         NSExtension:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension
+
+  # Apple Watch app: plays the radio stations on the watch itself. Installed with the iPhone app.
+  PlayerWatch:
+    type: application
+    platform: watchOS
+    sources:
+      - path: Watch
+        excludes:
+          - "**/._*"
+          - "**/.DS_Store"
+      - path: Shared/Localization.swift
+      # Code shared with the iPhone app.
+      - path: Player/Station.swift
+      - path: Player/RadioStream.swift
+      - path: Player/WatchPayload.swift
+      - path: Player/Assets.xcassets
+      - path: Player/PrivacyInfo.xcprivacy
+        buildPhase: resources
+      - path: ../Localization
+        excludes:
+          - "**/._*"
+          - "**/AppShortcuts.strings"
+      # Stations shown before the first exchange with the iPhone.
+      - path: ../Resources/Defaults/radios.xspf
+        buildPhase: resources
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: net.utopiaz.player.watchkitapp
+        PRODUCT_NAME: PlayerWatch
+        TARGETED_DEVICE_FAMILY: "4"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        GENERATE_INFOPLIST_FILE: NO
+        SKIP_INSTALL: YES
+    info:
+      path: Watch/Info.plist
+      properties:
+        CFBundleDisplayName: Player
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleDevelopmentRegion: en
+        CFBundleLocalizations: [fr, en]
+        WKApplication: true
+        WKCompanionAppBundleIdentifier: net.utopiaz.player
+        # Listening does not need the iPhone nearby.
+        WKRunsIndependentlyOfCompanionApp: true
+        UIBackgroundModes: [audio]
+        ITSAppUsesNonExemptEncryption: false
+        # Same reason as the iPhone app: many radio streams and logos are only served over http.
+        NSAppTransportSecurity:
+          NSAllowsArbitraryLoads: true

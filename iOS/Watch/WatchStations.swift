@@ -1,0 +1,72 @@
+import Foundation
+import WatchConnectivity
+
+/// The radio stations of the watch: those of the iPhone, kept for when it is away.
+/// Before the first exchange with the iPhone, the default selection of Player.
+@MainActor
+final class WatchStations: NSObject, ObservableObject {
+    static let shared = WatchStations()
+    @Published private(set) var list = WatchPayload(favorites: [], stations: [])
+
+    private static let file = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+        .appendingPathComponent("stations.json")
+
+    var favorites: [Station] { list.favorites.compactMap { url in list.stations.first { $0.url == url } } }
+
+    /// Groups in playlist order.
+    var groups: [String] {
+        var seen = Set<String>()
+        return list.stations.map(\.group).filter { seen.insert($0).inserted }
+    }
+
+    private override init() {
+        super.init()
+        if let data = try? Data(contentsOf: Self.file), let saved = try? JSONDecoder().decode(WatchPayload.self, from: data) {
+            list = saved
+        } else if let url = Bundle.main.url(forResource: "radios", withExtension: "xspf"), let data = try? Data(contentsOf: url) {
+            list = WatchPayload(favorites: [], stations: XSPFParser.parse(data).stations)
+        }
+    }
+
+    func start() {
+        guard WCSession.isSupported() else { return }
+        WCSession.default.delegate = self
+        WCSession.default.activate()
+    }
+
+    /// Asks the iPhone for its list. Without an answer (iPhone away), the last one received stays.
+    func refresh() {
+        let session = WCSession.default
+        guard session.activationState == .activated, session.isReachable else { return }
+        session.sendMessage([WatchPayload.request: true], replyHandler: { reply in
+            guard let payload = WatchPayload(dictionary: reply) else { return }
+            Task { @MainActor in self.receive(payload) }
+        }, errorHandler: nil)
+    }
+
+    private func receive(_ payload: WatchPayload) {
+        guard payload != list else { return }
+        list = payload
+        try? FileManager.default.createDirectory(at: Self.file.deletingLastPathComponent(), withIntermediateDirectories: true)
+        if let data = try? JSONEncoder().encode(payload) { try? data.write(to: Self.file, options: .atomic) }
+    }
+}
+
+extension WatchStations: WCSessionDelegate {
+    nonisolated func session(_ session: WCSession, activationDidCompleteWith state: WCSessionActivationState, error: Error?) {
+        let payload = WatchPayload(dictionary: session.receivedApplicationContext)
+        Task { @MainActor in
+            if let payload { self.receive(payload) }
+            self.refresh()
+        }
+    }
+
+    nonisolated func sessionReachabilityDidChange(_ session: WCSession) {
+        Task { @MainActor in self.refresh() }
+    }
+
+    nonisolated func session(_ session: WCSession, didReceiveApplicationContext context: [String: Any]) {
+        guard let payload = WatchPayload(dictionary: context) else { return }
+        Task { @MainActor in self.receive(payload) }
+    }
+}

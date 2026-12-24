@@ -49,6 +49,11 @@
 * **Album du matin** : une affiche et ton post « Bonjour, bonjour les amis Threads » prêts à publier
 * Tout reste dans l'iPhone : rien n'est envoyé
 
+**Apple Watch** (watchOS 10 et plus)
+* Tes radios favorites et toutes tes radios, reprises de l'iPhone
+* Écoute **sur la montre elle‑même**, avec des écouteurs Bluetooth ou le haut‑parleur des montres qui le permettent, même sans l'iPhone
+* Lecture, arrêt, radio suivante ou précédente, volume à la Digital Crown, titre en cours
+
 **Et aussi**
 * **Widgets** « Mes radios » et « En cours », sur l'écran d'accueil et l'écran verrouillé
 * **iPad** : lecteur en plein écran, pochette à gauche et commandes à droite
@@ -59,7 +64,7 @@
 
 ## Installer sur son iPhone avec un compte Apple gratuit
 
-1. Installer Xcode (Mac App Store) et XcodeGen : `brew install xcodegen`
+1. Installer Xcode (Mac App Store), avec la plateforme watchOS (Xcode › Réglages › Components), et XcodeGen : `brew install xcodegen`
 2. Générer le projet : `cd iOS && xcodegen`
 3. Ouvrir `PlayeriOS.xcodeproj`
 4. Cible **Player** › **Signing & Capabilities** › **Team** : choisir sa « Personal Team »

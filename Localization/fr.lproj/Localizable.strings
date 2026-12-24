@@ -1129,3 +1129,8 @@
 "Player a besoin de ton accord pour lire ce dossier" = "Player a besoin de ton accord pour lire ce dossier";
 "Pour lire « %@ », Player a besoin de ton accord : sélectionne ce dossier, puis clique sur Autoriser." = "Pour lire « %@ », Player a besoin de ton accord : sélectionne ce dossier, puis clique sur Autoriser.";
 "Player a besoin de ton accord pour lire « %@ »." = "Player a besoin de ton accord pour lire « %@ ».";
+
+/* Apple Watch app. */
+"À l'écoute" = "À l'écoute";
+"Tes favoris de l'iPhone apparaîtront ici." = "Tes favoris de l'iPhone apparaîtront ici.";
+"Choisis des écouteurs pour écouter la radio sur la montre." = "Choisis des écouteurs pour écouter la radio sur la montre.";

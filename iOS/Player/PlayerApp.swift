@@ -13,6 +13,8 @@ struct PlayerApp: App {
     @StateObject private var folders = FolderLibrary.shared
     @Environment(\.scenePhase) private var scenePhase
 
+    init() { WatchSync.shared.start() }
+
     var body: some Scene {
         WindowGroup {
             ContentView()
