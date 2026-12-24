@@ -123,9 +123,14 @@ struct NowPlayingView: View {
         .foregroundStyle(.white)
     }
 
-    /// Why another station than the one chosen is playing.
+    /// The station chosen does not answer: what Player is doing about it. Another one is only named once it is heard.
     private var replacementNote: String? {
-        guard let original = engine.replacedStation, let station = engine.current?.station else { return nil }
+        guard engine.isPlaying, let station = engine.current?.station else { return nil }
+        guard let original = engine.replacedStation else {
+            guard engine.isRetryingRadio, engine.isStartingRadio else { return nil }
+            return String(localized: "\(station.cleanTitle) ne répond pas, nouvel essai…")
+        }
+        if engine.isStartingRadio { return String(localized: "\(original.cleanTitle) ne répond pas, recherche d'une autre radio…") }
         return String(localized: "\(original.cleanTitle) ne répond pas pour le moment. En attendant, voici \(station.cleanTitle).")
     }
 

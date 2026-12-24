@@ -131,9 +131,11 @@ final class AudioEngine: ObservableObject {
     /// leaves the audio session alone (`KeepAwake`). iOS gives about 30 seconds in the background.
     static let interruptionGrace: TimeInterval = 20
     /// Playback has really begun since the last `start`.
-    private var heardSinceStart = false
+    @Published private var heardSinceStart = false
     /// The station chosen by the person, while another one of the same style plays because it does not answer.
     @Published private(set) var replacedStation: Station?
+    /// The radio station did not answer and is being started again.
+    @Published private(set) var isRetryingRadio = false
     /// A radio station is still connecting: `watchRadioStart` starts it again if needed.
     var isStartingRadio: Bool { isPlaying && isLive && !heardSinceStart }
     /// When the last interruption (call, voice message, Siri…) stopped playback.
@@ -256,6 +258,7 @@ final class AudioEngine: ObservableObject {
         isLoading = true; isPlaying = true
         heardSinceStart = false
         replacedStation = retry.original
+        isRetryingRadio = retry.attempt > 0
         liveTask?.cancel()
         observations = []
         updateNowPlaying()
@@ -394,6 +397,9 @@ final class AudioEngine: ObservableObject {
                         if item.kind == .radio, link.hasPrefix("http://") {
                             self.start(item, streamURL: "https://" + link.dropFirst(7), retry: retry)
                         } else if item.kind == .radio {
+                            // An immediate failure may be a short network cut: all the attempts must not be used at once.
+                            try? await Task.sleep(nanoseconds: 2_000_000_000)
+                            guard self.playToken == token, self.isPlaying else { return }
                             self.retryRadio(item, retry)
                         } else {
                             self.fail(String(localized: "\(item.title) ne répond pas pour le moment."))
@@ -407,8 +413,9 @@ final class AudioEngine: ObservableObject {
                 let playing = p.timeControlStatus == .playing
                 Task { @MainActor in
                     guard let self, self.playToken == token else { return }
-                    self.isLoading = waiting
-                    if playing { self.heardSinceStart = true }
+                    if playing, !self.heardSinceStart { self.heardSinceStart = true }
+                    // After a failure, the emptied player says that it is waiting: nothing is loading any more.
+                    self.isLoading = self.isPlaying && (waiting || self.isStartingRadio)
                 }
             }
         ]

@@ -46,7 +46,7 @@ final class StationStore: ObservableObject {
 
     var favoriteStations: [Station] { favorites.compactMap { url in stations.first { $0.url == url } } }
 
-    /// Another station of the same style, for when `station` does not answer: the closest styles first, then favorites,
+    /// Another station of the same style, for when `station` does not answer: favorites first, then the closest styles,
     /// then stations hosted elsewhere, which are less likely to be down too. Stations without a style stay in their group.
     /// Without any match, a favorite.
     func replacement(for station: Station, excluding tried: [String]) -> Station? {
@@ -63,7 +63,7 @@ final class StationStore: ObservableObject {
                 common = words.intersection(Self.styleWords(s.style)).count
             }
             guard common > 0 else { continue }
-            let score = common * 4 + (favorites.contains(s.url) ? 2 : 0) + (URL(string: s.url)?.host != host ? 1 : 0)
+            let score = common * 4 + (favorites.contains(s.url) ? 100 : 0) + (URL(string: s.url)?.host != host ? 1 : 0)
             if score > best?.score ?? 0 { best = (s, score) }
         }
         return best?.station ?? favoriteStations.first { $0.url != station.url && !tried.contains($0.url) }
