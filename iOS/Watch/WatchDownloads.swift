@@ -13,6 +13,7 @@ final class WatchDownloads: NSObject, ObservableObject {
     @Published private(set) var failed: Set<String> = []
     /// Given up by the person: the end of their download is ignored.
     private var cancelled: Set<String> = []
+    private var tasks: [String: URLSessionTask] = [:]
     private var eventsDelivered = false
 
     nonisolated private static let folder: URL = {
@@ -44,8 +45,13 @@ final class WatchDownloads: NSObject, ObservableObject {
     /// Finds the downloads still going on after the app was closed.
     func resume() {
         session.getAllTasks { tasks in
-            let ids = tasks.compactMap { Self.episode(of: $0)?.id }
-            Task { @MainActor in for id in ids where self.progress[id] == nil { self.progress[id] = 0 } }
+            Task { @MainActor in
+                for task in tasks where task.state == .running {
+                    guard let id = Self.episode(of: task)?.id, self.progress[id] == nil else { continue }
+                    self.progress[id] = 0
+                    self.tasks[id] = task
+                }
+            }
         }
     }
 
@@ -66,13 +72,14 @@ final class WatchDownloads: NSObject, ObservableObject {
         let task = session.downloadTask(with: url)
         // Kept by the system with the task: the app may be closed when it ends.
         task.taskDescription = String(decoding: data, as: UTF8.self)
+        tasks[e.id] = task
         task.resume()
     }
 
     func cancel(_ id: String) {
         progress[id] = nil
         cancelled.insert(id)
-        session.getAllTasks { tasks in tasks.filter { Self.episode(of: $0)?.id == id }.forEach { $0.cancel() } }
+        tasks.removeValue(forKey: id)?.cancel()
     }
 
     func remove(_ id: String) {
@@ -85,6 +92,8 @@ final class WatchDownloads: NSObject, ObservableObject {
         // Cancelled at the last moment.
         guard cancelled.remove(e.id) == nil else { try? FileManager.default.removeItem(at: Self.file(for: e.id)); return }
         progress[e.id] = nil
+        tasks[e.id] = nil
+        failed.remove(e.id)
         episodes.removeAll { $0.id == e.id }
         episodes.insert(e, at: 0)
         save()
@@ -128,12 +137,14 @@ extension WatchDownloads: URLSessionDownloadDelegate {
     }
 
     nonisolated func urlSession(_ session: URLSession, task: URLSessionTask, didCompleteWithError error: Error?) {
-        guard let e = Self.episode(of: task) else { return }
+        // Given up by the person, who may have started it again since: nothing to report.
+        guard let e = Self.episode(of: task), (error as? URLError)?.code != .cancelled else { return }
         let isThere = error == nil && FileManager.default.fileExists(atPath: Self.file(for: e.id).path) && Self.isAudio(task.response)
         Task { @MainActor in
             if isThere { self.arrived(e); return }
             guard self.cancelled.remove(e.id) == nil else { return }
             self.progress[e.id] = nil
+            self.tasks[e.id] = nil
             self.failed.insert(e.id)
         }
     }
