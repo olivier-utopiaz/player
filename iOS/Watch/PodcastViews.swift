@@ -146,12 +146,14 @@ struct DownloadButton: View {
 /// How much of the download has arrived, around the square that stops it. Turns until the first bytes are there.
 struct ProgressRing: View {
     let fraction: Double
+    /// Wrist down: a frozen arc would look like a part already downloaded.
+    @Environment(\.isLuminanceReduced) private var isLuminanceReduced
 
     var body: some View {
         ZStack {
             Circle().stroke(.white.opacity(0.25), lineWidth: 3)
             if fraction <= 0 {
-                TurningArc()
+                if !isLuminanceReduced { TurningArc() }
             } else {
                 Circle().trim(from: 0, to: max(0.03, min(1, fraction)))
                     .stroke(.white, style: StrokeStyle(lineWidth: 3, lineCap: .round))
