@@ -148,7 +148,7 @@ struct PlayerView: View {
         if let s = engine.station {
             // The largest logo that leaves room for the text: small watches, long messages.
             ViewThatFits(in: .vertical) {
-                ForEach([76, 64, 52, 46, 40, 34, 28] as [CGFloat], id: \.self) { size in content(s, logo: size) }
+                ForEach([52, 46, 40, 34, 28] as [CGFloat], id: \.self) { size in content(s, logo: size) }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .padding(.horizontal, 4)
