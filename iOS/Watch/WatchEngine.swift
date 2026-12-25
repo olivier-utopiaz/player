@@ -2,14 +2,43 @@ import AVFoundation
 import MediaPlayer
 import SwiftUI
 
-/// Plays the radio stations on the watch itself, without the iPhone: headphones, or the speaker of the watches that allow it.
+/// What the watch plays: a live station, or an episode, which has a position.
+enum WatchMedia: Equatable {
+    case station(Station), episode(WatchEpisode)
+
+    var url: String {
+        switch self { case .station(let s): return s.url; case .episode(let e): return e.id }
+    }
+    var title: String {
+        switch self { case .station(let s): return s.cleanTitle; case .episode(let e): return e.title }
+    }
+    var subtitle: String {
+        switch self { case .station(let s): return s.subtitle; case .episode(let e): return e.show }
+    }
+    var image: String {
+        switch self { case .station(let s): return s.image; case .episode(let e): return e.artwork ?? "" }
+    }
+    var station: Station? { if case .station(let s) = self { return s } else { return nil } }
+    var episode: WatchEpisode? { if case .episode(let e) = self { return e } else { return nil } }
+}
+
+/// Position in the episode, observed only by the views that show it: it changes every second.
+@MainActor
+final class WatchClock: ObservableObject {
+    @Published fileprivate(set) var position: Double = 0
+    @Published fileprivate(set) var duration: Double = 0
+}
+
+/// Plays the radio stations and the episodes on the watch itself, without the iPhone: headphones, or the speaker of the
+/// watches that allow it.
 @MainActor
 final class WatchEngine: ObservableObject {
     static let shared = WatchEngine()
 
     enum State: Equatable { case stopped, connecting, playing, failed(String) }
 
-    @Published private(set) var station: Station?
+    @Published private(set) var current: WatchMedia?
+    let clock = WatchClock()
     @Published private(set) var state = State.stopped
     /// Why the station stopped when nobody touched the app: shown, so that it does not look like a failure of Player.
     @Published private(set) var stopReason: String?
@@ -22,7 +51,12 @@ final class WatchEngine: ObservableObject {
     /// Asked to play: connecting counts, so that the button stops it.
     var isOn: Bool { state == .playing || state == .connecting }
 
+    var station: Station? { current?.station }
+    var episode: WatchEpisode? { current?.episode }
+
     private let player = AVPlayer()
+    private var timeObserver: Any?
+    private var savedAt = Date.distantPast
     /// Receives the titles of the stream being played (AVFoundation does not keep it).
     private var meta: MetadataBridge?
     private var observations: [NSKeyValueObservation] = []
@@ -82,10 +116,14 @@ final class WatchEngine: ObservableObject {
             nc.addObserver(forName: name, object: nil, queue: .main) { [weak self] n in
                 let item = n.object as? AVPlayerItem
                 Task { @MainActor in
-                    guard let self, let item, item === self.player.currentItem, let s = self.station else { return }
-                    self.cut(s, token: self.playToken)
+                    guard let self, let item, item === self.player.currentItem, let m = self.current else { return }
+                    if m.episode != nil, name == .AVPlayerItemDidPlayToEndTime, self.isAtEnd { self.finished(); return }
+                    self.cut(m, token: self.playToken)
                 }
             }
+        }
+        timeObserver = player.addPeriodicTimeObserver(forInterval: CMTime(value: 1, timescale: 1), queue: .main) { [weak self] time in
+            MainActor.assumeIsolated { self?.tick(time.seconds) }
         }
     }
 
@@ -94,24 +132,28 @@ final class WatchEngine: ObservableObject {
     /// At launch: the last station, ready to be played again.
     func restoreLast() {
         let list = WatchStations.shared.list
-        guard station == nil, let url = UserDefaults.standard.string(forKey: Self.lastKey),
-              let s = list.stations.first(where: { $0.url == url }) else { return }
-        station = s
-        amongFavorites = list.favorites.contains(url)
-        loadLogo(s)
+        guard current == nil, let url = UserDefaults.standard.string(forKey: Self.lastKey) else { return }
+        if let s = list.stations.first(where: { $0.url == url }) {
+            current = .station(s)
+            amongFavorites = list.favorites.contains(url)
+        } else if let e = WatchEpisodes.shared.episode(url), !WatchEpisodes.shared.isPlayed(url) {
+            current = .episode(e)
+            placeClock(e)
+        }
+        if let current { loadLogo(current) }
     }
 
     /// The iPhone sent a new list: the station may have been renamed, or deleted.
     func stationsChanged(_ list: WatchPayload) {
-        guard let current = station else { return }
-        if let s = list.stations.first(where: { $0.url == current.url }) {
-            guard s != current else { return }
-            station = s
-            loadLogo(s)
+        guard let playing = station else { return }
+        if let s = list.stations.first(where: { $0.url == playing.url }) {
+            guard s != playing else { return }
+            current = .station(s)
+            loadLogo(.station(s))
         } else if !isOn {
             resumeAfterInterruption = false
             state = .stopped
-            station = nil
+            current = nil
             MPNowPlayingInfoCenter.default().nowPlayingInfo = nil
         }
     }
@@ -119,14 +161,19 @@ final class WatchEngine: ObservableObject {
     func play(_ s: Station, amongFavorites: Bool) {
         self.amongFavorites = amongFavorites
         if station?.url == s.url, isOn { return }
-        play(s)
+        play(.station(s))
+    }
+
+    func play(_ e: WatchEpisode) {
+        if episode?.id == e.id, isOn { return }
+        play(.episode(e))
     }
 
     func toggle() {
-        if isOn { stop() } else if let s = station { play(s) }
+        if isOn { stop() } else if let m = current { play(m) }
     }
 
-    /// A live radio does not pause: we stop it, and resume at the live point.
+    /// A live radio does not pause: we stop it, and resume at the live point. An episode starts again from its saved position.
     func stop() {
         resumeAfterInterruption = false
         halt(.stopped)
@@ -138,23 +185,85 @@ final class WatchEngine: ObservableObject {
         let neighbors = neighbors
         guard neighbors.count > 1 else { return }
         let i = neighbors.firstIndex { $0.url == station?.url } ?? -d
-        play(neighbors[(i + d + neighbors.count) % neighbors.count])
+        play(.station(neighbors[(i + d + neighbors.count) % neighbors.count]))
+    }
+
+    // MARK: Position in an episode
+
+    func skip(_ seconds: Double) {
+        guard let e = episode else { return }
+        var target = max(0, clock.position + seconds)
+        if clock.duration > 0 { target = min(target, clock.duration - 1) }
+        clock.position = target
+        WatchEpisodes.shared.mark(e.id, position: target, duration: clock.duration)
+        if isOn { player.seek(to: CMTime(seconds: target, preferredTimescale: 600)) }
+        updateNowPlaying()
+    }
+
+    /// The iPhone played the episode further while it was paused here.
+    func marksChanged() {
+        guard let e = episode, !isOn else { return }
+        placeClock(e)
+        updateNowPlaying()
+    }
+
+    private func placeClock(_ e: WatchEpisode) {
+        clock.position = WatchEpisodes.shared.position(e.id)
+        clock.duration = WatchEpisodes.shared.duration(e)
+    }
+
+    private func tick(_ seconds: Double) {
+        guard episode != nil, state == .playing, heardAt != nil, seconds.isFinite else { return }
+        clock.position = seconds
+        if let d = player.currentItem?.duration.seconds, d.isFinite, d > 0, d != clock.duration {
+            clock.duration = d
+            updateNowPlaying()
+        }
+        if Date().timeIntervalSince(savedAt) > 10 { savePosition() }
+    }
+
+    private func savePosition() {
+        guard let e = episode, clock.position > 0 else { return }
+        savedAt = Date()
+        WatchEpisodes.shared.mark(e.id, position: clock.position, duration: clock.duration)
+    }
+
+    /// A server that closes the connection early also announces the end.
+    private var isAtEnd: Bool { clock.duration <= 0 || clock.position > clock.duration * 0.95 }
+
+    private func finished() {
+        guard let e = episode else { return }
+        halt(.stopped)
+        WatchEpisodes.shared.markPlayed(e.id)
+        WatchEpisodes.shared.sendMarks()
+        // The watch has little room: an episode played to the end is not kept.
+        WatchDownloads.shared.remove(e.id)
+        clock.position = 0
+        updateNowPlaying()
     }
 
     // MARK: Playback
 
-    private func play(_ s: Station) {
-        UserDefaults.standard.set(s.url, forKey: Self.lastKey)
+    private func play(_ m: WatchMedia) {
+        // The episode left for another one keeps its position.
+        if isOn { halt(.stopped) }
+        UserDefaults.standard.set(m.url, forKey: Self.lastKey)
         resumeAfterInterruption = false
-        if station?.url != s.url { logo = nil }
-        station = s
+        if current?.url != m.url { logo = nil }
+        current = m
+        if let e = m.episode { placeClock(e) }
         track = nil
-        loadLogo(s)
+        loadLogo(m)
         settlingUntil = .distantFuture
-        start(s, attempt: 0)
+        start(m, attempt: 0)
     }
 
     private func halt(_ end: State) {
+        if heardAt != nil, episode != nil {
+            savePosition()
+            // Not for a new attempt: the iPhone only needs to know where the listening ended.
+            if end != .connecting { WatchEpisodes.shared.sendMarks() }
+        }
         playToken = UUID()
         liveTask?.cancel()
         watchdog?.cancel()
@@ -167,12 +276,12 @@ final class WatchEngine: ObservableObject {
         updateNowPlaying()
     }
 
-    private func start(_ s: Station, attempt: Int, link: String? = nil) {
+    private func start(_ m: WatchMedia, attempt: Int, link: String? = nil) {
         halt(.connecting)
         self.attempt = attempt
         let token = playToken
         let isFirstTry = attempt == 0 && link == nil
-        let link = link ?? s.url
+        let link = link ?? m.url
         Task {
             // watchOS asks for headphones when there are none, and answers false if the person declines.
             let activated: Bool
@@ -183,42 +292,55 @@ final class WatchEngine: ObservableObject {
             }
             guard self.playToken == token else { return }
             guard activated else {
-                self.halt(.failed("Choisis des écouteurs pour écouter la radio sur la montre.".loc))
+                self.halt(.failed("Choisis des écouteurs pour écouter sur la montre.".loc))
                 return
             }
             // Counted from here: choosing headphones may take a while.
             if self.settlingUntil == .distantFuture { self.settlingUntil = Date().addingTimeInterval(3) }
             if isFirstTry { self.giveUpAt = Date().addingTimeInterval(Self.patience.reduce(0, +)) }
-            guard let url = await StreamResolver.resolve(link) else {
-                if self.playToken == token { self.halt(.failed(String(localized: "Lien invalide pour \(s.cleanTitle)."))) }
+            let local = m.episode.flatMap { WatchDownloads.shared.localURL(for: $0.id) }
+            let resolved: URL?
+            if let local { resolved = local } else if m.episode != nil { resolved = URL(string: link) } else { resolved = await StreamResolver.resolve(link) }
+            guard let url = resolved else {
+                if self.playToken == token { self.halt(.failed(String(localized: "Lien invalide pour \(m.title)."))) }
                 return
             }
             guard self.playToken == token else { return }
             let item = AVPlayerItem(url: url)
-            let output = AVPlayerItemMetadataOutput(identifiers: nil)
-            // One per stream: a title that arrives late must not land on the next station.
-            let meta = MetadataBridge()
-            meta.onTitle = { [weak self] raw in Task { @MainActor in self?.received(icy: raw, token: token) } }
-            self.meta = meta
-            output.setDelegate(meta, queue: .main)
-            item.add(output)
-            self.observe(item, station: s, link: link, token: token)
+            if m.station != nil {
+                let output = AVPlayerItemMetadataOutput(identifiers: nil)
+                // One per stream: a title that arrives late must not land on the next station.
+                let meta = MetadataBridge()
+                meta.onTitle = { [weak self] raw in Task { @MainActor in self?.received(icy: raw, token: token) } }
+                self.meta = meta
+                output.setDelegate(meta, queue: .main)
+                item.add(output)
+            } else {
+                // Voices keep their quality when played faster.
+                item.audioTimePitchAlgorithm = .timeDomain
+            }
+            self.observe(item, media: m, link: link, token: token)
             self.player.replaceCurrentItem(with: item)
+            self.player.defaultRate = m.episode == nil ? 1 : WatchEpisodes.shared.list.rate
+            self.expectSound(m, token: token)
+            if m.episode != nil, self.clock.position > 5 {
+                await self.player.seek(to: CMTime(seconds: self.clock.position, preferredTimescale: 600))
+                guard self.playToken == token else { return }
+            }
             self.player.play()
-            self.expectSound(s, token: token)
-            self.startLiveInfo(for: s, token: token)
+            if let s = m.station { self.startLiveInfo(for: s, token: token) }
         }
     }
 
-    private func observe(_ item: AVPlayerItem, station s: Station, link: String, token: UUID) {
+    private func observe(_ item: AVPlayerItem, media m: WatchMedia, link: String, token: UUID) {
         observations = [
             item.observe(\.status, options: [.new]) { [weak self] it, _ in
                 guard it.status == .failed else { return }
                 Task { @MainActor in
                     guard let self, self.playToken == token else { return }
                     // Many radio stations have moved to https: we try once more before giving up.
-                    if self.heardAt == nil, link.hasPrefix("http://") { self.start(s, attempt: self.attempt, link: "https://" + link.dropFirst(7)) }
-                    else { self.cut(s, token: token) }
+                    if self.heardAt == nil, link.hasPrefix("http://") { self.start(m, attempt: self.attempt, link: "https://" + link.dropFirst(7)) }
+                    else { self.cut(m, token: token) }
                 }
             },
             player.observe(\.timeControlStatus, options: [.new]) { [weak self] p, _ in
@@ -235,10 +357,11 @@ final class WatchEngine: ObservableObject {
                     } else if status == .waitingToPlayAtSpecifiedRate, self.state == .playing {
                         // The stream went silent while listening: it gets the same patience as at the start.
                         self.state = .connecting
-                        self.expectSound(s, token: token)
+                        self.expectSound(m, token: token)
                     } else if status == .paused, self.state == .playing {
-                        // Nobody asked for it: `stop` changes the token first.
-                        self.cut(s, token: token)
+                        // Nobody asked for it: `stop` changes the token first. At its end, an episode pauses by itself.
+                        if m.episode != nil, self.clock.duration > 0, self.isAtEnd { return }
+                        self.cut(m, token: token)
                     }
                 }
             }
@@ -246,30 +369,30 @@ final class WatchEngine: ObservableObject {
     }
 
     /// Without sound after a while, the station is started again.
-    private func expectSound(_ s: Station, token: UUID, within seconds: Double? = nil) {
+    private func expectSound(_ m: WatchMedia, token: UUID, within seconds: Double? = nil) {
         watchdog?.cancel()
         let attempt = attempt
         let wait = min(seconds ?? Self.patience[attempt], max(0, giveUpAt.timeIntervalSinceNow))
         watchdog = Task {
             try? await Task.sleep(for: .seconds(wait))
             guard !Task.isCancelled, self.playToken == token, self.state == .connecting else { return }
-            self.retry(s, after: attempt)
+            self.retry(m, after: attempt)
         }
     }
 
     /// The stream broke. It may be a short network cut (from Wi-Fi to cellular): all the attempts must not be used at once.
-    private func cut(_ s: Station, token: UUID) {
+    private func cut(_ m: WatchMedia, token: UUID) {
         guard playToken == token, isOn else { return }
         state = .connecting
-        expectSound(s, token: token, within: 5)
+        expectSound(m, token: token, within: 5)
     }
 
-    private func retry(_ s: Station, after attempt: Int) {
+    private func retry(_ m: WatchMedia, after attempt: Int) {
         // Heard for a while: it was a network cut, all the attempts are available again. Cut soon after it started,
         // it counts as a failed attempt: otherwise a broken station would start for ever.
-        if let heardAt, Date().timeIntervalSince(heardAt) > 60 { start(s, attempt: 0); return }
-        if attempt + 1 < Self.patience.count, Date() < giveUpAt { start(s, attempt: attempt + 1) }
-        else { halt(.failed(String(localized: "\(s.cleanTitle) ne répond pas pour le moment."))) }
+        if let heardAt, Date().timeIntervalSince(heardAt) > 60 { start(m, attempt: 0); return }
+        if attempt + 1 < Self.patience.count, Date() < giveUpAt { start(m, attempt: attempt + 1) }
+        else { halt(.failed(m.episode == nil ? String(localized: "\(m.title) ne répond pas pour le moment.") : "Cet épisode ne répond pas pour le moment.".loc)) }
     }
 
     /// Headphones taken off or out of battery: we stop, like Music. While the sound settles on the headphones, a lost output
@@ -278,7 +401,7 @@ final class WatchEngine: ObservableObject {
         guard isSettling else {
             if isOn, !hasHeadphones {
                 stop()
-                stopReason = "Arrêtée : écouteurs déconnectés.".loc
+                explainStop("Arrêtée : écouteurs déconnectés.")
             }
             return
         }
@@ -287,7 +410,7 @@ final class WatchEngine: ObservableObject {
             while self.isSettling { try? await Task.sleep(for: .seconds(0.5)) }
             // Same station, still without headphones: this time the person is told.
             guard self.playToken == token, self.isOn, !self.hasHeadphones else { return }
-            self.halt(.failed("Choisis des écouteurs pour écouter la radio sur la montre.".loc))
+            self.halt(.failed("Choisis des écouteurs pour écouter sur la montre.".loc))
         }
     }
 
@@ -302,7 +425,7 @@ final class WatchEngine: ObservableObject {
             // a phone call for example, the station is started again if they all failed.
             guard !isSettling else { resumeAfterInterruption = true; interruptedAt = Date(); return }
             halt(.stopped)
-            stopReason = "Interrompue par un autre son.".loc
+            explainStop("Interrompue par un autre son.")
             resumeAfterInterruption = true
             interruptedAt = Date()
         } else if resumeAfterInterruption, shouldResume {
@@ -347,10 +470,10 @@ final class WatchEngine: ObservableObject {
         }
     }
 
-    private func loadLogo(_ s: Station) {
+    private func loadLogo(_ m: WatchMedia) {
         Task {
-            let image = await WatchArtwork.shared.image(s.image)
-            guard self.station?.url == s.url else { return }
+            let image = await WatchArtwork.shared.image(m.image)
+            guard self.current?.url == m.url else { return }
             self.logo = image
             self.updateNowPlaying()
         }
@@ -369,6 +492,10 @@ final class WatchEngine: ObservableObject {
         }
         c.nextTrackCommand.addTarget { [weak self] _ in Task { @MainActor in self?.step(1) }; return .success }
         c.previousTrackCommand.addTarget { [weak self] _ in Task { @MainActor in self?.step(-1) }; return .success }
+        c.skipForwardCommand.preferredIntervals = [30]
+        c.skipBackwardCommand.preferredIntervals = [15]
+        c.skipForwardCommand.addTarget { [weak self] _ in Task { @MainActor in self?.skip(30) }; return .success }
+        c.skipBackwardCommand.addTarget { [weak self] _ in Task { @MainActor in self?.skip(-15) }; return .success }
     }
 
     /// Stop asked by the headphones or the system. It may come from the headphones moving from the iPhone to the watch:
@@ -378,18 +505,33 @@ final class WatchEngine: ObservableObject {
         // Already stopped: the reason shown stays the first one.
         guard isOn else { resumeAfterInterruption = false; return }
         stop()
-        stopReason = "Arrêtée depuis les écouteurs.".loc
+        explainStop("Arrêtée depuis les écouteurs.")
+    }
+
+    /// Only for a station: an episode is simply paused, at its position.
+    private func explainStop(_ reason: String) {
+        if station != nil { stopReason = reason.loc }
     }
 
     private func updateNowPlaying() {
-        guard let s = station else { return }
+        guard let m = current else { return }
+        let isEpisode = m.episode != nil
+        let commands = MPRemoteCommandCenter.shared()
+        commands.skipForwardCommand.isEnabled = isEpisode
+        commands.skipBackwardCommand.isEnabled = isEpisode
+        commands.nextTrackCommand.isEnabled = !isEpisode
+        commands.previousTrackCommand.isEnabled = !isEpisode
         var info: [String: Any] = [
-            MPMediaItemPropertyTitle: track?.title ?? s.cleanTitle,
-            MPMediaItemPropertyArtist: track?.artist ?? s.subtitle,
-            MPMediaItemPropertyAlbumTitle: s.cleanTitle,
-            MPNowPlayingInfoPropertyIsLiveStream: true,
-            MPNowPlayingInfoPropertyPlaybackRate: isOn ? 1.0 : 0.0
+            MPMediaItemPropertyTitle: track?.title ?? m.title,
+            MPMediaItemPropertyArtist: track?.artist ?? m.subtitle,
+            MPMediaItemPropertyAlbumTitle: isEpisode ? m.subtitle : m.title,
+            MPNowPlayingInfoPropertyIsLiveStream: !isEpisode,
+            MPNowPlayingInfoPropertyPlaybackRate: isOn ? Double(isEpisode ? WatchEpisodes.shared.list.rate : 1) : 0.0
         ]
+        if isEpisode {
+            info[MPNowPlayingInfoPropertyElapsedPlaybackTime] = clock.position
+            if clock.duration > 0 { info[MPMediaItemPropertyPlaybackDuration] = clock.duration }
+        }
         if let logo { info[MPMediaItemPropertyArtwork] = Self.artwork(logo) }
         MPNowPlayingInfoCenter.default().nowPlayingInfo = info
     }

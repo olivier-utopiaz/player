@@ -162,6 +162,7 @@ targets:
       - path: Player/Station.swift
       - path: Player/RadioStream.swift
       - path: Player/WatchPayload.swift
+      - path: Player/WatchPodcasts.swift
       - path: Player/Assets.xcassets
       - path: Player/PrivacyInfo.xcprivacy
         buildPhase: resources
