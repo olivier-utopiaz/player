@@ -9,8 +9,11 @@ final class WatchAlbums: ObservableObject {
     static let shared = WatchAlbums()
 
     struct Job: Equatable {
+        /// Tracks on the watch.
         var done: Int
         var total: Int
+        /// Tracks still to be dealt with, whether they arrive or fail.
+        var remaining: Int
         /// Tracks still being fetched and converted: this part needs Player, the sending does not.
         var isPreparing = false
         /// Part of the tracks on their way that has already reached the watch.
@@ -27,17 +30,20 @@ final class WatchAlbums: ObservableObject {
     @Published private(set) var isMissing = false
     /// Tracks that the watch has, for each album. Told by the watch.
     @Published private(set) var present: [String: Set<Int>] = [:]
+    /// Room on the watch, the last time it said so.
+    @Published private(set) var storage: WatchStorage?
     @Published private(set) var jobs: [String: Job] = [:]
     /// Albums that could not be prepared to the end.
     @Published private(set) var failed: Set<String> = []
     private var tasks: [String: Task<Void, Never>] = [:]
     /// Files whose sending was cancelled: the system says so later, maybe after the album is being sent again.
     private var cancelled: Set<String> = []
-    /// Tracks sent since Player was opened.
-    private var arrived: [String: Set<Int>] = [:]
+    /// Tracks that reached the watch lately, and when the last one did.
+    private var arrivals: [String: (tracks: Set<Int>, date: Date)] = [:]
     private var follower: Task<Void, Never>?
 
     private static let presentKey = "watch-albums"
+    private static let storageKey = "watch-storage"
     /// The system reads the files when it sends them: they stay here until then.
     nonisolated private static let folder = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
         .appendingPathComponent("Vers la montre", isDirectory: true)
@@ -47,6 +53,7 @@ final class WatchAlbums: ObservableObject {
     private init() {
         if let data = UserDefaults.standard.data(forKey: Self.presentKey),
            let saved = try? JSONDecoder().decode([String: Set<Int>].self, from: data) { present = saved }
+        if let data = UserDefaults.standard.data(forKey: Self.storageKey) { storage = try? JSONDecoder().decode(WatchStorage.self, from: data) }
     }
 
     // MARK: State, told by WatchSync
@@ -61,7 +68,10 @@ final class WatchAlbums: ObservableObject {
             guard let f = WatchFile(metadata: transfer.file.metadata), f.index != nil else { continue }
             left[f.album] = ((left[f.album]?.tracks ?? 0) + 1, f.count)
         }
-        for (album, l) in left where jobs[album] == nil { jobs[album] = Job(done: max(0, l.total - l.tracks), total: l.total) }
+        for (album, l) in left where jobs[album] == nil { 
+            // Player may have been closed before every track was ready: only those that are there or on their way count.
+            jobs[album] = Job(done: min(present[album]?.count ?? 0, max(0, l.total - l.tracks)), total: l.total, remaining: l.tracks)
+        }
         follow()
         // Files of a sending that was interrupted.
         guard tasks.isEmpty else { return }
@@ -71,22 +81,28 @@ final class WatchAlbums: ObservableObject {
         }
     }
 
-    func received(present tracks: [String: Set<Int>]) {
+    func received(present tracks: [String: Set<Int>], storage room: WatchStorage?) {
+        if let room {
+            storage = room
+            UserDefaults.standard.set(try? JSONEncoder().encode(room), forKey: Self.storageKey)
+        }
         present = tracks
         // What the watch said before the last tracks arrived must not take them back.
-        for album in jobs.keys { present[album, default: []].formUnion(arrived[album] ?? []) }
+        for (album, last) in arrivals where jobs[album] != nil || Date().timeIntervalSince(last.date) < 20 {
+            present[album, default: []].formUnion(last.tracks)
+        }
         UserDefaults.standard.set(try? JSONEncoder().encode(tracks), forKey: Self.presentKey)
     }
 
     func finished(_ file: WatchFile, url: URL, isSent: Bool) {
         try? FileManager.default.removeItem(at: url)
-        guard cancelled.remove(url.lastPathComponent) == nil, file.index != nil, jobs[file.album] != nil else { return }
-        if !isSent { failed.insert(file.album) } else if let i = file.index {
+        guard cancelled.remove(url.lastPathComponent) == nil, let i = file.index else { return }
+        if isSent {
             // Without waiting for the watch to say so: the button would come back for a moment.
-            arrived[file.album, default: []].insert(i)
+            arrivals[file.album] = ((arrivals[file.album]?.tracks ?? []).union([i]), Date())
             present[file.album, default: []].insert(i)
         }
-        advance(file.album)
+        advance(file.album, isSent: isSent)
     }
 
     /// The system tells how far each file is, but not when it changes.
@@ -111,12 +127,14 @@ final class WatchAlbums: ObservableObject {
     }
 
     /// One more track dealt with, sent or not.
-    private func advance(_ album: String) {
+    private func advance(_ album: String, isSent: Bool) {
         guard var job = jobs[album] else { return }
-        job.done += 1
+        job.remaining -= 1
+        if isSent { job.done = min(job.total, job.done + 1) }
         job.hasStarted = true
         job.underway = 0
-        jobs[album] = job.done >= job.total ? nil : job
+        if job.remaining <= 0, job.done < job.total { failed.insert(album) }
+        jobs[album] = job.remaining > 0 ? job : nil
     }
 
     // MARK: Sending
@@ -126,8 +144,8 @@ final class WatchAlbums: ObservableObject {
         let missing = items.indices.filter { present[album]?.contains($0) != true }
         guard jobs[album] == nil, !missing.isEmpty else { return }
         failed.remove(album)
-        arrived[album] = nil
-        jobs[album] = Job(done: items.count - missing.count, total: items.count, isPreparing: true)
+        arrivals[album] = nil
+        jobs[album] = Job(done: items.count - missing.count, total: items.count, remaining: missing.count, isPreparing: true)
         follow()
         // Leaves time to prepare the files if Player is put aside.
         var background = UIBackgroundTaskIdentifier.invalid
@@ -138,10 +156,9 @@ final class WatchAlbums: ObservableObject {
         background = UIApplication.shared.beginBackgroundTask(withName: "watch-album", expirationHandler: endBackground)
         tasks[album] = Task {
             var file = WatchFile(album: album, albumTitle: title, artist: artist, count: items.count)
-            if let artwork, let image = await Artwork.shared.remote(artwork), let data = Self.thumbnail(image) {
-                let url = Self.newFile("jpg")
-                if (try? data.write(to: url)) != nil { hand(url, file) }
-            }
+            // On its own: the music does not wait for it.
+            let cover = file
+            async let coverSent: Void = sendCover(artwork, cover)
             for i in missing {
                 guard !Task.isCancelled else { break }
                 file.index = i
@@ -150,10 +167,10 @@ final class WatchAlbums: ObservableObject {
                     // Cancelled while the file was being prepared.
                     if Task.isCancelled { try? FileManager.default.removeItem(at: url) } else { hand(url, file) }
                 } else if !Task.isCancelled {
-                    failed.insert(album)
-                    advance(album)
+                    advance(album, isSent: false)
                 }
             }
+            await coverSent
             // After a cancellation, a new sending may already have taken the place.
             if !Task.isCancelled {
                 tasks[album] = nil
@@ -161,6 +178,12 @@ final class WatchAlbums: ObservableObject {
             }
             endBackground()
         }
+    }
+
+    private func sendCover(_ artwork: String?, _ file: WatchFile) async {
+        guard let artwork, let image = await Artwork.shared.remote(artwork), let data = Self.thumbnail(image), !Task.isCancelled else { return }
+        let url = Self.newFile("jpg")
+        if (try? data.write(to: url)) != nil { hand(url, file) }
     }
 
     func cancel(title: String, artist: String) {
@@ -282,6 +305,7 @@ struct WatchAlbumButton: View {
                         }
                         Button { watch.cancel(title: title, artist: artist) } label: {
                             Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary)
+                                .frame(width: 44, height: 44).contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
                         .accessibilityLabel("Annuler l'envoi vers la montre")
@@ -295,21 +319,34 @@ struct WatchAlbumButton: View {
                     .font(.footnote).foregroundStyle(.secondary)
             } else {
                 Button { watch.send(title: title, artist: artist, artwork: artwork, items: items) } label: {
-                    Label(watch.failed.contains(album) ? "Envoi incomplet : réessayer" : "Mettre sur la montre", systemImage: "applewatch")
+                    Label(watch.failed.contains(album) || watch.present[album]?.isEmpty == false ? "Envoi incomplet : réessayer" : "Mettre sur la montre", systemImage: "applewatch")
                         .font(.footnote.weight(.medium))
                 }
                 .buttonStyle(.borderless)
+                if let storage = watch.storage {
+                    Text(storage.isLow ? "Presque plus de place sur la montre : \(storage.freeText)" : "\(storage.freeText) libres sur la montre")
+                        .font(.caption2).foregroundStyle(storage.isLow ? Color.orange : .secondary)
+                }
             }
         }
     }
 }
 
-/// In the Settings, only for a watch that does not have Player yet.
-struct WatchHintSection: View {
+/// In the Settings: the room on the watch, or how to get Player on a watch that does not have it. Nothing without a watch.
+struct WatchSettingsSection: View {
     @ObservedObject private var watch = WatchAlbums.shared
 
     var body: some View {
-        if watch.isMissing {
+        if watch.isAvailable, let storage = watch.storage {
+            Section {
+                LabeledContent("Place libre", value: storage.freeText)
+                LabeledContent("Utilisée par Player", value: storage.usedText)
+            } header: {
+                Label("Apple Watch", systemImage: "applewatch")
+            } footer: {
+                Text("Pour faire de la place, ouvre Player sur la montre et glisse un album ou un épisode vers la gauche.")
+            }
+        } else if watch.isMissing {
             Section {
                 Label("Player existe aussi sur ta montre", systemImage: "applewatch")
             } footer: {

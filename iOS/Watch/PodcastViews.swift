@@ -56,7 +56,9 @@ struct DownloadedView: View {
         let arriving = podcasts.list.shows.flatMap(\.episodes).filter { downloads.progress[$0.id] != nil }
         List {
             ForEach(arriving + downloads.episodes) { EpisodeRow(episode: $0, path: $path, showsPodcast: true) }
+            StorageLine()
         }
+        .onAppear { WatchAlbumStore.shared.report() }
         .navigationTitle("Sur la montre")
     }
 }

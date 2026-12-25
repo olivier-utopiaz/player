@@ -51,7 +51,7 @@ struct SettingsView: View {
 
                 SyncSettingsSection()
 
-                WatchHintSection()
+                WatchSettingsSection()
 
                 Section {
                     Button { showAlarm = true } label: {

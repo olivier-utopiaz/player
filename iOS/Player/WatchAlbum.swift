@@ -51,3 +51,22 @@ struct WatchFile: Codable {
         self = file
     }
 }
+
+/// Room on the watch, in bytes. Measured by the watch, shown on both devices.
+struct WatchStorage: Codable, Equatable {
+    /// Key next to the list of tracks.
+    static let key = "storage"
+
+    var free: Int64
+    /// Taken by the albums and the episodes of Player.
+    var used: Int64
+
+    /// Less than a few albums.
+    var isLow: Bool { free < 500_000_000 }
+    var freeText: String { Self.text(free) }
+    var usedText: String { Self.text(used) }
+
+    private static func text(_ bytes: Int64) -> String {
+        max(0, bytes).formatted(.byteCount(style: .file).locale(.app))
+    }
+}

@@ -30,6 +30,15 @@
 				<string>C617.1</string>
 			</array>
 		</dict>
+		<!-- Free space of the Apple Watch, shown to the person before copying albums (85F4.1). -->
+		<dict>
+			<key>NSPrivacyAccessedAPIType</key>
+			<string>NSPrivacyAccessedAPICategoryDiskSpace</string>
+			<key>NSPrivacyAccessedAPITypeReasons</key>
+			<array>
+				<string>85F4.1</string>
+			</array>
+		</dict>
 	</array>
 </dict>
 </plist>

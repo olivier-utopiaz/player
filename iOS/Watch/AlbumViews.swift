@@ -26,8 +26,10 @@ struct AlbumsView: View {
                         .accessibilityLabel("Retirer de la montre")
                 }
             }
+            StorageLine()
         }
         .navigationTitle("Albums")
+        .onAppear { store.report() }
     }
 }
 
@@ -63,5 +65,23 @@ struct AlbumView: View {
             }
         }
         .navigationTitle(album?.title ?? "")
+    }
+}
+
+/// Room taken by Player and room left, at the end of the lists of what is kept on the watch.
+struct StorageLine: View {
+    @EnvironmentObject private var store: WatchAlbumStore
+
+    var body: some View {
+        if let storage = store.storage {
+            VStack(alignment: .leading, spacing: 2) {
+                Text("\(storage.freeText) libres")
+                    .foregroundStyle(storage.isLow ? Color.orange : .secondary)
+                Text("Player utilise \(storage.usedText)").foregroundStyle(.secondary)
+            }
+            .font(.footnote)
+            .listRowBackground(Color.clear)
+            .accessibilityElement(children: .combine)
+        }
     }
 }

@@ -101,6 +101,7 @@ final class WatchDownloads: NSObject, ObservableObject {
 
     private func save() {
         if let data = try? JSONEncoder().encode(episodes) { try? data.write(to: Self.index, options: .atomic) }
+        WatchAlbumStore.shared.report()
     }
 
     nonisolated private static func episode(of task: URLSessionTask) -> WatchEpisode? {

@@ -1189,3 +1189,11 @@
 "Tu peux quitter Player, la copie continue." = "Tu peux quitter Player, la copie continue.";
 "Player existe aussi sur ta montre" = "Player existe aussi sur ta montre";
 "Installe-le depuis l'app Watch de l'iPhone pour écouter tes radios, tes podcasts et tes albums sur la montre." = "Installe-le depuis l'app Watch de l'iPhone pour écouter tes radios, tes podcasts et tes albums sur la montre.";
+"%@ libres" = "%@ libres";
+"Player utilise %@" = "Player utilise %@";
+"%@ libres sur la montre" = "%@ libres sur la montre";
+"Presque plus de place sur la montre : %@" = "Presque plus de place sur la montre : %@";
+"Place libre" = "Place libre";
+"Utilisée par Player" = "Utilisée par Player";
+"Apple Watch" = "Apple Watch";
+"Pour faire de la place, ouvre Player sur la montre et glisse un album ou un épisode vers la gauche." = "Pour faire de la place, ouvre Player sur la montre et glisse un album ou un épisode vers la gauche.";

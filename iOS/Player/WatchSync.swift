@@ -101,7 +101,8 @@ extension WatchSync: WCSessionDelegate {
     /// The watch tells which albums it has.
     nonisolated func session(_ session: WCSession, didReceiveApplicationContext context: [String: Any]) {
         guard let present = WatchPodcasts.unpack([String: Set<Int>].self, from: context[WatchFile.presentKey]) else { return }
-        Task { @MainActor in WatchAlbums.shared.received(present: present) }
+        let storage = WatchPodcasts.unpack(WatchStorage.self, from: context[WatchStorage.key])
+        Task { @MainActor in WatchAlbums.shared.received(present: present, storage: storage) }
     }
 
     nonisolated func session(_ session: WCSession, didFinish transfer: WCSessionFileTransfer, error: Error?) {

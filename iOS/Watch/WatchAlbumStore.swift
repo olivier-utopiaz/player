@@ -15,6 +15,7 @@ struct WatchAlbum: Codable, Hashable, Identifiable {
 final class WatchAlbumStore: ObservableObject {
     static let shared = WatchAlbumStore()
     @Published private(set) var albums: [WatchAlbum] = []
+    @Published private(set) var storage: WatchStorage?
 
     nonisolated private static let folder: URL = {
         var url = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
@@ -78,11 +79,24 @@ final class WatchAlbumStore: ObservableObject {
         report()
     }
 
-    /// Tells the iPhone which tracks are here: it shows it on the album, and only sends the missing ones.
+    private func measure() {
+        let place = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+        guard let free = (try? place.resourceValues(forKeys: [.volumeAvailableCapacityKey]))?.volumeAvailableCapacity else { return }
+        var used = 0
+        let files = FileManager.default.enumerator(at: place, includingPropertiesForKeys: [.fileSizeKey])
+        while let file = files?.nextObject() as? URL { used += (try? file.resourceValues(forKeys: [.fileSizeKey]))?.fileSize ?? 0 }
+        let new = WatchStorage(free: Int64(free), used: Int64(used))
+        if new != storage { storage = new }
+    }
+
+    /// Tells the iPhone which tracks are here, and the room left: it shows it on the album, and only sends the missing tracks.
     func report() {
+        measure()
         guard WCSession.isSupported(), WCSession.default.activationState == .activated else { return }
         let present = Dictionary(uniqueKeysWithValues: albums.map { ($0.id, Set($0.tracks.map(\.index))) })
         guard let data = WatchPodcasts.pack(present) else { return }
-        try? WCSession.default.updateApplicationContext([WatchFile.presentKey: data])
+        var content: [String: Any] = [WatchFile.presentKey: data]
+        if let storage, let room = WatchPodcasts.pack(storage) { content[WatchStorage.key] = room }
+        try? WCSession.default.updateApplicationContext(content)
     }
 }
