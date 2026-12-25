@@ -34,6 +34,17 @@ final class WatchStations: NSObject, ObservableObject {
         WCSession.default.activate()
     }
 
+    /// Woken up in the background: stays awake until everything that is waiting has been received.
+    nonisolated static func receivePending() async {
+        let deadline = Date().addingTimeInterval(20)
+        while Date() < deadline, !Task.isCancelled,
+              WCSession.default.activationState != .activated || WCSession.default.hasContentPending {
+            try? await Task.sleep(for: .seconds(0.5))
+        }
+        // The delegate hands the last file to the main thread.
+        await MainActor.run {}
+    }
+
     /// Asks the iPhone for its list. Without an answer (iPhone away), the last one received stays.
     func refresh() {
         let session = WCSession.default

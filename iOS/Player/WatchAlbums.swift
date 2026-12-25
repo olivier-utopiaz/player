@@ -21,6 +21,8 @@ final class WatchAlbums: ObservableObject {
     /// Albums that could not be prepared to the end.
     @Published private(set) var failed: Set<String> = []
     private var tasks: [String: Task<Void, Never>] = [:]
+    /// Files whose sending was cancelled: the system says so later, maybe after the album is being sent again.
+    private var cancelled: Set<String> = []
 
     private static let presentKey = "watch-albums"
     /// The system reads the files when it sends them: they stay here until then.
@@ -61,8 +63,7 @@ final class WatchAlbums: ObservableObject {
 
     func finished(_ file: WatchFile, url: URL, isSent: Bool) {
         try? FileManager.default.removeItem(at: url)
-        // Cancelled: nothing more to count.
-        guard file.index != nil, jobs[file.album] != nil else { return }
+        guard cancelled.remove(url.lastPathComponent) == nil, file.index != nil, jobs[file.album] != nil else { return }
         if !isSent { failed.insert(file.album) }
         advance(file.album)
     }
@@ -84,7 +85,7 @@ final class WatchAlbums: ObservableObject {
         jobs[album] = Job(done: items.count - missing.count, total: items.count)
         // Leaves time to prepare the files if Player is put aside.
         var background = UIBackgroundTaskIdentifier.invalid
-        let endBackground = {
+        let endBackground: @MainActor @Sendable () -> Void = {
             UIApplication.shared.endBackgroundTask(background)
             background = .invalid
         }
@@ -119,6 +120,7 @@ final class WatchAlbums: ObservableObject {
         tasks[album] = nil
         jobs[album] = nil
         for transfer in WCSession.default.outstandingFileTransfers where WatchFile(metadata: transfer.file.metadata)?.album == album {
+            cancelled.insert(transfer.file.fileURL.lastPathComponent)
             transfer.cancel()
             try? FileManager.default.removeItem(at: transfer.file.fileURL)
         }

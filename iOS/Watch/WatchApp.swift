@@ -33,6 +33,8 @@ struct PlayerWatchApp: App {
         }
         // Episodes that finished downloading while Player was closed.
         .backgroundTask(.urlSession(WatchDownloads.sessionID)) { await WatchDownloads.shared.receiveFinished() }
+        // Tracks sent by the iPhone while Player was closed: put away at once, and the iPhone knows it.
+        .backgroundTask(.watchConnectivity) { await WatchStations.receivePending() }
     }
 }
 
@@ -169,7 +171,7 @@ struct PlayerView: View {
         if let m = engine.current {
             // The largest logo that leaves room for the text: small watches, long messages.
             ViewThatFits(in: .vertical) {
-                ForEach([52, 46, 40, 34, 28] as [CGFloat], id: \.self) { size in content(m, logo: size) }
+                ForEach((m.isLive ? [52, 46, 40, 34, 28] : [52, 46, 40, 34, 28, 24]) as [CGFloat], id: \.self) { size in content(m, logo: size) }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .padding(.horizontal, 4)
@@ -219,7 +221,7 @@ struct PlayerView: View {
     }
 
     private func content(_ m: WatchMedia, logo: CGFloat) -> some View {
-        VStack(spacing: 10) {
+        VStack(spacing: m.isLive ? 10 : 6) {
             Logo(title: m.title, image: m.image, size: logo)
             VStack(spacing: 3) {
                 // The message names the station and needs the room.
@@ -235,7 +237,7 @@ struct PlayerView: View {
                             Text(track.artist).lineLimit(1)
                         }
                     } else {
-                        Text(detail(m)).lineLimit(failure != nil ? 4 : engine.stopReason != nil ? 2 : 1).multilineTextAlignment(.center)
+                        Text(detail(m)).lineLimit(failure != nil ? 4 : engine.stopReason != nil ? 2 : 1).minimumScaleFactor(0.8).multilineTextAlignment(.center)
                     }
                 }
                 .font(.caption2).foregroundStyle(.white.opacity(0.75))

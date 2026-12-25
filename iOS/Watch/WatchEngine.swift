@@ -263,7 +263,7 @@ final class WatchEngine: ObservableObject {
 
     private func finished() {
         if let t = current?.track {
-            if let next = neighbor(of: t, 1) { play(.track(next)); return }
+            if let next = neighbor(of: t, 1) { play(.track(next), isChosen: false); return }
             // End of the album: ready to start again from its first track.
             halt(.stopped)
             if let first = WatchAlbumStore.shared.album(t.album)?.tracks.first {
@@ -287,7 +287,8 @@ final class WatchEngine: ObservableObject {
 
     // MARK: Playback
 
-    private func play(_ m: WatchMedia) {
+    /// Not chosen: the next track of an album, which starts by itself.
+    private func play(_ m: WatchMedia, isChosen: Bool = true) {
         // The episode left for another one keeps its position.
         if isOn { halt(.stopped) }
         UserDefaults.standard.set(m.url, forKey: Self.lastKey)
@@ -297,7 +298,8 @@ final class WatchEngine: ObservableObject {
         current = m
         track = nil
         loadLogo(m)
-        settlingUntil = .distantFuture
+        // The headphones are already in place for the next track: their pause button must work at once.
+        settlingUntil = isChosen ? .distantFuture : .distantPast
         start(m, attempt: 0)
     }
 

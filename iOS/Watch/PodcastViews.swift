@@ -138,7 +138,14 @@ struct PositionBar: View {
     var body: some View {
         if clock.duration > 0 {
             VStack(spacing: 2) {
-                ProgressView(value: min(clock.position, clock.duration), total: clock.duration).tint(.white)
+                // Thinner than the system bar: a title on two lines needs the room.
+                Capsule().fill(.white.opacity(0.25)).frame(height: 4)
+                    .overlay(alignment: .leading) {
+                        GeometryReader { box in
+                            Capsule().fill(.white).frame(width: box.size.width * min(1, max(0, clock.position / clock.duration)))
+                        }
+                    }
+                    .clipShape(Capsule())
                 HStack {
                     Text(Self.time(clock.position))
                     Spacer()
