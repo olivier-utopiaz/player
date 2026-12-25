@@ -180,7 +180,8 @@ struct PlayerView: View {
             // The page needs the bottom margin: without it, the logo slides under the back button and the messages are cut.
             .padding(.bottom, 8)
             .ignoresSafeArea(.container, edges: .bottom)
-            .navigationTitle(s.cleanTitle)
+            // Only when the title of a song takes the place of the station's name below.
+            .navigationTitle(engine.track == nil ? "" : s.cleanTitle)
         }
     }
 
