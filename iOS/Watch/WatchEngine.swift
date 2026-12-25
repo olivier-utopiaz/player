@@ -320,12 +320,20 @@ final class WatchEngine: ObservableObject {
     private func setupRemoteCommands() {
         let c = MPRemoteCommandCenter.shared()
         c.playCommand.addTarget { [weak self] _ in Task { @MainActor in if self?.isOn == false { self?.toggle() } }; return .success }
-        // It may come from the headphones moving from the iPhone to the watch: a station that is starting goes on.
-        c.pauseCommand.addTarget { [weak self] _ in Task { @MainActor in if self?.heardAt != nil { self?.stop() } }; return .success }
-        c.stopCommand.addTarget { [weak self] _ in Task { @MainActor in self?.stop() }; return .success }
-        c.togglePlayPauseCommand.addTarget { [weak self] _ in Task { @MainActor in self?.toggle() }; return .success }
+        c.pauseCommand.addTarget { [weak self] _ in Task { @MainActor in self?.stopFromOutside() }; return .success }
+        c.stopCommand.addTarget { [weak self] _ in Task { @MainActor in self?.stopFromOutside() }; return .success }
+        c.togglePlayPauseCommand.addTarget { [weak self] _ in
+            Task { @MainActor in if self?.isOn == true { self?.stopFromOutside() } else { self?.toggle() } }
+            return .success
+        }
         c.nextTrackCommand.addTarget { [weak self] _ in Task { @MainActor in self?.step(1) }; return .success }
         c.previousTrackCommand.addTarget { [weak self] _ in Task { @MainActor in self?.step(-1) }; return .success }
+    }
+
+    /// Stop asked by the headphones or the system. It may come from the headphones moving from the iPhone to the watch:
+    /// a station that is starting goes on, only the button of the app stops it.
+    private func stopFromOutside() {
+        if heardAt != nil || !isOn { stop() }
     }
 
     private func updateNowPlaying() {
