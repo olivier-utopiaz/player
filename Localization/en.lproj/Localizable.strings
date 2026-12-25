@@ -1133,3 +1133,7 @@
 "%lld titres sur %lld reçus" = "%lld of %lld tracks received";
 "Albums" = "Albums";
 "Téléchargement…" = "Downloading…";
+"Préparation de l'album…" = "Preparing the album…";
+"En route vers la montre…" = "On its way to the watch…";
+"Garde Player ouvert encore un instant." = "Keep Player open a little longer.";
+"Tu peux quitter Player, la copie continue." = "You can leave Player, the copy continues.";

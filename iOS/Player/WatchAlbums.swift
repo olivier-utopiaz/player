@@ -11,6 +11,14 @@ final class WatchAlbums: ObservableObject {
     struct Job: Equatable {
         var done: Int
         var total: Int
+        /// Tracks still being fetched and converted: this part needs Player, the sending does not.
+        var isPreparing = false
+        /// Part of the tracks on their way that has already reached the watch.
+        var underway = 0.0
+        /// Something has reached the watch since the button was touched.
+        var hasStarted = false
+
+        var progress: Double { min(Double(total), Double(done) + underway) }
     }
 
     /// A watch is paired and has Player.
@@ -23,6 +31,9 @@ final class WatchAlbums: ObservableObject {
     private var tasks: [String: Task<Void, Never>] = [:]
     /// Files whose sending was cancelled: the system says so later, maybe after the album is being sent again.
     private var cancelled: Set<String> = []
+    /// Tracks sent since Player was opened.
+    private var arrived: [String: Set<Int>] = [:]
+    private var follower: Task<Void, Never>?
 
     private static let presentKey = "watch-albums"
     /// The system reads the files when it sends them: they stay here until then.
@@ -48,6 +59,7 @@ final class WatchAlbums: ObservableObject {
             left[f.album] = ((left[f.album]?.tracks ?? 0) + 1, f.count)
         }
         for (album, l) in left where jobs[album] == nil { jobs[album] = Job(done: max(0, l.total - l.tracks), total: l.total) }
+        follow()
         // Files of a sending that was interrupted.
         guard tasks.isEmpty else { return }
         let kept = Set(session.outstandingFileTransfers.map { $0.file.fileURL.lastPathComponent })
@@ -58,20 +70,49 @@ final class WatchAlbums: ObservableObject {
 
     func received(present tracks: [String: Set<Int>]) {
         present = tracks
+        // What the watch said before the last tracks arrived must not take them back.
+        for album in jobs.keys { present[album, default: []].formUnion(arrived[album] ?? []) }
         UserDefaults.standard.set(try? JSONEncoder().encode(tracks), forKey: Self.presentKey)
     }
 
     func finished(_ file: WatchFile, url: URL, isSent: Bool) {
         try? FileManager.default.removeItem(at: url)
         guard cancelled.remove(url.lastPathComponent) == nil, file.index != nil, jobs[file.album] != nil else { return }
-        if !isSent { failed.insert(file.album) }
+        if !isSent { failed.insert(file.album) } else if let i = file.index {
+            // Without waiting for the watch to say so: the button would come back for a moment.
+            arrived[file.album, default: []].insert(i)
+            present[file.album, default: []].insert(i)
+        }
         advance(file.album)
+    }
+
+    /// The system tells how far each file is, but not when it changes.
+    private func follow() {
+        guard follower == nil, !jobs.isEmpty else { return }
+        follower = Task {
+            while !Task.isCancelled, !jobs.isEmpty {
+                var underway: [String: Double] = [:]
+                for transfer in WCSession.default.outstandingFileTransfers {
+                    guard let f = WatchFile(metadata: transfer.file.metadata), f.index != nil else { continue }
+                    underway[f.album, default: 0] += transfer.progress.fractionCompleted
+                }
+                for (album, var job) in jobs {
+                    job.underway = underway[album] ?? 0
+                    if job.underway > 0 { job.hasStarted = true }
+                    if job != jobs[album] { jobs[album] = job }
+                }
+                try? await Task.sleep(for: .seconds(1))
+            }
+            follower = nil
+        }
     }
 
     /// One more track dealt with, sent or not.
     private func advance(_ album: String) {
         guard var job = jobs[album] else { return }
         job.done += 1
+        job.hasStarted = true
+        job.underway = 0
         jobs[album] = job.done >= job.total ? nil : job
     }
 
@@ -82,7 +123,9 @@ final class WatchAlbums: ObservableObject {
         let missing = items.indices.filter { present[album]?.contains($0) != true }
         guard jobs[album] == nil, !missing.isEmpty else { return }
         failed.remove(album)
-        jobs[album] = Job(done: items.count - missing.count, total: items.count)
+        arrived[album] = nil
+        jobs[album] = Job(done: items.count - missing.count, total: items.count, isPreparing: true)
+        follow()
         // Leaves time to prepare the files if Player is put aside.
         var background = UIBackgroundTaskIdentifier.invalid
         let endBackground: @MainActor @Sendable () -> Void = {
@@ -109,7 +152,10 @@ final class WatchAlbums: ObservableObject {
                 }
             }
             // After a cancellation, a new sending may already have taken the place.
-            if !Task.isCancelled { tasks[album] = nil }
+            if !Task.isCancelled {
+                tasks[album] = nil
+                jobs[album]?.isPreparing = false
+            }
             endBackground()
         }
     }
@@ -212,18 +258,35 @@ struct WatchAlbumButton: View {
 
     var body: some View {
         let album = WatchFile.album(title: title, artist: artist)
+        // The answer to the touch is felt at once, and again when the album is there.
+        content(album).sensoryFeedback(trigger: watch.jobs[album] != nil) { _, isSending in
+            isSending ? .impact : watch.present[album]?.count ?? 0 >= items.count ? .success : nil
+        }
+    }
+
+    @ViewBuilder private func content(_ album: String) -> some View {
         if watch.isAvailable, !items.isEmpty {
             if let job = watch.jobs[album] {
-                Button { watch.cancel(title: title, artist: artist) } label: {
+                VStack(spacing: 4) {
                     HStack(spacing: 8) {
-                        ProgressView(value: Double(job.done), total: Double(job.total)).frame(width: 90)
-                        Text("Vers la montre : \(job.done) sur \(job.total)")
-                        Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary)
+                        if job.hasStarted {
+                            ProgressView(value: job.progress, total: Double(job.total)).frame(width: 90)
+                                .animation(.easeOut, value: job.progress)
+                            Text("Vers la montre : \(job.done) sur \(job.total)").monospacedDigit()
+                        } else {
+                            ProgressView().controlSize(.small)
+                            Text(job.isPreparing ? "Préparation de l'album…" : "En route vers la montre…")
+                        }
+                        Button { watch.cancel(title: title, artist: artist) } label: {
+                            Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary)
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("Annuler l'envoi vers la montre")
                     }
                     .font(.footnote)
+                    Text(job.isPreparing ? "Garde Player ouvert encore un instant." : "Tu peux quitter Player, la copie continue.")
+                        .font(.caption2).foregroundStyle(.secondary)
                 }
-                .buttonStyle(.plain)
-                .accessibilityHint("Annuler l'envoi vers la montre")
             } else if watch.present[album]?.count ?? 0 >= items.count {
                 Label("Sur la montre", systemImage: "applewatch.radiowaves.left.and.right")
                     .font(.footnote).foregroundStyle(.secondary)

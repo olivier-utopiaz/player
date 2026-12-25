@@ -13,7 +13,13 @@ struct AlbumsView: View {
             }
             ForEach(store.albums) { a in
                 NavigationLink(value: WatchScreen.album(a.id)) {
-                    MediaRow(title: a.title, image: WatchAlbumStore.cover(a.id), detail: a.artist)
+                    VStack(alignment: .leading, spacing: 4) {
+                        MediaRow(title: a.title, image: WatchAlbumStore.cover(a.id),
+                                 detail: a.tracks.count < a.count ? String(localized: "\(a.tracks.count) titres sur \(a.count) reçus") : a.artist)
+                        if a.tracks.count < a.count {
+                            ThinBar(fraction: Double(a.tracks.count) / Double(a.count), color: .accentColor).accessibilityHidden(true)
+                        }
+                    }
                 }
                 .swipeActions(edge: .trailing) {
                     Button(role: .destructive) { store.remove(a.id) } label: { Image(systemName: "trash") }
