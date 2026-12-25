@@ -1141,9 +1141,6 @@
 "Installe-le depuis l'app Watch de l'iPhone pour écouter tes radios, tes podcasts et tes albums sur la montre." = "Install it from the Watch app on the iPhone to listen to your radio stations, podcasts and albums on the watch.";
 "%@ libres" = "%@ free";
 "Player utilise %@" = "Player uses %@";
-"%@ libres sur la montre" = "%@ free on the watch";
-"Presque plus de place sur la montre : %@" = "Almost no room left on the watch: %@";
-"Place libre" = "Free space";
 "Utilisée par Player" = "Used by Player";
 "Apple Watch" = "Apple Watch";
 "Pour faire de la place, ouvre Player sur la montre et glisse un album ou un épisode vers la gauche." = "To make room, open Player on the watch and swipe an album or an episode to the left.";

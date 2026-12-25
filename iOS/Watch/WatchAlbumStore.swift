@@ -91,14 +91,15 @@ final class WatchAlbumStore: ObservableObject {
         if new != storage { storage = new }
     }
 
-    /// Tells the iPhone which tracks are here, and the room left: it shows it on the album, and only sends the missing tracks.
+    /// Tells the iPhone which tracks are here: it shows it on the album, and only sends the missing ones. The free space
+    /// stays on the watch: the rules of Apple (85F4.1) want an explicit consent before showing it on another device.
     func report() {
         measure()
         guard WCSession.isSupported(), WCSession.default.activationState == .activated else { return }
         let present = Dictionary(uniqueKeysWithValues: albums.map { ($0.id, Set($0.tracks.map(\.index))) })
         guard let data = WatchPodcasts.pack(present) else { return }
         var content: [String: Any] = [WatchFile.presentKey: data]
-        if let storage, let room = WatchPodcasts.pack(storage) { content[WatchStorage.key] = room }
+        if let storage { content[WatchStorage.key] = storage.used }
         try? WCSession.default.updateApplicationContext(content)
     }
 }

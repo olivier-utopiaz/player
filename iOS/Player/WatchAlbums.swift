@@ -30,8 +30,8 @@ final class WatchAlbums: ObservableObject {
     @Published private(set) var isMissing = false
     /// Tracks that the watch has, for each album. Told by the watch.
     @Published private(set) var present: [String: Set<Int>] = [:]
-    /// Room on the watch, the last time it said so.
-    @Published private(set) var storage: WatchStorage?
+    /// Room taken by Player on the watch, the last time it said so.
+    @Published private(set) var used: Int64?
     @Published private(set) var jobs: [String: Job] = [:]
     /// Albums that could not be prepared to the end.
     @Published private(set) var failed: Set<String> = []
@@ -43,7 +43,7 @@ final class WatchAlbums: ObservableObject {
     private var follower: Task<Void, Never>?
 
     private static let presentKey = "watch-albums"
-    private static let storageKey = "watch-storage"
+    private static let storageKey = "watch-used"
     /// The system reads the files when it sends them: they stay here until then.
     nonisolated private static let folder = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
         .appendingPathComponent("Vers la montre", isDirectory: true)
@@ -53,7 +53,7 @@ final class WatchAlbums: ObservableObject {
     private init() {
         if let data = UserDefaults.standard.data(forKey: Self.presentKey),
            let saved = try? JSONDecoder().decode([String: Set<Int>].self, from: data) { present = saved }
-        if let data = UserDefaults.standard.data(forKey: Self.storageKey) { storage = try? JSONDecoder().decode(WatchStorage.self, from: data) }
+        used = (UserDefaults.standard.object(forKey: Self.storageKey) as? NSNumber)?.int64Value
     }
 
     // MARK: State, told by WatchSync
@@ -81,10 +81,10 @@ final class WatchAlbums: ObservableObject {
         }
     }
 
-    func received(present tracks: [String: Set<Int>], storage room: WatchStorage?) {
+    func received(present tracks: [String: Set<Int>], used room: Int64?) {
         if let room {
-            storage = room
-            UserDefaults.standard.set(try? JSONEncoder().encode(room), forKey: Self.storageKey)
+            used = room
+            UserDefaults.standard.set(room, forKey: Self.storageKey)
         }
         present = tracks
         // What the watch said before the last tracks arrived must not take them back.
@@ -321,24 +321,19 @@ struct WatchAlbumButton: View {
                         .font(.footnote.weight(.medium))
                 }
                 .buttonStyle(.borderless)
-                if let storage = watch.storage {
-                    Text(storage.isLow ? "Presque plus de place sur la montre : \(storage.freeText)" : "\(storage.freeText) libres sur la montre")
-                        .font(.caption2).foregroundStyle(storage.isLow ? Color.orange : .secondary)
-                }
             }
         }
     }
 }
 
-/// In the Settings: the room on the watch, or how to get Player on a watch that does not have it. Nothing without a watch.
+/// In the Settings: the room taken on the watch, or how to get Player on a watch that does not have it. Nothing without a watch.
 struct WatchSettingsSection: View {
     @ObservedObject private var watch = WatchAlbums.shared
 
     var body: some View {
-        if watch.isAvailable, let storage = watch.storage {
+        if watch.isAvailable, let used = watch.used {
             Section {
-                LabeledContent("Place libre", value: storage.freeText)
-                LabeledContent("Utilisée par Player", value: storage.usedText)
+                LabeledContent("Utilisée par Player", value: WatchStorage.text(used))
             } header: {
                 Label("Apple Watch", systemImage: "applewatch")
             } footer: {
