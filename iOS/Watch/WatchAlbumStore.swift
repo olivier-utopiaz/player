@@ -81,11 +81,13 @@ final class WatchAlbumStore: ObservableObject {
 
     private func measure() {
         let place = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-        guard let free = (try? place.resourceValues(forKeys: [.volumeAvailableCapacityKey]))?.volumeAvailableCapacity else { return }
-        var used = 0
+        // `Int` stops at 2.1 GB on the watches up to the Series 8: everything is counted on 64 bits.
+        let values = (try? place.resourceValues(forKeys: [.volumeAvailableCapacityKey]))?.allValues
+        guard let free = (values?[.volumeAvailableCapacityKey] as? NSNumber)?.int64Value else { return }
+        var used: Int64 = 0
         let files = FileManager.default.enumerator(at: place, includingPropertiesForKeys: [.fileSizeKey])
-        while let file = files?.nextObject() as? URL { used += (try? file.resourceValues(forKeys: [.fileSizeKey]))?.fileSize ?? 0 }
-        let new = WatchStorage(free: Int64(free), used: Int64(used))
+        while let file = files?.nextObject() as? URL { used += Int64((try? file.resourceValues(forKeys: [.fileSizeKey]))?.fileSize ?? 0) }
+        let new = WatchStorage(free: free, used: used)
         if new != storage { storage = new }
     }
 

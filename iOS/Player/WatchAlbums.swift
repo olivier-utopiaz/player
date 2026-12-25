@@ -13,7 +13,7 @@ final class WatchAlbums: ObservableObject {
         var done: Int
         var total: Int
         /// Tracks still to be dealt with, whether they arrive or fail.
-        var remaining: Int
+        var waiting: Set<Int>
         /// Tracks still being fetched and converted: this part needs Player, the sending does not.
         var isPreparing = false
         /// Part of the tracks on their way that has already reached the watch.
@@ -63,14 +63,14 @@ final class WatchAlbums: ObservableObject {
         isAvailable = session.isPaired && session.isWatchAppInstalled
         isMissing = session.isPaired && !session.isWatchAppInstalled
         // Files still on their way after a restart of Player.
-        var left: [String: (tracks: Int, total: Int)] = [:]
+        var left: [String: (tracks: Set<Int>, total: Int)] = [:]
         for transfer in session.outstandingFileTransfers {
-            guard let f = WatchFile(metadata: transfer.file.metadata), f.index != nil else { continue }
-            left[f.album] = ((left[f.album]?.tracks ?? 0) + 1, f.count)
+            guard let f = WatchFile(metadata: transfer.file.metadata), let i = f.index else { continue }
+            left[f.album] = ((left[f.album]?.tracks ?? []).union([i]), f.count)
         }
         for (album, l) in left where jobs[album] == nil { 
             // Player may have been closed before every track was ready: only those that are there or on their way count.
-            jobs[album] = Job(done: min(present[album]?.count ?? 0, max(0, l.total - l.tracks)), total: l.total, remaining: l.tracks)
+            jobs[album] = Job(done: min(present[album]?.count ?? 0, max(0, l.total - l.tracks.count)), total: l.total, waiting: l.tracks)
         }
         follow()
         // Files of a sending that was interrupted.
@@ -102,7 +102,7 @@ final class WatchAlbums: ObservableObject {
             arrivals[file.album] = ((arrivals[file.album]?.tracks ?? []).union([i]), Date())
             present[file.album, default: []].insert(i)
         }
-        advance(file.album, isSent: isSent)
+        advance(file.album, i, isSent: isSent)
     }
 
     /// The system tells how far each file is, but not when it changes.
@@ -127,14 +127,14 @@ final class WatchAlbums: ObservableObject {
     }
 
     /// One more track dealt with, sent or not.
-    private func advance(_ album: String, isSent: Bool) {
-        guard var job = jobs[album] else { return }
-        job.remaining -= 1
+    private func advance(_ album: String, _ index: Int, isSent: Bool) {
+        // A track that arrived while Player was closed may be announced late: it is not one of those that are awaited.
+        guard var job = jobs[album], job.waiting.remove(index) != nil else { return }
         if isSent { job.done = min(job.total, job.done + 1) }
         job.hasStarted = true
         job.underway = 0
-        if job.remaining <= 0, job.done < job.total { failed.insert(album) }
-        jobs[album] = job.remaining > 0 ? job : nil
+        if job.waiting.isEmpty, job.done < job.total { failed.insert(album) }
+        jobs[album] = job.waiting.isEmpty ? nil : job
     }
 
     // MARK: Sending
@@ -145,7 +145,7 @@ final class WatchAlbums: ObservableObject {
         guard jobs[album] == nil, !missing.isEmpty else { return }
         failed.remove(album)
         arrivals[album] = nil
-        jobs[album] = Job(done: items.count - missing.count, total: items.count, remaining: missing.count, isPreparing: true)
+        jobs[album] = Job(done: items.count - missing.count, total: items.count, waiting: Set(missing), isPreparing: true)
         follow()
         // Leaves time to prepare the files if Player is put aside.
         var background = UIBackgroundTaskIdentifier.invalid
@@ -167,15 +167,13 @@ final class WatchAlbums: ObservableObject {
                     // Cancelled while the file was being prepared.
                     if Task.isCancelled { try? FileManager.default.removeItem(at: url) } else { hand(url, file) }
                 } else if !Task.isCancelled {
-                    advance(album, isSent: false)
+                    advance(album, i, isSent: false)
                 }
             }
-            await coverSent
             // After a cancellation, a new sending may already have taken the place.
-            if !Task.isCancelled {
-                tasks[album] = nil
-                jobs[album]?.isPreparing = false
-            }
+            if !Task.isCancelled { jobs[album]?.isPreparing = false }
+            await coverSent
+            if !Task.isCancelled { tasks[album] = nil }
             endBackground()
         }
     }
