@@ -202,7 +202,60 @@ enum EpisodeProgress {
     private static let key = "episodeProgress"
     private static var all: [String: [Double]] {
         get { UserDefaults.standard.dictionary(forKey: key) as? [String: [Double]] ?? [:] }
-        set { UserDefaults.standard.set(newValue, forKey: key); ProgressSignal.shared.changed() }
+        set {
+            stamp(newValue, before: all)
+            UserDefaults.standard.set(newValue, forKey: key)
+            ProgressSignal.shared.changed()
+        }
+    }
+
+    // MARK: Exchange with the Apple Watch
+
+    /// When each episode last changed: the watch and the iPhone keep the most recent position.
+    private static let datesKey = "episodeProgressDates"
+    private static var dates: [String: Double] {
+        get { UserDefaults.standard.dictionary(forKey: datesKey) as? [String: Double] ?? [:] }
+        set { UserDefaults.standard.set(newValue, forKey: datesKey) }
+    }
+
+    /// Saved again at the same place, an episode keeps its date: it was not listened to in the meantime.
+    private static func stamp(_ new: [String: [Double]], before old: [String: [Double]]) {
+        let changed = Set(new.keys).union(old.keys).filter { id in
+            guard let a = new[id], let b = old[id], a.count == 2, b.count == 2 else { return new[id] != old[id] }
+            return abs(a[0] - b[0]) > 1 || (a[1] == -1) != (b[1] == -1)
+        }
+        guard !changed.isEmpty else { return }
+        var d = dates
+        for id in changed { d[id] = Date().timeIntervalSince1970 }
+        dates = d
+    }
+
+    /// Marks of these episodes, for the watch. An episode never started has none.
+    static func marks(for ids: [String]) -> [String: EpisodeMark] {
+        let all = all, dates = dates
+        var out: [String: EpisodeMark] = [:]
+        for id in ids where all[id] != nil || dates[id] != nil {
+            let v = all[id] ?? [0, 0]
+            guard v.count == 2 else { continue }
+            out[id] = EpisodeMark(position: v[0], duration: max(0, v[1]), isPlayed: v[1] == -1,
+                                  date: Date(timeIntervalSince1970: dates[id] ?? 0))
+        }
+        return out
+    }
+
+    /// Marks received from the watch. Returns the episodes that changed here.
+    static func merge(_ marks: [String: EpisodeMark]) -> [String] {
+        var a = all, d = dates
+        var changed: [String] = []
+        for (id, m) in marks where m.date.timeIntervalSince1970 > d[id] ?? 0 {
+            a[id] = m.isPlayed ? [0, -1] : [m.position, m.duration]
+            d[id] = m.date.timeIntervalSince1970
+            changed.append(id)
+        }
+        guard !changed.isEmpty else { return [] }
+        all = a
+        dates = d
+        return changed
     }
     static func position(for id: String) -> Double? {
         guard let v = all[id], v.last != -1 else { return nil }

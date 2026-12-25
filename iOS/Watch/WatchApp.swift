@@ -5,11 +5,14 @@ import WatchKit
 struct PlayerWatchApp: App {
     @StateObject private var stations = WatchStations.shared
     @StateObject private var engine = WatchEngine.shared
+    @StateObject private var podcasts = WatchEpisodes.shared
+    @StateObject private var downloads = WatchDownloads.shared
     @Environment(\.scenePhase) private var scenePhase
 
     init() {
         WatchStations.shared.start()
         WatchEngine.shared.restoreLast()
+        WatchDownloads.shared.resume()
     }
 
     var body: some Scene {
@@ -17,6 +20,8 @@ struct PlayerWatchApp: App {
             StationsView()
                 .environmentObject(stations)
                 .environmentObject(engine)
+                .environmentObject(podcasts)
+                .environmentObject(downloads)
         }
         .onChange(of: scenePhase) { _, phase in
             guard phase == .active else { return }
@@ -24,12 +29,14 @@ struct PlayerWatchApp: App {
             engine.resumeAfterInterruptionIfNeeded()
             Task { await WatchArtwork.shared.retryFailures() }
         }
+        // Episodes that finished downloading while Player was closed.
+        .backgroundTask(.urlSession(WatchDownloads.sessionID)) { await WatchDownloads.shared.receiveFinished() }
     }
 }
 
-enum WatchScreen: Hashable { case player, group(String) }
+enum WatchScreen: Hashable { case player, group(String), podcasts, show(String), downloaded }
 
-/// Home: what is playing, the favorites, then all the stations by category.
+/// Home: what is playing, the podcasts, the favorites, then all the stations by category.
 struct StationsView: View {
     @EnvironmentObject private var stations: WatchStations
     @EnvironmentObject private var engine: WatchEngine
@@ -38,12 +45,13 @@ struct StationsView: View {
     var body: some View {
         NavigationStack(path: $path) {
             List {
-                if let s = engine.station {
+                if let m = engine.current {
                     Button { path = [.player] } label: {
-                        StationRow(station: s, detail: engine.isOn ? "À l'écoute".loc : "Reprendre".loc, isOn: engine.isOn)
+                        MediaRow(title: m.title, image: m.image, detail: engine.isOn ? "À l'écoute".loc : "Reprendre".loc, isOn: engine.isOn)
                     }
                     .listItemTint(.accentColor.opacity(0.35))
                 }
+                NavigationLink(value: WatchScreen.podcasts) { Label("Podcasts", systemImage: "mic.fill") }
                 if stations.favorites.isEmpty {
                     Text("Tes favoris de l'iPhone apparaîtront ici.")
                         .font(.footnote).foregroundStyle(.secondary)
@@ -63,6 +71,9 @@ struct StationsView: View {
             .navigationDestination(for: WatchScreen.self) { screen in
                 switch screen {
                 case .player: PlayerView()
+                case .podcasts: PodcastsView(path: $path)
+                case .show(let id): ShowView(id: id, path: $path)
+                case .downloaded: DownloadedView(path: $path)
                 case .group(let g):
                     List(stations.list.stations.filter { $0.group == g }) { s in row(s, amongFavorites: false) }
                         .navigationTitle(g.loc)
@@ -76,21 +87,23 @@ struct StationsView: View {
             engine.play(s, amongFavorites: amongFavorites)
             path.append(.player)
         } label: {
-            StationRow(station: s, detail: s.style.loc, isOn: engine.isOn && engine.station?.url == s.url)
+            MediaRow(title: s.cleanTitle, image: s.image, detail: s.style.loc, isOn: engine.isOn && engine.station?.url == s.url)
         }
     }
 }
 
-struct StationRow: View {
-    let station: Station
+/// A station, a podcast or what is playing: logo, name, detail.
+struct MediaRow: View {
+    let title: String
+    let image: String
     let detail: String
-    let isOn: Bool
+    var isOn = false
 
     var body: some View {
         HStack(spacing: 8) {
-            StationLogo(station: station, size: 34)
+            Logo(title: title, image: image, size: 34)
             VStack(alignment: .leading, spacing: 1) {
-                Text(station.cleanTitle).lineLimit(2)
+                Text(title).lineLimit(2)
                 if !detail.isEmpty { Text(detail).font(.caption2).foregroundStyle(.secondary).lineLimit(1) }
             }
             Spacer(minLength: 0)
@@ -100,19 +113,20 @@ struct StationRow: View {
     }
 }
 
-/// A station's logo, or its initials on a gradient when there is none (same look as on iPhone).
-struct StationLogo: View {
-    let station: Station
+/// A logo or a cover, or initials on a gradient when there is none (same look as on iPhone).
+struct Logo: View {
+    let title: String
+    let image: String
     let size: CGFloat
-    @State private var image: UIImage?
+    @State private var picture: UIImage?
 
     var body: some View {
         ZStack {
-            if let image {
-                Image(uiImage: image).resizable().scaledToFill()
+            if let picture {
+                Image(uiImage: picture).resizable().scaledToFill()
             } else {
                 LinearGradient(colors: [tint, tint.opacity(0.6)], startPoint: .topLeading, endPoint: .bottomTrailing)
-                Text(station.initials)
+                Text(initials)
                     .font(.system(size: size * 0.34, weight: .bold, design: .rounded))
                     .foregroundStyle(.white)
             }
@@ -120,23 +134,25 @@ struct StationLogo: View {
         .frame(width: size, height: size)
         .clipShape(RoundedRectangle(cornerRadius: size * 0.2, style: .continuous))
         .accessibilityHidden(true)
-        .task(id: station.image) {
-            image = nil
-            let logo = await WatchArtwork.shared.image(station.image)
+        .task(id: image) {
+            picture = nil
+            let logo = await WatchArtwork.shared.image(image)
             // Another station has taken this place in the meantime.
-            if !Task.isCancelled { image = logo }
+            if !Task.isCancelled { picture = logo }
         }
     }
+
+    private var initials: String { Station(title: title, url: "", group: "", style: "", image: "").initials }
 
     /// Stable color derived from the name.
     private var tint: Color {
         let palette: [Color] = [.pink, .orange, .purple, .indigo, .teal, .red, .blue, .mint]
-        let n = station.title.unicodeScalars.reduce(0) { ($0 &* 31 &+ Int($1.value)) & 0xFFFF }
+        let n = title.unicodeScalars.reduce(0) { ($0 &* 31 &+ Int($1.value)) & 0xFFFF }
         return palette[n % palette.count]
     }
 }
 
-/// The station being played: its logo and name, the song, then the controls where watchOS puts them.
+/// What is being played: its logo and name, the song or the position, then the controls where watchOS puts them.
 /// The Digital Crown sets the volume, shown only while it turns.
 struct PlayerView: View {
     @EnvironmentObject private var engine: WatchEngine
@@ -145,10 +161,10 @@ struct PlayerView: View {
     private static let isSmallScreen = WKInterfaceDevice.current().screenBounds.height < 200
 
     var body: some View {
-        if let s = engine.station {
+        if let m = engine.current {
             // The largest logo that leaves room for the text: small watches, long messages.
             ViewThatFits(in: .vertical) {
-                ForEach([52, 46, 40, 34, 28] as [CGFloat], id: \.self) { size in content(s, logo: size) }
+                ForEach([52, 46, 40, 34, 28] as [CGFloat], id: \.self) { size in content(m, logo: size) }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .padding(.horizontal, 4)
@@ -159,14 +175,22 @@ struct PlayerView: View {
             .overlay(alignment: .trailing) { VolumeIndicator() }
             .containerBackground(for: .navigation) { backdrop }
             .toolbar {
+                if let e = m.episode {
+                    ToolbarItem(placement: .topBarTrailing) { DownloadButton(episode: e) }
+                }
                 ToolbarItemGroup(placement: .bottomBar) {
-                    Button { engine.step(-1) } label: { Image(systemName: "backward.fill") }
-                        .disabled(!engine.canStep)
-                        .accessibilityLabel("Radio précédente")
+                    if m.episode != nil {
+                        Button { engine.skip(-15) } label: { Image(systemName: "gobackward.15") }
+                            .accessibilityLabel("Reculer de 15 secondes")
+                    } else {
+                        Button { engine.step(-1) } label: { Image(systemName: "backward.fill") }
+                            .disabled(!engine.canStep)
+                            .accessibilityLabel("Radio précédente")
+                    }
                     Button(action: engine.toggle) {
                         Group {
                             if engine.state == .connecting, !isLuminanceReduced { ProgressView().tint(.white) }
-                            else { Image(systemName: engine.isOn ? "stop.fill" : "play.fill") }
+                            else { Image(systemName: engine.isOn ? (m.episode == nil ? "stop.fill" : "pause.fill") : "play.fill") }
                         }
                         // Same size in every state: the bar sizes the button from its first content.
                         .frame(width: 26, height: 26)
@@ -175,22 +199,27 @@ struct PlayerView: View {
                     .buttonStyle(.borderedProminent)
                     .buttonBorderShape(.circle)
                     .tint(.accentColor)
-                    .accessibilityLabel(engine.isOn ? Text("Arrêter") : Text("Lecture"))
-                    Button { engine.step(1) } label: { Image(systemName: "forward.fill") }
-                        .disabled(!engine.canStep)
-                        .accessibilityLabel("Radio suivante")
+                    .accessibilityLabel(engine.isOn ? (m.episode == nil ? Text("Arrêter") : Text("Pause")) : Text("Lecture"))
+                    if m.episode != nil {
+                        Button { engine.skip(30) } label: { Image(systemName: "goforward.30") }
+                            .accessibilityLabel("Avancer de 30 secondes")
+                    } else {
+                        Button { engine.step(1) } label: { Image(systemName: "forward.fill") }
+                            .disabled(!engine.canStep)
+                            .accessibilityLabel("Radio suivante")
+                    }
                 }
             }
         }
     }
 
-    private func content(_ s: Station, logo: CGFloat) -> some View {
+    private func content(_ m: WatchMedia, logo: CGFloat) -> some View {
         VStack(spacing: 10) {
-            StationLogo(station: s, size: logo)
+            Logo(title: m.title, image: m.image, size: logo)
             VStack(spacing: 3) {
                 // The message names the station and needs the room.
                 if failure == nil {
-                    Text(s.cleanTitle).font(.headline).multilineTextAlignment(.center)
+                    Text(m.title).font(.headline).multilineTextAlignment(.center)
                         // Without a song, a long name has room for a second line.
                         .lineLimit(engine.track == nil ? 2 : 1).minimumScaleFactor(0.8)
                 }
@@ -201,11 +230,12 @@ struct PlayerView: View {
                             Text(track.artist).lineLimit(1)
                         }
                     } else {
-                        Text(detail(s)).lineLimit(failure != nil ? 4 : engine.stopReason != nil ? 2 : 1).multilineTextAlignment(.center)
+                        Text(detail(m)).lineLimit(failure != nil ? 4 : engine.stopReason != nil ? 2 : 1).multilineTextAlignment(.center)
                     }
                 }
                 .font(.caption2).foregroundStyle(.white.opacity(0.75))
             }
+            if m.episode != nil, failure == nil { EpisodeProgressBar(clock: engine.clock) }
         }
     }
 
@@ -224,10 +254,11 @@ struct PlayerView: View {
         return nil
     }
 
-    private func detail(_ s: Station) -> String {
+    private func detail(_ m: WatchMedia) -> String {
         if let failure { return failure }
         if engine.state == .connecting { return "Connexion…".loc }
         if let reason = engine.stopReason { return reason }
+        guard let s = m.station else { return m.subtitle }
         return s.style.isEmpty ? s.subtitle.loc : s.style.loc
     }
 }

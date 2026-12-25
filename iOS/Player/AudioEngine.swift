@@ -756,6 +756,15 @@ final class AudioEngine: ObservableObject {
     /// Saves the position of the episode right away (Player goes to the background).
     func saveProgressNow() { saveProgress(force: true) }
 
+    /// The Apple Watch played this episode further: the one that waits here, paused, moves to the same place.
+    func episodesMoved(_ ids: [String]) {
+        guard let c = current, c.kind == .episode, ids.contains(c.id), !isPlaying else { return }
+        let t = EpisodeProgress.position(for: c.id) ?? 0
+        if player.currentItem != nil { player.seek(to: CMTime(seconds: t, preferredTimescale: 600)) }
+        position = t
+        updateNowPlaying()
+    }
+
     // MARK: Last episode
 
     /// The episode being listened to is kept, so that Player reopens on it after being closed.

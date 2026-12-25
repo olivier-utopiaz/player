@@ -1164,8 +1164,15 @@
 /* Apple Watch app. */
 "À l'écoute" = "À l'écoute";
 "Tes favoris de l'iPhone apparaîtront ici." = "Tes favoris de l'iPhone apparaîtront ici.";
-"Choisis des écouteurs pour écouter la radio sur la montre." = "Choisis des écouteurs pour écouter la radio sur la montre.";
+"Choisis des écouteurs pour écouter sur la montre." = "Choisis des écouteurs pour écouter sur la montre.";
 "La montre n'a pas pu lancer le son (erreur %lld)." = "La montre n'a pas pu lancer le son (erreur %lld).";
 "Arrêtée : écouteurs déconnectés." = "Arrêtée : écouteurs déconnectés.";
 "Interrompue par un autre son." = "Interrompue par un autre son.";
 "Arrêtée depuis les écouteurs." = "Arrêtée depuis les écouteurs.";
+"Tes podcasts de l'iPhone apparaîtront ici." = "Tes podcasts de l'iPhone apparaîtront ici.";
+"Sur la montre" = "Sur la montre";
+"Télécharger sur la montre" = "Télécharger sur la montre";
+"Retirer de la montre" = "Retirer de la montre";
+"Échec du téléchargement" = "Échec du téléchargement";
+"Cet épisode ne répond pas pour le moment." = "Cet épisode ne répond pas pour le moment.";
+"Aucun épisode pour le moment." = "Aucun épisode pour le moment.";

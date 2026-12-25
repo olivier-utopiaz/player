@@ -13,6 +13,8 @@ struct WatchPayload: Codable, Equatable {
     static let request = "request"
     /// WatchConnectivity refuses messages over 64 KB: some room is left.
     static let maxSize = 50_000
+    /// The stations and the podcasts together.
+    static let maxMessage = 62_000
 
     var dictionary: [String: Any]? { encoded().map { [Self.key: $0] } }
 

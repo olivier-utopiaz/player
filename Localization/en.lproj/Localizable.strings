@@ -1112,8 +1112,16 @@
 /* Apple Watch app. */
 "À l'écoute" = "Now playing";
 "Tes favoris de l'iPhone apparaîtront ici." = "Your iPhone favorites will appear here.";
-"Choisis des écouteurs pour écouter la radio sur la montre." = "Choose headphones to listen to the radio on your watch.";
+"Choisis des écouteurs pour écouter sur la montre." = "Choose headphones to listen on your watch.";
 "La montre n'a pas pu lancer le son (erreur %lld)." = "The watch could not start the sound (error %lld).";
 "Arrêtée : écouteurs déconnectés." = "Stopped: headphones disconnected.";
 "Interrompue par un autre son." = "Interrupted by another sound.";
 "Arrêtée depuis les écouteurs." = "Stopped from the headphones.";
+"Tes podcasts de l'iPhone apparaîtront ici." = "Your iPhone podcasts will appear here.";
+"Sur la montre" = "On the watch";
+"Télécharger sur la montre" = "Download to the watch";
+"Retirer de la montre" = "Remove from the watch";
+"Échec du téléchargement" = "Download failed";
+"Cet épisode ne répond pas pour le moment." = "This episode is not responding right now.";
+"Aucun épisode pour le moment." = "No episodes yet.";
+"Podcasts" = "Podcasts";
