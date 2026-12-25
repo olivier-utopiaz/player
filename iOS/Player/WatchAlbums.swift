@@ -23,6 +23,8 @@ final class WatchAlbums: ObservableObject {
 
     /// A watch is paired and has Player.
     @Published private(set) var isAvailable = false
+    /// A watch is paired, without Player on it.
+    @Published private(set) var isMissing = false
     /// Tracks that the watch has, for each album. Told by the watch.
     @Published private(set) var present: [String: Set<Int>] = [:]
     @Published private(set) var jobs: [String: Job] = [:]
@@ -50,8 +52,9 @@ final class WatchAlbums: ObservableObject {
     // MARK: State, told by WatchSync
 
     func sessionChanged(_ session: WCSession) {
-        isAvailable = session.isPaired && session.isWatchAppInstalled
         guard session.activationState == .activated else { return }
+        isAvailable = session.isPaired && session.isWatchAppInstalled
+        isMissing = session.isPaired && !session.isWatchAppInstalled
         // Files still on their way after a restart of Player.
         var left: [String: (tracks: Int, total: Int)] = [:]
         for transfer in session.outstandingFileTransfers {
@@ -296,6 +299,21 @@ struct WatchAlbumButton: View {
                         .font(.footnote.weight(.medium))
                 }
                 .buttonStyle(.borderless)
+            }
+        }
+    }
+}
+
+/// In the Settings, only for a watch that does not have Player yet.
+struct WatchHintSection: View {
+    @ObservedObject private var watch = WatchAlbums.shared
+
+    var body: some View {
+        if watch.isMissing {
+            Section {
+                Label("Player existe aussi sur ta montre", systemImage: "applewatch")
+            } footer: {
+                Text("Installe-le depuis l'app Watch de l'iPhone pour écouter tes radios, tes podcasts et tes albums sur la montre.")
             }
         }
     }
