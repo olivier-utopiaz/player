@@ -168,16 +168,17 @@ struct ProgressRing: View {
     }
 }
 
-/// A view of its own: its endless animation stops when it goes away.
+/// The angle comes from the clock: an endless animation started in the toolbar also caught the placing of the button,
+/// and the arc turned around a point beside the ring.
 private struct TurningArc: View {
-    @State private var isTurning = false
-
     var body: some View {
-        Circle().trim(from: 0, to: 0.2)
-            .stroke(.white, style: StrokeStyle(lineWidth: 3, lineCap: .round))
-            .rotationEffect(.degrees(isTurning ? 270 : -90))
-            .animation(.linear(duration: 1).repeatForever(autoreverses: false), value: isTurning)
-            .onAppear { isTurning = true }
+        TimelineView(.animation) { context in
+            let turn = context.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 1)
+            Circle().trim(from: 0, to: 0.2)
+                .stroke(.white, style: StrokeStyle(lineWidth: 3, lineCap: .round))
+                .rotationEffect(.degrees(turn * 360 - 90))
+        }
+        .frame(width: 22, height: 22)
     }
 }
 
