@@ -11,6 +11,8 @@ final class WatchEngine: ObservableObject {
 
     @Published private(set) var station: Station?
     @Published private(set) var state = State.stopped
+    /// Why the station stopped when nobody touched the app: shown, so that it does not look like a failure of Player.
+    @Published private(set) var stopReason: String?
     @Published private(set) var track: TrackInfo?
     @Published private(set) var logo: UIImage?
     /// System volume, from 0 to 1, and the number of its changes since the app started.
@@ -160,6 +162,7 @@ final class WatchEngine: ObservableObject {
         player.replaceCurrentItem(with: nil)
         heardAt = nil
         track = nil
+        stopReason = nil
         state = end
         updateNowPlaying()
     }
@@ -273,7 +276,10 @@ final class WatchEngine: ObservableObject {
     /// may only be the previous one: we look again afterwards.
     private func outputLost() {
         guard isSettling else {
-            if isOn, !hasHeadphones { stop() }
+            if isOn, !hasHeadphones {
+                stop()
+                stopReason = "Arrêtée : écouteurs déconnectés.".loc
+            }
             return
         }
         let token = playToken
@@ -296,6 +302,7 @@ final class WatchEngine: ObservableObject {
             // a phone call for example, the station is started again if they all failed.
             guard !isSettling else { resumeAfterInterruption = true; interruptedAt = Date(); return }
             halt(.stopped)
+            stopReason = "Interrompue par un autre son.".loc
             resumeAfterInterruption = true
             interruptedAt = Date()
         } else if resumeAfterInterruption, shouldResume {
@@ -367,7 +374,10 @@ final class WatchEngine: ObservableObject {
     /// Stop asked by the headphones or the system. It may come from the headphones moving from the iPhone to the watch:
     /// for a moment, only the button of the app stops a station that has just been chosen.
     private func stopFromOutside() {
-        if !isSettling { stop() }
+        guard !isSettling else { return }
+        let wasOn = isOn
+        stop()
+        if wasOn { stopReason = "Arrêtée depuis les écouteurs.".loc }
     }
 
     private func updateNowPlaying() {

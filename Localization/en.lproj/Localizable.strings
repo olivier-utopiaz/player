@@ -1114,3 +1114,6 @@
 "Tes favoris de l'iPhone apparaîtront ici." = "Your iPhone favorites will appear here.";
 "Choisis des écouteurs pour écouter la radio sur la montre." = "Choose headphones to listen to the radio on your watch.";
 "La montre n'a pas pu lancer le son (erreur %lld)." = "The watch could not start the sound (error %lld).";
+"Arrêtée : écouteurs déconnectés." = "Stopped: headphones disconnected.";
+"Interrompue par un autre son." = "Interrupted by another sound.";
+"Arrêtée depuis les écouteurs." = "Stopped from the headphones.";

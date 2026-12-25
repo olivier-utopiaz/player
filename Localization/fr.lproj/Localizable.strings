@@ -1166,3 +1166,6 @@
 "Tes favoris de l'iPhone apparaîtront ici." = "Tes favoris de l'iPhone apparaîtront ici.";
 "Choisis des écouteurs pour écouter la radio sur la montre." = "Choisis des écouteurs pour écouter la radio sur la montre.";
 "La montre n'a pas pu lancer le son (erreur %lld)." = "La montre n'a pas pu lancer le son (erreur %lld).";
+"Arrêtée : écouteurs déconnectés." = "Arrêtée : écouteurs déconnectés.";
+"Interrompue par un autre son." = "Interrompue par un autre son.";
+"Arrêtée depuis les écouteurs." = "Arrêtée depuis les écouteurs.";

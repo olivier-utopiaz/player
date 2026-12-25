@@ -201,7 +201,7 @@ struct PlayerView: View {
                             Text(track.artist).lineLimit(1)
                         }
                     } else {
-                        Text(detail(s)).lineLimit(failure == nil ? 1 : 4).multilineTextAlignment(.center)
+                        Text(detail(s)).lineLimit(failure != nil ? 4 : engine.stopReason != nil ? 2 : 1).multilineTextAlignment(.center)
                     }
                 }
                 .font(.caption2).foregroundStyle(.white.opacity(0.75))
@@ -227,6 +227,7 @@ struct PlayerView: View {
     private func detail(_ s: Station) -> String {
         if let failure { return failure }
         if engine.state == .connecting { return "Connexion…".loc }
+        if let reason = engine.stopReason { return reason }
         return s.style.isEmpty ? s.subtitle.loc : s.style.loc
     }
 }
