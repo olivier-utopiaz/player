@@ -1,7 +1,7 @@
 import ImageIO
 import UIKit
 
-/// Logos of the radio stations, reduced to the size of the watch and kept in its cache.
+/// Logos of the radio stations and covers, reduced to the size of the watch and kept in its cache.
 actor WatchArtwork {
     static let shared = WatchArtwork()
     private var memory: [String: UIImage] = [:]
@@ -14,6 +14,12 @@ actor WatchArtwork {
 
     func image(_ src: String) async -> UIImage? {
         if let img = memory[src] { return img }
+        // Cover of an album kept on the watch.
+        if src.hasPrefix("file:"), let url = URL(string: src) {
+            guard let data = try? Data(contentsOf: url), let img = Self.thumbnail(data) else { return nil }
+            remember(img, for: src)
+            return img
+        }
         guard src.hasPrefix("http"), !failed.contains(src) else { return nil }
         let file = Self.folder.appendingPathComponent(Naming.hash(src) + "-" + String(src.count) + ".png")
         if let data = try? Data(contentsOf: file), let img = UIImage(data: data) {

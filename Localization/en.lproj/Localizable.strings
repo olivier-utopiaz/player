@@ -1125,3 +1125,10 @@
 "Cet épisode ne répond pas pour le moment." = "This episode is not responding right now.";
 "Aucun épisode pour le moment." = "No episodes yet.";
 "Podcasts" = "Podcasts";
+"Mettre sur la montre" = "Put on the watch";
+"Vers la montre : %lld sur %lld" = "To the watch: %lld of %lld";
+"Annuler l'envoi vers la montre" = "Cancel sending to the watch";
+"Envoi incomplet : réessayer" = "Incomplete: try again";
+"Sur l'iPhone, ouvre un album et touche « Mettre sur la montre »." = "On the iPhone, open an album and tap “Put on the watch”.";
+"%lld titres sur %lld reçus" = "%lld of %lld tracks received";
+"Albums" = "Albums";

@@ -1176,3 +1176,9 @@
 "Échec du téléchargement" = "Échec du téléchargement";
 "Cet épisode ne répond pas pour le moment." = "Cet épisode ne répond pas pour le moment.";
 "Aucun épisode pour le moment." = "Aucun épisode pour le moment.";
+"Mettre sur la montre" = "Mettre sur la montre";
+"Vers la montre : %lld sur %lld" = "Vers la montre : %lld sur %lld";
+"Annuler l'envoi vers la montre" = "Annuler l'envoi vers la montre";
+"Envoi incomplet : réessayer" = "Envoi incomplet : réessayer";
+"Sur l'iPhone, ouvre un album et touche « Mettre sur la montre »." = "Sur l'iPhone, ouvre un album et touche « Mettre sur la montre ».";
+"%lld titres sur %lld reçus" = "%lld titres sur %lld reçus";

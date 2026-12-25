@@ -84,12 +84,30 @@ final class WatchSync: NSObject {
 
 extension WatchSync: WCSessionDelegate {
     nonisolated func session(_ session: WCSession, activationDidCompleteWith state: WCSessionActivationState, error: Error?) {
-        Task { @MainActor in self.send() }
+        Task { @MainActor in
+            self.send()
+            WatchAlbums.shared.sessionChanged(session)
+        }
     }
 
     /// The watch app has just been installed, or another watch is worn.
     nonisolated func sessionWatchStateDidChange(_ session: WCSession) {
-        Task { @MainActor in self.send() }
+        Task { @MainActor in
+            self.send()
+            WatchAlbums.shared.sessionChanged(session)
+        }
+    }
+
+    /// The watch tells which albums it has.
+    nonisolated func session(_ session: WCSession, didReceiveApplicationContext context: [String: Any]) {
+        guard let present = WatchPodcasts.unpack([String: Set<Int>].self, from: context[WatchFile.presentKey]) else { return }
+        Task { @MainActor in WatchAlbums.shared.received(present: present) }
+    }
+
+    nonisolated func session(_ session: WCSession, didFinish transfer: WCSessionFileTransfer, error: Error?) {
+        guard let file = WatchFile(metadata: transfer.file.metadata) else { return }
+        let url = transfer.file.fileURL
+        Task { @MainActor in WatchAlbums.shared.finished(file, url: url, isSent: error == nil) }
     }
 
     nonisolated func sessionDidBecomeInactive(_ session: WCSession) {}

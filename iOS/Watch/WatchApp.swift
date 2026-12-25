@@ -7,6 +7,7 @@ struct PlayerWatchApp: App {
     @StateObject private var engine = WatchEngine.shared
     @StateObject private var podcasts = WatchEpisodes.shared
     @StateObject private var downloads = WatchDownloads.shared
+    @StateObject private var albums = WatchAlbumStore.shared
     @Environment(\.scenePhase) private var scenePhase
 
     init() {
@@ -22,6 +23,7 @@ struct PlayerWatchApp: App {
                 .environmentObject(engine)
                 .environmentObject(podcasts)
                 .environmentObject(downloads)
+                .environmentObject(albums)
         }
         .onChange(of: scenePhase) { _, phase in
             guard phase == .active else { return }
@@ -34,9 +36,9 @@ struct PlayerWatchApp: App {
     }
 }
 
-enum WatchScreen: Hashable { case player, group(String), podcasts, show(String), downloaded }
+enum WatchScreen: Hashable { case player, group(String), podcasts, show(String), downloaded, albums, album(String) }
 
-/// Home: what is playing, the podcasts, the favorites, then all the stations by category.
+/// Home: what is playing, the podcasts, the albums, the favorites, then all the stations by category.
 struct StationsView: View {
     @EnvironmentObject private var stations: WatchStations
     @EnvironmentObject private var engine: WatchEngine
@@ -52,6 +54,7 @@ struct StationsView: View {
                     .listItemTint(.accentColor.opacity(0.35))
                 }
                 NavigationLink(value: WatchScreen.podcasts) { Label("Podcasts", systemImage: "mic.fill") }
+                NavigationLink(value: WatchScreen.albums) { Label("Albums", systemImage: "square.stack.fill") }
                 if stations.favorites.isEmpty {
                     Text("Tes favoris de l'iPhone apparaîtront ici.")
                         .font(.footnote).foregroundStyle(.secondary)
@@ -74,6 +77,8 @@ struct StationsView: View {
                 case .podcasts: PodcastsView(path: $path)
                 case .show(let id): ShowView(id: id, path: $path)
                 case .downloaded: DownloadedView(path: $path)
+                case .albums: AlbumsView()
+                case .album(let id): AlbumView(id: id, path: $path)
                 case .group(let g):
                     List(stations.list.stations.filter { $0.group == g }) { s in row(s, amongFavorites: false) }
                         .navigationTitle(g.loc)
@@ -185,12 +190,12 @@ struct PlayerView: View {
                     } else {
                         Button { engine.step(-1) } label: { Image(systemName: "backward.fill") }
                             .disabled(!engine.canStep)
-                            .accessibilityLabel("Radio précédente")
+                            .accessibilityLabel(m.isLive ? "Radio précédente" : "Précédent")
                     }
                     Button(action: engine.toggle) {
                         Group {
                             if engine.state == .connecting, !isLuminanceReduced { ProgressView().tint(.white) }
-                            else { Image(systemName: engine.isOn ? (m.episode == nil ? "stop.fill" : "pause.fill") : "play.fill") }
+                            else { Image(systemName: engine.isOn ? (m.isLive ? "stop.fill" : "pause.fill") : "play.fill") }
                         }
                         // Same size in every state: the bar sizes the button from its first content.
                         .frame(width: 26, height: 26)
@@ -199,14 +204,14 @@ struct PlayerView: View {
                     .buttonStyle(.borderedProminent)
                     .buttonBorderShape(.circle)
                     .tint(.accentColor)
-                    .accessibilityLabel(engine.isOn ? (m.episode == nil ? Text("Arrêter") : Text("Pause")) : Text("Lecture"))
+                    .accessibilityLabel(engine.isOn ? (m.isLive ? Text("Arrêter") : Text("Pause")) : Text("Lecture"))
                     if m.episode != nil {
                         Button { engine.skip(30) } label: { Image(systemName: "goforward.30") }
                             .accessibilityLabel("Avancer de 30 secondes")
                     } else {
                         Button { engine.step(1) } label: { Image(systemName: "forward.fill") }
                             .disabled(!engine.canStep)
-                            .accessibilityLabel("Radio suivante")
+                            .accessibilityLabel(m.isLive ? "Radio suivante" : "Suivant")
                     }
                 }
             }
@@ -235,7 +240,7 @@ struct PlayerView: View {
                 }
                 .font(.caption2).foregroundStyle(.white.opacity(0.75))
             }
-            if m.episode != nil, failure == nil { EpisodeProgressBar(clock: engine.clock) }
+            if !m.isLive, failure == nil { PositionBar(clock: engine.clock) }
         }
     }
 

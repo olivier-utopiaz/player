@@ -66,9 +66,12 @@ extension WatchStations: WCSessionDelegate {
         Self.deliver(session.receivedApplicationContext)
         Task { @MainActor in
             WatchEpisodes.shared.sendMarks()
+            WatchAlbumStore.shared.report()
             self.refresh()
         }
     }
+
+    nonisolated func session(_ session: WCSession, didReceive file: WCSessionFile) { WatchAlbumStore.receive(file) }
 
     nonisolated func sessionReachabilityDidChange(_ session: WCSession) {
         Task { @MainActor in self.refresh() }

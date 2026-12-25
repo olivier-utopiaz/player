@@ -131,8 +131,8 @@ struct DownloadButton: View {
     }
 }
 
-/// Position in the episode: observes the clock alone, so that the rest of the screen is not redrawn every second.
-struct EpisodeProgressBar: View {
+/// Position in the episode or the track: observes the clock alone, so that the rest of the screen is not redrawn every second.
+struct PositionBar: View {
     @ObservedObject var clock: WatchClock
 
     var body: some View {

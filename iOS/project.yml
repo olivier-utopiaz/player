@@ -163,6 +163,7 @@ targets:
       - path: Player/RadioStream.swift
       - path: Player/WatchPayload.swift
       - path: Player/WatchPodcasts.swift
+      - path: Player/WatchAlbum.swift
       - path: Player/Assets.xcassets
       - path: Player/PrivacyInfo.xcprivacy
         buildPhase: resources

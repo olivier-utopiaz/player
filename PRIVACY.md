@@ -14,7 +14,7 @@ Les identifiants que tu saisis pour un serveur Nextcloud, Subsonic (comme Navidr
 
 Sur Mac, iPhone et iPad, si tu actives la synchronisation, tes listes passent par **ton propre** iCloud Drive, géré par Apple.
 
-Si tu utilises Player sur Apple Watch, ta liste de radios et de podcasts passe directement de ton iPhone à ta montre. Ta position dans les épisodes passe de l'un à l'autre.
+Si tu utilises Player sur Apple Watch, ta liste de radios et de podcasts passe directement de ton iPhone à ta montre. Ta position dans les épisodes passe de l'un à l'autre, et les albums que tu choisis sont copiés sur la montre.
 
 ## Les services que Player contacte
 
@@ -60,7 +60,7 @@ The credentials you enter for a Nextcloud server, a Subsonic server (such as Nav
 
 On Mac, iPhone and iPad, if you turn on sync, your lists go through **your own** iCloud Drive, run by Apple.
 
-If you use Player on Apple Watch, your list of radio stations and podcasts goes straight from your iPhone to your watch. Your position in the episodes goes from one to the other.
+If you use Player on Apple Watch, your list of radio stations and podcasts goes straight from your iPhone to your watch. Your position in the episodes goes from one to the other, and the albums you choose are copied to the watch.
 
 ## Services Player connects to
 

@@ -54,6 +54,7 @@
 * Écoute **sur la montre elle‑même**, avec des écouteurs Bluetooth ou le haut‑parleur des montres qui le permettent, même sans l'iPhone
 * Lecture, arrêt, radio suivante ou précédente, volume à la Digital Crown, titre en cours
 * Tes podcasts de l'iPhone et leurs derniers épisodes, à écouter directement ou à télécharger sur la montre ; la position suit entre l'iPhone et la montre
+* Tes albums, copiés depuis l'iPhone avec « Mettre sur la montre », à écouter sans l'iPhone
 
 **Et aussi**
 * **Widgets** « Mes radios » et « En cours », sur l'écran d'accueil et l'écran verrouillé

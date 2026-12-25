@@ -2,34 +2,36 @@ import AVFoundation
 import MediaPlayer
 import SwiftUI
 
-/// What the watch plays: a live station, or an episode, which has a position.
+/// What the watch plays: a live station, or an episode or a track, which have a position.
 enum WatchMedia: Equatable {
-    case station(Station), episode(WatchEpisode)
+    case station(Station), episode(WatchEpisode), track(WatchTrack)
 
     var url: String {
-        switch self { case .station(let s): return s.url; case .episode(let e): return e.id }
+        switch self { case .station(let s): return s.url; case .episode(let e): return e.id; case .track(let t): return t.id }
     }
     var title: String {
-        switch self { case .station(let s): return s.cleanTitle; case .episode(let e): return e.title }
+        switch self { case .station(let s): return s.cleanTitle; case .episode(let e): return e.title; case .track(let t): return t.title }
     }
     var subtitle: String {
-        switch self { case .station(let s): return s.subtitle; case .episode(let e): return e.show }
+        switch self { case .station(let s): return s.subtitle; case .episode(let e): return e.show; case .track(let t): return t.artist }
     }
     var image: String {
-        switch self { case .station(let s): return s.image; case .episode(let e): return e.artwork ?? "" }
+        switch self { case .station(let s): return s.image; case .episode(let e): return e.artwork ?? ""; case .track(let t): return WatchAlbumStore.cover(t.album) }
     }
     var station: Station? { if case .station(let s) = self { return s } else { return nil } }
     var episode: WatchEpisode? { if case .episode(let e) = self { return e } else { return nil } }
+    var track: WatchTrack? { if case .track(let t) = self { return t } else { return nil } }
+    var isLive: Bool { station != nil }
 }
 
-/// Position in the episode, observed only by the views that show it: it changes every second.
+/// Position in the episode or the track, observed only by the views that show it: it changes every second.
 @MainActor
 final class WatchClock: ObservableObject {
     @Published fileprivate(set) var position: Double = 0
     @Published fileprivate(set) var duration: Double = 0
 }
 
-/// Plays the radio stations and the episodes on the watch itself, without the iPhone: headphones, or the speaker of the
+/// Plays the radio stations, the episodes and the albums on the watch itself, without the iPhone: headphones, or the speaker of the
 /// watches that allow it.
 @MainActor
 final class WatchEngine: ObservableObject {
@@ -117,7 +119,7 @@ final class WatchEngine: ObservableObject {
                 let item = n.object as? AVPlayerItem
                 Task { @MainActor in
                     guard let self, let item, item === self.player.currentItem, let m = self.current else { return }
-                    if m.episode != nil, name == .AVPlayerItemDidPlayToEndTime, self.isAtEnd { self.finished(); return }
+                    if !m.isLive, name == .AVPlayerItemDidPlayToEndTime, self.isAtEnd { self.finished(); return }
                     self.cut(m, token: self.playToken)
                 }
             }
@@ -139,6 +141,8 @@ final class WatchEngine: ObservableObject {
         } else if let e = WatchEpisodes.shared.episode(url), !WatchEpisodes.shared.isPlayed(url) {
             current = .episode(e)
             placeClock(e)
+        } else if let t = WatchAlbumStore.shared.track(url) {
+            current = .track(t)
         }
         if let current { loadLogo(current) }
     }
@@ -169,6 +173,19 @@ final class WatchEngine: ObservableObject {
         play(.episode(e))
     }
 
+    func play(_ t: WatchTrack) {
+        if current?.track?.id == t.id, isOn { return }
+        play(.track(t))
+    }
+
+    /// The album was deleted from the watch.
+    func albumRemoved(_ id: String) {
+        guard current?.track?.album == id else { return }
+        stop()
+        current = nil
+        MPNowPlayingInfoCenter.default().nowPlayingInfo = nil
+    }
+
     func toggle() {
         if isOn { stop() } else if let m = current { play(m) }
     }
@@ -179,23 +196,36 @@ final class WatchEngine: ObservableObject {
         halt(.stopped)
     }
 
-    var canStep: Bool { neighbors.count > 1 }
+    var canStep: Bool { current?.track != nil || neighbors.count > 1 }
 
     func step(_ d: Int) {
+        if let t = current?.track {
+            // Like everywhere: back to the start of the track first.
+            if d < 0, clock.position > 5 { seek(to: 0) } else if let other = neighbor(of: t, d) { play(.track(other)) }
+            return
+        }
         let neighbors = neighbors
         guard neighbors.count > 1 else { return }
         let i = neighbors.firstIndex { $0.url == station?.url } ?? -d
         play(.station(neighbors[(i + d + neighbors.count) % neighbors.count]))
     }
 
-    // MARK: Position in an episode
+    /// Previous or next track of the album, among those already on the watch.
+    private func neighbor(of t: WatchTrack, _ d: Int) -> WatchTrack? {
+        let tracks = WatchAlbumStore.shared.album(t.album)?.tracks ?? []
+        return d > 0 ? tracks.first { $0.index > t.index } : tracks.last { $0.index < t.index }
+    }
 
-    func skip(_ seconds: Double) {
-        guard let e = episode else { return }
-        var target = max(0, clock.position + seconds)
+    // MARK: Position in an episode or a track
+
+    func skip(_ seconds: Double) { seek(to: clock.position + seconds) }
+
+    private func seek(to seconds: Double) {
+        guard current?.isLive == false else { return }
+        var target = max(0, seconds)
         if clock.duration > 0 { target = min(target, clock.duration - 1) }
         clock.position = target
-        WatchEpisodes.shared.mark(e.id, position: target, duration: clock.duration)
+        if let e = episode { WatchEpisodes.shared.mark(e.id, position: target, duration: clock.duration) }
         if isOn { player.seek(to: CMTime(seconds: target, preferredTimescale: 600)) }
         updateNowPlaying()
     }
@@ -213,7 +243,7 @@ final class WatchEngine: ObservableObject {
     }
 
     private func tick(_ seconds: Double) {
-        guard episode != nil, state == .playing, heardAt != nil, seconds.isFinite else { return }
+        guard current?.isLive == false, state == .playing, heardAt != nil, seconds.isFinite else { return }
         clock.position = seconds
         if let d = player.currentItem?.duration.seconds, d.isFinite, d > 0, d != clock.duration {
             clock.duration = d
@@ -232,6 +262,19 @@ final class WatchEngine: ObservableObject {
     private var isAtEnd: Bool { clock.duration <= 0 || clock.position > clock.duration * 0.95 }
 
     private func finished() {
+        if let t = current?.track {
+            if let next = neighbor(of: t, 1) { play(.track(next)); return }
+            // End of the album: ready to start again from its first track.
+            halt(.stopped)
+            if let first = WatchAlbumStore.shared.album(t.album)?.tracks.first {
+                current = .track(first)
+                UserDefaults.standard.set(first.id, forKey: Self.lastKey)
+            }
+            clock.position = 0
+            clock.duration = 0
+            updateNowPlaying()
+            return
+        }
         guard let e = episode else { return }
         halt(.stopped)
         WatchEpisodes.shared.markPlayed(e.id)
@@ -250,8 +293,8 @@ final class WatchEngine: ObservableObject {
         UserDefaults.standard.set(m.url, forKey: Self.lastKey)
         resumeAfterInterruption = false
         if current?.url != m.url { logo = nil }
+        if let e = m.episode { placeClock(e) } else if current?.url != m.url { clock.position = 0; clock.duration = 0 }
         current = m
-        if let e = m.episode { placeClock(e) }
         track = nil
         loadLogo(m)
         settlingUntil = .distantFuture
@@ -298,9 +341,12 @@ final class WatchEngine: ObservableObject {
             // Counted from here: choosing headphones may take a while.
             if self.settlingUntil == .distantFuture { self.settlingUntil = Date().addingTimeInterval(3) }
             if isFirstTry { self.giveUpAt = Date().addingTimeInterval(Self.patience.reduce(0, +)) }
-            let local = m.episode.flatMap { WatchDownloads.shared.localURL(for: $0.id) }
             let resolved: URL?
-            if let local { resolved = local } else if m.episode != nil { resolved = URL(string: link) } else { resolved = await StreamResolver.resolve(link) }
+            switch m {
+            case .station: resolved = await StreamResolver.resolve(link)
+            case .episode(let e): resolved = WatchDownloads.shared.localURL(for: e.id) ?? URL(string: link)
+            case .track(let t): resolved = WatchAlbumStore.url(of: t)
+            }
             guard let url = resolved else {
                 if self.playToken == token { self.halt(.failed(String(localized: "Lien invalide pour \(m.title)."))) }
                 return
@@ -323,7 +369,7 @@ final class WatchEngine: ObservableObject {
             self.player.replaceCurrentItem(with: item)
             self.player.defaultRate = m.episode == nil ? 1 : WatchEpisodes.shared.list.rate
             self.expectSound(m, token: token)
-            if m.episode != nil, self.clock.position > 5 {
+            if !m.isLive, self.clock.position > 5 {
                 await self.player.seek(to: CMTime(seconds: self.clock.position, preferredTimescale: 600))
                 guard self.playToken == token else { return }
             }
@@ -359,8 +405,8 @@ final class WatchEngine: ObservableObject {
                         self.state = .connecting
                         self.expectSound(m, token: token)
                     } else if status == .paused, self.state == .playing {
-                        // Nobody asked for it: `stop` changes the token first. At its end, an episode pauses by itself.
-                        if m.episode != nil, self.clock.duration > 0, self.isAtEnd { return }
+                        // Nobody asked for it: `stop` changes the token first. At its end, an episode or a track pauses by itself.
+                        if !m.isLive, self.clock.duration > 0, self.isAtEnd { return }
                         self.cut(m, token: token)
                     }
                 }
@@ -524,11 +570,11 @@ final class WatchEngine: ObservableObject {
         var info: [String: Any] = [
             MPMediaItemPropertyTitle: track?.title ?? m.title,
             MPMediaItemPropertyArtist: track?.artist ?? m.subtitle,
-            MPMediaItemPropertyAlbumTitle: isEpisode ? m.subtitle : m.title,
-            MPNowPlayingInfoPropertyIsLiveStream: !isEpisode,
+            MPMediaItemPropertyAlbumTitle: m.track?.albumTitle ?? (isEpisode ? m.subtitle : m.title),
+            MPNowPlayingInfoPropertyIsLiveStream: m.isLive,
             MPNowPlayingInfoPropertyPlaybackRate: isOn ? Double(isEpisode ? WatchEpisodes.shared.list.rate : 1) : 0.0
         ]
-        if isEpisode {
+        if !m.isLive {
             info[MPNowPlayingInfoPropertyElapsedPlaybackTime] = clock.position
             if clock.duration > 0 { info[MPMediaItemPropertyPlaybackDuration] = clock.duration }
         }
