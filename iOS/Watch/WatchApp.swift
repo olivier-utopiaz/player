@@ -146,12 +146,14 @@ struct PlayerView: View {
         if let s = engine.station {
             // The largest logo that leaves room for the text: small watches, long messages.
             ViewThatFits(in: .vertical) {
-                ForEach([76, 64, 52, 40, 28] as [CGFloat], id: \.self) { size in content(s, logo: size) }
+                ForEach([76, 64, 52, 46, 40, 34, 28] as [CGFloat], id: \.self) { size in content(s, logo: size) }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .padding(.horizontal, 4)
-            // The play button is taller than the bar and would touch the text.
-            .padding(.bottom, 8)
+            // The logo may rise between the back button and the time: the room goes to the spaces below.
+            .padding(.top, -8)
+            // The play button is taller than the bar: the text keeps its distance.
+            .padding(.bottom, 13)
             .overlay(alignment: .trailing) { VolumeIndicator() }
             .containerBackground(for: .navigation) { backdrop }
             .toolbar {
@@ -181,9 +183,9 @@ struct PlayerView: View {
     }
 
     private func content(_ s: Station, logo: CGFloat) -> some View {
-        VStack(spacing: 6) {
+        VStack(spacing: 10) {
             StationLogo(station: s, size: logo)
-            VStack(spacing: 1) {
+            VStack(spacing: 3) {
                 // The message names the station and needs the room.
                 if failure == nil {
                     Text(s.cleanTitle).font(.headline).multilineTextAlignment(.center)
@@ -192,8 +194,10 @@ struct PlayerView: View {
                 }
                 Group {
                     if let track = engine.track, engine.state == .playing {
-                        Text(track.title).lineLimit(1)
-                        Text(track.artist).lineLimit(1)
+                        VStack(spacing: 0) {
+                            Text(track.title).lineLimit(1)
+                            Text(track.artist).lineLimit(1)
+                        }
                     } else {
                         Text(detail(s)).lineLimit(failure == nil ? 1 : 4).multilineTextAlignment(.center)
                     }
