@@ -13,8 +13,8 @@ options:
 settings:
   base:
     SWIFT_VERSION: "5.0"
-    MARKETING_VERSION: "1.14.8"
-    CURRENT_PROJECT_VERSION: "45"
+    MARKETING_VERSION: "1.15.0"
+    CURRENT_PROJECT_VERSION: "47"
     CODE_SIGN_STYLE: Automatic
     # Apple Developer team of the publisher (Olivier.R - Utopiaz Le Lab). Contributors building
     # with another account can override it in Xcode (Signing & Capabilities).
