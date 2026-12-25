@@ -38,6 +38,8 @@ struct PlayerApp: App {
                     }
                     if phase == .background {
                         engine.saveProgressNow()
+                        // iOS may suspend Player before the usual wait is over.
+                        WatchSync.shared.send()
                         ListeningStats.shared.save()
                         PlayerApp.scheduleRefresh()
                     }

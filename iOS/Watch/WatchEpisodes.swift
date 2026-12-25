@@ -6,14 +6,17 @@ import WatchConnectivity
 final class WatchEpisodes: ObservableObject {
     static let shared = WatchEpisodes()
     @Published private(set) var list = WatchPodcasts(shows: [], marks: [:], rate: 1)
-    /// Marks made on the watch, not handed to the system yet.
+    /// Marks made on the watch, not handed to the system yet. Kept in a file: watchOS may close Player while it plays.
     private var pending: [String: EpisodeMark] = [:]
 
-    private static let file = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-        .appendingPathComponent("podcasts.json")
+    private static let folder = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+    private static let file = folder.appendingPathComponent("podcasts.json")
+    private static let pendingFile = folder.appendingPathComponent("marks.json")
 
     private init() {
         if let data = try? Data(contentsOf: Self.file), let saved = try? JSONDecoder().decode(WatchPodcasts.self, from: data) { list = saved }
+        if let data = try? Data(contentsOf: Self.pendingFile),
+           let saved = try? JSONDecoder().decode([String: EpisodeMark].self, from: data) { pending = saved }
     }
 
     func episode(_ id: String) -> WatchEpisode? {
@@ -69,10 +72,12 @@ final class WatchEpisodes: ObservableObject {
               let data = WatchPodcasts.pack(pending) else { return }
         WCSession.default.transferUserInfo([WatchPodcasts.marksKey: data])
         pending = [:]
+        try? FileManager.default.removeItem(at: Self.pendingFile)
     }
 
     private func save() {
-        try? FileManager.default.createDirectory(at: Self.file.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try? FileManager.default.createDirectory(at: Self.folder, withIntermediateDirectories: true)
         if let data = try? JSONEncoder().encode(list) { try? data.write(to: Self.file, options: .atomic) }
+        if !pending.isEmpty, let data = try? JSONEncoder().encode(pending) { try? data.write(to: Self.pendingFile, options: .atomic) }
     }
 }

@@ -22,9 +22,10 @@ final class WatchSync: NSObject {
             .dropFirst()
             .debounce(for: .seconds(1), scheduler: RunLoop.main)
             .map { _ in () }
-        // The feeds arrive one by one, and the position is saved every 10 seconds: sent once it settles.
+        // The feeds arrive one by one, and the position is saved every 10 seconds while an episode plays: the wait is
+        // longer than that, so that nothing is sent before the listening stops.
         let podcasts = Publishers.Merge(PodcastStore.shared.$podcasts.dropFirst().map { _ in () }, ProgressSignal.shared.objectWillChange)
-            .debounce(for: .seconds(5), scheduler: RunLoop.main)
+            .debounce(for: .seconds(15), scheduler: RunLoop.main)
         changes = Publishers.Merge(stations, podcasts)
             .sink { [weak self] _ in MainActor.assumeIsolated { self?.send() } }
     }
@@ -73,7 +74,7 @@ final class WatchSync: NSObject {
     }
 
     /// Only the latest list matters: it replaces the one still waiting to be delivered.
-    private func send() {
+    func send() {
         let session = WCSession.default
         guard session.activationState == .activated, session.isPaired, session.isWatchAppInstalled,
               let payload else { return }
