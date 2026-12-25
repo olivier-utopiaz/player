@@ -375,9 +375,10 @@ final class WatchEngine: ObservableObject {
     /// for a moment, only the button of the app stops a station that has just been chosen.
     private func stopFromOutside() {
         guard !isSettling else { return }
-        let wasOn = isOn
+        // Already stopped: the reason shown stays the first one.
+        guard isOn else { resumeAfterInterruption = false; return }
         stop()
-        if wasOn { stopReason = "Arrêtée depuis les écouteurs.".loc }
+        stopReason = "Arrêtée depuis les écouteurs.".loc
     }
 
     private func updateNowPlaying() {
