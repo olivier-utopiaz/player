@@ -13,6 +13,9 @@ final class WatchEngine: ObservableObject {
     @Published private(set) var state = State.stopped
     @Published private(set) var track: TrackInfo?
     @Published private(set) var logo: UIImage?
+    /// System volume, from 0 to 1, and the number of its changes since the app started.
+    @Published private(set) var volume: Float = 0
+    @Published private(set) var volumeChange = 0
 
     /// Asked to play: connecting counts, so that the button stops it.
     var isOn: Bool { state == .playing || state == .connecting }
@@ -21,6 +24,7 @@ final class WatchEngine: ObservableObject {
     /// Receives the titles of the stream being played (AVFoundation does not keep it).
     private var meta: MetadataBridge?
     private var observations: [NSKeyValueObservation] = []
+    private var volumeObservation: NSKeyValueObservation?
     private var liveTask: Task<Void, Never>?
     private var watchdog: Task<Void, Never>?
     private var playToken = UUID()
@@ -50,6 +54,15 @@ final class WatchEngine: ObservableObject {
     private init() {
         try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .default, policy: .longFormAudio)
         setupRemoteCommands()
+        volume = AVAudioSession.sharedInstance().outputVolume
+        volumeObservation = AVAudioSession.sharedInstance().observe(\.outputVolume, options: [.new]) { [weak self] _, change in
+            guard let level = change.newValue else { return }
+            Task { @MainActor in
+                guard let self, level != self.volume else { return }
+                self.volume = level
+                self.volumeChange += 1
+            }
+        }
         let nc = NotificationCenter.default
         nc.addObserver(forName: AVAudioSession.interruptionNotification, object: nil, queue: .main) { [weak self] n in
             let info = n.userInfo

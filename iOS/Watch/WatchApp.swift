@@ -136,52 +136,60 @@ struct StationLogo: View {
     }
 }
 
-/// The station being played. The Digital Crown sets the volume.
+/// The station being played: its logo and name, the song, then the controls where watchOS puts them.
+/// The Digital Crown sets the volume, shown only while it turns.
 struct PlayerView: View {
     @EnvironmentObject private var engine: WatchEngine
     @Environment(\.isLuminanceReduced) private var isLuminanceReduced
 
     var body: some View {
         if let s = engine.station {
-            VStack(spacing: 4) {
-                // The logo stays in the middle, whatever the volume control takes on the side.
-                ZStack(alignment: .trailing) {
-                    StationLogo(station: s, size: 52).frame(maxWidth: .infinity)
-                    // The system draws it at one size only: reduced so that it stays quieter than the logo.
-                    VolumeControl().scaleEffect(0.6).frame(width: 26, height: 26).padding(.trailing, 4)
-                }
-                VStack(spacing: 1) {
-                    // The message names the station and needs the room.
-                    if failure == nil { Text(engine.track?.title ?? s.cleanTitle).font(.headline).lineLimit(1) }
-                    Text(status(s)).font(.caption2).foregroundStyle(.secondary)
-                        .lineLimit(failure == nil ? 1 : 3).multilineTextAlignment(.center)
-                }
-                .minimumScaleFactor(0.8)
-                .frame(maxWidth: .infinity)
-                // Before the spacer, which would otherwise keep the room of a message's second line.
-                .layoutPriority(1)
-                Spacer(minLength: 0)
-                HStack(spacing: 10) {
-                    button("backward.fill", "Radio précédente") { engine.step(-1) }.disabled(!engine.canStep)
+            // The largest logo that leaves room for the text: small watches, long messages.
+            ViewThatFits(in: .vertical) {
+                ForEach([76, 64, 52, 40, 28] as [CGFloat], id: \.self) { size in content(s, logo: size) }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .padding(.horizontal, 4)
+            .overlay(alignment: .trailing) { VolumeIndicator() }
+            .containerBackground(for: .navigation) { backdrop }
+            .toolbar {
+                ToolbarItemGroup(placement: .bottomBar) {
+                    Button { engine.step(-1) } label: { Image(systemName: "backward.fill") }
+                        .disabled(!engine.canStep)
+                        .accessibilityLabel("Radio précédente")
                     Button(action: engine.toggle) {
-                        ZStack {
-                            Circle().fill(Color.accentColor)
-                            if engine.state == .connecting, !isLuminanceReduced { ProgressView().tint(.white) }
-                            else { Image(systemName: engine.isOn ? "stop.fill" : "play.fill").font(.title3).foregroundStyle(.white) }
-                        }
-                        .frame(width: 52, height: 52)
+                        if engine.state == .connecting, !isLuminanceReduced { ProgressView() }
+                        else { Image(systemName: engine.isOn ? "stop.fill" : "play.fill") }
                     }
-                    .buttonStyle(.plain)
+                    .controlSize(.large)
+                    .background(Color.accentColor, in: Capsule())
                     .accessibilityLabel(engine.isOn ? Text("Arrêter") : Text("Lecture"))
-                    button("forward.fill", "Radio suivante") { engine.step(1) }.disabled(!engine.canStep)
+                    Button { engine.step(1) } label: { Image(systemName: "forward.fill") }
+                        .disabled(!engine.canStep)
+                        .accessibilityLabel("Radio suivante")
                 }
             }
-            .padding(.horizontal, 6)
-            // The page needs the bottom margin: without it, the logo slides under the back button and the messages are cut.
-            .padding(.bottom, 8)
-            .ignoresSafeArea(.container, edges: .bottom)
-            // Only when the title of a song takes the place of the station's name below.
-            .navigationTitle(engine.track == nil ? "" : s.cleanTitle)
+        }
+    }
+
+    private func content(_ s: Station, logo: CGFloat) -> some View {
+        VStack(spacing: 6) {
+            StationLogo(station: s, size: logo)
+            VStack(spacing: 1) {
+                Text(s.cleanTitle).font(.headline).lineLimit(1).minimumScaleFactor(0.8)
+                Text(detail(s)).font(.caption2).foregroundStyle(.secondary)
+                    .lineLimit(failure == nil ? 2 : 3).multilineTextAlignment(.center)
+            }
+        }
+    }
+
+    /// The colors of the logo, dark enough for the text.
+    private var backdrop: some View {
+        ZStack {
+            Color.black
+            if let logo = engine.logo, !isLuminanceReduced {
+                Image(uiImage: logo).resizable().scaledToFill().blur(radius: 40).opacity(0.45)
+            }
         }
     }
 
@@ -190,18 +198,41 @@ struct PlayerView: View {
         return nil
     }
 
-    private func status(_ s: Station) -> String {
+    private func detail(_ s: Station) -> String {
         if let failure { return failure }
         if engine.state == .connecting { return "Connexion…".loc }
-        return engine.track?.artist ?? s.subtitle.loc
+        if let track = engine.track { return track.artist + " · " + track.title }
+        return s.subtitle.loc
     }
+}
 
-    private func button(_ icon: String, _ label: LocalizedStringKey, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Image(systemName: icon).font(.body).frame(width: 44, height: 44).contentShape(Rectangle())
+/// Discreet level next to the Digital Crown, for the time of a change.
+struct VolumeIndicator: View {
+    @EnvironmentObject private var engine: WatchEngine
+    @State private var isShown = false
+
+    var body: some View {
+        ZStack(alignment: .trailing) {
+            // The system control must stay on screen to receive the crown.
+            VolumeControl().frame(width: 26, height: 26).opacity(0.01).allowsHitTesting(false)
+            Capsule().fill(.white.opacity(0.25))
+                .overlay(alignment: .bottom) {
+                    GeometryReader { box in
+                        Capsule().fill(.white).frame(height: box.size.height * CGFloat(engine.volume))
+                            .frame(maxHeight: .infinity, alignment: .bottom)
+                    }
+                }
+                .frame(width: 5, height: 56)
+                .opacity(isShown ? 1 : 0)
+                .accessibilityHidden(true)
         }
-        .buttonStyle(.plain)
-        .accessibilityLabel(label)
+        .task(id: engine.volumeChange) {
+            guard engine.volumeChange > 0 else { return }
+            withAnimation(.easeOut(duration: 0.15)) { isShown = true }
+            try? await Task.sleep(for: .seconds(1.5))
+            guard !Task.isCancelled else { return }
+            withAnimation(.easeIn(duration: 0.3)) { isShown = false }
+        }
     }
 }
 
