@@ -293,8 +293,9 @@ final class WatchEngine: ObservableObject {
 
     /// Player comes back on screen: resumes what an interruption stopped (not after hours, nor over other audio).
     func resumeAfterInterruptionIfNeeded() {
-        guard resumeAfterInterruption else { return }
-        guard !isOn, Date().timeIntervalSince(interruptedAt) < 3600 else { resumeAfterInterruption = false; return }
+        // Still trying to start: the flag is kept, in case the attempts fail.
+        guard resumeAfterInterruption, !isOn else { return }
+        guard Date().timeIntervalSince(interruptedAt) < 3600 else { resumeAfterInterruption = false; return }
         guard !AVAudioSession.sharedInstance().isOtherAudioPlaying else { return }
         toggle()
     }
