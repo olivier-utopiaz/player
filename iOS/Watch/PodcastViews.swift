@@ -88,6 +88,9 @@ struct EpisodeRow: View {
                     Text(detail).lineLimit(1)
                 }
                 .font(.caption2).foregroundStyle(.secondary)
+                if let done = downloads.progress[episode.id] {
+                    ThinBar(fraction: done, color: .accentColor).padding(.top, 2).accessibilityHidden(true)
+                }
             }
             .accessibilityElement(children: .combine)
         }
@@ -96,7 +99,10 @@ struct EpisodeRow: View {
 
     /// "12 Dec · 45 min", or what remains of an episode already started.
     private var detail: String {
-        if let done = downloads.progress[episode.id] { return done.formatted(.percent.precision(.fractionLength(0)).locale(.app)) }
+        if let done = downloads.progress[episode.id] {
+            if done <= 0 { return "Téléchargement…".loc }
+            return done.formatted(.percent.precision(.fractionLength(0)).locale(.app))
+        }
         if downloads.failed.contains(episode.id) { return "Échec du téléchargement".loc }
         if podcasts.isPlayed(episode.id) { return "Écouté".loc }
         let total = podcasts.duration(episode), position = podcasts.position(episode.id)
@@ -115,19 +121,73 @@ struct EpisodeRow: View {
 /// Copies an episode to the watch, gives up the copy, or deletes it.
 struct DownloadButton: View {
     let episode: WatchEpisode
+    /// The buttons revealed by swiping only show symbols.
+    var showsRing = false
     @EnvironmentObject private var downloads: WatchDownloads
 
     var body: some View {
         if downloads.localURL(for: episode.id) != nil {
             Button { downloads.remove(episode.id) } label: { Image(systemName: "trash") }
                 .accessibilityLabel("Retirer de la montre")
-        } else if downloads.progress[episode.id] != nil {
-            Button { downloads.cancel(episode.id) } label: { Image(systemName: "xmark.circle") }
-                .accessibilityLabel("Annuler le téléchargement")
+        } else if let done = downloads.progress[episode.id] {
+            Button { downloads.cancel(episode.id) } label: {
+                if showsRing { ProgressRing(fraction: done) } else { Image(systemName: "xmark.circle") }
+            }
+            .accessibilityLabel("Annuler le téléchargement")
+            .accessibilityValue(Text(done.formatted(.percent.precision(.fractionLength(0)).locale(.app))))
         } else {
-            Button { downloads.download(episode) } label: { Image(systemName: "arrow.down.circle") }
-                .accessibilityLabel("Télécharger sur la montre")
+            let hasFailed = downloads.failed.contains(episode.id)
+            Button { downloads.download(episode) } label: { Image(systemName: hasFailed ? "exclamationmark.arrow.circlepath" : "arrow.down.circle") }
+                .accessibilityLabel(hasFailed ? "Échec du téléchargement" : "Télécharger sur la montre")
         }
+    }
+}
+
+/// How much of the download has arrived, around the square that stops it. Turns until the first bytes are there.
+struct ProgressRing: View {
+    let fraction: Double
+
+    var body: some View {
+        ZStack {
+            Circle().stroke(.white.opacity(0.25), lineWidth: 3)
+            if fraction <= 0 {
+                TurningArc()
+            } else {
+                Circle().trim(from: 0, to: max(0.03, min(1, fraction)))
+                    .stroke(.white, style: StrokeStyle(lineWidth: 3, lineCap: .round))
+                    .rotationEffect(.degrees(-90))
+                    .animation(.easeOut(duration: 0.3), value: fraction)
+            }
+            RoundedRectangle(cornerRadius: 1.5).fill(.white).frame(width: 7, height: 7)
+        }
+        .frame(width: 22, height: 22)
+    }
+}
+
+/// A view of its own: its endless animation stops when it goes away.
+private struct TurningArc: View {
+    @State private var isTurning = false
+
+    var body: some View {
+        Circle().trim(from: 0, to: 0.2)
+            .stroke(.white, style: StrokeStyle(lineWidth: 3, lineCap: .round))
+            .rotationEffect(.degrees(isTurning ? 270 : -90))
+            .animation(.linear(duration: 1).repeatForever(autoreverses: false), value: isTurning)
+            .onAppear { isTurning = true }
+    }
+}
+
+/// Thinner than the system bar.
+struct ThinBar: View {
+    let fraction: Double
+    var color = Color.white
+
+    var body: some View {
+        Capsule().fill(.white.opacity(0.25)).frame(height: 4)
+            .overlay(alignment: .leading) {
+                GeometryReader { box in Capsule().fill(color).frame(width: box.size.width * min(1, max(0, fraction))) }
+            }
+            .clipShape(Capsule())
     }
 }
 
@@ -138,14 +198,8 @@ struct PositionBar: View {
     var body: some View {
         if clock.duration > 0 {
             VStack(spacing: 2) {
-                // Thinner than the system bar: a title on two lines needs the room.
-                Capsule().fill(.white.opacity(0.25)).frame(height: 4)
-                    .overlay(alignment: .leading) {
-                        GeometryReader { box in
-                            Capsule().fill(.white).frame(width: box.size.width * min(1, max(0, clock.position / clock.duration)))
-                        }
-                    }
-                    .clipShape(Capsule())
+                // A title on two lines needs the room.
+                ThinBar(fraction: clock.position / clock.duration)
                 HStack {
                     Text(Self.time(clock.position))
                     Spacer()

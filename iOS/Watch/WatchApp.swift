@@ -183,7 +183,7 @@ struct PlayerView: View {
             .containerBackground(for: .navigation) { backdrop }
             .toolbar {
                 if let e = m.episode {
-                    ToolbarItem(placement: .topBarTrailing) { DownloadButton(episode: e) }
+                    ToolbarItem(placement: .topBarTrailing) { DownloadButton(episode: e, showsRing: true) }
                 }
                 ToolbarItemGroup(placement: .bottomBar) {
                     if m.episode != nil {
