@@ -27,6 +27,10 @@ final class WatchEngine: ObservableObject {
     /// How many times the station has been started again without being heard for long.
     private var attempt = 0
     private var heardAt: Date?
+    /// The person has just asked for a station: the sound is moving to the headphones, and the system may announce
+    /// a lost output, an interruption or a pause that nobody asked for.
+    private var settlingUntil = Date.distantPast
+    private var isSettling: Bool { isOn && Date() < settlingUntil }
     private var resumeAfterInterruption = false
     private var interruptedAt = Date.distantPast
     /// Previous and next go through the list the station was picked from: the favorites, or its category.
@@ -131,6 +135,7 @@ final class WatchEngine: ObservableObject {
         station = s
         track = nil
         loadLogo(s)
+        settlingUntil = .distantFuture
         start(s, attempt: 0)
     }
 
@@ -166,6 +171,7 @@ final class WatchEngine: ObservableObject {
                 return
             }
             // Counted from here: choosing headphones may take a while.
+            if self.settlingUntil == .distantFuture { self.settlingUntil = Date().addingTimeInterval(3) }
             if isFirstTry { self.giveUpAt = Date().addingTimeInterval(Self.patience.reduce(0, +)) }
             guard let url = await StreamResolver.resolve(link) else {
                 if self.playToken == token { self.halt(.failed(String(localized: "Lien invalide pour \(s.cleanTitle)."))) }
@@ -208,6 +214,7 @@ final class WatchEngine: ObservableObject {
                         self.giveUpAt = .distantFuture
                         self.state = .playing
                         if self.heardAt == nil { self.heardAt = Date() }
+                        self.resumeAfterInterruption = false
                         self.updateNowPlaying()
                     } else if status == .waitingToPlayAtSpecifiedRate, self.state == .playing {
                         // The stream went silent while listening: it gets the same patience as at the start.
@@ -249,25 +256,38 @@ final class WatchEngine: ObservableObject {
         else { halt(.failed(String(localized: "\(s.cleanTitle) ne répond pas pour le moment."))) }
     }
 
-    /// Headphones taken off or out of battery: we stop, like Music. But not while the station is starting, nor when other
-    /// headphones took over: activating the session moves the sound to the headphones, which may also announce a lost output.
+    /// Headphones taken off or out of battery: we stop, like Music. While the sound settles on the headphones, a lost output
+    /// may only be the previous one: we look again afterwards.
     private func outputLost() {
-        guard heardAt != nil else { return }
-        let outputs = AVAudioSession.sharedInstance().currentRoute.outputs
-        guard !outputs.contains(where: { $0.portType != .builtInSpeaker }) else { return }
-        stop()
+        guard isSettling else {
+            if isOn, !hasHeadphones { stop() }
+            return
+        }
+        let token = playToken
+        Task {
+            while self.isSettling { try? await Task.sleep(for: .seconds(0.5)) }
+            // Same station, still without headphones: this time the person is told.
+            guard self.playToken == token, self.isOn, !self.hasHeadphones else { return }
+            self.halt(.failed("Choisis des écouteurs pour écouter la radio sur la montre.".loc))
+        }
+    }
+
+    private var hasHeadphones: Bool {
+        AVAudioSession.sharedInstance().currentRoute.outputs.contains { $0.portType != .builtInSpeaker }
     }
 
     private func interrupted(began: Bool, shouldResume: Bool) {
         if began {
-            // Not heard yet: taking the headphones from the iPhone may interrupt us. The next attempts go on, and end with a message.
-            guard isOn, heardAt != nil else { return }
+            guard isOn else { return }
+            // Taking the headphones from the iPhone may interrupt us: the attempts go on. After a real interruption,
+            // a phone call for example, the station is started again if they all failed.
+            guard !isSettling else { resumeAfterInterruption = true; interruptedAt = Date(); return }
             halt(.stopped)
             resumeAfterInterruption = true
             interruptedAt = Date()
         } else if resumeAfterInterruption, shouldResume {
             // Messages often omits "should resume": the flag is then kept for the next return to Player.
-            toggle()
+            if !isOn { toggle() }
         }
     }
 
@@ -331,9 +351,9 @@ final class WatchEngine: ObservableObject {
     }
 
     /// Stop asked by the headphones or the system. It may come from the headphones moving from the iPhone to the watch:
-    /// a station that is starting goes on, only the button of the app stops it.
+    /// for a moment, only the button of the app stops a station that has just been chosen.
     private func stopFromOutside() {
-        if heardAt != nil || !isOn { stop() }
+        if !isSettling { stop() }
     }
 
     private func updateNowPlaying() {
