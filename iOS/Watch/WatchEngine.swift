@@ -55,9 +55,8 @@ final class WatchEngine: ObservableObject {
         }
         nc.addObserver(forName: AVAudioSession.routeChangeNotification, object: nil, queue: .main) { [weak self] n in
             let reason = n.userInfo?[AVAudioSessionRouteChangeReasonKey] as? UInt
-            // Headphones taken off or out of battery: we stop, like Music.
             guard reason == AVAudioSession.RouteChangeReason.oldDeviceUnavailable.rawValue else { return }
-            Task { @MainActor in self?.stop() }
+            Task { @MainActor in self?.outputLost() }
         }
         // A live stream has no end: its server closed the connection, or the network went away.
         for name in [Notification.Name.AVPlayerItemDidPlayToEndTime, .AVPlayerItemFailedToPlayToEndTime] {
@@ -156,7 +155,11 @@ final class WatchEngine: ObservableObject {
         Task {
             // watchOS asks for headphones when there are none, and answers false if the person declines.
             let activated: Bool
-            do { activated = try await AVAudioSession.sharedInstance().activate(options: []) } catch { activated = false }
+            do { activated = try await AVAudioSession.sharedInstance().activate(options: []) } catch {
+                guard self.playToken == token else { return }
+                self.halt(.failed(String(localized: "La montre n'a pas pu lancer le son (erreur \((error as NSError).code)).")))
+                return
+            }
             guard self.playToken == token else { return }
             guard activated else {
                 self.halt(.failed("Choisis des écouteurs pour écouter la radio sur la montre.".loc))
@@ -246,9 +249,19 @@ final class WatchEngine: ObservableObject {
         else { halt(.failed(String(localized: "\(s.cleanTitle) ne répond pas pour le moment."))) }
     }
 
+    /// Headphones taken off or out of battery: we stop, like Music. But not while the station is starting, nor when other
+    /// headphones took over: activating the session moves the sound to the headphones, which may also announce a lost output.
+    private func outputLost() {
+        guard heardAt != nil else { return }
+        let outputs = AVAudioSession.sharedInstance().currentRoute.outputs
+        guard !outputs.contains(where: { $0.portType != .builtInSpeaker }) else { return }
+        stop()
+    }
+
     private func interrupted(began: Bool, shouldResume: Bool) {
         if began {
-            guard isOn else { return }
+            // Not heard yet: taking the headphones from the iPhone may interrupt us. The next attempts go on, and end with a message.
+            guard isOn, heardAt != nil else { return }
             halt(.stopped)
             resumeAfterInterruption = true
             interruptedAt = Date()
@@ -307,7 +320,8 @@ final class WatchEngine: ObservableObject {
     private func setupRemoteCommands() {
         let c = MPRemoteCommandCenter.shared()
         c.playCommand.addTarget { [weak self] _ in Task { @MainActor in if self?.isOn == false { self?.toggle() } }; return .success }
-        c.pauseCommand.addTarget { [weak self] _ in Task { @MainActor in self?.stop() }; return .success }
+        // It may come from the headphones moving from the iPhone to the watch: a station that is starting goes on.
+        c.pauseCommand.addTarget { [weak self] _ in Task { @MainActor in if self?.heardAt != nil { self?.stop() } }; return .success }
         c.stopCommand.addTarget { [weak self] _ in Task { @MainActor in self?.stop() }; return .success }
         c.togglePlayPauseCommand.addTarget { [weak self] _ in Task { @MainActor in self?.toggle() }; return .success }
         c.nextTrackCommand.addTarget { [weak self] _ in Task { @MainActor in self?.step(1) }; return .success }

@@ -1113,3 +1113,4 @@
 "À l'écoute" = "Now playing";
 "Tes favoris de l'iPhone apparaîtront ici." = "Your iPhone favorites will appear here.";
 "Choisis des écouteurs pour écouter la radio sur la montre." = "Choose headphones to listen to the radio on your watch.";
+"La montre n'a pas pu lancer le son (erreur %lld)." = "The watch could not start the sound (error %lld).";
