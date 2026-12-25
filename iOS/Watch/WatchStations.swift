@@ -34,14 +34,33 @@ final class WatchStations: NSObject, ObservableObject {
         WCSession.default.activate()
     }
 
+    /// Woken up in the background: stays awake until everything that is waiting has been received.
+    nonisolated static func receivePending() async {
+        let deadline = Date().addingTimeInterval(20)
+        while Date() < deadline, !Task.isCancelled,
+              WCSession.default.activationState != .activated || WCSession.default.hasContentPending {
+            try? await Task.sleep(for: .seconds(0.5))
+        }
+        // The delegate hands the last file to the main thread.
+        await MainActor.run {}
+    }
+
     /// Asks the iPhone for its list. Without an answer (iPhone away), the last one received stays.
     func refresh() {
         let session = WCSession.default
         guard session.activationState == .activated, session.isReachable else { return }
         session.sendMessage([WatchPayload.request: true], replyHandler: { reply in
-            guard let payload = WatchPayload(dictionary: reply) else { return }
-            Task { @MainActor in self.receive(payload) }
+            Self.deliver(reply)
         }, errorHandler: nil)
+    }
+
+    /// Decoded off the main thread, then handed to the two lists.
+    nonisolated private static func deliver(_ content: [String: Any]) {
+        let stations = WatchPayload(dictionary: content), podcasts = WatchPodcasts(dictionary: content)
+        Task { @MainActor in
+            if let stations { shared.receive(stations) }
+            if let podcasts { WatchEpisodes.shared.receive(podcasts) }
+        }
     }
 
     private func receive(_ payload: WatchPayload) {
@@ -55,19 +74,21 @@ final class WatchStations: NSObject, ObservableObject {
 
 extension WatchStations: WCSessionDelegate {
     nonisolated func session(_ session: WCSession, activationDidCompleteWith state: WCSessionActivationState, error: Error?) {
-        let payload = WatchPayload(dictionary: session.receivedApplicationContext)
+        Self.deliver(session.receivedApplicationContext)
         Task { @MainActor in
-            if let payload { self.receive(payload) }
+            WatchEpisodes.shared.sendMarks()
+            WatchAlbumStore.shared.report()
             self.refresh()
         }
     }
+
+    nonisolated func session(_ session: WCSession, didReceive file: WCSessionFile) { WatchAlbumStore.receive(file) }
 
     nonisolated func sessionReachabilityDidChange(_ session: WCSession) {
         Task { @MainActor in self.refresh() }
     }
 
     nonisolated func session(_ session: WCSession, didReceiveApplicationContext context: [String: Any]) {
-        guard let payload = WatchPayload(dictionary: context) else { return }
-        Task { @MainActor in self.receive(payload) }
+        Self.deliver(context)
     }
 }

@@ -13,8 +13,8 @@ options:
 settings:
   base:
     SWIFT_VERSION: "5.0"
-    MARKETING_VERSION: "1.15.0"
-    CURRENT_PROJECT_VERSION: "47"
+    MARKETING_VERSION: "1.15.1"
+    CURRENT_PROJECT_VERSION: "51"
     CODE_SIGN_STYLE: Automatic
     # Apple Developer team of the publisher (Olivier.R - Utopiaz Le Lab). Contributors building
     # with another account can override it in Xcode (Signing & Capabilities).
@@ -162,6 +162,8 @@ targets:
       - path: Player/Station.swift
       - path: Player/RadioStream.swift
       - path: Player/WatchPayload.swift
+      - path: Player/WatchPodcasts.swift
+      - path: Player/WatchAlbum.swift
       - path: Player/Assets.xcassets
       - path: Player/PrivacyInfo.xcprivacy
         buildPhase: resources

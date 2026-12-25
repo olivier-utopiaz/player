@@ -220,6 +220,7 @@ struct AlbumHeader: View {
             }
             .disabled(items.isEmpty)
             .padding(.top, 2)
+            WatchAlbumButton(title: title, artist: artist, artwork: artwork, items: items)
         }
         .frame(maxWidth: .infinity)
         .onAppear {
