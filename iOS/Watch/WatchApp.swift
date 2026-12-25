@@ -150,6 +150,8 @@ struct PlayerView: View {
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .padding(.horizontal, 4)
+            // The play button is taller than the bar and would touch the text.
+            .padding(.bottom, 8)
             .overlay(alignment: .trailing) { VolumeIndicator() }
             .containerBackground(for: .navigation) { backdrop }
             .toolbar {
@@ -158,11 +160,17 @@ struct PlayerView: View {
                         .disabled(!engine.canStep)
                         .accessibilityLabel("Radio précédente")
                     Button(action: engine.toggle) {
-                        if engine.state == .connecting, !isLuminanceReduced { ProgressView() }
-                        else { Image(systemName: engine.isOn ? "stop.fill" : "play.fill") }
+                        Group {
+                            if engine.state == .connecting, !isLuminanceReduced { ProgressView().tint(.white) }
+                            else { Image(systemName: engine.isOn ? "stop.fill" : "play.fill") }
+                        }
+                        // Same size in every state: the bar sizes the button from its first content.
+                        .frame(width: 26, height: 26)
                     }
                     .controlSize(.large)
-                    .background(Color.accentColor, in: Capsule())
+                    .buttonStyle(.borderedProminent)
+                    .buttonBorderShape(.circle)
+                    .tint(.accentColor)
                     .accessibilityLabel(engine.isOn ? Text("Arrêter") : Text("Lecture"))
                     Button { engine.step(1) } label: { Image(systemName: "forward.fill") }
                         .disabled(!engine.canStep)
@@ -176,9 +184,21 @@ struct PlayerView: View {
         VStack(spacing: 6) {
             StationLogo(station: s, size: logo)
             VStack(spacing: 1) {
-                Text(s.cleanTitle).font(.headline).lineLimit(1).minimumScaleFactor(0.8)
-                Text(detail(s)).font(.caption2).foregroundStyle(.secondary)
-                    .lineLimit(failure == nil ? 2 : 3).multilineTextAlignment(.center)
+                // The message names the station and needs the room.
+                if failure == nil {
+                    Text(s.cleanTitle).font(.headline).multilineTextAlignment(.center)
+                        // Without a song, a long name has room for a second line.
+                        .lineLimit(engine.track == nil ? 2 : 1).minimumScaleFactor(0.8)
+                }
+                Group {
+                    if let track = engine.track, engine.state == .playing {
+                        Text(track.title).lineLimit(1)
+                        Text(track.artist).lineLimit(1)
+                    } else {
+                        Text(detail(s)).lineLimit(failure == nil ? 1 : 4).multilineTextAlignment(.center)
+                    }
+                }
+                .font(.caption2).foregroundStyle(.white.opacity(0.75))
             }
         }
     }
@@ -201,8 +221,7 @@ struct PlayerView: View {
     private func detail(_ s: Station) -> String {
         if let failure { return failure }
         if engine.state == .connecting { return "Connexion…".loc }
-        if let track = engine.track { return track.artist + " · " + track.title }
-        return s.subtitle.loc
+        return s.style.isEmpty ? s.subtitle.loc : s.style.loc
     }
 }
 
