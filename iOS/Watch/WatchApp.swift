@@ -141,6 +141,8 @@ struct StationLogo: View {
 struct PlayerView: View {
     @EnvironmentObject private var engine: WatchEngine
     @Environment(\.isLuminanceReduced) private var isLuminanceReduced
+    /// 40 mm and smaller: the logo needs the room more than the spaces do.
+    private static let isSmallScreen = WKInterfaceDevice.current().screenBounds.height < 200
 
     var body: some View {
         if let s = engine.station {
@@ -153,7 +155,7 @@ struct PlayerView: View {
             // The logo may rise between the back button and the time: the room goes to the spaces below.
             .padding(.top, -8)
             // The play button is taller than the bar: the text keeps its distance.
-            .padding(.bottom, 13)
+            .padding(.bottom, Self.isSmallScreen ? 13 : 18)
             .overlay(alignment: .trailing) { VolumeIndicator() }
             .containerBackground(for: .navigation) { backdrop }
             .toolbar {
