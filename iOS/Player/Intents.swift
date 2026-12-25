@@ -37,13 +37,13 @@ struct StationQuery: EntityStringQuery {
         }
     }
 
-    /// Favorites first, then all radio stations.
+    /// Favorites first, then the other radio stations. In a very long list, the last ones are found by typing their name.
     func suggestedEntities() async throws -> [StationEntity] {
         await MainActor.run {
             let store = StationStore.shared.loaded()
             let favorites = store.favoriteStations
             let others = store.stations.filter { !store.isFavorite($0) }
-            return (favorites + others).map(StationEntity.init)
+            return (favorites + others).prefix(SiriNames.stationLimit).map(StationEntity.init)
         }
     }
 }
@@ -124,6 +124,22 @@ struct PlayerShortcuts: AppShortcutsProvider {
             ],
             shortTitle: "Écouter une radio",
             systemImageName: "dot.radiowaves.left.and.right"
+        )
+        AppShortcut(
+            intent: PlayAlbumIntent(),
+            phrases: ["Écoute l'album \(\.$album) dans \(.applicationName)", "Écoute un album dans \(.applicationName)"],
+            shortTitle: "Écouter un album",
+            systemImageName: "opticaldisc"
+        )
+        AppShortcut(
+            intent: PlayArtistIntent(),
+            phrases: [
+                "Écoute l'artiste \(\.$artist) dans \(.applicationName)",
+                "Écoute \(\.$artist) dans \(.applicationName)",
+                "Écoute un artiste dans \(.applicationName)"
+            ],
+            shortTitle: "Écouter un artiste",
+            systemImageName: "music.mic"
         )
         AppShortcut(
             intent: ResumeIntent(),

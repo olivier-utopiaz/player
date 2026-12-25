@@ -9,3 +9,8 @@
 "Coupe ${applicationName}" = "Coupe ${applicationName}";
 "Radio suivante dans ${applicationName}" = "Radio suivante dans ${applicationName}";
 "Change de radio dans ${applicationName}" = "Change de radio dans ${applicationName}";
+"Écoute l'album ${album} dans ${applicationName}" = "Écoute l'album ${album} dans ${applicationName}";
+"Écoute un album dans ${applicationName}" = "Écoute un album dans ${applicationName}";
+"Écoute l'artiste ${artist} dans ${applicationName}" = "Écoute l'artiste ${artist} dans ${applicationName}";
+"Écoute ${artist} dans ${applicationName}" = "Écoute ${artist} dans ${applicationName}";
+"Écoute un artiste dans ${applicationName}" = "Écoute un artiste dans ${applicationName}";

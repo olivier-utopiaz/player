@@ -1,26 +1,15 @@
 import SwiftUI
 
-/// The safety warning about using Player in a car. It has to be accepted once: on the iPhone, when Player opens,
-/// so that nobody has to read it on the road. Without that, the car screen asks for it (`CarPlaySceneDelegate`).
+/// The safety warning about using Player in a car. It is only asked for in a car: the first time the car screen opens,
+/// and nothing can be chosen there before it is accepted (`CarPlaySceneDelegate`). The iPhone never shows it by itself.
 @MainActor
-final class DrivingNotice: ObservableObject {
-    static let shared = DrivingNotice()
-
+enum DrivingNotice {
     /// To be raised when the text changes in substance: it is then asked again.
     private static let version = 1
     private static let key = "driving-notice-accepted"
 
-    @Published private(set) var accepted = UserDefaults.standard.integer(forKey: key) >= version
-    /// While the car screen is on, the iPhone never asks for anything.
-    @Published var inCar = false
-
-    /// CarPlay only exists on the iPhone.
-    var isNeeded: Bool { !accepted && !inCar && UIDevice.current.userInterfaceIdiom == .phone }
-
-    func accept() {
-        UserDefaults.standard.set(Self.version, forKey: Self.key)
-        accepted = true
-    }
+    static var accepted: Bool { UserDefaults.standard.integer(forKey: key) >= version }
+    static func accept() { UserDefaults.standard.set(version, forKey: key) }
 
     /// On the car screen, read at a glance. Small screens take the shorter one.
     static let short = [
@@ -29,7 +18,7 @@ final class DrivingNotice: ObservableObject {
     ]
 }
 
-/// The full text, also found in Settings.
+/// The full text, in Settings.
 struct DrivingNoticeText: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
@@ -45,31 +34,5 @@ struct DrivingNoticeText: View {
 
     private func point(_ text: LocalizedStringKey) -> some View {
         Label { Text(text) } icon: { Image(systemName: "exclamationmark.circle").foregroundStyle(.red) }
-    }
-}
-
-/// Shown instead of the app until it is accepted: no other screen can open above it.
-struct DrivingNoticeView: View {
-    var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 20) {
-                Image(systemName: "car.fill").font(.largeTitle).foregroundStyle(.red).accessibilityHidden(true)
-                Text("Avertissement de sécurité").font(.largeTitle.bold()).accessibilityAddTraits(.isHeader)
-                DrivingNoticeText()
-                Link("Lire les conditions d'utilisation", destination: Links.drivingTerms)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(24)
-        }
-        .safeAreaInset(edge: .bottom) {
-            Button { DrivingNotice.shared.accept() } label: {
-                Text("J'ai compris et j'accepte").fontWeight(.semibold).frame(maxWidth: .infinity)
-            }
-            .buttonStyle(.borderedProminent)
-            .controlSize(.large)
-            .padding(24)
-            .background(Color(.systemBackground))
-        }
-        .background(Color(.systemBackground).ignoresSafeArea())
     }
 }

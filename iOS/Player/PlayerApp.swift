@@ -11,17 +11,13 @@ struct PlayerApp: App {
     @StateObject private var plex = PlexLibrary.shared
     @StateObject private var downloads = Downloads.shared
     @StateObject private var folders = FolderLibrary.shared
-    @StateObject private var drivingNotice = DrivingNotice.shared
     @Environment(\.scenePhase) private var scenePhase
 
     init() { WatchSync.shared.start() }
 
     var body: some Scene {
         WindowGroup {
-            // One container for both, so that what follows is only done once.
-            ZStack {
-                if drivingNotice.isNeeded { DrivingNoticeView() } else { ContentView() }
-            }
+            ContentView()
                 .environmentObject(store)
                 .environmentObject(engine)
                 .environmentObject(podcasts)
@@ -95,9 +91,10 @@ struct PlayerApp: App {
         History.shared.startWatching()
         Task { await PodcastStore.shared.load() }
         // Index built only once; afterwards, updated on demand (••• menu).
-        if !folders.isEmpty, folders.albums.isEmpty { Task { await folders.scan() } }
-        Task { await SubsonicLibrary.shared.start() }
-        Task { await PlexLibrary.shared.start() }
+        if !folders.isEmpty, folders.albums.isEmpty { Task { await folders.scan(); PlayerShortcuts.updateAppShortcutParameters() } }
+        // Siri learns the names of the albums once they are there.
+        Task { await SubsonicLibrary.shared.start(); PlayerShortcuts.updateAppShortcutParameters() }
+        Task { await PlexLibrary.shared.start(); PlayerShortcuts.updateAppShortcutParameters() }
         return true
     }
 }
@@ -219,7 +216,7 @@ enum StartAction: Hashable { case importRadios, addFolder, connectNextcloud, con
 @MainActor final class AppRouter: ObservableObject {
     static let shared = AppRouter()
     static let welcomeKey = "accueil-vu"
-    /// New install: the welcome screens may have to wait for a later launch (safety warning, first launch from a car).
+    /// New install: the welcome screens may have to wait for a later launch (first launch from a car).
     static let welcomeDueKey = "welcome-due"
     /// Whether the full player was open when Player was closed.
     static let playerOpenKey = "full-player-open"

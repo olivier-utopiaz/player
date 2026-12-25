@@ -59,7 +59,7 @@
 * **iPad** : lecteur en plein écran, pochette à gauche et commandes à droite
 * **Minuteur** : 5 à 90 minutes ou fin de l'épisode, avec fondu
 * **Réveil en musique** : heure, jours, radio, volume progressif, notification de secours
-* **CarPlay** (iPhone) : favoris, radios, podcasts et derniers albums écoutés, en listes courtes, sans recherche ni saisie
+* **CarPlay** (iPhone) : favoris, radios, podcasts et derniers albums écoutés, par artiste et par lettre, en listes courtes, sans saisie
 * **Siri et Raccourcis** : « Dis Siri, écoute FIP dans Player »
 * Lecture en arrière‑plan, écran verrouillé, Centre de contrôle
 
