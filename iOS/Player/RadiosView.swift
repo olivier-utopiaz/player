@@ -162,7 +162,7 @@ struct RadiosView: View {
                     if !items.isEmpty {
                         VStack(alignment: .leading, spacing: 10) {
                             Text(group.loc).font(.title3.weight(.bold)).padding(.horizontal, 16)
-                            LazyVGrid(columns: [GridItem(.adaptive(minimum: 96), spacing: 14, alignment: .top)], spacing: 16) {
+                            LazyVGrid(columns: [GridItem(.adaptive(minimum: 96), spacing: 14, alignment: .topLeading)], spacing: 16) {
                                 ForEach(items) { s in
                                     FavoriteTile(station: s, playing: engine.current?.id == s.url && engine.isPlaying)
                                         .tappableRow { engine.play(s) }
