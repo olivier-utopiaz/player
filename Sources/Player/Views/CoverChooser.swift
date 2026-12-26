@@ -107,7 +107,7 @@ struct CoverChooser: View {
     @ViewState var searched = false
     @ViewState var address = ""
     @AppStorage("cover-save-to-folder") private var saveToFolder = true
-    private let columns = [GridItem(.adaptive(minimum: 120, maximum: 150), spacing: 14)]
+    private let columns = [GridItem(.adaptive(minimum: 120, maximum: 150), spacing: 14, alignment: .top)]
 
     init(kind: CoverKind, query: String, current: String?, onChoose: @escaping (String?) -> Void) {
         self.kind = kind

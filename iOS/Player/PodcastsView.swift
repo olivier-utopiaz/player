@@ -164,7 +164,7 @@ struct PodcastsView: View {
                     }
                     .listRowSeparator(.hidden)
                 }
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 96), spacing: 14)], spacing: 14) {
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 96), spacing: 14, alignment: .top)], spacing: 14) {
                     ForEach(shown) { p in
                         // Gestures per thumbnail (rather than links or a context menu): in a list, the whole grid
                         // forms a single row. All the links opened, and the context menu lifted the entire grid.

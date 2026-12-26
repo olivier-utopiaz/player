@@ -117,7 +117,7 @@ struct PodcastCoverPicker: View {
                             Text("Aucune image trouvée. Essaie une autre recherche.").font(.subheadline).foregroundStyle(.secondary)
                                 .frame(maxWidth: .infinity).padding(.top, 30)
                         }
-                        LazyVGrid(columns: [GridItem(.adaptive(minimum: 140), spacing: 14)], spacing: 18) {
+                        LazyVGrid(columns: [GridItem(.adaptive(minimum: 140), spacing: 14, alignment: .top)], spacing: 18) {
                             ForEach(candidates) { c in
                                 Button {
                                     podcasts.setArtwork(c.image, for: podcast)
