@@ -119,7 +119,8 @@ struct RadiosView: View {
     /// Favorites as large scrolling thumbnails.
     private var favoritesScroller: some View {
         ScrollView(.horizontal, showsIndicators: false) {
-            LazyHStack(alignment: .top, spacing: 14) {
+            // Not lazy: a LazyHStack takes the height of its first tile, and cuts the names on two lines.
+            HStack(alignment: .top, spacing: 14) {
                 ForEach(store.favoriteStations) { s in
                     // A Menu rather than a .contextMenu: in list mode all the tiles share one List row,
                     // and the row would open the menu of another station than the one held.
@@ -162,7 +163,7 @@ struct RadiosView: View {
                     if !items.isEmpty {
                         VStack(alignment: .leading, spacing: 10) {
                             Text(group.loc).font(.title3.weight(.bold)).padding(.horizontal, 16)
-                            LazyVGrid(columns: [GridItem(.adaptive(minimum: 96), spacing: 14)], spacing: 16) {
+                            LazyVGrid(columns: [GridItem(.adaptive(minimum: 96), spacing: 14, alignment: .topLeading)], spacing: 16) {
                                 ForEach(items) { s in
                                     FavoriteTile(station: s, playing: engine.current?.id == s.url && engine.isPlaying)
                                         .tappableRow { engine.play(s) }
